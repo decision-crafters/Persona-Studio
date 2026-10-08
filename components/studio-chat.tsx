@@ -15,7 +15,7 @@ export function ChatView({ persona, personas, group, room, onEdit }: { persona: 
   const first = members[0] ?? persona;
   const second = members[1] ?? first;
   const requester = members.find(p=>Object.entries(personaContext(p).permissions).some(([t,v])=>t.includes('Create')&&v!=='Disabled')) ?? first;
-  const requestedTool = Object.keys(personaContext(requester).permissions).find(t=>t.includes('Create'));
+  const requestedTool = Object.entries(personaContext(requester).permissions).find(([t,v])=>t.includes('Create')&&v!=='Disabled')?.[0];
   const makeTurn = (p: Persona, text = personaContext(p).reply): Turn => ({name:p.name,id:p.id,text,source:personaSources(p)[0]});
   const [messages,setMessages] = useState<Turn[]>(()=>[
     {name:'You',id:-1,text:'How should we approach our next product chapter?'},
