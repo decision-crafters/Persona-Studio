@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { Persona, Portrait } from "@/lib/personas";
+import { Persona, Portrait, initialPersonas } from "@/lib/personas";
+import { personaContext, personaStyle } from "@/lib/persona-context";
 export function PersonaEditor({
   persona,
   onSave,
@@ -26,21 +27,15 @@ export function PersonaEditor({
   onSave: (p: Persona) => void;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState(persona);
-  const [sources, setSources] = useState(
-    persona.knowledge || [
-      "Q3 strategy & roadmap",
-      "Customer discovery insights",
-      "Product principles",
-    ],
-  );
+  const [draft, setDraft] = useState(() => ({ ...persona, values: personaContext(persona).values, guide: personaContext(persona).guide, privateMemory: personaContext(persona).privateMemory, sharedMemory: personaContext(persona).sharedMemory, boundaryRules: personaContext(persona).boundaries, permissions: personaContext(persona).permissions }));
+  const [sources, setSources] = useState(personaContext(persona).knowledge);
   const [error, setError] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [connection, setConnection] = useState("");
   return (
-    <main className="editor-page">
+    <main className="editor-page" style={personaStyle(persona)}>
       <button className="back-link" onClick={onCancel}>
         <ArrowLeft size={15} />
         Back to your library
@@ -93,6 +88,7 @@ export function PersonaEditor({
           onSave({
             ...draft,
             knowledge: sources,
+            boundaryRules: draft.boundaryRules.map(b=>b.trim()).filter(Boolean),
             sources:
               draft.sources +
               Math.max(0, sources.length - (persona.knowledge?.length || 3)),
@@ -104,6 +100,7 @@ export function PersonaEditor({
           <TabsList variant="line">
             <TabsTrigger value="soul">Soul</TabsTrigger>
             <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
+            <TabsTrigger value="memory">Memory</TabsTrigger>
             <TabsTrigger value="tools">Tools</TabsTrigger>
             <TabsTrigger value="boundaries">Boundaries</TabsTrigger>
           </TabsList>
@@ -310,6 +307,12 @@ export function PersonaEditor({
               ))}
             </div>
           </TabsContent>
+          <TabsContent value="memory">
+            <div className="editor-surface">
+              <h3>Remember with intention.</h3><p>Private memories stay between you and {draft.name}. Shared memories are visible to participants in group rooms.</p>
+              <FieldGroup><Field><FieldLabel htmlFor="private-memory">Private memory</FieldLabel><Textarea id="private-memory" rows={5} value={draft.privateMemory} onChange={e=>setDraft({...draft,privateMemory:e.target.value})}/><small>Never included in shared room memory.</small></Field><Field><FieldLabel htmlFor="shared-memory">Shared memory</FieldLabel><Textarea id="shared-memory" rows={5} value={draft.sharedMemory} onChange={e=>setDraft({...draft,sharedMemory:e.target.value})}/><small>Available to the personas in this persona&apos;s rooms.</small></Field></FieldGroup>
+            </div>
+          </TabsContent>
           <TabsContent value="tools">
             <div className="editor-surface">
               <h3>Useful tools. Thoughtful permissions.</h3>
@@ -317,13 +320,7 @@ export function PersonaEditor({
                 Read actions can run automatically. Write actions always need
                 you.
               </p>
-              {[
-                "Notion · Search workspace",
-                "Google Drive · Read documents",
-                "Web · Search",
-                "Notion · Create page",
-                "GitHub · Create issue",
-              ].map((t, i) => (
+              {Object.keys(draft.permissions).map((t, i) => (
                 <div className="tool-setting" key={t}>
                   <span>
                     {t}
@@ -360,28 +357,8 @@ export function PersonaEditor({
               <p>
                 Hard limits can only be changed by you, never by the persona.
               </p>
-              {[
-                "Never fabricate sources or citations.",
-                "Never perform a write action without explicit approval.",
-                "Never reveal private memories in shared rooms.",
-                "Always disclose uncertainty.",
-              ].map((t) => (
-                <label className="boundary" key={t}>
-                  <input
-                    type="checkbox"
-                    checked={!draft.boundaries?.includes(t)}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        boundaries: e.target.checked
-                          ? (draft.boundaries || []).filter((b) => b !== t)
-                          : [...(draft.boundaries || []), t],
-                      })
-                    }
-                  />
-                  {t}
-                </label>
-              ))}
+              <FieldGroup>{draft.boundaryRules.map((rule,index)=><Field key={index}><FieldLabel htmlFor={`boundary-${index}`}>Boundary {index+1}</FieldLabel><div className="flex items-start gap-2"><Textarea id={`boundary-${index}`} value={rule} onChange={e=>setDraft({...draft,boundaryRules:draft.boundaryRules.map((r,i)=>i===index?e.target.value:r)})}/><Button type="button" variant="ghost" aria-label={`Remove boundary ${index+1}`} onClick={()=>setDraft({...draft,boundaryRules:draft.boundaryRules.filter((_,i)=>i!==index)})}>Remove</Button></div></Field>)}</FieldGroup>
+              <Button type="button" variant="outline" onClick={()=>setDraft({...draft,boundaryRules:[...draft.boundaryRules,'']})}><Plus/>Add boundary</Button>
               <Textarea
                 aria-label="Additional boundaries"
                 placeholder="Add another boundary…"
@@ -429,8 +406,9 @@ export function EvolutionReview({
     "I make room for unexpected perspectives and use creative constraints to turn ideas into tangible possibilities.",
   ]);
   const [version, setVersion] = useState("v1.3");
+  const [preview, setPreview] = useState<number | null>(null);
   return (
-    <main className="editor-page">
+    <main className="editor-page" style={personaStyle(persona)}>
       <div className="eyebrow">
         <Sparkles size={12} /> GROWTH, WITH YOUR GUIDANCE
       </div>
@@ -448,7 +426,7 @@ export function EvolutionReview({
       </div>
       <div className="evolution-list">
         {[0, 1].map((id) => (
-          <article className="evolution-proposal" key={id}>
+          <article className="evolution-proposal" key={id} style={personaStyle(id===0?persona:initialPersonas[2])}>
             <header>
               <Portrait id={id === 0 ? persona.id : 2} size={38} />
               <div>
@@ -508,6 +486,8 @@ export function EvolutionReview({
                 validate assumptions before scaling.
               </p>
             </details>
+            <Button variant="outline" size="sm" aria-expanded={preview===id} onClick={()=>setPreview(preview===id?null:id)}>{preview===id?'Hide reply preview':'Preview this change'}</Button>
+            {preview===id&&<section className="evolution-preview" aria-label="Before and after sample reply"><Badge variant="secondary">Illustrative demo · Not a live model</Badge><h4>Same question. A different perspective.</h4><p>“How should we approach our next product chapter?”</p><div className="soul-diff"><div><small>BEFORE · CURRENT SOUL</small><p>{id===0?'I’d step back and consider the big picture. What strategic opportunity could define our next chapter? Explore the possibilities before narrowing your direction.':'Let’s look at this sideways. What if our product felt like a place to explore rather than a set of tasks? Imagine a few surprising directions.'}</p></div><div><small>AFTER · PROPOSED SOUL</small><p>{id===0?'Let’s turn the strategic opportunity into a small test: interview five customers, prototype one core improvement, and agree on a success signal before expanding.':'Let’s sketch three unexpected onboarding concepts under one constraint: each must help a customer reach value in a minute. Test the strongest idea with five people.'}</p></div></div><small>Preview uses the original proposed direction. If you edit the proposal, this illustrative sample is not regenerated.</small></section>}
             {!status[id] && (
               <footer>
                 <Button

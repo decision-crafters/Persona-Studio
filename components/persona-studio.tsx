@@ -543,10 +543,11 @@ export default function PersonaStudio() {
         {(view === "chat" || view === "room") && (
           <ChatView
             key={view + selected.id + room.name}
-            persona={selected}
-            group={view === "room"}
-            room={room}
-            onEdit={() => navigate("editor")}
+persona={selected}
+              personas={personas}
+              group={view === "room"}
+              room={room}
+              onEdit={(p) => { setSelected(p); navigate("editor"); }}
           />
         )}
         {view === "editor" && (

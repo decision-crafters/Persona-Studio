@@ -1,3 +1,5 @@
+import { personaContext } from './persona-context';
+
 export type Persona = {
   id: number;
   name: string;
@@ -17,6 +19,9 @@ export type Persona = {
   permissions?: Record<string, string>;
   boundaries?: string[];
   extraBoundary?: string;
+  privateMemory?: string;
+  sharedMemory?: string;
+  boundaryRules?: string[];
 };
 export const initialPersonas: Persona[] = [
   {
@@ -109,6 +114,8 @@ export function Portrait({ id, size = 48 }: { id: number; size?: number }) {
       style={{
         width: size,
         height: size,
+        outline: `2px solid var(--persona-accent, ${personaContext(initialPersonas[id % 6]).accent})`,
+        outlineOffset: 2,
         backgroundPosition: `${(id % 3) * 50}% ${Math.floor((id % 6) / 3) * 100}%`,
       }}
     />
