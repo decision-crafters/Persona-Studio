@@ -1,9 +1,88 @@
 "use client";
-import { Message as MessageRoot, MessageContent } from '@/components/ui/message';
-import { Bubble, BubbleContent } from '@/components/ui/bubble';
-import { Portrait } from '@/lib/personas';
-import type { Citation, Message, Persona, SourceDocument, ToolCall } from '@/lib/types';
-export function MessageItem({ message, persona, citations, documents, toolCalls, onCitation, onContext }: { message: Message; persona: Persona; citations: Citation[]; documents: SourceDocument[]; toolCalls: ToolCall[]; onCitation: (citation: Citation) => void; onContext: () => void }) {
-  const human = message.role === 'user';
-  return <MessageRoot className={human ? 'human-message' : 'persona-message'}><span className="chat-avatar">{human ? <span className="profile-avatar">You</span> : <button aria-label={`View ${persona.name} context`} onClick={onContext}><Portrait persona={persona} size={34}/></button>}</span><MessageContent><div className="message-name">{human ? 'You' : persona.name}<span>{human ? 'You' : persona.identity} · <time dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString()}>{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></span></div><Bubble variant="ghost"><BubbleContent><div className="whitespace-pre-wrap">{message.parts.map((part, i) => { if (part.type === 'text') return <span key={i}>{part.text}</span>; if (part.type === 'citation') { const citation = citations.find(c => c.id === part.citationId); const source = documents.find(d => d.id === citation?.sourceId); return citation && source ? <span className="citation" key={i}><button aria-label={`Source: ${source.title}`} onClick={() => onCitation(citation)}>[{part.n}]</button></span> : <span key={i}>[Source unavailable]</span>; } const call = toolCalls.find(t => t.id === part.toolCallId); return <details className="tool-call" key={i}><summary>{call?.name ?? 'Tool call'} · {call?.status ?? 'Unavailable'}</summary><p>{call?.description ?? 'This tool call is not available in the preview.'}</p></details>; })}{message.status === 'streaming' && <span role="status" aria-label="Generating response"><span className="stream-cursor"/>Thinking…</span>}{message.status === 'stopped' && <span role="status">Response stopped.</span>}{message.status === 'failed' && <span>Response failed.</span>}</div></BubbleContent></Bubble>{!human && message.status === 'complete' && <small className="text-muted-foreground">{message.grounded ? 'Grounded in demo knowledge' : 'Not grounded · No ready sources'}</small>}</MessageContent></MessageRoot>;
+import {
+  Message as MessageRoot,
+  MessageContent,
+} from "@/components/ui/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Portrait } from "@/lib/personas";
+import type { CitationPartData, Message, Persona } from "@/lib/types";
+export function MessageItem({
+  message,
+  persona,
+  streaming,
+  onCitation,
+  onContext,
+}: {
+  message: Message;
+  persona: Persona;
+  streaming: boolean;
+  onCitation: (citation: CitationPartData, messageId: string) => void;
+  onContext: () => void;
+}) {
+  const human = message.role === "user";
+  const { createdAt, status, grounded } = message.metadata;
+  return (
+    <MessageRoot className={human ? "human-message" : "persona-message"}>
+      <span className="chat-avatar">
+        {human ? (
+          <span className="profile-avatar">You</span>
+        ) : (
+          <button
+            aria-label={`View ${persona.name} context`}
+            onClick={onContext}
+          >
+            <Portrait persona={persona} size={34} />
+          </button>
+        )}
+      </span>
+      <MessageContent>
+        <div className="message-name">
+          {human ? "You" : persona.name}
+          <span>
+            {human ? "You" : persona.identity} ·{" "}
+            <time dateTime={createdAt}>
+              {new Date(createdAt).toISOString().slice(11, 16)} UTC
+            </time>
+          </span>
+        </div>
+        <Bubble variant="ghost">
+          <BubbleContent>
+            <div className="whitespace-pre-wrap">
+              {message.parts.map((part, i) =>
+                part.type === "text" ? (
+                  <span key={i}>{part.text}</span>
+                ) : (
+                  <span className="citation" key={i}>
+                    <button
+                      aria-label={`Source: ${part.data.sourceTitle}, ${part.data.location}`}
+                      onClick={() => onCitation(part.data, message.id)}
+                    >
+                      [{part.data.n}]
+                    </button>
+                  </span>
+                ),
+              )}
+              {streaming && (
+                <span role="status" aria-label="Generating response">
+                  <span className="stream-cursor" />
+                  Thinking…
+                </span>
+              )}
+              {status === "stopped" && (
+                <span role="status">Response stopped.</span>
+              )}
+              {status === "failed" && <span>Response failed.</span>}
+            </div>
+          </BubbleContent>
+        </Bubble>
+        {!human && !streaming && status === "complete" && (
+          <small className="text-muted-foreground">
+            {grounded
+              ? "Grounded in demo knowledge"
+              : "Not grounded · No ready sources"}
+          </small>
+        )}
+      </MessageContent>
+    </MessageRoot>
+  );
 }
