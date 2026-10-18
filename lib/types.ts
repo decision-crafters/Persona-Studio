@@ -88,7 +88,8 @@ export type CitationDTO = CitationPartData & {
 };
 export type MessagePart =
   | { type: "text"; text: string }
-  | { type: "data-citation"; data: CitationPartData };
+  | { type: "data-citation"; data: CitationPartData }
+  | { type: "tool-call"; toolCallId: string };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";

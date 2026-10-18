@@ -5,16 +5,22 @@ import {
 } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Portrait } from "@/lib/personas";
-import type { CitationPartData, Message, Persona } from "@/lib/types";
+import type { CitationPartData, Message, Persona, ToolCall } from "@/lib/types";
+import type { ToolDecision } from "@/lib/tool-calls";
+import { ToolCallCard } from "./tool-call-card";
 export function MessageItem({
   message,
   persona,
   streaming,
+  toolCalls,
+  onDecide,
   onCitation,
   onContext,
 }: {
   message: Message;
   persona: Persona;
+  toolCalls: ToolCall[];
+  onDecide: (toolCallId: string, decision: ToolDecision) => void;
   streaming: boolean;
   onCitation: (citation: CitationPartData, messageId: string) => void;
   onContext: () => void;
@@ -48,20 +54,23 @@ export function MessageItem({
         <Bubble variant="ghost">
           <BubbleContent>
             <div className="whitespace-pre-wrap">
-              {message.parts.map((part, i) =>
-                part.type === "text" ? (
-                  <span key={i}>{part.text}</span>
-                ) : (
+              {message.parts.map((part, i) => {
+                if (part.type === "text")
+                  return <span key={i}>{part.text}</span>;
+                if (part.type === "tool-call") return null;
+                return (
                   <span className="citation" key={i}>
                     <button
-                      aria-label={`Source: ${part.data.sourceTitle}, ${part.data.location}`}
+                      type="button"
+                      className="citation-chip"
+                      aria-label={`Citation ${part.data.n}: ${part.data.sourceTitle}, ${part.data.location}${part.data.status === "changed" ? " (source updated)" : ""}`}
                       onClick={() => onCitation(part.data, message.id)}
                     >
                       [{part.data.n}]
                     </button>
                   </span>
-                ),
-              )}
+                );
+              })}
               {streaming && (
                 <span role="status" aria-label="Generating response">
                   <span className="stream-cursor" />
@@ -75,6 +84,22 @@ export function MessageItem({
             </div>
           </BubbleContent>
         </Bubble>
+        {message.parts.map((part) => {
+          if (part.type !== "tool-call") return null;
+          const call = toolCalls.find((c) => c.id === part.toolCallId);
+          return call ? (
+            <ToolCallCard
+              key={part.toolCallId}
+              call={call}
+              persona={persona}
+              onDecide={onDecide}
+            />
+          ) : (
+            <p key={part.toolCallId} className="tool-call">
+              Tool call unavailable.
+            </p>
+          );
+        })}
         {!human && !streaming && status === "complete" && (
           <small className="text-muted-foreground">
             {grounded

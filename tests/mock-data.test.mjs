@@ -72,10 +72,36 @@ test("fixtures cover changed passages, tool results and independent approvals", 
   }
 });
 
-test("one-on-one conversations have no canned seed transcript", () => {
+test("each persona has one seeded assistant message whose references resolve", () => {
   for (const entry of profiles) {
-    for (const conversation of entry.conversations) {
-      assert.deepEqual(entry.messages[conversation.id], []);
+    const conversation = entry.conversations[0];
+    const messages = entry.messages[conversation.id];
+    assert.equal(messages.length, 1);
+    const [message] = messages;
+    assert.equal(message.role, "assistant");
+    const chips = message.parts.filter((p) => p.type === "data-citation");
+    assert.deepEqual(
+      chips.map((p) => p.data.n),
+      ["1", "2", "T1"],
+    );
+    assert.equal(chips[1].data.status, "changed");
+    for (const citation of entry.citations) {
+      assert.equal(citation.conversationId, conversation.id);
+      assert.ok(
+        messages.some((m) => m.id === citation.messageId),
+        `citation ${citation.citationId} messageId resolves`,
+      );
+      if (citation.kind === "passage") {
+        assert.ok(citation.contextBefore && citation.contextAfter);
+      }
+    }
+    const toolParts = message.parts.filter((p) => p.type === "tool-call");
+    assert.deepEqual(
+      toolParts.map((p) => p.toolCallId).sort(),
+      entry.toolCalls.map((c) => c.id).sort(),
+    );
+    for (const part of toolParts) {
+      assert.ok(entry.toolCalls.some((c) => c.id === part.toolCallId));
     }
   }
 });
