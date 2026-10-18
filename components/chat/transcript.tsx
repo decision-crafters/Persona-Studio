@@ -1,0 +1,10 @@
+"use client";
+import { MessageScrollerProvider, MessageScroller, MessageScrollerViewport, MessageScrollerContent } from '@/components/ui/message-scroller';
+import { Button } from '@/components/ui/button';
+import { MessageItem } from './message-item';
+import type { ChatController, Citation, PersonaData } from '@/lib/types';
+export function Transcript({ data, chat, onCitation, onContext }: { data: PersonaData; chat: ChatController; onCitation: (citation: Citation) => void; onContext: () => void }) {
+  const titles = data.knowledge.filter(s => s.status === 'ready').map(s => s.title);
+  const questions = titles.length ? [`What are the key ideas in “${titles[0]}”?`, `What assumptions should we question in “${titles[1] ?? titles[0]}”?`, `What next step would you suggest from “${titles[2] ?? titles[0]}”?`] : ['What perspective can you bring?', 'What knowledge should I share with you?', 'Help me frame a thoughtful question.'];
+  return <MessageScrollerProvider><MessageScroller><MessageScrollerViewport><MessageScrollerContent className="transcript"><div className="chat-date">A NEW PERSPECTIVE · SIMULATED CHAT</div>{!chat.messages.length ? <section className="empty-state"><h2>Start a conversation with {data.persona.name}</h2><p>{titles.length ? 'A few starting points from this persona’s knowledge.' : 'No knowledge sources yet. Start with a question, or add sources in the editor.'}</p><div className="flex flex-col gap-3">{questions.map(question => <Button key={question} variant="outline" className="h-auto whitespace-normal py-3" onClick={() => chat.onSend(question)}>{question}</Button>)}</div></section> : chat.messages.map(message => <MessageItem key={message.id} message={message} persona={data.persona} citations={data.citations} documents={data.documents} toolCalls={data.toolCalls} onCitation={onCitation} onContext={onContext}/>)}{chat.error && <div className="approval-card" role="alert"><p>{chat.error}</p><Button variant="outline" onClick={chat.onRetry}>Retry</Button></div>}</MessageScrollerContent></MessageScrollerViewport></MessageScroller></MessageScrollerProvider>;
+}
