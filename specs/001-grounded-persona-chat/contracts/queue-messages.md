@@ -6,12 +6,12 @@
 
 ```ts
 type KnowledgeIngestMessage = {
-  v: 1;                 // payload schema version
+  v: 1; // payload schema version
   ownerId: string;
   personaId: string;
   sourceId: string;
   sourceVersion: number; // version at enqueue time
-  reason: 'upload' | 'url_add' | 'retry' | 'refresh' | 'replace';
+  reason: "upload" | "url_add" | "retry" | "refresh" | "replace";
 };
 ```
 

@@ -64,7 +64,7 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 ### Implementation
 
-- [ ] T015 Define the Drizzle schema for every table in data-model.md (`deployment`, `workspace_settings`, `personas`, `persona_versions`, `knowledge_sources`, `knowledge_chunks`, `tool_sources`, `tools`, `conversations`, `messages`, `citations`, `tool_calls`, `memory_items`) with `owner_id` on every owned row in `lib/server/db/schema.ts`
+- [ ] T015 Define the Drizzle schema for every table in data-model.md (`deployment`, `workspace_settings`, `personas`, `persona_versions`, `knowledge_sources`, `knowledge_source_versions`, `knowledge_chunks`, `tool_sources`, `tools`, `conversations`, `messages`, `citations`, `tool_calls`, `memory_items`) with `owner_id` on every owned row and `ON DELETE CASCADE` from `personas` per data-model.md (hard delete, FR-002) in `lib/server/db/schema.ts`
 - [ ] T016 Configure drizzle-kit (unpooled URL) in `drizzle.config.ts` and add the custom `vector` extension migration plus generated migrations in `drizzle/0000_vector_extension.sql`
 - [ ] T017 [P] Create the Neon HTTP client and pooled client in `lib/server/db/client.ts`
 - [ ] T018 [P] Implement the provider factory: Ollama Cloud via `@ai-sdk/openai-compatible` (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`), reading `OLLAMA_API_KEY ?? OLLAMA_CLOUD_API_KEY`, optional extra providers, embeddings (Gateway / OpenAI-compatible / none) and the guarded mock provider in `lib/server/ai/providers.ts`
@@ -111,7 +111,7 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 - [ ] T043 [P] [US1] Implement URL fetch with Readability and the SSRF guard in `lib/server/ingestion/fetch-url.ts` and `lib/server/ssrf.ts`
 - [ ] T044 [P] [US1] Implement the chunker with locations (`p. 4`, `§ Heading › Sub`) in `lib/server/ingestion/chunk.ts`
 - [ ] T045 [P] [US1] Implement optional embeddings (dimension 1536, `EMBEDDING_MODEL=none` → skip) in `lib/server/ingestion/embed.ts`
-- [ ] T046 [US1] Implement the idempotent ingest pipeline (parse → chunk → embed → mark ready with `passage_count`) in `lib/server/ingestion/ingest.ts`
+- [ ] T046 [US1] Implement the idempotent ingest pipeline (parse → write the extracted-text snapshot to Blob `snapshots/{ownerId}/{personaId}/{sourceId}/v{version}.txt` and a `knowledge_source_versions` row → chunk with offsets into that snapshot → embed → mark ready with `passage_count`) in `lib/server/ingestion/ingest.ts`
 - [ ] T047 [US1] Implement enqueue vs inline `after()` by `INGESTION_MODE` in `lib/server/queue.ts`
 - [ ] T048 [US1] Add the private queue consumer with `visibilityTimeoutSeconds: 600` in `app/api/queues/knowledge-ingest/route.ts` and its trigger (`maxDeliveries: 5`, `maxDuration` up to 800 s on Pro) in `vercel.json`
 - [ ] T049 [P] [US1] Implement the Blob `handleUpload` route (path check, allowed types, size limit) in `app/api/knowledge/upload/route.ts` and helpers in `lib/server/blob.ts`
@@ -126,7 +126,7 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 - [ ] T058 [US1] Replace `useMockChat` with `useChat` + `DefaultChatTransport` (send only the newest message) behind the same `ChatController` interface in `lib/chat/use-persona-chat.ts`, and switch `components/studio-chat.tsx` to it
 - [ ] T059 [US1] Render the `source-document` and `data-retrieval` parts as a collapsed "Searched N sources" row in `components/chat/message-item.tsx`
 - [ ] T060 [US1] Show the "Not grounded in this persona's knowledge" badge from `metadata.grounded` and partial/failed/stopped states with Retry in `components/chat/message-item.tsx`
-- [ ] T061 [US1] Add a "View whole document" action using `GET /api/knowledge/sources/[sourceId]/file` (FR-011) in `app/api/knowledge/sources/[sourceId]/file/route.ts` and `components/persona-context-panel.tsx`
+- [ ] T061 [US1] Add "View whole document" (FR-011, clarification 2026-10-18): implement `GET /api/knowledge/sources/[sourceId]/versions/[version]/snapshot` and `getSourceSnapshot` in `app/api/knowledge/sources/[sourceId]/versions/[version]/snapshot/route.ts`, and a document viewer in the source panel that loads the snapshot for the citation's source version and scrolls to and highlights the cited passage (URL and file sources alike; still works after the source is removed) in `components/persona-context-panel.tsx`
 
 **Checkpoint**: US1 works end to end with a real persona, document and model (or the mock provider).
 
@@ -141,6 +141,7 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 ### Tests for User Story 2 (write first, must fail)
 
 - [ ] T062 [P] [US2] Integration test: a citation snapshot survives source deletion and replacement, and `getCitation` computes `status` `removed`/`changed` (FR-013, FR-014) in `tests/integration/citation-snapshot.test.ts`
+- [ ] T119 [P] [US2] Integration test: the snapshot route returns the captured text for a citation's source version after the source is replaced or removed, and 404s for another owner (FR-011, FR-014) in `tests/integration/source-snapshot.test.ts`
 - [ ] T063 [P] [US2] Integration test: a stopped stream is persisted once with `status: 'stopped'` and never duplicated on return in `tests/integration/chat-abort.test.ts`
 - [ ] T064 [P] [US2] E2E: reload and new-window restore, browser back/forward across library, editor and conversation (V6, V7, SC-009) in `tests/e2e/restore.spec.ts`
 
@@ -226,14 +227,17 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 - [ ] T098 [P] [US5] Unit test: persona.json import mapping reports imported and unsupported fields; export excludes memory unless opted in and never includes credentials in `tests/unit/persona-import.test.ts`
 - [ ] T099 [P] [US5] Integration test: retrieval for persona A never returns persona B's chunks (V8, SC-005) in `tests/integration/retrieval-isolation.test.ts`
+- [ ] T118 [P] [US5] Integration test: `deletePersona` refuses a wrong confirm name, and on success leaves no rows for that persona in any table and deletes every Blob under its prefixes, without touching another persona (FR-002) in `tests/integration/persona-delete.test.ts`
+- [ ] T120 [P] [US5] Unit test: version change summary (changed fields between a snapshot and its parent, `create` origin) in `tests/unit/version-summary.test.ts`
+- [ ] T121 [US5] Implement `listPersonaVersions` with the read-time change summary in `lib/server/actions/personas.ts` and `lib/server/repos/personas.ts`
 
 ### Implementation for User Story 5
 
 - [ ] T100 [P] [US5] Document the persona definition file format (identity, voice, values, boundaries, version) in `docs/persona-format.md`
-- [ ] T101 [US5] Implement `importPersona` (parse only), `exportPersona` and `deletePersona` (confirm by name, cascade, Blob cleanup) in `lib/server/actions/personas.ts`
+- [ ] T101 [US5] Implement `importPersona` (parse only), `exportPersona`, and `deletePersona` as a hard delete (confirm name must match exactly; collect Blob paths under `knowledge/` and `snapshots/` for the persona, delete the persona row so conversations, messages, citations, sources, chunks, source versions, memory, tool sources and tools cascade, then delete the Blobs after commit) in `lib/server/actions/personas.ts`
 - [ ] T102 [US5] G9: add a name-only Quick create dialog reachable from the library and sidebar in `components/library/quick-create-dialog.tsx` and `components/persona-studio.tsx`
-- [ ] T103 [US5] G9: import review screen (imported vs unsupported fields) and Export / Delete persona actions in `components/studio-editor.tsx`
-- [ ] T104 [US5] Add a read-only persona version history list (FR-005 inspection) in `components/studio-editor.tsx`
+- [ ] T103 [US5] G9: import review screen (imported vs unsupported fields), Export action, and a danger-zone section at the bottom of the editor with a Delete persona button that opens a confirmation dialog requiring the persona name to be typed, then calls `deletePersona` and returns to `/`, in `components/studio-editor.tsx`
+- [ ] T104 [US5] Add a read-only Versions tab (`?tab=versions`, added to `EditorTab` in `lib/types.ts`) that lists each saved version newest first with date, origin and a change summary from `listPersonaVersions`; no restore in phase 1 (FR-005), in `components/studio-editor.tsx`
 
 **Checkpoint**: All user stories independently functional.
 
@@ -344,6 +348,7 @@ After Foundational: developer A takes US1 ingestion, developer B takes US1 chat.
 
 - **Out of scope (phase 2)**: room chat (`components/room-chat.tsx`) still uses its own single approval flag. Moving it to per-tool-call approval cards belongs to phase 2 rooms. Keep the component hidden behind `features.rooms=false` (T108).
 - **Env alias**: the box exposes the Ollama key as `OLLAMA_CLOUD_API_KEY`; the spec and constitution name `OLLAMA_API_KEY`. T018 accepts both (`OLLAMA_API_KEY` wins), T007 and T115 document the mapping.
+- **Clarifications 2026-10-18**: T118–T121 were added after the first numbering (IDs kept stable), so they sit inside their story phases out of numeric order.
 - **Package manager**: pnpm is the package manager of record; never commit `package-lock.json`.
 - Commit after each task or logical group; stop at each checkpoint to validate the story on its own.
 
@@ -354,16 +359,16 @@ After Foundational: developer A takes US1 ingestion, developer B takes US1 chat.
 | FR      | Tasks                              |
 | ------- | ---------------------------------- |
 | FR-001  | T039, T040, T102                   |
-| FR-002  | T101, T103                         |
+| FR-002  | T015, T101, T103, T118             |
 | FR-003  | T011, T027, T099, T089             |
 | FR-004  | T039, T053, T086                   |
-| FR-005  | T039, T104                         |
+| FR-005  | T039, T104, T120, T121             |
 | FR-006  | T098, T100, T101, T103             |
 | FR-007  | T035, T042, T043, T049, T050, T051 |
 | FR-008  | T036, T046, T050, T051             |
 | FR-009  | T052, T053, T037                   |
 | FR-010  | T033, T054, T057, T037             |
-| FR-011  | T038, T061, T069                   |
+| FR-011  | T038, T046, T061, T069, T119       |
 | FR-012  | T037, T053, T060                   |
 | FR-013  | T054, T056, T062                   |
 | FR-014  | T062, T067, T069                   |
