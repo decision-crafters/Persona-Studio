@@ -7,8 +7,12 @@ import * as schema from "./schema";
 /** Any Postgres-backed Drizzle database with our schema (Neon in production, PGlite locally and in tests). */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-let current: Db | null = null;
-let pending: Promise<Db> | null = null;
+// Kept on globalThis so every route bundle in one server process shares one connection
+// (two PGlite instances on the same data directory would corrupt it).
+const store = globalThis as unknown as {
+  __personaDb?: { current: Db | null; pending: Promise<Db> | null };
+};
+const state = (store.__personaDb ??= { current: null, pending: null });
 
 /**
  * Production: the pooled Neon URL over WebSockets (supports transactions).
@@ -16,10 +20,10 @@ let pending: Promise<Db> | null = null;
  * migrated from drizzle/ on first use. Remote databases are never migrated here.
  */
 export async function getDb(): Promise<Db> {
-  if (current) return current;
-  pending ??= open();
-  current = await pending;
-  return current;
+  if (state.current) return state.current;
+  state.pending ??= open();
+  state.current = await state.pending;
+  return state.current;
 }
 
 async function open(): Promise<Db> {
@@ -40,6 +44,6 @@ async function open(): Promise<Db> {
 
 /** Tests inject an isolated database. */
 export function setDbForTests(db: Db | null) {
-  current = db;
-  pending = null;
+  state.current = db;
+  state.pending = null;
 }
