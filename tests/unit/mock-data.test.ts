@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createEmptyPersona, mockData } from "../lib/mock-data.ts";
+import { test } from "vitest";
+import { createEmptyPersona, mockData } from "@/lib/mock-data";
+import type { PersonaData } from "@/lib/types";
 
 const profiles = Object.values(mockData.personas);
 
@@ -127,7 +128,7 @@ test("new personas start empty and never inherit another persona profile", () =>
       "citations",
       "toolCalls",
     ]) {
-      assert.deepEqual(entry[key], []);
+      assert.deepEqual(entry[key as keyof PersonaData], []);
     }
     assert.deepEqual(entry.messages, {});
     assert.deepEqual(entry.persona.values, []);

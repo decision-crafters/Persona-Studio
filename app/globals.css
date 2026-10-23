@@ -251,9 +251,20 @@
   background-repeat: no-repeat;
   box-shadow: 0 0 0 1px #ffffff0d;
 }
-.sidebar { height: 100dvh; overflow: hidden; }
-.sidebar > * { flex-shrink: 0; }
-.sidebar .sidebar-personas { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 5px 3px; }
+.sidebar {
+  height: 100dvh;
+  overflow: hidden;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar .sidebar-personas {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px 3px;
+}
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 24px;
@@ -1758,27 +1769,102 @@
     justify-content: center;
   }
 }
-.persona-message .message-name, .persona-name, .next-speaker { color: var(--persona-accent); }
-.persona-message [data-slot="bubble"] { border-left: 2px solid var(--persona-accent); padding-left: 12px; background: color-mix(in srgb, var(--persona-accent) 4%, transparent); border-radius: 0 8px 8px 0; }
-.persona-message .citation button { color: var(--persona-accent); }
-.room-participants { display:flex; flex-wrap:wrap; gap:16px; padding:14px 30px; border-bottom:1px solid var(--border); }
-.room-participants button { display:flex; align-items:center; gap:9px; color:var(--persona-accent); font-size:12px; padding:4px; }
-.room-participants small { display:none; }
-.next-speaker { display:flex; align-items:center; gap:9px; }
-.persona-context { background: color-mix(in srgb, var(--persona-accent) 4%, var(--background)); }
-.persona-context .context-body { color:var(--muted-foreground); }
-.persona-context .context-body h4 { color:var(--persona-accent); }
-.source-document mark { display:block; padding:14px; color:var(--foreground); background:color-mix(in srgb,var(--persona-accent) 18%,transparent); border-left:3px solid var(--persona-accent); border-radius:4px; }
-.source-document .source-row { text-align:left; }
-.approval-card { border-left:3px solid var(--persona-accent); }
-.approval-card small { display:block; margin-bottom:12px; }
-.evolution-preview { display:flex; flex-direction:column; gap:14px; margin-top:18px; }
-.evolution-proposal > button { margin:16px 0; }
-.evolution-proposal h3 { color:var(--persona-accent); }
-@media(max-height:760px) { .sidebar .studio-note { display:none; } .sidebar .sidebar-bottom { padding-top:12px; } }
-@media(max-width:640px) { .room-participants { padding:12px 18px; gap:12px; } .editor-page [data-slot="tabs-list"] { overflow-x:auto; max-width:100%; } }
+.persona-message .message-name,
+.persona-name,
+.next-speaker {
+  color: var(--persona-accent);
+}
+.persona-message [data-slot="bubble"] {
+  border-left: 2px solid var(--persona-accent);
+  padding-left: 12px;
+  background: color-mix(in srgb, var(--persona-accent) 4%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+.persona-message .citation button {
+  color: var(--persona-accent);
+}
+.room-participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 30px;
+  border-bottom: 1px solid var(--border);
+}
+.room-participants button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--persona-accent);
+  font-size: 12px;
+  padding: 4px;
+}
+.room-participants small {
+  display: none;
+}
+.next-speaker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.persona-context {
+  background: color-mix(in srgb, var(--persona-accent) 4%, var(--background));
+}
+.persona-context .context-body {
+  color: var(--muted-foreground);
+}
+.persona-context .context-body h4 {
+  color: var(--persona-accent);
+}
+.source-document mark {
+  display: block;
+  padding: 14px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--persona-accent) 18%, transparent);
+  border-left: 3px solid var(--persona-accent);
+  border-radius: 4px;
+}
+.source-document .source-row {
+  text-align: left;
+}
+.approval-card {
+  border-left: 3px solid var(--persona-accent);
+}
+.approval-card small {
+  display: block;
+  margin-bottom: 12px;
+}
+.evolution-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+.evolution-proposal > button {
+  margin: 16px 0;
+}
+.evolution-proposal h3 {
+  color: var(--persona-accent);
+}
+@media (max-height: 760px) {
+  .sidebar .studio-note {
+    display: none;
+  }
+  .sidebar .sidebar-bottom {
+    padding-top: 12px;
+  }
+}
 @media (max-width: 640px) {
-.chat-layout {
+  .room-participants {
+    padding: 12px 18px;
+    gap: 12px;
+  }
+  .editor-page [data-slot="tabs-list"] {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  .chat-layout {
     height: calc(100dvh - 59px);
   }
   .chat-header {

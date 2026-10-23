@@ -36,16 +36,16 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 **Purpose**: Project hygiene, tooling and configuration that every later phase uses.
 
-- [ ] T001 Rename the package to `persona-studio`, remove the unused `cn` dependency, add `"engines": { "node": "24.x" }` and keep `"packageManager": "pnpm@…"` as the package manager of record in `package.json`
-- [ ] T002 [P] Add `typecheck` (`tsc --noEmit`), `lint`, `test:unit`, `test:integration`, `test:e2e` and widen `format`/`format:check` to `app components lib tests specs` in `package.json`
-- [ ] T003 [P] Add an MIT license (closes constitution TODO(LICENSE)) in `LICENSE`
-- [ ] T004 [P] Configure ESLint (Next core-web-vitals + `jsx-a11y`) in `eslint.config.mjs`
-- [ ] T005 Add Vitest 5 and migrate `tests/mock-data.test.mjs` and `tests/tool-calls.test.mjs` to `tests/unit/*.test.ts` with config in `vitest.config.ts`
-- [ ] T006 [P] Add Playwright 1.64 with `@axe-core/playwright` and an `AI_PROVIDER=mock` web server config in `playwright.config.ts`
-- [ ] T007 [P] Write `.env.example` with every variable from quickstart.md (placeholders only), including `OLLAMA_API_KEY` and a commented note that `OLLAMA_CLOUD_API_KEY` is accepted as an alias (see T018), in `.env.example`
-- [ ] T008 [P] Add CI running `pnpm install --frozen-lockfile`, format check, typecheck, lint, unit, integration and e2e (with axe) on Node 24 in `.github/workflows/ci.yml`
-- [ ] T009 [P] Document the Vercel target in `docs/deploy.md`: team `decision-crafters-projects` is on Pro (Fluid compute, functions up to 800 s); the chat route keeps `maxDuration = 60` per plan.md, and the queue consumer may use up to 800 s with `visibilityTimeoutSeconds: 600`
-- [ ] T010 [P] Install the backend dependencies from plan.md "Primary Dependencies" with pnpm (`ai`, `@ai-sdk/react`, `@ai-sdk/openai-compatible`, `@ai-sdk/mcp`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `better-auth`, `@better-auth/drizzle-adapter`, `@vercel/blob`, `@vercel/queue`, `unpdf`, `@mozilla/readability`, `linkedom`, `zod`, `server-only`) and commit `pnpm-lock.yaml`
+- [x] T001 Rename the package to `persona-studio`, remove the unused `cn` dependency, add `"engines": { "node": "24.x" }` and keep `"packageManager": "pnpm@…"` as the package manager of record in `package.json`
+- [x] T002 [P] Add `typecheck` (`tsc --noEmit`), `lint`, `test:unit`, `test:integration`, `test:e2e` and widen `format`/`format:check` to `app components lib tests specs` in `package.json`
+- [x] T003 [P] Add an MIT license (closes constitution TODO(LICENSE)) in `LICENSE`
+- [x] T004 [P] Configure ESLint (Next core-web-vitals + `jsx-a11y`) in `eslint.config.mjs`
+- [x] T005 Add Vitest 5 and migrate `tests/mock-data.test.mjs` and `tests/tool-calls.test.mjs` to `tests/unit/*.test.ts` with config in `vitest.config.ts`
+- [x] T006 [P] Add Playwright 1.64 with `@axe-core/playwright` and an `AI_PROVIDER=mock` web server config in `playwright.config.ts`
+- [x] T007 [P] Write `.env.example` with every variable from quickstart.md (placeholders only), including `OLLAMA_API_KEY` and a commented note that `OLLAMA_CLOUD_API_KEY` is accepted as an alias (see T018), in `.env.example`
+- [x] T008 [P] Add CI running `pnpm install --frozen-lockfile`, format check, typecheck, lint, unit, integration and e2e (with axe) on Node 24 in `.github/workflows/ci.yml`
+- [x] T009 [P] Document the Vercel target in `docs/deploy.md`: team `decision-crafters-projects` is on Pro (Fluid compute, functions up to 800 s); the chat route keeps `maxDuration = 60` per plan.md, and the queue consumer may use up to 800 s with `visibilityTimeoutSeconds: 600`
+- [x] T010 [P] Install the backend dependencies from plan.md "Primary Dependencies" with pnpm (`ai`, `@ai-sdk/react`, `@ai-sdk/openai-compatible`, `@ai-sdk/mcp`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `better-auth`, `@better-auth/drizzle-adapter`, `@vercel/blob`, `@vercel/queue`, `unpdf`, `@mozilla/readability`, `linkedom`, `zod`, `server-only`) and commit `pnpm-lock.yaml`
 
 ---
 
