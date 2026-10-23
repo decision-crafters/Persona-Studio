@@ -59,25 +59,25 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 - [ ] T011 [P] Integration test: every repository call with the wrong `ownerId` returns nothing and every write is refused (SC-013, FR-029a) in `tests/integration/owner-scoping.test.ts`
 - [ ] T012 [P] Integration test: first sign-up becomes owner, second sign-up is refused, unauthenticated Server Actions and `POST /api/chat` return 401 (FR-029, V1) in `tests/integration/auth-owner.test.ts`
-- [ ] T013 [P] Unit test: provider factory picks Ollama from `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY`, reports `missing` when neither is set, and refuses `AI_PROVIDER=mock` when `VERCEL_ENV=production` in `tests/unit/providers.test.ts`
-- [ ] T014 [P] Unit test: AES-256-GCM secret encryption round-trip and tamper detection in `tests/unit/crypto.test.ts`
+- [x] T013 [P] Unit test: provider factory picks Ollama from `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY`, reports `missing` when neither is set, and refuses `AI_PROVIDER=mock` when `VERCEL_ENV=production` in `tests/unit/providers.test.ts`
+- [x] T014 [P] Unit test: AES-256-GCM secret encryption round-trip and tamper detection in `tests/unit/crypto.test.ts`
 
 ### Implementation
 
 - [x] T015 Define the Drizzle schema for every table in data-model.md (`deployment`, `workspace_settings`, `personas`, `persona_versions`, `knowledge_sources`, `knowledge_source_versions`, `knowledge_chunks`, `tool_sources`, `tools`, `conversations`, `messages`, `citations`, `tool_calls`, `memory_items`) with `owner_id` on every owned row and `ON DELETE CASCADE` from `personas` per data-model.md (hard delete, FR-002) in `lib/server/db/schema.ts`
 - [x] T016 Configure drizzle-kit (unpooled URL) in `drizzle.config.ts` and add the custom `vector` extension migration plus generated migrations in `drizzle/0000_vector_extension.sql`
 - [x] T017 [P] Create the Neon HTTP client and pooled client in `lib/server/db/client.ts`
-- [ ] T018 [P] Implement the provider factory: Ollama Cloud via `@ai-sdk/openai-compatible` (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`), reading `OLLAMA_API_KEY ?? OLLAMA_CLOUD_API_KEY`, optional extra providers, embeddings (Gateway / OpenAI-compatible / none) and the guarded mock provider in `lib/server/ai/providers.ts`
-- [ ] T019 [P] Implement AES-256-GCM helpers keyed by `APP_ENCRYPTION_KEY` in `lib/server/crypto.ts`
+- [x] T018 [P] Implement the provider factory: Ollama Cloud via `@ai-sdk/openai-compatible` (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`), reading `OLLAMA_API_KEY ?? OLLAMA_CLOUD_API_KEY`, optional extra providers, embeddings (Gateway / OpenAI-compatible / none) and the guarded mock provider in `lib/server/ai/providers.ts`
+- [x] T019 [P] Implement AES-256-GCM helpers keyed by `APP_ENCRYPTION_KEY` in `lib/server/crypto.ts`
 - [ ] T020 Configure Better Auth (email + password) with the Drizzle adapter and the owner-bootstrap hook that sets `deployment.owner_id` once and refuses later sign-ups (`OWNER_EMAIL` optional) in `lib/server/auth.ts`
 - [ ] T021 Mount the auth handler in `app/api/auth/[...all]/route.ts`
 - [ ] T022 Implement `requireOwner()` (session → owner id or 401) in `lib/server/require-owner.ts`
-- [ ] T023 [P] Add the shared `ActionResult<T>` type and error codes from contracts/README.md in `lib/server/actions/result.ts`
+- [x] T023 [P] Add the shared `ActionResult<T>` type and error codes from contracts/README.md in `lib/server/actions/result.ts`
 - [ ] T024 [P] Build first-run setup (only while no owner exists) in `app/(auth)/setup/page.tsx`
 - [ ] T025 [P] Build sign-in in `app/(auth)/sign-in/page.tsx`
 - [ ] T026 Add cookie-presence redirects (no owner → `/setup`, no session → `/sign-in`) in `proxy.ts`
 - [ ] T027 Implement the owner-scoped personas repository in `lib/server/repos/personas.ts`
-- [ ] T028 [P] Implement `GET /api/health` (no secrets, reports `chatProvider`, `embeddings`, `ingestion`) in `app/api/health/route.ts`
+- [x] T028 [P] Implement `GET /api/health` (no secrets, reports `chatProvider`, `embeddings`, `ingestion`) in `app/api/health/route.ts`
 - [ ] T029 Replace the mock data source in the studio layout: load the owner's personas (and viewer name) in a Server Component and pass them to `StudioProvider` instead of `mockData` in `app/(studio)/layout.tsx`
 - [x] T030 [P] Add the PGlite + pgvector integration harness (migrate, seed synthetic owner) in `tests/integration/setup.ts`
 - [x] T031 [P] Add synthetic fixtures `lighthouse.txt` (contains "the lamp was relit in 1923"), `orchard.md` and `small.pdf` in `tests/fixtures/`
