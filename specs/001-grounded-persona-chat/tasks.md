@@ -64,9 +64,9 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 ### Implementation
 
-- [ ] T015 Define the Drizzle schema for every table in data-model.md (`deployment`, `workspace_settings`, `personas`, `persona_versions`, `knowledge_sources`, `knowledge_source_versions`, `knowledge_chunks`, `tool_sources`, `tools`, `conversations`, `messages`, `citations`, `tool_calls`, `memory_items`) with `owner_id` on every owned row and `ON DELETE CASCADE` from `personas` per data-model.md (hard delete, FR-002) in `lib/server/db/schema.ts`
-- [ ] T016 Configure drizzle-kit (unpooled URL) in `drizzle.config.ts` and add the custom `vector` extension migration plus generated migrations in `drizzle/0000_vector_extension.sql`
-- [ ] T017 [P] Create the Neon HTTP client and pooled client in `lib/server/db/client.ts`
+- [x] T015 Define the Drizzle schema for every table in data-model.md (`deployment`, `workspace_settings`, `personas`, `persona_versions`, `knowledge_sources`, `knowledge_source_versions`, `knowledge_chunks`, `tool_sources`, `tools`, `conversations`, `messages`, `citations`, `tool_calls`, `memory_items`) with `owner_id` on every owned row and `ON DELETE CASCADE` from `personas` per data-model.md (hard delete, FR-002) in `lib/server/db/schema.ts`
+- [x] T016 Configure drizzle-kit (unpooled URL) in `drizzle.config.ts` and add the custom `vector` extension migration plus generated migrations in `drizzle/0000_vector_extension.sql`
+- [x] T017 [P] Create the Neon HTTP client and pooled client in `lib/server/db/client.ts`
 - [ ] T018 [P] Implement the provider factory: Ollama Cloud via `@ai-sdk/openai-compatible` (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`), reading `OLLAMA_API_KEY ?? OLLAMA_CLOUD_API_KEY`, optional extra providers, embeddings (Gateway / OpenAI-compatible / none) and the guarded mock provider in `lib/server/ai/providers.ts`
 - [ ] T019 [P] Implement AES-256-GCM helpers keyed by `APP_ENCRYPTION_KEY` in `lib/server/crypto.ts`
 - [ ] T020 Configure Better Auth (email + password) with the Drizzle adapter and the owner-bootstrap hook that sets `deployment.owner_id` once and refuses later sign-ups (`OWNER_EMAIL` optional) in `lib/server/auth.ts`
@@ -79,8 +79,8 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 - [ ] T027 Implement the owner-scoped personas repository in `lib/server/repos/personas.ts`
 - [ ] T028 [P] Implement `GET /api/health` (no secrets, reports `chatProvider`, `embeddings`, `ingestion`) in `app/api/health/route.ts`
 - [ ] T029 Replace the mock data source in the studio layout: load the owner's personas (and viewer name) in a Server Component and pass them to `StudioProvider` instead of `mockData` in `app/(studio)/layout.tsx`
-- [ ] T030 [P] Add the PGlite + pgvector integration harness (migrate, seed synthetic owner) in `tests/integration/setup.ts`
-- [ ] T031 [P] Add synthetic fixtures `lighthouse.txt` (contains "the lamp was relit in 1923"), `orchard.md` and `small.pdf` in `tests/fixtures/`
+- [x] T030 [P] Add the PGlite + pgvector integration harness (migrate, seed synthetic owner) in `tests/integration/setup.ts`
+- [x] T031 [P] Add synthetic fixtures `lighthouse.txt` (contains "the lamp was relit in 1923"), `orchard.md` and `small.pdf` in `tests/fixtures/`
 
 **Checkpoint**: Owner can sign in, the library renders from Postgres, and owner scoping is proven by tests.
 
