@@ -1,6 +1,18 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/server/db/client";
-import { user } from "@/lib/server/db/schema";
+import { citations, user } from "@/lib/server/db/schema";
+import { memoryBlobStore, setBlobStoreForTests } from "@/lib/server/blob";
+import { createPersona } from "@/lib/server/repos/personas";
+import { insertSource } from "@/lib/server/repos/knowledge";
+import { ingestSource } from "@/lib/server/ingestion/ingest";
+import {
+  createConversation,
+  listMessages,
+} from "@/lib/server/repos/conversations";
+import { handleChat } from "@/lib/server/chat/handle-chat";
+import { createMockChatModel } from "@/lib/server/ai/providers";
 
 /** Inserts a synthetic user row and returns its id. */
 export async function seedUser(name = "Test Owner"): Promise<string> {
@@ -8,4 +20,73 @@ export async function seedUser(name = "Test Owner"): Promise<string> {
   const id = randomUUID();
   await db.insert(user).values({ id, name, email: `${id}@example.test` });
   return id;
+}
+
+export function chatRequest(body: unknown, signal?: AbortSignal) {
+  return new Request("http://test/api/chat", {
+    method: "POST",
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+/**
+ * A persona with `lighthouse.txt` ingested (version 1) and one conversation holding
+ * a cited answer to "When was the lamp relit?". Uses an in-memory blob store.
+ */
+export async function seedCitedConversation() {
+  process.env.EMBEDDING_MODEL = "none";
+  const blob = memoryBlobStore();
+  setBlobStoreForTests(blob);
+  const db = await getDb();
+  const ownerId = await seedUser();
+  const persona = await createPersona(db, ownerId, { name: "Keeper" });
+  const blobPath = `knowledge/${ownerId}/${persona.id}/${randomUUID()}-lighthouse.txt`;
+  await blob.put(
+    blobPath,
+    await readFile("tests/fixtures/lighthouse.txt"),
+    "text/plain",
+  );
+  const source = await insertSource(db, ownerId, {
+    personaId: persona.id,
+    kind: "text",
+    title: "Lighthouse log",
+    blobPath,
+  });
+  await ingestSource(db, {
+    v: 1,
+    ownerId,
+    personaId: persona.id,
+    sourceId: source.id,
+    sourceVersion: 1,
+    reason: "upload",
+  });
+  const conversation = await createConversation(db, ownerId, persona.id);
+  const res = await handleChat(
+    chatRequest({
+      conversationId: conversation.id,
+      personaId: persona.id,
+      message: {
+        id: `u-${randomUUID()}`,
+        role: "user",
+        parts: [{ type: "text", text: "When was the lamp relit?" }],
+      },
+    }),
+    { db, ownerId, model: createMockChatModel(), embed: async () => null },
+  );
+  await res.text();
+  const [, answer] = await listMessages(db, ownerId, conversation.id);
+  const [citation] = await db
+    .select()
+    .from(citations)
+    .where(eq(citations.messageId, answer.id));
+  return {
+    db,
+    blob,
+    ownerId,
+    personaId: persona.id,
+    sourceId: source.id,
+    conversationId: conversation.id,
+    citation,
+  };
 }
