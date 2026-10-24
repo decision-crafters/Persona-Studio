@@ -1,22 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.0.1 → 1.1.0
-Bump rationale: MINOR — two new planned specs, two new decisions and two new open
-questions; no existing entry redefined.
+Version change: 1.1.0 → 1.1.1
+Bump rationale: PATCH — an open question resolved by the owner and the matching decision
+reworded; no new specs or scope change.
 
 Changes this revision:
-  - Added spec 007 — Research runs (specced; stage R9)
-  - Added spec 008 — Book writing (specced; stage R10)
-  - Decision recorded: C-08 (web search through any MCP tool source; recommended default)
-  - Decision recorded: C-09 (fiction is grounded by its story bible; no constitution change)
-  - Open questions added: Q5 (confirm search vendor), Q6 (does 007 wait for 003)
+  - Q5 resolved: the owner chose Tavily as the default web search tool source for 007
+  - C-08 reworded from "recommended" to "chosen"; still vendor-agnostic (007 FR-013)
 
-Specs affected: 007, 008
-Open questions added/resolved: Q5, Q6 added
+Specs affected: 007
+Open questions added/resolved: Q5 resolved
 
-Previous revisions: 1.0.1 (2026-10-24) stage R2 done; 1.0.0 (2026-10-24) created
-entries 001–006, C-01..C-07, Q1–Q4.
+Previous revisions: 1.1.0 (2026-10-24) added 007, 008, C-08, C-09, Q5, Q6; 1.0.1
+(2026-10-24) stage R2 done; 1.0.0 (2026-10-24) created entries 001–006, C-01..C-07, Q1–Q4.
 
 Notes: Harvested from .specify/memory/constitution.md, specs/001-grounded-persona-chat/
 (spec.md Assumptions, tasks.md Notes) and the session that installed Spec Kit. No PRD
@@ -153,11 +150,11 @@ Owner is the accountable party; the reviewer approves stage exit.
   (default) and opencode.
 - **C-08 — Web search is a tool source, not a built-in vendor:** research runs (007) use
   any search service connected as a live MCP tool source (001 US3), so there is no new
-  required deployment secret. Recommended default to document in the 007 plan: **Tavily**
-  (official MCP server with search and page-extract tools, free tier with no card).
-  Alternatives: **Exa** (hosted MCP usable without a key at low rate limits), **Brave
-  Search** (cheapest at volume, independent index, card needed even for free). Confirm
-  prices on the vendors' own pages before the plan (Q5).
+  required deployment secret. **Default chosen by the owner (2026-10-24): Tavily**
+  (official MCP server with search and page-extract tools, free tier with no card). Its
+  API key is a tool-source credential, stored encrypted like any 001 tool source, never a
+  deployment env var. The 007 plan confirms current Tavily limits on tavily.com. Other
+  services (Exa, Brave Search) still work by connecting them as a tool source instead.
 - **C-09 — Fiction is grounded by its story bible:** for fiction books (008) the story
   bible is the book's knowledge; drafts may invent, and contradictions with the bible are
   flagged. Nonfiction keeps full citation grounding. Constitution III needs no amendment.
@@ -268,10 +265,8 @@ Owner is the accountable party; the reviewer approves stage exit.
 - **Q2** — How does an approval pause and resume a persona-to-persona run (003)?
 - **Q3** — Does shared memory (004) need a new approval UX, or does the 001 proposal card stretch to it?
 - **Q4** — Which business add-ons, if any, get their own spec, and where do they live (separate package or repo)?
-- **Q5** — Which search vendor is the documented default for 007 (Tavily recommended in
-  C-08)? Pricing came from third-party comparisons, so check each vendor's pricing page.
-  Also check whether Ollama Cloud offers web search under the existing `OLLAMA_API_KEY`;
-  that would mean no extra account at all.
+- ~~**Q5** — Which search vendor is the documented default for 007?~~ **Resolved
+  2026-10-24:** Tavily (see C-08).
 - **Q6** — Does 007 wait for durable persona runs (003), or build the minimum durable-run
   support itself and let 003 reuse it? Building it in 007 gets research sooner.
 
@@ -284,4 +279,4 @@ Owner is the accountable party; the reviewer approves stage exit.
 
 ---
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
+**Version**: 1.1.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24

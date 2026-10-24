@@ -19,7 +19,7 @@ Persona Studio phase 1 (spec 001) gives each persona its own knowledge (files an
 The owner asked to continue with defaults; each can be changed during `/speckit-clarify`.
 
 - Q: Where do research findings live? → A: In the research run itself, as a brief with cited sources and notes. The owner can promote individual sources into the persona's knowledge, one approval each. Nothing is added to knowledge automatically.
-- Q: Which web search service is used? → A: Any search service the owner connects as a live tool source (spec 001, US3). The feature does not depend on one vendor. The plan picks a recommended default.
+- Q: Which web search service is used? → A: Any search service the owner connects as a live tool source (spec 001, US3). The feature does not depend on one vendor (FR-013). The owner chose **Tavily** as the default the product documents and tests against (roadmap C-08).
 
 ## User Scenarios & Testing _(mandatory)_
 
