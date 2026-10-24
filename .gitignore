@@ -21,3 +21,5 @@ yarn.lock
 playwright-report/
 test-results/
 .pglite/
+.vercel
+.env*

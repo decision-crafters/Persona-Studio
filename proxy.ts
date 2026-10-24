@@ -17,6 +17,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Pages only: skip auth endpoints, other APIs (they return 401 themselves), setup/sign-in and static assets.
   matcher: [
-    "/((?!api/|_next/|setup|sign-in|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api/|_next/|setup|sign-in|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).+)",
   ],
 };
