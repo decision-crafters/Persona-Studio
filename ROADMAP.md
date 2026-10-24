@@ -1,22 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.1.1 → 1.2.0
-Bump rationale: MINOR — a new decision (C-10) that resolves Q6 and changes the dependency
-between 007 and 003.
+Version change: 1.2.0 → 1.2.1
+Bump rationale: PATCH — wording: 007 now has an implementation plan; no status, scope or
+decision change.
 
 Changes this revision:
-  - Decision recorded: C-10 (007 builds the durable run engine on Vercel Workflow with
-    WorkflowAgent, after a one-day spike; Queues loop as fallback; 003 reuses it)
-  - Q6 resolved by C-10
-  - R9 no longer depends on 003; entry 003 now depends on 007's engine
+  - 007 plan written (specs/007-research-runs/plan.md, research.md R1–R13, data-model,
+    contracts, quickstart); R9 row and the 007 entry point to it
 
-Specs affected: 007, 003
-Open questions added/resolved: Q6 resolved
+Specs affected: 007
+Open questions added/resolved: none
 
-Previous revisions: 1.1.1 (2026-10-24) Q5 resolved, Tavily; 1.1.0 (2026-10-24) added 007,
-008, C-08, C-09, Q5, Q6; 1.0.1 (2026-10-24) stage R2 done; 1.0.0 (2026-10-24) created
-entries 001–006, C-01..C-07, Q1–Q4.
+Previous revisions: 1.2.0 (2026-10-24) C-10, Q6 resolved; 1.1.1 (2026-10-24) Q5 resolved,
+Tavily; 1.1.0 (2026-10-24) added 007, 008, C-08, C-09, Q5, Q6; 1.0.1 (2026-10-24) stage R2
+done; 1.0.0 (2026-10-24) created entries 001–006, C-01..C-07, Q1–Q4.
 
 Notes: Harvested from .specify/memory/constitution.md, specs/001-grounded-persona-chat/
 (spec.md Assumptions, tasks.md Notes) and the session that installed Spec Kit. No PRD
@@ -58,7 +56,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5      | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6         | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7         | —                           | undecided |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced, not planned)            | R3         | Implementer (review: Tosin) | planned   |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3         | Implementer (review: Tosin) | planned   |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9         | Implementer (review: Tosin) | planned   |
 
 R9 builds the durable run engine that 003 later reuses (C-10).
@@ -254,6 +252,9 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Spec dir:** specs/007-research-runs/
 - **Notes:** Defaults chosen while the owner was undecided are listed in the spec's
   Clarifications and can be revisited with `/speckit-clarify`.
+  Plan (2026-10-24): `plan.md` starts with the one-day spike (research R1); tasks wait for
+  the spike result and for R3. Run-scoped search grants are recorded in the plan's
+  Complexity Tracking (research R4).
 
 ### 008 — Book writing [status: specced]
 
@@ -290,4 +291,4 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 ---
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
+**Version**: 1.2.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
