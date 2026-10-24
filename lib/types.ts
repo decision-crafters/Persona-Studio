@@ -19,6 +19,7 @@ export type Persona = {
 };
 export type KnowledgeSource = {
   id: string;
+  url?: string;
   personaId: string;
   title: string;
   kind: "pdf" | "text" | "markdown" | "url";
@@ -58,38 +59,27 @@ export type Conversation = {
   title: string;
   updatedAt: string;
 };
-// Structural subset of PersonaUIMessage; mock chat does not load an AI runtime.
-export type PersonaMessageMetadata = {
-  grounded: boolean;
-  status: "complete" | "stopped" | "failed";
-  createdAt: string;
-  model: string;
-  invalidMarkers: string[];
-  usage?: { inputTokens?: number; outputTokens?: number };
-};
-export type CitationPartData = {
-  citationId: string;
-  n: string;
-  kind: "passage" | "tool_result";
-  sourceId?: string;
-  sourceTitle: string;
-  sourceKind: "pdf" | "text" | "markdown" | "url" | "tool";
-  location: string;
-  passage: string;
-  contextBefore?: string;
-  contextAfter?: string;
-  status: "current" | "changed" | "removed";
-  toolCallId?: string;
-};
-export type CitationDTO = CitationPartData & {
-  conversationId: string;
-  messageId: string;
-  liveChunkAvailable: boolean;
-};
+import type {
+  CitationDTO,
+  CitationPartData,
+  PersonaMessageMetadata,
+} from "./chat/types";
+export type {
+  CitationDTO,
+  CitationPartData,
+  PersonaMessageMetadata,
+  PersonaUIMessage,
+} from "./chat/types";
+// UI view model of a PersonaUIMessage (see lib/chat/to-view.ts); the mock chat uses it directly.
 export type MessagePart =
   | { type: "text"; text: string }
   | { type: "data-citation"; data: CitationPartData }
-  | { type: "tool-call"; toolCallId: string };
+  | { type: "tool-call"; toolCallId: string }
+  | {
+      type: "data-retrieval";
+      data: { searched: number; sources: number; mode: "hybrid" | "lexical" };
+    }
+  | { type: "source-document"; sourceId: string; title: string };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";
@@ -136,6 +126,8 @@ export type PersonaData = {
   toolCalls: ToolCall[];
   mockReply: string;
   pendingUpdates: number;
+  /** True when the persona is stored in Postgres (not demo or session-only). */
+  live?: boolean;
   cardClass?: "sage" | "blue" | "rose" | "amber" | "stone";
 };
 export type StudioViewer = {
@@ -149,6 +141,8 @@ export type StudioData = {
   personas: Record<string, PersonaData>;
   rooms: Room[];
   roomTurns: Record<string, RoomTurn[]>;
+  /** How knowledge files are uploaded: presigned Vercel Blob or the local dev store. */
+  uploadMode?: "blob" | "local";
 };
 export type ChatStatus = "idle" | "streaming" | "error";
 export type ChatController = {

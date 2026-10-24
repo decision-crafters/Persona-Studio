@@ -1,0 +1,63 @@
+import type { Message, MessagePart } from "../types";
+import type { PersonaMessageMetadata, PersonaUIMessage } from "./types";
+
+/** Maps a PersonaUIMessage to the view model the transcript renders. */
+export function toViewMessage(
+  m: PersonaUIMessage,
+  fallbackCreatedAt?: string,
+): Message {
+  const metadata: PersonaMessageMetadata = {
+    grounded: false,
+    invalidMarkers: [],
+    model: "",
+    status: "complete",
+    createdAt: fallbackCreatedAt ?? new Date(0).toISOString(),
+    ...(m.metadata ?? {}),
+  };
+  const parts: MessagePart[] = [];
+  for (const p of m.parts) {
+    if (p.type === "text") {
+      const last = parts.at(-1);
+      if (last?.type === "text") last.text += p.text;
+      else parts.push({ type: "text", text: p.text });
+    } else if (p.type === "data-citation")
+      parts.push({ type: "data-citation", data: p.data });
+    else if (p.type === "data-retrieval")
+      parts.push({ type: "data-retrieval", data: p.data });
+    else if (p.type === "source-document")
+      parts.push({
+        type: "source-document",
+        sourceId: p.sourceId,
+        title: p.title,
+      });
+  }
+  return { id: m.id, role: m.role, metadata, parts };
+}
+
+const MARKER = /\[((?:T?\d{1,3})(?:\s*,\s*T?\d{1,3})*)\]/g;
+
+/** Splits text into prose and citation-marker segments (unknown labels stay as text). */
+export function splitMarkers(
+  text: string,
+  known: Set<string>,
+): ({ kind: "text"; text: string } | { kind: "marker"; label: string })[] {
+  const out: (
+    { kind: "text"; text: string } | { kind: "marker"; label: string }
+  )[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MARKER)) {
+    const labels = m[1].split(/\s*,\s*/);
+    if (!labels.some((l) => known.has(l))) continue;
+    if (m.index > last)
+      out.push({ kind: "text", text: text.slice(last, m.index) });
+    for (const l of labels)
+      out.push(
+        known.has(l)
+          ? { kind: "marker", label: l }
+          : { kind: "text", text: `[${l}]` },
+      );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return out;
+}

@@ -8,6 +8,7 @@ import { Portrait } from "@/lib/personas";
 import type { CitationPartData, Message, Persona, ToolCall } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
+import { splitMarkers } from "@/lib/chat/to-view";
 export function MessageItem({
   message,
   persona,
@@ -27,6 +28,39 @@ export function MessageItem({
 }) {
   const human = message.role === "user";
   const { createdAt, status, grounded } = message.metadata;
+  const citations = message.parts.flatMap((p) =>
+    p.type === "data-citation" ? [p.data] : [],
+  );
+  const byLabel = new Map(citations.map((c) => [c.n, c]));
+  const known = new Set(byLabel.keys());
+  const text = message.parts
+    .map((p) => (p.type === "text" ? p.text : ""))
+    .join("");
+  const placed = new Set(
+    splitMarkers(text, known).flatMap((s) =>
+      s.kind === "marker" ? [s.label] : [],
+    ),
+  );
+  // Citations not referenced inline (demo data) render after the text.
+  const unplaced = citations.filter((c) => !placed.has(c.n));
+  const retrieval = message.parts.find(
+    (p) => p.type === "data-retrieval",
+  )?.data;
+  const sources = message.parts.flatMap((p) =>
+    p.type === "source-document" ? [p] : [],
+  );
+  const chip = (c: CitationPartData, key: string) => (
+    <span className="citation" key={key}>
+      <button
+        type="button"
+        className="citation-chip"
+        aria-label={`Citation ${c.n}: ${c.sourceTitle}, ${c.location}${c.status === "changed" ? " (source updated)" : ""}`}
+        onClick={() => onCitation(c, message.id)}
+      >
+        [{c.n}]
+      </button>
+    </span>
+  );
   return (
     <MessageRoot className={human ? "human-message" : "persona-message"}>
       <span className="chat-avatar">
@@ -51,26 +85,34 @@ export function MessageItem({
             </time>
           </span>
         </div>
+        {!human && retrieval && (
+          <details className="text-muted-foreground text-sm">
+            <summary>
+              Searched {retrieval.sources}{" "}
+              {retrieval.sources === 1 ? "source" : "sources"}
+              {retrieval.mode === "lexical" ? " · keyword search" : ""}
+            </summary>
+            <ul>
+              {sources.map((s) => (
+                <li key={s.sourceId}>{s.title}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         <Bubble variant="ghost">
           <BubbleContent>
             <div className="whitespace-pre-wrap">
               {message.parts.map((part, i) => {
-                if (part.type === "text")
-                  return <span key={i}>{part.text}</span>;
-                if (part.type === "tool-call") return null;
-                return (
-                  <span className="citation" key={i}>
-                    <button
-                      type="button"
-                      className="citation-chip"
-                      aria-label={`Citation ${part.data.n}: ${part.data.sourceTitle}, ${part.data.location}${part.data.status === "changed" ? " (source updated)" : ""}`}
-                      onClick={() => onCitation(part.data, message.id)}
-                    >
-                      [{part.data.n}]
-                    </button>
-                  </span>
+                if (part.type !== "text") return null;
+                return splitMarkers(part.text, known).map((seg, j) =>
+                  seg.kind === "text" ? (
+                    <span key={`${i}-${j}`}>{seg.text}</span>
+                  ) : (
+                    chip(byLabel.get(seg.label)!, `${i}-${j}`)
+                  ),
                 );
               })}
+              {unplaced.map((c) => chip(c, c.citationId))}
               {streaming && (
                 <span role="status" aria-label="Generating response">
                   <span className="stream-cursor" />
@@ -78,9 +120,9 @@ export function MessageItem({
                 </span>
               )}
               {status === "stopped" && (
-                <span role="status">Response stopped.</span>
+                <span role="status"> Response stopped.</span>
               )}
-              {status === "failed" && <span>Response failed.</span>}
+              {status === "failed" && <span> Response failed.</span>}
             </div>
           </BubbleContent>
         </Bubble>
@@ -103,8 +145,8 @@ export function MessageItem({
         {!human && !streaming && status === "complete" && (
           <small className="text-muted-foreground">
             {grounded
-              ? "Grounded in demo knowledge"
-              : "Not grounded · No ready sources"}
+              ? `Grounded in ${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size === 1 ? "1 source" : `${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size} sources`}`
+              : "Not grounded in this persona’s knowledge"}
           </small>
         )}
       </MessageContent>

@@ -81,10 +81,24 @@ export function parseModelId(id: string): { provider: string; model: string } {
   return { provider: id.slice(0, i), model: id.slice(i + 1) };
 }
 
+/**
+ * Deterministic reply for the mock provider: cites passage [1] when the instructions
+ * contain passages, otherwise says the knowledge does not cover the question.
+ */
+export function mockReplyFor(prompt: unknown): string {
+  const raw = JSON.stringify(prompt);
+  const m = /<passage n=\\"1\\"[^>]*>\\n([\s\S]*?)\\n<\/passage>/.exec(raw);
+  if (!m)
+    return "My knowledge doesn't cover that yet, so I can't answer it from my sources.";
+  const first = m[1]
+    .replace(/\\n/g, " ")
+    .split(/(?<=[.!?])\s/)[0]
+    .slice(0, 200);
+  return `From what I know: ${first} [1]`;
+}
+
 /** Deterministic model for tests and e2e (AI_PROVIDER=mock). */
-export function createMockChatModel(
-  text = "This is a deterministic mock reply.",
-): LanguageModel {
+export function createMockChatModel(text?: string): LanguageModel {
   const usage = {
     inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
     outputTokens: { total: 1, text: 1, reasoning: 0 },
@@ -93,24 +107,29 @@ export function createMockChatModel(
   return new MockLanguageModelV4({
     provider: "mock",
     modelId: "mock",
-    doGenerate: async () => ({
-      content: [{ type: "text", text }],
+    doGenerate: async (options) => ({
+      content: [{ type: "text", text: text ?? mockReplyFor(options.prompt) }],
       finishReason,
       usage,
       warnings: [],
     }),
-    doStream: async () => ({
-      stream: simulateReadableStream({
-        chunks: [
-          { type: "text-start" as const, id: "t" },
-          ...text
-            .split(/(?<= )/)
-            .map((delta) => ({ type: "text-delta" as const, id: "t", delta })),
-          { type: "text-end" as const, id: "t" },
-          { type: "finish" as const, usage, finishReason },
-        ],
-      }),
-    }),
+    doStream: async (options) => {
+      const reply = text ?? mockReplyFor(options.prompt);
+      return {
+        stream: simulateReadableStream({
+          chunks: [
+            { type: "text-start" as const, id: "t" },
+            ...reply.split(/(?<= )/).map((delta) => ({
+              type: "text-delta" as const,
+              id: "t",
+              delta,
+            })),
+            { type: "text-end" as const, id: "t" },
+            { type: "finish" as const, usage, finishReason },
+          ],
+        }),
+      };
+    },
   });
 }
 
