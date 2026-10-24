@@ -1,20 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.0.0 → 1.0.1
-Bump rationale: PATCH — status transition (stage R2 in-progress → done) plus a wording
-note; no new specs, decisions or open questions.
+Version change: 1.0.1 → 1.1.0
+Bump rationale: MINOR — two new planned specs, two new decisions and two new open
+questions; no existing entry redefined.
 
 Changes this revision:
-  - Status: stage R2 (001 US2) in-progress → done; entry 001 stays in-progress
-  - Note on R2: T065–T067 shipped with R1 (debrief F1)
-  - Note on R6: re-check transcript position on a narrow window (debrief F2)
+  - Added spec 007 — Research runs (specced; stage R9)
+  - Added spec 008 — Book writing (specced; stage R10)
+  - Decision recorded: C-08 (web search through any MCP tool source; recommended default)
+  - Decision recorded: C-09 (fiction is grounded by its story bible; no constitution change)
+  - Open questions added: Q5 (confirm search vendor), Q6 (does 007 wait for 003)
 
-Specs affected: 001
-Open questions added/resolved: none
+Specs affected: 007, 008
+Open questions added/resolved: Q5, Q6 added
 
-Previous revision (1.0.0, 2026-10-24): created spec entries 001–006, decisions
-C-01..C-07, open questions Q1–Q4.
+Previous revisions: 1.0.1 (2026-10-24) stage R2 done; 1.0.0 (2026-10-24) created
+entries 001–006, C-01..C-07, Q1–Q4.
 
 Notes: Harvested from .specify/memory/constitution.md, specs/001-grounded-persona-chat/
 (spec.md Assumptions, tasks.md Notes) and the session that installed Spec Kit. No PRD
@@ -56,6 +58,10 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5      | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6         | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7         | —                           | undecided |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced, not planned)            | R3, 003*   | Implementer (review: Tosin) | planned   |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9         | Implementer (review: Tosin) | planned   |
+
+\* R9 needs durable multi-step runs. Either 003 is built first, or 007 builds the minimum it needs (Q6).
 
 ### R0 — Foundation
 
@@ -102,6 +108,16 @@ Owner is the accountable party; the reviewer approves stage exit.
   axe with zero serious/critical violations (SC-010); deploy to first cited answer under
   15 minutes (SC-011); secrets never leave the server (FR-025).
 
+### R9 — Research runs
+
+- **Exit evidence:** 007 SC-001 to SC-006; a run against a fake search tool source stays
+  within its limits, resumes after a restart, and ignores instructions planted in a page.
+
+### R10 — Book writing
+
+- **Exit evidence:** 008 SC-001 to SC-005; a nonfiction chapter drafted from a brief with
+  every claim cited; a planted story-bible contradiction is flagged; Markdown export opens cleanly.
+
 ---
 
 ## Vision & End States
@@ -112,6 +128,8 @@ Owner is the accountable party; the reviewer approves stage exit.
   owner's explicit approval, and the record of that approval is kept.
 - Personas can later talk together in rooms and run tasks with each other, without giving
   up the grounding and approval guarantees of the one-to-one chat.
+- A persona can research a question on the web and help write a book from what it found,
+  with every fact cited and every change to the manuscript approved by the owner.
 - The engine stays open source, self-hostable with one click on Vercel, and usable with
   one model provider key.
 
@@ -133,6 +151,16 @@ Owner is the accountable party; the reviewer approves stage exit.
 - **C-07 — Spec Kit is the workflow:** specify → plan → tasks → implement → converge;
   only committed artifacts cross an agent handoff. Integrations installed: Claude Code
   (default) and opencode.
+- **C-08 — Web search is a tool source, not a built-in vendor:** research runs (007) use
+  any search service connected as a live MCP tool source (001 US3), so there is no new
+  required deployment secret. Recommended default to document in the 007 plan: **Tavily**
+  (official MCP server with search and page-extract tools, free tier with no card).
+  Alternatives: **Exa** (hosted MCP usable without a key at low rate limits), **Brave
+  Search** (cheapest at volume, independent index, card needed even for free). Confirm
+  prices on the vendors' own pages before the plan (Q5).
+- **C-09 — Fiction is grounded by its story bible:** for fiction books (008) the story
+  bible is the book's knowledge; drafts may invent, and contradictions with the bible are
+  flagged. Nonfiction keeps full citation grounding. Constitution III needs no amendment.
 
 ## Planned Specs
 
@@ -202,12 +230,50 @@ Owner is the accountable party; the reviewer approves stage exit.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
+### Research and writing
+
+### 007 — Research runs [status: specced]
+
+- **Description:** A persona researches one question with web search and page-reading
+  tools over several steps and returns a cited research brief.
+- **Outcome:** an owner gets a cited brief within minutes, can keep individual sources
+  as persona knowledge with one approval each, and runs never exceed their limits.
+- **Scope (in):** start/stop runs, visible steps, captured pages, cited brief, per-run
+  limits, promote sources to knowledge with approval, durable runs, run history.
+- **Scope (out):** several personas researching together (003), images/video, non-English.
+- **Depends on:** 001 (US3 live tools), 003 or minimal durable runs (Q6).
+- **Governed by:** C-01, C-02, C-06, C-08.
+- **Spec dir:** specs/007-research-runs/
+- **Notes:** Defaults chosen while the owner was undecided are listed in the spec's
+  Clarifications and can be revisited with `/speckit-clarify`.
+
+### 008 — Book writing [status: specced]
+
+- **Description:** Books with chapters drafted by an author persona from research briefs,
+  knowledge, or a story bible; every draft and bible change is a proposal the owner approves.
+- **Outcome:** an owner can go from a research brief to an accepted, cited nonfiction
+  chapter in about 15 minutes, keep version history, and export the book as Markdown;
+  fiction drafts are checked against the story bible.
+- **Scope (in):** books, outlines, chapter drafts and revisions as proposals, version
+  history, Markdown export, story bible with continuity flags, characters from personas.
+- **Scope (out):** publishing, covers, EPUB/PDF/Word export, sharing with other people (005).
+- **Depends on:** 007, 001; US4 (several personas) depends on 002 rooms and 003.
+- **Governed by:** C-01, C-02, C-04, C-09.
+- **Spec dir:** specs/008-book-writing/
+- **Notes:** Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
+
 ## Open Questions
 
 - **Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next? Needs a decision from the maintainer.
 - **Q2** — How does an approval pause and resume a persona-to-persona run (003)?
 - **Q3** — Does shared memory (004) need a new approval UX, or does the 001 proposal card stretch to it?
 - **Q4** — Which business add-ons, if any, get their own spec, and where do they live (separate package or repo)?
+- **Q5** — Which search vendor is the documented default for 007 (Tavily recommended in
+  C-08)? Pricing came from third-party comparisons, so check each vendor's pricing page.
+  Also check whether Ollama Cloud offers web search under the existing `OLLAMA_API_KEY`;
+  that would mean no extra account at all.
+- **Q6** — Does 007 wait for durable persona runs (003), or build the minimum durable-run
+  support itself and let 003 reuse it? Building it in 007 gets research sooner.
 
 ## Cross-Cutting Notes
 
@@ -218,4 +284,4 @@ Owner is the accountable party; the reviewer approves stage exit.
 
 ---
 
-**Version**: 1.0.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
+**Version**: 1.1.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
