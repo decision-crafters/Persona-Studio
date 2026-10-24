@@ -13,6 +13,28 @@ import type {
   PersonaData,
 } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
+
+/**
+ * Remembers where `element` sits in the transcript viewport and returns a function that
+ * puts it back there, so the reading position survives the layout change when a side
+ * panel opens and closes (US1 scenario 3).
+ */
+export function anchorInTranscript(element: HTMLElement) {
+  const viewport = element.closest<HTMLElement>(
+    '[data-slot="message-scroller-viewport"]',
+  );
+  if (!viewport) return () => element.focus({ preventScroll: true });
+  const offset = () =>
+    element.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  const before = offset();
+  return () => {
+    element.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (element.isConnected) viewport.scrollTop += offset() - before;
+    });
+  };
+}
+
 export function Transcript({
   data,
   chat,

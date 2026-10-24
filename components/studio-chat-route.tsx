@@ -6,7 +6,11 @@ import { StudioChat } from "./studio-chat";
 import { MissingStudioItem } from "./studio-placeholder";
 import { MockChatProvider, useMockChat } from "@/lib/mock-chat";
 import { usePersonaChat } from "@/lib/chat/use-persona-chat";
-import { startConversation } from "@/lib/start-conversation";
+import {
+  deleteConversationIn,
+  renameConversationIn,
+  startConversation,
+} from "@/lib/start-conversation";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 import type { Message, PersonaData } from "@/lib/types";
 import {
@@ -21,6 +25,8 @@ type ChatProps = {
   data: PersonaData;
   conversationId: string;
   onNew: () => void;
+  onRename: (id: string, title: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
 };
 
@@ -94,6 +100,16 @@ export function StudioChatRoute({
     startConversation(entry, store)
       .then((c) => router.push(`/personas/${personaId}/chat/${c.id}`))
       .catch((e: Error) => setError(e.message));
+  const onRename = async (id: string, title: string) => {
+    await renameConversationIn(entry, store, id, title);
+    if (entry.live) router.refresh();
+  };
+  // Deleting the open conversation goes back to the persona, which opens the latest one.
+  const onDelete = async (id: string) => {
+    await deleteConversationIn(entry, store, id);
+    if (id === conversationId) router.replace(`/personas/${personaId}`);
+    else if (entry.live) router.refresh();
+  };
   if (entry.live) {
     if (!initialMessages) return <MissingStudioItem />;
     return (
@@ -106,6 +122,8 @@ export function StudioChatRoute({
           initialMessages={initialMessages}
           onDecide={decide}
           onNew={onNew}
+          onRename={onRename}
+          onDelete={onDelete}
         />
       </>
     );
@@ -120,6 +138,8 @@ export function StudioChatRoute({
         conversationId={conversationId}
         onDecide={decide}
         onNew={onNew}
+        onRename={onRename}
+        onDelete={onDelete}
       />
     </MockChatProvider>
   );
