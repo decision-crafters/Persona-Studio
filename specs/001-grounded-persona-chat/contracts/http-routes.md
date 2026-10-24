@@ -28,7 +28,13 @@ All handlers run on the Node.js runtime. Set `maxDuration` explicitly where note
 - Purpose: "View original" for an uploaded source. It streams a private blob after authorizing the request.
 - `200` streams the file bytes with `Content-Type` from the blob, `Content-Disposition: inline`, and `Cache-Control: private, no-store`. Returns `404` if the source isn't the owner's or has no blob.
 
-## `POST /api/queues/knowledge-ingest` *(private consumer)*
+## `GET /api/knowledge/sources/[sourceId]/versions/[version]/snapshot`
+
+- Purpose: "View whole document" (FR-011, clarification 2026-10-18). Streams the extracted-text snapshot for that source version, for URL and file sources alike.
+- `200` `text/plain; charset=utf-8`, `Cache-Control: private, no-store`. Optional `?citationId=` is checked to belong to the same source and owner; the client uses the citation's location to highlight the passage.
+- `404` if the source or version isn't the owner's or has no snapshot. Works after the source is removed (`status='deleted'`), so old citations still open.
+
+## `POST /api/queues/knowledge-ingest` _(private consumer)_
 
 - `export const POST = handleCallback(ingestHandler, { visibilityTimeoutSeconds: 600 })`, configured in `vercel.json` as `experimentalTriggers: [{ type: 'queue/v2beta', topic: 'knowledge-ingest', maxDeliveries: 5 }]`.
 - It has no public URL, and only Vercel's queue infrastructure invokes it. Payload and semantics are in [queue-messages.md](./queue-messages.md).

@@ -16,7 +16,13 @@
 - Q: Which knowledge source types are in scope for phase 1 as indexed knowledge? → A: Only uploaded files (PDF, plain text, Markdown) and web URLs. Notion, Google Drive, and similar workspaces are available in phase 1 only as live tools, not as indexed or synced knowledge. Continuous sync is deferred.
 - Q: Who can use a phase 1 deployment? → A: A single owner behind a simple sign-in. Multi-user accounts with separate data are deferred to a later phase. Every owned record carries an owner identifier now, so that change will be easier later.
 
-## User Scenarios & Testing *(mandatory)*
+### Session 2026-10-18
+
+- Q: How does the user inspect earlier persona versions (FR-005)? → A: A read-only Versions tab in the persona editor lists each saved version with its date and a summary of what changed. There is no restore in phase 1.
+- Q: What does "view the surrounding document" show for a web URL source (FR-011)? → A: When a URL is added or refreshed, a text snapshot of the extracted page is stored with that source version. "View whole document" opens that snapshot with the cited passage highlighted. Uploaded files open their stored original or extracted text the same way.
+- Q: Where and how is a persona deleted (FR-002)? → A: A Delete button in a danger-zone area of the persona editor. It asks the user to confirm by typing the persona name, then permanently deletes the persona's conversations, messages, citations, knowledge sources and passages, stored files and snapshots, memories, and tool configuration. Nothing is kept for recovery.
+
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Create a persona and get a cited answer (Priority: P1)
 
@@ -159,17 +165,17 @@ persona's documents.
 - The owner's session expires mid-conversation: the in-progress reply is either completed or marked incomplete, and the owner is asked to sign in again without losing the conversation.
 - A persona's name is empty or duplicates another persona's name: an empty name is blocked, and a duplicate is allowed but shown with a warning.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
 **Personas**
 
 - **FR-001**: Users MUST be able to create a persona with only a name. Identity line, backstory, values, voice guide, tone settings, avatar, and boundaries are optional with defaults.
-- **FR-002**: Users MUST be able to edit and delete a persona. Deleting asks for confirmation and removes the persona's knowledge, memories, and conversations.
+- **FR-002**: Users MUST be able to edit and delete a persona. Delete is offered in a danger-zone area of the persona editor and requires the user to confirm by typing the persona's name. Deletion is permanent and removes the persona's conversations, messages, citations, knowledge sources and passages, stored files and snapshots, memories, and tool configuration.
 - **FR-003**: Each persona MUST have its own identity, knowledge, tool permissions, memories, and conversations. No data is shared between personas unless the user explicitly shares it.
 - **FR-004**: The system MUST apply a default set of hard boundaries to every persona (never fabricate sources, never run write actions without approval, always disclose uncertainty). Only the user can edit these, never the persona.
-- **FR-005**: The system MUST save a version of the persona's identity each time the user saves changes, so earlier versions can be inspected later.
+- **FR-005**: The system MUST save a version of the persona's identity each time the user saves changes. A read-only Versions view in the persona editor MUST list each version with its date and a summary of what changed. Restoring an earlier version is out of scope for this phase.
 - **FR-006**: Users MUST be able to import and export persona definitions in a documented file format that covers identity, voice, values, and boundaries. Unsupported imported fields are reported to the user.
 
 **Knowledge & grounding**
@@ -178,7 +184,7 @@ persona's documents.
 - **FR-008**: The system MUST show each knowledge source's processing status (queued, processing, ready, failed with a reason) and passage count. Users can retry, remove, or replace a source.
 - **FR-009**: When answering, the persona MUST use only that persona's ready knowledge, its accepted memories, and its permitted tool results as evidence.
 - **FR-010**: Each statement drawn from knowledge or a tool result MUST carry a numbered citation tied to a specific passage or tool result.
-- **FR-011**: Selecting a citation MUST open a source panel showing the source title, its type, the location of the passage, and the cited passage highlighted and focused, with an option to view the surrounding document.
+- **FR-011**: Selecting a citation MUST open a source panel showing the source title, its type, the location of the passage, and the cited passage highlighted and focused, with an option to view the whole document. For web URL sources the system stores a text snapshot of the extracted page for each source version, and the whole-document view opens that snapshot with the cited passage highlighted. Uploaded files open their stored original or extracted text the same way.
 - **FR-012**: When evidence is insufficient, the persona MUST say so, MUST NOT produce citations, and the reply MUST be visibly marked as ungrounded.
 - **FR-013**: The system MUST store each citation's passage text and source reference with the message, so citations still resolve after reloads and after the source changes or is deleted (see FR-014).
 - **FR-014**: If a cited source has been removed or replaced, its citation MUST still show the captured passage, together with a notice that the source has changed.
@@ -217,7 +223,7 @@ persona's documents.
 
 - **FR-032**: All flows in this feature MUST be operable by keyboard alone. Streaming replies, approval requests, and status changes MUST be announced to assistive technologies. Persona identity MUST never be conveyed by color alone.
 
-### Key Entities *(include if feature involves data)*
+### Key Entities _(include if feature involves data)_
 
 - **Persona**: A character or perspective the user talks to. Attributes: name, one-line identity, backstory, values, voice guide, tone settings (for example warmth, directness), avatar, accent, hard boundaries, chosen model (optional), created and updated dates. Owns knowledge sources, tool connections, memories, conversations, and identity versions.
 - **Persona Version**: An immutable snapshot of a persona's identity fields at a point in time, with a version label and the reason for the change. It is the basis for later rollback and soul-evolution diffs.
@@ -233,7 +239,7 @@ persona's documents.
 - **Memory Item**: Something a persona remembers about the user or the work. Attributes: text, scope (private to this persona in this phase), origin message, status (proposed, accepted, rejected), decided-at time, created and edited dates. Only accepted items are ever used in replies.
 - **Workspace Settings**: Owner-level configuration such as the default model and provider connection status. Secrets are referenced, not exposed.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

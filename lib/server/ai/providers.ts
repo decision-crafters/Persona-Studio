@@ -1,0 +1,144 @@
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { createGateway, simulateReadableStream, type LanguageModel } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+
+/**
+ * Model provider factory (research R1/R2, constitution VI).
+ * Model ids are "provider:model". Ollama Cloud is the default and needs one key,
+ * read from OLLAMA_API_KEY or its alias OLLAMA_CLOUD_API_KEY (OLLAMA_API_KEY wins).
+ * Secrets are read here only and never returned to callers.
+ */
+export type Env = Record<string, string | undefined>;
+
+export class ProviderNotConfiguredError extends Error {
+  readonly code = "provider_not_configured";
+  constructor(message = "No chat model provider is configured") {
+    super(message);
+  }
+}
+
+const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+
+export function ollamaApiKey(env: Env = process.env): string | undefined {
+  return clean(env.OLLAMA_API_KEY) ?? clean(env.OLLAMA_CLOUD_API_KEY);
+}
+
+export function isMockProvider(env: Env = process.env): boolean {
+  if (env.AI_PROVIDER !== "mock") return false;
+  if (env.VERCEL_ENV === "production") {
+    throw new Error("AI_PROVIDER=mock is refused in production");
+  }
+  return true;
+}
+
+export type ProviderStatus = {
+  chatProvider: "configured" | "missing";
+  providers: {
+    ollama: "configured" | "missing";
+    gateway: "oidc" | "key" | "missing";
+  };
+  embeddings: "gateway" | "openai-compatible" | "none";
+};
+
+export function gatewayAuth(
+  env: Env = process.env,
+): "oidc" | "key" | "missing" {
+  if (clean(env.AI_GATEWAY_API_KEY)) return "key";
+  if (clean(env.VERCEL_OIDC_TOKEN)) return "oidc";
+  return "missing";
+}
+
+export function embeddingMode(
+  env: Env = process.env,
+): ProviderStatus["embeddings"] {
+  const model = clean(env.EMBEDDING_MODEL) ?? "openai/text-embedding-3-small";
+  if (model === "none") return "none";
+  if (clean(env.EMBEDDING_BASE_URL)) return "openai-compatible";
+  return gatewayAuth(env) === "missing" ? "none" : "gateway";
+}
+
+/** Reports presence only, never values (FR-025, FR-031). */
+export function providerStatus(env: Env = process.env): ProviderStatus {
+  const ollama = ollamaApiKey(env) ? "configured" : "missing";
+  const gateway = gatewayAuth(env);
+  const configured =
+    isMockProvider(env) || ollama === "configured" || gateway !== "missing";
+  return {
+    chatProvider: configured ? "configured" : "missing",
+    providers: { ollama, gateway },
+    embeddings: embeddingMode(env),
+  };
+}
+
+export function defaultChatModelId(env: Env = process.env): string {
+  return `ollama:${clean(env.OLLAMA_MODEL) ?? "gpt-oss:120b"}`;
+}
+
+export function parseModelId(id: string): { provider: string; model: string } {
+  const i = id.indexOf(":");
+  if (i <= 0 || i === id.length - 1)
+    throw new Error(`Invalid model id "${id}" (expected provider:model)`);
+  return { provider: id.slice(0, i), model: id.slice(i + 1) };
+}
+
+/** Deterministic model for tests and e2e (AI_PROVIDER=mock). */
+export function createMockChatModel(
+  text = "This is a deterministic mock reply.",
+): LanguageModel {
+  const usage = {
+    inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 1, text: 1, reasoning: 0 },
+  };
+  const finishReason = { unified: "stop" as const, raw: "stop" };
+  return new MockLanguageModelV4({
+    provider: "mock",
+    modelId: "mock",
+    doGenerate: async () => ({
+      content: [{ type: "text", text }],
+      finishReason,
+      usage,
+      warnings: [],
+    }),
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: "text-start" as const, id: "t" },
+          ...text
+            .split(/(?<= )/)
+            .map((delta) => ({ type: "text-delta" as const, id: "t", delta })),
+          { type: "text-end" as const, id: "t" },
+          { type: "finish" as const, usage, finishReason },
+        ],
+      }),
+    }),
+  });
+}
+
+export function getChatModel(
+  id: string = defaultChatModelId(),
+  env: Env = process.env,
+): LanguageModel {
+  if (isMockProvider(env)) return createMockChatModel();
+  const { provider, model } = parseModelId(id);
+  if (provider === "ollama") {
+    const apiKey = ollamaApiKey(env);
+    if (!apiKey)
+      throw new ProviderNotConfiguredError(
+        "Add an Ollama Cloud key (OLLAMA_API_KEY)",
+      );
+    return createOpenAICompatible({
+      name: "ollama",
+      baseURL: clean(env.OLLAMA_BASE_URL) ?? "https://ollama.com/v1",
+      apiKey,
+    }).chatModel(model);
+  }
+  // Other providers (openai, anthropic, …) go through the Vercel AI Gateway.
+  const auth = gatewayAuth(env);
+  if (auth === "missing")
+    throw new ProviderNotConfiguredError(
+      `Provider "${provider}" needs the AI Gateway`,
+    );
+  return createGateway({ apiKey: clean(env.AI_GATEWAY_API_KEY) })(
+    `${provider}/${model}`,
+  );
+}

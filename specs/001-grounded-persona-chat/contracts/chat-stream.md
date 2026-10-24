@@ -6,13 +6,14 @@ Server: `app/api/chat/route.ts` (Node runtime, `maxDuration = 60`). Client: `use
 
 ```ts
 type ChatRequest = {
-  conversationId: string;          // must belong to the owner and be kind 'direct'
-  personaId: string;               // must equal conversation.persona_id
-  message?: PersonaUIMessage;      // the new user message (role 'user', text parts only)
-  approvals?: Array<{              // present when resuming after approval responses
+  conversationId: string; // must belong to the owner and be kind 'direct'
+  personaId: string; // must equal conversation.persona_id
+  message?: PersonaUIMessage; // the new user message (role 'user', text parts only)
+  approvals?: Array<{
+    // present when resuming after approval responses
     approvalId: string;
     approved: boolean;
-    reason?: string;               // optional decline reason
+    reason?: string; // optional decline reason
   }>;
 };
 ```
@@ -60,16 +61,16 @@ Abort handling: when the client calls `stop()` or disconnects, the response mess
 
 ## Stream parts the client must handle
 
-| Part `type` | Persisted | Meaning / rendering |
-|---|---|---|
-| `text` | yes | Assistant prose. `[n]` / `[Tn]` markers become `CitationChip`s bound to `data-citation` parts. Unresolved markers render as plain text. |
-| `source-document` | yes | One per retrieved source. Rendered as "Searched N sources", collapsed. |
-| `data-retrieval` | yes | `{ searched, sources, mode }` |
-| `data-citation` | yes | `CitationPartData` (see `ui-message-types.ts`). Opens the source panel. |
-| `data-memory-proposal` | yes | `{ memoryId, text, status }`. `MemoryProposalCard` with Accept, Edit and Reject calls `decideMemoryProposal`. |
-| `tool-{name}` / `dynamic-tool` | yes | States: `input-streaming`, `input-available`, `approval-requested`, `approval-responded`, `output-available`, `output-error`, `output-denied`. `approval-requested` with `approval.isAutomatic !== true` renders `ApprovalCard` using `approval.descriptor` (`personaName`, `toolSourceName`, `kind`) and `input` as the args table. |
-| `reasoning` | no (dropped before persist) | Not shown in phase 1. |
-| message metadata | yes | `{ grounded, invalidMarkers, model, status }`. When `grounded === false`, show the "Not grounded in this persona's knowledge" badge (FR-012). |
+| Part `type`                    | Persisted                   | Meaning / rendering                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `text`                         | yes                         | Assistant prose. `[n]` / `[Tn]` markers become `CitationChip`s bound to `data-citation` parts. Unresolved markers render as plain text.                                                                                                                                                                                              |
+| `source-document`              | yes                         | One per retrieved source. Rendered as "Searched N sources", collapsed.                                                                                                                                                                                                                                                               |
+| `data-retrieval`               | yes                         | `{ searched, sources, mode }`                                                                                                                                                                                                                                                                                                        |
+| `data-citation`                | yes                         | `CitationPartData` (see `ui-message-types.ts`). Opens the source panel.                                                                                                                                                                                                                                                              |
+| `data-memory-proposal`         | yes                         | `{ memoryId, text, status }`. `MemoryProposalCard` with Accept, Edit and Reject calls `decideMemoryProposal`.                                                                                                                                                                                                                        |
+| `tool-{name}` / `dynamic-tool` | yes                         | States: `input-streaming`, `input-available`, `approval-requested`, `approval-responded`, `output-available`, `output-error`, `output-denied`. `approval-requested` with `approval.isAutomatic !== true` renders `ApprovalCard` using `approval.descriptor` (`personaName`, `toolSourceName`, `kind`) and `input` as the args table. |
+| `reasoning`                    | no (dropped before persist) | Not shown in phase 1.                                                                                                                                                                                                                                                                                                                |
+| message metadata               | yes                         | `{ grounded, invalidMarkers, model, status }`. When `grounded === false`, show the "Not grounded in this persona's knowledge" badge (FR-012).                                                                                                                                                                                        |
 
 ## Approval round-trip (FR-022, FR-023)
 

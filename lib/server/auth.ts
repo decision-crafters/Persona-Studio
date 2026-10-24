@@ -1,0 +1,117 @@
+import "server-only";
+import { betterAuth, APIError } from "better-auth";
+import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { nextCookies } from "better-auth/next-js";
+import { eq, isNull } from "drizzle-orm";
+import { getDb, type Db } from "./db/client";
+import {
+  account,
+  deployment,
+  session,
+  user,
+  verification,
+  workspaceSettings,
+} from "./db/schema";
+
+/** The single owner of this deployment, or null before first-run setup (FR-029). */
+export async function getDeploymentOwnerId(db?: Db): Promise<string | null> {
+  const d = db ?? (await getDb());
+  const [row] = await d
+    .select({ ownerId: deployment.ownerId })
+    .from(deployment)
+    .limit(1);
+  return row?.ownerId ?? null;
+}
+
+/**
+ * Atomically records `userId` as the owner if none exists yet.
+ * Returns false when another account already won the race.
+ */
+export async function claimOwnership(db: Db, userId: string): Promise<boolean> {
+  await db.insert(deployment).values({ id: "singleton" }).onConflictDoNothing();
+  const claimed = await db
+    .update(deployment)
+    .set({ ownerId: userId })
+    .where(isNull(deployment.ownerId))
+    .returning({ ownerId: deployment.ownerId });
+  if (!claimed.length) return false;
+  await db
+    .insert(workspaceSettings)
+    .values({ ownerId: userId })
+    .onConflictDoNothing();
+  return true;
+}
+
+function buildAuth(
+  db: Db,
+  env: Record<string, string | undefined> = process.env,
+) {
+  const ownerEmail = env.OWNER_EMAIL?.trim().toLowerCase() || undefined;
+  return betterAuth({
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL:
+      env.BETTER_AUTH_URL ||
+      (env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : undefined),
+    database: drizzleAdapter(db, {
+      provider: "pg",
+      schema: { user, session, account, verification },
+    }),
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      autoSignIn: true,
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // Owner bootstrap: only the first account may be created (FR-029).
+          before: async (data) => {
+            if (await getDeploymentOwnerId(db)) {
+              throw new APIError("FORBIDDEN", {
+                message:
+                  "Sign-up is closed. This deployment already has an owner.",
+              });
+            }
+            if (ownerEmail && data.email.toLowerCase() !== ownerEmail) {
+              throw new APIError("FORBIDDEN", {
+                message: "Only the configured owner email may complete setup.",
+              });
+            }
+            return { data };
+          },
+          after: async (created) => {
+            if (!(await claimOwnership(db, created.id))) {
+              // Lost a concurrent setup race: remove the extra account.
+              await db.delete(user).where(eq(user.id, created.id));
+              throw new APIError("FORBIDDEN", {
+                message: "Sign-up is closed.",
+              });
+            }
+          },
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export type Auth = ReturnType<typeof buildAuth>;
+const authStore = globalThis as unknown as {
+  __personaAuth?: Promise<Auth> | null;
+};
+
+export function getAuth(): Promise<Auth> {
+  authStore.__personaAuth ??= getDb().then((db) => buildAuth(db));
+  return authStore.__personaAuth;
+}
+
+/** Tests build an auth instance against their own database. */
+export function createAuthForTests(
+  db: Db,
+  env: Record<string, string | undefined>,
+) {
+  authStore.__personaAuth = Promise.resolve(buildAuth(db, env));
+  return authStore.__personaAuth;
+}

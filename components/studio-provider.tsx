@@ -11,6 +11,7 @@ import type {
   Message,
   PersonaData,
   StudioData,
+  ToolCall,
 } from "@/lib/types";
 
 type StudioStore = {
@@ -21,6 +22,10 @@ type StudioStore = {
     personaId: string,
     conversationId: string,
     update: (messages: Message[]) => Message[],
+  ) => void;
+  updateToolCalls: (
+    personaId: string,
+    update: (calls: ToolCall[]) => ToolCall[],
   ) => void;
 };
 const StudioContext = createContext<StudioStore | null>(null);
@@ -105,9 +110,30 @@ export function StudioProvider({
     },
     [],
   );
+  const updateToolCalls = useCallback(
+    (personaId: string, update: (calls: ToolCall[]) => ToolCall[]) =>
+      setData((prev) => {
+        const entry = prev.personas[personaId];
+        if (!entry) return prev;
+        return {
+          ...prev,
+          personas: {
+            ...prev.personas,
+            [personaId]: { ...entry, toolCalls: update(entry.toolCalls) },
+          },
+        };
+      }),
+    [],
+  );
   return (
     <StudioContext.Provider
-      value={{ data, savePersona, createConversation, updateMessages }}
+      value={{
+        data,
+        savePersona,
+        createConversation,
+        updateMessages,
+        updateToolCalls,
+      }}
     >
       {children}
     </StudioContext.Provider>

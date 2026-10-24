@@ -2,7 +2,9 @@ pmOnFail: ignore
 
 allowBuilds:
   esbuild: true
+  unrs-resolver: false
 
 minimumReleaseAgeExclude:
-  - "@next/*"
+  - '@next/*'
   - next
+  - eslint-config-next@16.4.3

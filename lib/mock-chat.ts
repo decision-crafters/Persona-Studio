@@ -39,7 +39,9 @@ export function useMockChat(conversationId: string): ChatController {
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
   const sessionRef = useRef(session);
-  sessionRef.current = session;
+  useEffect(() => {
+    sessionRef.current = session;
+  });
   useEffect(
     () => () => {
       const task = pending.current;

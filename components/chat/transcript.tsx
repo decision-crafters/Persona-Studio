@@ -12,14 +12,17 @@ import type {
   CitationPartData,
   PersonaData,
 } from "@/lib/types";
+import type { ToolDecision } from "@/lib/tool-calls";
 export function Transcript({
   data,
   chat,
   onCitation,
   onContext,
+  onDecide,
 }: {
   data: PersonaData;
   chat: ChatController;
+  onDecide: (toolCallId: string, decision: ToolDecision) => void;
   onCitation: (citation: CitationPartData, messageId: string) => void;
   onContext: () => void;
 }) {
@@ -70,6 +73,8 @@ export function Transcript({
                   key={message.id}
                   message={message}
                   persona={data.persona}
+                  toolCalls={data.toolCalls}
+                  onDecide={onDecide}
                   streaming={
                     chat.status === "streaming" &&
                     message.id === chat.messages.at(-1)?.id

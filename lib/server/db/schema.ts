@@ -1,0 +1,545 @@
+/**
+ * Drizzle schema for phase 1 (specs/001-grounded-persona-chat/data-model.md).
+ * Every owned table carries owner_id → user.id ON DELETE CASCADE (FR-029a), and
+ * persona children cascade from personas so deletePersona is a hard delete (FR-002).
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  vector,
+} from "drizzle-orm/pg-core";
+
+const tsvector = customType<{ data: string }>({
+  dataType: () => "tsvector",
+});
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+const createdAt = () => ts("created_at").notNull().defaultNow();
+const updatedAt = () => ts("updated_at").notNull().defaultNow();
+
+// --- Better Auth tables (Drizzle adapter field names) ---
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: ts("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: ts("access_token_expires_at"),
+    refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// --- Enums ---
+export const personaVersionOrigin = pgEnum("persona_version_origin", [
+  "create",
+  "user_edit",
+  "import",
+]);
+export const knowledgeSourceKind = pgEnum("knowledge_source_kind", [
+  "pdf",
+  "text",
+  "markdown",
+  "url",
+]);
+export const knowledgeSourceStatus = pgEnum("knowledge_source_status", [
+  "queued",
+  "processing",
+  "ready",
+  "failed",
+  "deleted",
+]);
+export const knowledgeCategory = pgEnum("knowledge_category", [
+  "fact",
+  "event",
+  "preference",
+  "discovery",
+  "voice",
+]);
+export const toolTransport = pgEnum("tool_transport", ["http", "sse"]);
+export const toolSourceStatus = pgEnum("tool_source_status", [
+  "untested",
+  "connected",
+  "error",
+  "drifted",
+]);
+export const toolKind = pgEnum("tool_kind", ["read", "write", "unknown"]);
+export const toolPermission = pgEnum("tool_permission", [
+  "auto",
+  "approval",
+  "off",
+]);
+export const conversationKind = pgEnum("conversation_kind", ["direct"]);
+export const messageRole = pgEnum("message_role", [
+  "user",
+  "assistant",
+  "system",
+]);
+export const citationKind = pgEnum("citation_kind", ["passage", "tool_result"]);
+export const toolCallStatus = pgEnum("tool_call_status", [
+  "pending",
+  "approved",
+  "declined",
+  "auto",
+  "running",
+  "completed",
+  "failed",
+]);
+export const memoryScope = pgEnum("memory_scope", ["private"]);
+export const memoryStatus = pgEnum("memory_status", [
+  "proposed",
+  "accepted",
+  "rejected",
+  "deleted",
+]);
+
+const ownerId = () =>
+  text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+const personaId = () =>
+  text("persona_id")
+    .notNull()
+    .references(() => personas.id, { onDelete: "cascade" });
+
+// --- Deployment & settings ---
+export const deployment = pgTable(
+  "deployment",
+  {
+    id: text("id").primaryKey().default("singleton"),
+    ownerId: text("owner_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [check("deployment_singleton", sql`${t.id} = 'singleton'`)],
+);
+export const workspaceSettings = pgTable("workspace_settings", {
+  ownerId: text("owner_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  defaultChatModel: text("default_chat_model")
+    .notNull()
+    .default("ollama:gpt-oss:120b"),
+  features: jsonb("features")
+    .$type<{ rooms: boolean; evolution: boolean }>()
+    .notNull()
+    .default({ rooms: false, evolution: false }),
+  updatedAt: updatedAt(),
+});
+
+// --- Personas ---
+export type AvatarJson =
+  { kind: "preset"; index: number } | { kind: "image"; blobPath: string };
+export const personas = pgTable(
+  "personas",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    identity: text("identity").notNull().default(""),
+    backstory: text("backstory").notNull().default(""),
+    values: text("values")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    voiceGuide: text("voice_guide").notNull().default(""),
+    warmth: smallint("warmth").notNull().default(75),
+    directness: smallint("directness").notNull().default(60),
+    avatar: jsonb("avatar").$type<AvatarJson>().notNull(),
+    accent: text("accent").notNull(),
+    boundaries: text("boundaries")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    chatModel: text("chat_model"),
+    currentVersion: integer("current_version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("personas_owner_slug_uq").on(t.ownerId, t.slug),
+    check(
+      "personas_name_len",
+      sql`char_length(btrim(${t.name})) between 1 and 80`,
+    ),
+    check("personas_identity_len", sql`char_length(${t.identity}) <= 140`),
+    check("personas_backstory_len", sql`char_length(${t.backstory}) <= 4000`),
+    check("personas_voice_len", sql`char_length(${t.voiceGuide}) <= 2000`),
+    check(
+      "personas_values_len",
+      sql`coalesce(array_length(${t.values}, 1), 0) <= 12`,
+    ),
+    check("personas_warmth_range", sql`${t.warmth} between 0 and 100`),
+    check("personas_directness_range", sql`${t.directness} between 0 and 100`),
+    check("personas_accent_hex", sql`${t.accent} ~ '^#[0-9a-fA-F]{6}$'`),
+    check("personas_version_min", sql`${t.currentVersion} >= 1`),
+  ],
+);
+export type PersonaIdentitySnapshot = {
+  name: string;
+  identity: string;
+  backstory: string;
+  values: string[];
+  voiceGuide: string;
+  warmth: number;
+  directness: number;
+  boundaries: string[];
+};
+export const personaVersions = pgTable(
+  "persona_versions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    version: integer("version").notNull(),
+    snapshot: jsonb("snapshot").$type<PersonaIdentitySnapshot>().notNull(),
+    origin: personaVersionOrigin("origin").notNull(),
+    parentVersionId: text("parent_version_id"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("persona_versions_uq").on(t.personaId, t.version),
+    index("persona_versions_owner_idx").on(t.ownerId, t.personaId),
+  ],
+);
+
+// --- Knowledge ---
+export const knowledgeSources = pgTable(
+  "knowledge_sources",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    kind: knowledgeSourceKind("kind").notNull(),
+    title: text("title").notNull(),
+    blobPath: text("blob_path"),
+    url: text("url"),
+    byteSize: integer("byte_size"),
+    status: knowledgeSourceStatus("status").notNull().default("queued"),
+    error: text("error"),
+    version: integer("version").notNull().default(1),
+    passageCount: integer("passage_count").notNull().default(0),
+    lastFetchedAt: ts("last_fetched_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("knowledge_sources_owner_idx").on(t.ownerId, t.personaId),
+    check(
+      "knowledge_sources_origin",
+      sql`(${t.kind} = 'url' and ${t.url} is not null and ${t.blobPath} is null) or (${t.kind} <> 'url' and ${t.blobPath} is not null and ${t.url} is null)`,
+    ),
+  ],
+);
+export const knowledgeSourceVersions = pgTable(
+  "knowledge_source_versions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => knowledgeSources.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    originalBlobPath: text("original_blob_path"),
+    snapshotBlobPath: text("snapshot_blob_path").notNull(),
+    snapshotBytes: integer("snapshot_bytes").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("knowledge_source_versions_uq").on(t.sourceId, t.version),
+    index("knowledge_source_versions_owner_idx").on(t.ownerId, t.personaId),
+  ],
+);
+export const knowledgeChunks = pgTable(
+  "knowledge_chunks",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => knowledgeSources.id, { onDelete: "cascade" }),
+    sourceVersion: integer("source_version").notNull(),
+    ordinal: integer("ordinal").notNull(),
+    text: text("text").notNull(),
+    location: text("location").notNull(),
+    page: integer("page"),
+    headingPath: text("heading_path").array(),
+    charStart: integer("char_start").notNull(),
+    charEnd: integer("char_end").notNull(),
+    category: knowledgeCategory("category"),
+    evidenceLevel: smallint("evidence_level"),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('english', "text")`),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    embeddingModel: text("embedding_model"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("knowledge_chunks_owner_idx").on(t.ownerId, t.personaId),
+    index("knowledge_chunks_source_idx").on(t.sourceId, t.sourceVersion),
+    index("knowledge_chunks_tsv_idx").using("gin", t.tsv),
+    index("knowledge_chunks_embedding_idx").using(
+      "hnsw",
+      t.embedding.op("vector_cosine_ops"),
+    ),
+    check(
+      "knowledge_chunks_evidence",
+      sql`${t.evidenceLevel} is null or ${t.evidenceLevel} between 1 and 4`,
+    ),
+  ],
+);
+
+// --- Tools ---
+export const toolSources = pgTable(
+  "tool_sources",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    transport: toolTransport("transport").notNull().default("http"),
+    authHeaderName: text("auth_header_name"),
+    /** AES-256-GCM ciphertext. Never select into client payloads (FR-025). */
+    authHeaderCiphertext: bytea("auth_header_ciphertext"),
+    status: toolSourceStatus("status").notNull().default("untested"),
+    lastError: text("last_error"),
+    lastCheckedAt: ts("last_checked_at"),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("tool_sources_owner_idx").on(t.ownerId, t.personaId)],
+);
+export const tools = pgTable(
+  "tools",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    toolSourceId: text("tool_source_id")
+      .notNull()
+      .references(() => toolSources.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    annotations: jsonb("annotations")
+      .$type<{ readOnlyHint?: boolean; destructiveHint?: boolean }>()
+      .notNull()
+      .default({}),
+    kind: toolKind("kind").notNull().default("unknown"),
+    permission: toolPermission("permission").notNull().default("off"),
+    fingerprint: text("fingerprint"),
+    drifted: boolean("drifted").notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("tools_source_name_uq").on(t.toolSourceId, t.name),
+    index("tools_owner_idx").on(t.ownerId, t.toolSourceId),
+    check(
+      "tools_auto_read_only",
+      sql`${t.permission} <> 'auto' or ${t.kind} = 'read'`,
+    ),
+  ],
+);
+
+// --- Conversations ---
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    kind: conversationKind("kind").notNull().default("direct"),
+    roomId: text("room_id"),
+    title: text("title").notNull().default("New conversation"),
+    lastMessageAt: ts("last_message_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("conversations_owner_idx").on(
+      t.ownerId,
+      t.personaId,
+      t.lastMessageAt,
+    ),
+  ],
+);
+export type MessageMetadataJson = {
+  grounded: boolean;
+  invalidMarkers: string[];
+  model: string;
+  status: "complete" | "stopped" | "failed";
+  createdAt: string;
+  usage?: { inputTokens?: number; outputTokens?: number };
+};
+export const messages = pgTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    role: messageRole("role").notNull(),
+    authorPersonaId: text("author_persona_id"),
+    parts: jsonb("parts").$type<unknown[]>().notNull(),
+    metadata: jsonb("metadata").$type<MessageMetadataJson>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("messages_conversation_idx").on(t.conversationId, t.createdAt),
+    index("messages_owner_idx").on(t.ownerId, t.conversationId),
+  ],
+);
+export const toolCalls = pgTable(
+  "tool_calls",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: text("message_id").notNull(),
+    personaId: personaId(),
+    toolId: text("tool_id").notNull(),
+    approvalId: text("approval_id").unique(),
+    args: jsonb("args").$type<Record<string, unknown>>().notNull().default({}),
+    argsHash: text("args_hash").notNull(),
+    status: toolCallStatus("status").notNull(),
+    result: jsonb("result"),
+    error: text("error"),
+    decidedAt: ts("decided_at"),
+    startedAt: ts("started_at"),
+    finishedAt: ts("finished_at"),
+  },
+  (t) => [index("tool_calls_owner_idx").on(t.ownerId, t.conversationId)],
+);
+export const citations = pgTable(
+  "citations",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    n: text("n").notNull(),
+    kind: citationKind("kind").notNull(),
+    chunkId: text("chunk_id").references(() => knowledgeChunks.id, {
+      onDelete: "set null",
+    }),
+    sourceId: text("source_id").references(() => knowledgeSources.id, {
+      onDelete: "set null",
+    }),
+    sourceVersion: integer("source_version"),
+    toolCallId: text("tool_call_id").references(() => toolCalls.id, {
+      onDelete: "set null",
+    }),
+    sourceTitle: text("source_title").notNull(),
+    sourceKind: text("source_kind").notNull(),
+    location: text("location").notNull(),
+    passage: text("passage").notNull(),
+    contextBefore: text("context_before"),
+    contextAfter: text("context_after"),
+  },
+  (t) => [
+    uniqueIndex("citations_message_n_uq").on(t.messageId, t.n),
+    index("citations_owner_idx").on(t.ownerId, t.messageId),
+    check(
+      "citations_context_len",
+      sql`coalesce(char_length(${t.contextBefore}), 0) <= 600 and coalesce(char_length(${t.contextAfter}), 0) <= 600`,
+    ),
+  ],
+);
+
+// --- Memory ---
+export const memoryItems = pgTable(
+  "memory_items",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    scope: memoryScope("scope").notNull().default("private"),
+    roomId: text("room_id"),
+    proposedText: text("proposed_text").notNull(),
+    text: text("text"),
+    status: memoryStatus("status").notNull().default("proposed"),
+    originMessageId: text("origin_message_id").references(() => messages.id, {
+      onDelete: "set null",
+    }),
+    decidedAt: ts("decided_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("memory_items_owner_idx").on(t.ownerId, t.personaId, t.status),
+    check(
+      "memory_items_proposed_len",
+      sql`char_length(${t.proposedText}) <= 500`,
+    ),
+    check(
+      "memory_items_decided",
+      sql`${t.status} not in ('accepted', 'rejected') or ${t.decidedAt} is not null`,
+    ),
+    check(
+      "memory_items_text_when_accepted",
+      sql`${t.status} <> 'accepted' or ${t.text} is not null`,
+    ),
+  ],
+);

@@ -1,14 +1,17 @@
 "use client";
-import { FileText, Lock, X } from "lucide-react";
+import { useEffect } from "react";
+import Link from "next/link";
+import { FileText, Lock, TriangleAlert, Wrench, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
-import type { CitationDTO, PersonaData } from "@/lib/types";
+import type { CitationDTO, PersonaData, ToolCall } from "@/lib/types";
 export function PersonaContextPanel({
   data,
   citation,
+  toolCalls = [],
   shared = false,
   onClose,
   onCitation,
@@ -17,6 +20,7 @@ export function PersonaContextPanel({
 }: {
   data: PersonaData;
   citation: CitationDTO | null;
+  toolCalls?: ToolCall[];
   shared?: boolean;
   onClose: () => void;
   onCitation: (citation: CitationDTO) => void;
@@ -24,10 +28,29 @@ export function PersonaContextPanel({
   onEdit: () => void;
 }) {
   const { persona, knowledge, memories, toolSources } = data;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const toolCall = citation?.toolCallId
+    ? toolCalls.find((t) => t.id === citation.toolCallId)
+    : undefined;
+  let snapshot: unknown = citation?.passage;
+  if (citation?.kind === "tool_result") {
+    try {
+      snapshot = JSON.parse(citation.passage);
+    } catch {
+      snapshot = citation.passage;
+    }
+  }
   return (
     <aside
       className="context-panel persona-context"
       style={personaStyle(persona)}
+      role="complementary"
       aria-label={citation ? "Source passage" : "Persona context"}
     >
       <header>
@@ -50,36 +73,76 @@ export function PersonaContextPanel({
           <Button variant="ghost" size="sm" onClick={onBack}>
             Back to persona context
           </Button>
-          <Badge variant="secondary">
-            Demo snapshot · {citation.sourceKind}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">{citation.sourceKind}</Badge>
+            <Badge variant="outline">[{citation.n}]</Badge>
+          </div>
           <h3>{citation.sourceTitle}</h3>
-          <small>
-            {citation.location} · {citation.status}
-          </small>
-          {citation.status !== "current" && (
-            <p role="status">
-              {citation.status === "changed"
-                ? "The source has changed since this passage was captured."
-                : "The source was removed. This captured passage is still available."}
-            </p>
+          <small>{citation.location}</small>
+          {citation.status === "changed" && (
+            <div className="source-banner" role="status">
+              <TriangleAlert size={14} aria-hidden />
+              <span>
+                Source updated since this answer.{" "}
+                <Link
+                  href={`/personas/${persona.id}/edit?tab=knowledge`}
+                  className="underline"
+                >
+                  View current
+                </Link>
+              </span>
+            </div>
           )}
-          {citation.contextBefore && <p>{citation.contextBefore}</p>}
-          <p>
-            <mark
-              tabIndex={0}
-              ref={(element) => element?.focus({ preventScroll: true })}
-            >
-              {citation.passage}
-            </mark>
-          </p>
-          {citation.contextAfter && <p>{citation.contextAfter}</p>}
-          {citation.toolCallId && (
-            <small>Tool call: {citation.toolCallId}</small>
+          {citation.status === "removed" && (
+            <div className="source-banner" role="status">
+              <TriangleAlert size={14} aria-hidden />
+              <span>
+                This source was removed. Showing the passage captured at that
+                time.
+              </span>
+            </div>
           )}
-          <small>
-            Captured demo passage. Full source documents are not available in
-            this preview.
+          {citation.kind === "tool_result" ? (
+            <>
+              <p className="flex items-center gap-2">
+                <Wrench size={14} aria-hidden />
+                <b>
+                  {toolCall
+                    ? `${toolCall.sourceName} · ${toolCall.toolName}`
+                    : citation.sourceTitle}
+                </b>
+              </p>
+              <h4>RESULT SNAPSHOT</h4>
+              <pre
+                tabIndex={0}
+                ref={(element) => element?.focus({ preventScroll: true })}
+                className="source-snapshot"
+              >
+                {typeof snapshot === "string"
+                  ? snapshot
+                  : JSON.stringify(snapshot, null, 2)}
+              </pre>
+            </>
+          ) : (
+            <>
+              {citation.contextBefore && (
+                <p className="source-context">{citation.contextBefore}</p>
+              )}
+              <p>
+                <mark
+                  tabIndex={0}
+                  ref={(element) => element?.focus({ preventScroll: true })}
+                >
+                  {citation.passage}
+                </mark>
+              </p>
+              {citation.contextAfter && (
+                <p className="source-context">{citation.contextAfter}</p>
+              )}
+            </>
+          )}
+          <small className="source-context">
+            Captured snapshot. Press Escape to close.
           </small>
         </article>
       ) : shared ? (

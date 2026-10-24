@@ -6,28 +6,28 @@ All versions below come from the npm registry `dist-tags.latest`, read on 2026-1
 
 ## Verified package versions (pin with `^` on the stable line)
 
-| Package | Latest (2026-10-10) | Role | Notes |
-|---|---|---|---|
-| `next` | 16.4.0 (already in repo) | App framework | Next 16 renamed `middleware` to `proxy` and made Turbopack the default for dev and build |
-| `react` / `react-dom` | 19.2.4 (lockfile) | UI | unchanged |
-| `ai` | 7.0.137 | AI SDK core (`streamText`, `embedMany`, `toolApproval`, `createUIMessageStream`) | AI SDK 7 is **ESM-only** and needs **Node ≥ 22**; docs recommend 24 LTS |
-| `@ai-sdk/react` | 4.0.140 | `useChat`, `addToolApprovalResponse` | |
-| `@ai-sdk/openai-compatible` | 3.0.67 | Ollama Cloud chat provider | `createOpenAICompatible({ baseURL, apiKey })` |
-| `@ai-sdk/mcp` | 2.0.73 | `createMCPClient` (HTTP/SSE) | |
-| `@ai-sdk/gateway` | 4.0.110 | optional explicit gateway provider | plain-string model ids already route through AI Gateway |
-| `drizzle-orm` / `drizzle-kit` | 0.45.4 / 0.31.11 | ORM + migrations | a 1.0 **beta** exists; stay on 0.45 / 0.31 stable |
-| `@neondatabase/serverless` | 1.2.0 | Neon driver (`drizzle-orm/neon-http`, `neon-serverless`) | |
-| `better-auth` / `@better-auth/drizzle-adapter` | 1.7.7 / 1.7.7 | Owner sign-in | peer range includes `next ^16`, `drizzle-orm ^0.45.2`, `vitest ≤5` |
-| `@vercel/blob` | 2.8.1 | Private file storage + client uploads | |
-| `@vercel/queue` | 0.8.0 | Background ingestion | consumer trigger type is `queue/v2beta` (beta) |
-| `unpdf` | 1.8.1 | PDF text extraction (serverless PDF.js build) | |
-| `@mozilla/readability` / `linkedom` | 0.6.0 / 0.18.13 | URL → readable text | |
-| `zod` | 4.6.5 | Schemas for actions, routes, tools | |
-| `vitest` | 5.0.3 | Unit + integration tests | |
-| `@playwright/test` / `@axe-core/playwright` | 1.64.0 / 4.13.0 | e2e + accessibility | |
-| `@electric-sql/pglite` / `@electric-sql/pglite-pgvector` | 0.5.8 / 0.0.9 | In-process Postgres for integration tests | `pglite-pgvector` is young (0.0.x); fall back to a Neon branch in CI if it misbehaves |
-| `@modelcontextprotocol/sdk` | 1.32.1 | Test-only fake MCP server | |
-| `eslint` / `eslint-config-next` | 10.12.0 / 16.4.0 | Linting | |
+| Package                                                  | Latest (2026-10-10)      | Role                                                                             | Notes                                                                                    |
+| -------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `next`                                                   | 16.4.0 (already in repo) | App framework                                                                    | Next 16 renamed `middleware` to `proxy` and made Turbopack the default for dev and build |
+| `react` / `react-dom`                                    | 19.2.4 (lockfile)        | UI                                                                               | unchanged                                                                                |
+| `ai`                                                     | 7.0.137                  | AI SDK core (`streamText`, `embedMany`, `toolApproval`, `createUIMessageStream`) | AI SDK 7 is **ESM-only** and needs **Node ≥ 22**; docs recommend 24 LTS                  |
+| `@ai-sdk/react`                                          | 4.0.140                  | `useChat`, `addToolApprovalResponse`                                             |                                                                                          |
+| `@ai-sdk/openai-compatible`                              | 3.0.67                   | Ollama Cloud chat provider                                                       | `createOpenAICompatible({ baseURL, apiKey })`                                            |
+| `@ai-sdk/mcp`                                            | 2.0.73                   | `createMCPClient` (HTTP/SSE)                                                     |                                                                                          |
+| `@ai-sdk/gateway`                                        | 4.0.110                  | optional explicit gateway provider                                               | plain-string model ids already route through AI Gateway                                  |
+| `drizzle-orm` / `drizzle-kit`                            | 0.45.4 / 0.31.11         | ORM + migrations                                                                 | a 1.0 **beta** exists; stay on 0.45 / 0.31 stable                                        |
+| `@neondatabase/serverless`                               | 1.2.0                    | Neon driver (`drizzle-orm/neon-http`, `neon-serverless`)                         |                                                                                          |
+| `better-auth` / `@better-auth/drizzle-adapter`           | 1.7.7 / 1.7.7            | Owner sign-in                                                                    | peer range includes `next ^16`, `drizzle-orm ^0.45.2`, `vitest ≤5`                       |
+| `@vercel/blob`                                           | 2.8.1                    | Private file storage + client uploads                                            |                                                                                          |
+| `@vercel/queue`                                          | 0.8.0                    | Background ingestion                                                             | consumer trigger type is `queue/v2beta` (beta)                                           |
+| `unpdf`                                                  | 1.8.1                    | PDF text extraction (serverless PDF.js build)                                    |                                                                                          |
+| `@mozilla/readability` / `linkedom`                      | 0.6.0 / 0.18.13          | URL → readable text                                                              |                                                                                          |
+| `zod`                                                    | 4.6.5                    | Schemas for actions, routes, tools                                               |                                                                                          |
+| `vitest`                                                 | 5.0.3                    | Unit + integration tests                                                         |                                                                                          |
+| `@playwright/test` / `@axe-core/playwright`              | 1.64.0 / 4.13.0          | e2e + accessibility                                                              |                                                                                          |
+| `@electric-sql/pglite` / `@electric-sql/pglite-pgvector` | 0.5.8 / 0.0.9            | In-process Postgres for integration tests                                        | `pglite-pgvector` is young (0.0.x); fall back to a Neon branch in CI if it misbehaves    |
+| `@modelcontextprotocol/sdk`                              | 1.32.1                   | Test-only fake MCP server                                                        |                                                                                          |
+| `eslint` / `eslint-config-next`                          | 10.12.0 / 16.4.0         | Linting                                                                          |                                                                                          |
 
 ---
 
@@ -92,7 +92,7 @@ All versions below come from the npm registry `dist-tags.latest`, read on 2026-1
 ## R7. Citation data flow with AI SDK message parts
 
 - **Decision**:
-  1. The server numbers the retrieved passages `[1]…[8]` in the system `instructions`. Each passage's text is wrapped in delimiters marked as *untrusted reference data*, so instructions inside the knowledge text are not followed. The rules tell the model to cite with `[n]`, to cite tool results with `[T1]…[Tk]` in call order, never to invent numbers, and to say plainly when the passages do not cover the question.
+  1. The server numbers the retrieved passages `[1]…[8]` in the system `instructions`. Each passage's text is wrapped in delimiters marked as _untrusted reference data_, so instructions inside the knowledge text are not followed. The rules tell the model to cite with `[n]`, to cite tool results with `[T1]…[Tk]` in call order, never to invent numbers, and to say plainly when the passages do not cover the question.
   2. The route uses `createUIMessageStream`. Before the model streams, it writes one `source-document` part per **retrieved** source (`sourceId`, `title`, `mediaType`) so the client can show "Searched 3 sources". Then it `writer.merge(toUIMessageStream({ stream: result.stream, sendStart: false, originalMessages, generateMessageId, onEnd }))`.
   3. In `streamText`'s `onEnd`, the server parses the final text for `[n]` and `[Tn]` markers. Each valid marker is resolved to a `citations` row, which stores the passage text, location, `context_before` and `context_after`, `source_version`, and the chunk or tool call id. A persistent `data-citation` part is written for each (shape in [contracts/ui-message-types.ts](./contracts/ui-message-types.ts)). Markers that point at nothing are recorded as `invalidMarkers` in message metadata and render as plain, non-clickable text, never as a fake citation (Principle III). The message is `grounded` when at least one valid citation exists.
   4. `toUIMessageStream`'s `onEnd` saves the response message (parts plus metadata) to `messages`.
@@ -104,9 +104,9 @@ All versions below come from the npm registry `dist-tags.latest`, read on 2026-1
 ## R8. MCP tools: allow-list, classification, approval and drift
 
 - **Decision**:
-  - **Connection**: for each request, the server creates `createMCPClient({ transport: { type: 'http' | 'sse', url, headers }, maxRetries: 0 })` for the persona's *enabled* tool sources and closes it in `streamText`'s `onEnd`. `redirect` keeps its default `'error'` (SSRF protection; AI SDK 7 changed the default from `'follow'`). MCP clients are never cached across requests (Principle VII).
+  - **Connection**: for each request, the server creates `createMCPClient({ transport: { type: 'http' | 'sse', url, headers }, maxRetries: 0 })` for the persona's _enabled_ tool sources and closes it in `streamText`'s `onEnd`. `redirect` keeps its default `'error'` (SSRF protection; AI SDK 7 changed the default from `'follow'`). MCP clients are never cached across requests (Principle VII).
   - **Discovery**: the "Test connection" action calls `mcpClient.tools()` and stores each tool's name, description, the `metadata.annotations` hints (`readOnlyHint`, `destructiveHint`) and a baseline `fingerprintTools()` digest.
-  - **Classification**: a tool is `read` only when the server says `readOnlyHint === true` **and** the owner has not overridden it. Otherwise it is `write`, or `unknown`, which is treated as write (FR-020). The docs state that annotations are *untrusted hints* that apps must combine with their own policy.
+  - **Classification**: a tool is `read` only when the server says `readOnlyHint === true` **and** the owner has not overridden it. Otherwise it is `write`, or `unknown`, which is treated as write (FR-020). The docs state that annotations are _untrusted hints_ that apps must combine with their own policy.
   - **Allow-list**: only tools whose permission is `auto` or `approval` are passed to `streamText`. `off` tools are removed before the model sees them (FR-021).
   - **Approval**: `toolApproval: ({ toolCall }) => permission(toolCall) === 'auto' && kind === 'read' ? 'not-applicable' : { type: 'user-approval', reason }`. The `approvalDescriptor` carries `{ personaId, personaName, toolSourceName, kind }` so the card can name the requester (FR-022). The client calls `addToolApprovalResponse({ id, approved })` and uses `sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses`.
   - **Server-side trust**: the client sends only the new message or approval responses. History is loaded from the database. An approval response is accepted only if a `tool_calls` row with that `approval_id` is `pending`, belongs to the owner and the conversation, and its `args_hash` matches. The decision is recorded with a timestamp.

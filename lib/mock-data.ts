@@ -4,6 +4,8 @@ import type {
   StudioData,
   ToolSource,
   RoomTurn,
+  CitationDTO,
+  CitationPartData,
 } from "./types";
 
 const createdAt = "2026-10-18T10:42:00.000Z";
@@ -227,6 +229,14 @@ const profiles = [
     updates: 0,
   },
 ];
+export function toPartData({
+  conversationId: _conversationId,
+  messageId: _messageId,
+  liveChunkAvailable: _live,
+  ...data
+}: CitationDTO): CitationPartData {
+  return data;
+}
 function makeProfile(
   profile: (typeof profiles)[number],
   index: number,
@@ -313,7 +323,10 @@ function makeProfile(
       sourceTitle: knowledge[0].title,
       sourceKind: "markdown",
       location: "§ Findings › Summary",
+      contextBefore: `${profile.titles[0]} summarizes what the team has learned so far.`,
       passage: profile.quote,
+      contextAfter:
+        "These findings shape the recommendations in the next section.",
       status: "current",
     },
     {
@@ -325,7 +338,11 @@ function makeProfile(
       sourceTitle: knowledge[1].title,
       sourceKind: "markdown",
       location: "§ Recommendations › Next step",
+      contextBefore:
+        "After reviewing the evidence, the working recommendation is:",
       passage: profile.reply,
+      contextAfter:
+        "Revisit this recommendation when new evidence changes what we know.",
       status: "changed",
     },
     {
@@ -372,7 +389,40 @@ function makeProfile(
         updatedAt: createdAt,
       },
     ],
-    messages: { [`${profile.id}-first`]: [] },
+    messages: {
+      [`${profile.id}-first`]: [
+        {
+          id: `${profile.id}-preview`,
+          role: "assistant",
+          metadata: {
+            grounded: true,
+            status: "complete",
+            createdAt,
+            model: persona.chatModel ?? "ollama:gpt-oss:120b",
+            invalidMarkers: [],
+          },
+          parts: [
+            { type: "text", text: `${profile.quote} ` },
+            { type: "data-citation", data: toPartData(citations[0]) },
+            { type: "text", text: ` ${profile.reply} ` },
+            { type: "data-citation", data: toPartData(citations[1]) },
+            {
+              type: "text",
+              text: " I also checked your workspace for related notes ",
+            },
+            { type: "data-citation", data: toPartData(citations[2]) },
+            {
+              type: "text",
+              text: ". I can capture this as a page and update the decision journal once you approve.",
+            },
+            ...toolCalls.map((call) => ({
+              type: "tool-call" as const,
+              toolCallId: call.id,
+            })),
+          ],
+        },
+      ],
+    },
     citations,
     toolCalls,
     mockReply: profile.reply,
