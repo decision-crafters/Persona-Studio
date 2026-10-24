@@ -3,6 +3,7 @@ import { neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
+import { databaseUrl } from "./env";
 
 /** Any Postgres-backed Drizzle database with our schema (Neon in production, PGlite locally and in tests). */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -16,7 +17,7 @@ const state = (store.__personaDb ??= { current: null, pending: null });
 
 /**
  * Production: the pooled Neon URL over WebSockets (supports transactions).
- * Development without DATABASE_URL: an embedded PGlite database with pgvector in PGLITE_DIR,
+ * Development without DATABASE_URL or POSTGRES_URL: an embedded PGlite database with pgvector in PGLITE_DIR,
  * migrated from drizzle/ on first use. Remote databases are never migrated here.
  */
 export async function getDb(): Promise<Db> {
@@ -27,7 +28,7 @@ export async function getDb(): Promise<Db> {
 }
 
 async function open(): Promise<Db> {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (url) {
     neonConfig.poolQueryViaFetch = true;
     return drizzleNeon({
@@ -36,7 +37,7 @@ async function open(): Promise<Db> {
     }) as unknown as Db;
   }
   if (process.env.VERCEL_ENV === "production") {
-    throw new Error("DATABASE_URL is required in production");
+    throw new Error("DATABASE_URL (or POSTGRES_URL) is required in production");
   }
   const { openPglite } = await import("./pglite");
   return openPglite(process.env.PGLITE_DIR ?? ".pglite");
