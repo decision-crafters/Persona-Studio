@@ -48,14 +48,14 @@ npx -y pnpm@12.3.4 install --frozen-lockfile
 
 Run all of these. Each must match, or STOP.
 
-| Command                               | Expected                                                     |
-| ------------------------------------- | ------------------------------------------------------------ |
-| `npx -y pnpm@12.3.4 format:check`     | all files pass                                               |
-| `npx -y pnpm@12.3.4 typecheck`        | no errors                                                    |
-| `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`) |
-| `npx -y pnpm@12.3.4 test:unit`        | BASELINE_UNIT                                                |
-| `npx -y pnpm@12.3.4 test:integration` | BASELINE_INTEGRATION                                         |
-| `npx -y pnpm@12.3.4 test:e2e`         | BASELINE_E2E                                                 |
+| Command                               | Expected                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
+| `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
+| `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
+| `npx -y pnpm@12.3.4 test:unit`        | 10 files, 38 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:integration` | 8 files, 27 passed                                                                                             |
+| `npx -y pnpm@12.3.4 test:e2e`         | 3 passed, 3 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
 
@@ -135,3 +135,11 @@ tool-permission behavior need a review from a maintainer other than the author
   specify 1.2.0 rejects dots in names; no other change. Roadmap path is `ROADMAP.md`
   (`.specify/extensions/roadmap/roadmap-config.yml`). ROADMAP.md 1.0.0 written. Pre-change baseline on `b71ce32`: unit 38 passed (10 files),
   integration 17 passed (5 files).
+- 2026-10-24 · Claude Code (Opus 5.5) · R2 (US2) done: T062–T070 and T119 ticked. Tests:
+  `citation-snapshot`, `source-snapshot` and `chat-abort` (integration) and `restore.spec.ts`
+  (e2e). UI: rename and confirmed delete in the conversation list, citation status refreshed
+  from `getCitation`, transcript position anchored when the source panel closes.
+  `playwright.config.ts` now uses `workers: 1`. Baseline after R2: unit 38, integration 27,
+  e2e 3 passed (3 mobile skipped). Debrief:
+  `roadmap-reviews/debrief-2026-10-24T1215.md`; ROADMAP.md 1.0.1. Open item: T070 not
+  reproduced at desktop size (see debrief F2). Next: R3.

@@ -18,7 +18,12 @@ description: "Task list for Phase 1: Grounded Persona Chat"
 - **[Story]**: The user story the task belongs to (US1–US5). Setup, Foundational and Polish tasks have no story label
 - Every task names the exact file path it creates or changes
 
-## Current state (2026-10-18)
+## Current state (2026-10-24)
+
+- **Done: Setup, Foundational, US1 and US2 (stages R0–R2 in `ROADMAP.md`).** Next is US3 (R3). Agents resume from `handoff.md` in this folder.
+- US2 notes: T065–T067 were already in place from the US1 wiring (server-loaded transcript, latest-or-create redirect, conversation actions and `getCitation`). The US2 tests passed on first run against them, so each one was checked by breaking the code it covers and watching it fail. T070's e2e check passes with and without the fix at 1280×800; the original position loss did not reproduce there, so the test guards against regressions but doesn't prove the fix.
+
+## Earlier state (2026-10-18)
 
 - The UI is done through ui-gaps G1–G5 on mock data: App Router routes under `app/(studio)/`, typed DTOs in `lib/types.ts`, fixtures in `lib/mock-data.ts`, a mock streaming hook in `lib/mock-chat.ts`, mock tool-call transitions in `lib/tool-calls.ts`, session state in `components/studio-provider.tsx`. Citation chips, the source panel (`components/persona-context-panel.tsx`) and approval cards (`components/chat/tool-call-card.tsx`) render the contract shapes from `contracts/ui-message-types.ts`.
 - **Backend tasks replace the mocks behind these components. They do not rebuild the UI.** Where a component reads from `useStudio()`/`useMockChat()`, the task swaps that source for a Server Component prop, a Server Action or `useChat`, and keeps the markup.
@@ -140,19 +145,19 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T062 [P] [US2] Integration test: a citation snapshot survives source deletion and replacement, and `getCitation` computes `status` `removed`/`changed` (FR-013, FR-014) in `tests/integration/citation-snapshot.test.ts`
-- [ ] T119 [P] [US2] Integration test: the snapshot route returns the captured text for a citation's source version after the source is replaced or removed, and 404s for another owner (FR-011, FR-014) in `tests/integration/source-snapshot.test.ts`
-- [ ] T063 [P] [US2] Integration test: a stopped stream is persisted once with `status: 'stopped'` and never duplicated on return in `tests/integration/chat-abort.test.ts`
-- [ ] T064 [P] [US2] E2E: reload and new-window restore, browser back/forward across library, editor and conversation (V6, V7, SC-009) in `tests/e2e/restore.spec.ts`
+- [x] T062 [P] [US2] Integration test: a citation snapshot survives source deletion and replacement, and `getCitation` computes `status` `removed`/`changed` (FR-013, FR-014) in `tests/integration/citation-snapshot.test.ts`
+- [x] T119 [P] [US2] Integration test: the snapshot route returns the captured text for a citation's source version after the source is replaced or removed, and 404s for another owner (FR-011, FR-014) in `tests/integration/source-snapshot.test.ts`
+- [x] T063 [P] [US2] Integration test: a stopped stream is persisted once with `status: 'stopped'` and never duplicated on return in `tests/integration/chat-abort.test.ts`
+- [x] T064 [P] [US2] E2E: reload and new-window restore, browser back/forward across library, editor and conversation (V6, V7, SC-009) in `tests/e2e/restore.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T065 [US2] Load the conversation and its persisted messages server-side and pass them as initial messages instead of the mock store in `app/(studio)/personas/[personaId]/chat/[conversationId]/page.tsx` and `components/studio-chat-route.tsx`
-- [ ] T066 [US2] Redirect to the latest conversation or create one with `createConversation` in `app/(studio)/personas/[personaId]/page.tsx` and `components/persona-redirect.tsx`
-- [ ] T067 [US2] Implement `createConversation`, `renameConversation`, `deleteConversation` and `getCitation` in `lib/server/actions/conversations.ts`
-- [ ] T068 [US2] Add rename and delete (with confirmation) to the conversation list, sourced from the server, in `components/chat/conversation-list.tsx`
-- [ ] T069 [US2] Open citations through `getCitation` so the panel shows the recomputed status (`removed` banner, `changed` banner with "View current") in `components/studio-chat.tsx`
-- [ ] T070 [US2] Preserve the transcript scroll position when the source panel closes (US1 scenario 3) in `components/chat/transcript.tsx`
+- [x] T065 [US2] Load the conversation and its persisted messages server-side and pass them as initial messages instead of the mock store in `app/(studio)/personas/[personaId]/chat/[conversationId]/page.tsx` and `components/studio-chat-route.tsx`
+- [x] T066 [US2] Redirect to the latest conversation or create one with `createConversation` in `app/(studio)/personas/[personaId]/page.tsx` and `components/persona-redirect.tsx`
+- [x] T067 [US2] Implement `createConversation`, `renameConversation`, `deleteConversation` and `getCitation` in `lib/server/actions/conversations.ts`
+- [x] T068 [US2] Add rename and delete (with confirmation) to the conversation list, sourced from the server, in `components/chat/conversation-list.tsx`
+- [x] T069 [US2] Open citations through `getCitation` so the panel shows the recomputed status (`removed` banner, `changed` banner with "View current") in `components/studio-chat.tsx`
+- [x] T070 [US2] Preserve the transcript scroll position when the source panel closes (US1 scenario 3) in `components/chat/transcript.tsx`
 
 **Checkpoint**: US1 + US2 together are the MVP.
 

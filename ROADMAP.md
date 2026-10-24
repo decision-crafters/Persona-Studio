@@ -1,17 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: none → 1.0.0
-Bump rationale: initial creation by speckit.roadmap.write (spec-roadmap extension v0.1.0).
+Version change: 1.0.0 → 1.0.1
+Bump rationale: PATCH — status transition (stage R2 in-progress → done) plus a wording
+note; no new specs, decisions or open questions.
 
 Changes this revision:
-  - Added spec 001 — Grounded persona chat (in-progress; stages R0–R6)
-  - Added spec 002 — Rooms (planned; stage R7)
-  - Added specs 003–006 (undecided; stage R8)
-  - Recorded decisions C-01..C-07 from constitution v1.0.0 and spec 001
+  - Status: stage R2 (001 US2) in-progress → done; entry 001 stays in-progress
+  - Note on R2: T065–T067 shipped with R1 (debrief F1)
+  - Note on R6: re-check transcript position on a narrow window (debrief F2)
 
-Specs affected: 001, 002, 003, 004, 005, 006
-Open questions added/resolved: Q1–Q4 added
+Specs affected: 001
+Open questions added/resolved: none
+
+Previous revision (1.0.0, 2026-10-24): created spec entries 001–006, decisions
+C-01..C-07, open questions Q1–Q4.
 
 Notes: Harvested from .specify/memory/constitution.md, specs/001-grounded-persona-chat/
 (spec.md Assumptions, tasks.md Notes) and the session that installed Spec Kit. No PRD
@@ -42,17 +45,17 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grou
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on | Owner                       | Status      |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------- | --------------------------- | ----------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —          | Implementer (review: Tosin) | done        |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0         | Implementer (review: Tosin) | done        |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1         | Implementer (review: Tosin) | in-progress |
-| R3  | Live MCP tools with per-tool permissions and approval cards                                              | 001 US3 (T071–T087)                   | R1         | Implementer (review: Tosin) | planned     |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1         | Implementer (review: Tosin) | planned     |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1         | Implementer (review: Tosin) | planned     |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5      | Implementer (review: Tosin) | planned     |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6         | Implementer (review: Tosin) | planned     |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7         | —                           | undecided   |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on | Owner                       | Status    |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------- | --------------------------- | --------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —          | Implementer (review: Tosin) | done      |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0         | Implementer (review: Tosin) | done      |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1         | Implementer (review: Tosin) | done      |
+| R3  | Live MCP tools with per-tool permissions and approval cards                                              | 001 US3 (T071–T087)                   | R1         | Implementer (review: Tosin) | planned   |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1         | Implementer (review: Tosin) | planned   |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1         | Implementer (review: Tosin) | planned   |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5      | Implementer (review: Tosin) | planned   |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6         | Implementer (review: Tosin) | planned   |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7         | —                           | undecided |
 
 ### R0 — Foundation
 
@@ -65,6 +68,10 @@ Owner is the accountable party; the reviewer approves stage exit.
   `ingestion.test.ts` and `tests/e2e/grounded-chat.spec.ts` green (SC-001, SC-002, SC-003).
 
 ### R2 — Conversation restore (MVP part 2)
+
+- **Done 2026-10-24.** Debrief: `specs/001-grounded-persona-chat/roadmap-reviews/debrief-2026-10-24T1215.md`.
+  T065–T067 (server-loaded transcript, redirect, conversation actions) had already shipped
+  with R1; R2 added the tests, rename/delete, `getCitation` refresh and scroll anchoring.
 
 - **In scope:** server-loaded transcripts, latest-conversation redirect, rename/delete,
   `getCitation` with `removed`/`changed` status, snapshot route, stopped-stream persistence,
@@ -87,6 +94,9 @@ Owner is the accountable party; the reviewer approves stage exit.
 - **Exit evidence:** quickstart V2, V8, V13; retrieval isolation and hard-delete tests green (SC-005).
 
 ### R6 — Polish and release check
+
+- **Carry-over from R2:** re-check that closing the source panel keeps the transcript
+  position on a narrow window (with T110); the desktop test did not reproduce the original loss.
 
 - **Exit evidence:** quickstart V1–V16 recorded in `specs/001-grounded-persona-chat/checklists/`;
   axe with zero serious/critical violations (SC-010); deploy to first cited answer under
@@ -140,7 +150,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 - **Depends on:** none.
 - **Governed by:** C-01 through C-07.
 - **Spec dir:** specs/001-grounded-persona-chat/
-- **Notes:** US1 is done (61 of 121 tasks). `components/room-chat.tsx` stays hidden behind
+- **Notes:** US1 and US2 are done (71 of 121 tasks). `components/room-chat.tsx` stays hidden behind
   `features.rooms=false` until 002.
 
 ### Phase 2
@@ -208,4 +218,4 @@ Owner is the accountable party; the reviewer approves stage exit.
 
 ---
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
+**Version**: 1.0.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
