@@ -34,8 +34,8 @@ export function StudioSidebar({
   onDialog: (name: string) => void;
 }) {
   const active = (href: string) =>
-    href === "/"
-      ? pathname === "/" || pathname.startsWith("/personas")
+    href === "/studio"
+      ? pathname === "/studio" || pathname.startsWith("/personas")
       : pathname.startsWith(href);
   return (
     <aside
@@ -43,7 +43,7 @@ export function StudioSidebar({
       className={cn("sidebar", open && "mobile-open")}
       aria-label="Studio navigation"
     >
-      <Link href="/" className="brand" onClick={onNavigate}>
+      <Link href="/studio" className="brand" onClick={onNavigate}>
         <Aperture size={25} />
         <span>
           persona<span className="brand-light">studio</span>
@@ -68,7 +68,7 @@ export function StudioSidebar({
       <nav>
         {[
           {
-            href: "/",
+            href: "/studio",
             label: "Persona library",
             Icon: LayoutGrid,
             count: personas.length,

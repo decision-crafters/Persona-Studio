@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 
 export default async function SignInPage() {
   if (!(await getDeploymentOwnerId())) redirect("/setup");
-  if (await getOwner()) redirect("/");
+  if (await getOwner()) redirect("/studio");
   return <AuthForm mode="sign-in" />;
 }

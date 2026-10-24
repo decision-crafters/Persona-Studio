@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import type { CitationDTO, PersonaData, ToolCall } from "@/lib/types";
+import { WholeDocument } from "./whole-document";
 export function PersonaContextPanel({
   data,
   citation,
@@ -139,6 +140,7 @@ export function PersonaContextPanel({
               {citation.contextAfter && (
                 <p className="source-context">{citation.contextAfter}</p>
               )}
+              <WholeDocument citation={citation} />
             </>
           )}
           <small className="source-context">

@@ -94,39 +94,39 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T032 [P] [US1] Unit test: chunker keeps page and heading boundaries and overlap, caps at `KNOWLEDGE_MAX_CHUNKS` in `tests/unit/chunk.test.ts`
-- [ ] T033 [P] [US1] Unit test: citation marker parser handles `[n]`, `[Tn]`, invalid markers and markers split across stream deltas in `tests/unit/citations.test.ts`
-- [ ] T034 [P] [US1] Unit test: RRF merge of FTS and vector results with the relevance floor in `tests/unit/rrf.test.ts`
-- [ ] T035 [P] [US1] Unit test: SSRF URL guard (https only, private ranges, redirects) and workspace-host refusal with hint `use_tool_source` in `tests/unit/ssrf.test.ts`
-- [ ] T036 [P] [US1] Integration test: ingestion is idempotent on redelivery and a failed parse sets `failed` with a reason in `tests/integration/ingestion.test.ts`
-- [ ] T037 [P] [US1] Integration test: chat route with the mock model streams a reply, persists `data-citation` snapshots, and marks an uncovered question `grounded: false` with no citations (FR-010, FR-012) in `tests/integration/chat-grounded.test.ts`
-- [ ] T038 [P] [US1] E2E: setup → quick create → upload → Ready → ask → chip → highlighted passage (V2–V5) in `tests/e2e/grounded-chat.spec.ts`
+- [x] T032 [P] [US1] Unit test: chunker keeps page and heading boundaries and overlap, caps at `KNOWLEDGE_MAX_CHUNKS` in `tests/unit/chunk.test.ts`
+- [x] T033 [P] [US1] Unit test: citation marker parser handles `[n]`, `[Tn]`, invalid markers and markers split across stream deltas in `tests/unit/citations.test.ts`
+- [x] T034 [P] [US1] Unit test: RRF merge of FTS and vector results with the relevance floor in `tests/unit/rrf.test.ts`
+- [x] T035 [P] [US1] Unit test: SSRF URL guard (https only, private ranges, redirects) and workspace-host refusal with hint `use_tool_source` in `tests/unit/ssrf.test.ts`
+- [x] T036 [P] [US1] Integration test: ingestion is idempotent on redelivery and a failed parse sets `failed` with a reason in `tests/integration/ingestion.test.ts`
+- [x] T037 [P] [US1] Integration test: chat route with the mock model streams a reply, persists `data-citation` snapshots, and marks an uncovered question `grounded: false` with no citations (FR-010, FR-012) in `tests/integration/chat-grounded.test.ts`
+- [x] T038 [P] [US1] E2E: setup → quick create → upload → Ready → ask → chip → highlighted passage (V2–V5) in `tests/e2e/grounded-chat.spec.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T039 [P] [US1] Implement `createPersona` (name only, next free preset avatar and accent, default boundaries, `persona_versions` v1) and `updatePersona` (new version only when an identity field changes) in `lib/server/actions/personas.ts`
-- [ ] T040 [US1] Wire the editor and `/personas/new` to `createPersona`/`updatePersona` instead of `savePersona` in mock state, block empty names and warn on duplicates in `components/studio-editor-route.tsx`
-- [ ] T041 [P] [US1] Implement the owner-scoped knowledge repository (sources and chunks) in `lib/server/repos/knowledge.ts`
-- [ ] T042 [P] [US1] Implement parsers in `lib/server/ingestion/parse-pdf.ts`, `lib/server/ingestion/parse-text.ts` and `lib/server/ingestion/parse-markdown.ts`
-- [ ] T043 [P] [US1] Implement URL fetch with Readability and the SSRF guard in `lib/server/ingestion/fetch-url.ts` and `lib/server/ssrf.ts`
-- [ ] T044 [P] [US1] Implement the chunker with locations (`p. 4`, `§ Heading › Sub`) in `lib/server/ingestion/chunk.ts`
-- [ ] T045 [P] [US1] Implement optional embeddings (dimension 1536, `EMBEDDING_MODEL=none` → skip) in `lib/server/ingestion/embed.ts`
-- [ ] T046 [US1] Implement the idempotent ingest pipeline (parse → write the extracted-text snapshot to Blob `snapshots/{ownerId}/{personaId}/{sourceId}/v{version}.txt` and a `knowledge_source_versions` row → chunk with offsets into that snapshot → embed → mark ready with `passage_count`) in `lib/server/ingestion/ingest.ts`
-- [ ] T047 [US1] Implement enqueue vs inline `after()` by `INGESTION_MODE` in `lib/server/queue.ts`
-- [ ] T048 [US1] Add the private queue consumer with `visibilityTimeoutSeconds: 600` in `app/api/queues/knowledge-ingest/route.ts` and its trigger (`maxDeliveries: 5`, `maxDuration` up to 800 s on Pro) in `vercel.json`
-- [ ] T049 [P] [US1] Implement the Blob `handleUpload` route (path check, allowed types, size limit) in `app/api/knowledge/upload/route.ts` and helpers in `lib/server/blob.ts`
-- [ ] T050 [US1] Implement knowledge actions `registerUploadedSource`, `addUrlSource`, `retrySource`, `refreshUrlSource`, `replaceSource`, `removeSource`, `listSources` in `lib/server/actions/knowledge.ts`
-- [ ] T051 [US1] G6: replace the demo Knowledge tab with real ingestion states (queued, processing, ready · N passages, failed with reason and Retry/Remove/Replace), an `accept` list of PDF/TXT/MD, URL add with the workspace-link hint, polling while not ready, in `components/studio-editor.tsx`
-- [ ] T052 [P] [US1] Implement hybrid retrieval (FTS + KNN + RRF, persona- and owner-filtered, top 8, lexical fallback) in `lib/server/ai/retrieval.ts`
-- [ ] T053 [P] [US1] Implement the instruction builder (soul, non-overridable boundaries, accepted memories, numbered untrusted passages, citation and uncertainty rules, tool policy) in `lib/server/ai/instructions.ts`
-- [ ] T054 [P] [US1] Implement the citation marker parser and snapshot builder (`CitationPartData`, invalid markers dropped) in `lib/server/ai/citations.ts`
-- [ ] T055 [P] [US1] Copy `contracts/ui-message-types.ts` into `lib/chat/types.ts` with matching zod `dataSchemas` and `metadataSchema`, and make `lib/types.ts` re-export `PersonaUIMessage` instead of its structural `Message` subset
-- [ ] T056 [P] [US1] Implement owner-scoped conversations, messages and citations repositories in `lib/server/repos/conversations.ts` and `lib/server/repos/citations.ts`
-- [ ] T057 [US1] Implement `POST /api/chat` per contracts/chat-stream.md steps 1–10 (validate, 424 when no provider, retrieve, instructions, stream, persist citations and metadata, abort → `stopped`) in `app/api/chat/route.ts`
-- [ ] T058 [US1] Replace `useMockChat` with `useChat` + `DefaultChatTransport` (send only the newest message) behind the same `ChatController` interface in `lib/chat/use-persona-chat.ts`, and switch `components/studio-chat.tsx` to it
-- [ ] T059 [US1] Render the `source-document` and `data-retrieval` parts as a collapsed "Searched N sources" row in `components/chat/message-item.tsx`
-- [ ] T060 [US1] Show the "Not grounded in this persona's knowledge" badge from `metadata.grounded` and partial/failed/stopped states with Retry in `components/chat/message-item.tsx`
-- [ ] T061 [US1] Add "View whole document" (FR-011, clarification 2026-10-18): implement `GET /api/knowledge/sources/[sourceId]/versions/[version]/snapshot` and `getSourceSnapshot` in `app/api/knowledge/sources/[sourceId]/versions/[version]/snapshot/route.ts`, and a document viewer in the source panel that loads the snapshot for the citation's source version and scrolls to and highlights the cited passage (URL and file sources alike; still works after the source is removed) in `components/persona-context-panel.tsx`
+- [x] T039 [P] [US1] Implement `createPersona` (name only, next free preset avatar and accent, default boundaries, `persona_versions` v1) and `updatePersona` (new version only when an identity field changes) in `lib/server/actions/personas.ts`
+- [x] T040 [US1] Wire the editor and `/personas/new` to `createPersona`/`updatePersona` instead of `savePersona` in mock state, block empty names and warn on duplicates in `components/studio-editor-route.tsx`
+- [x] T041 [P] [US1] Implement the owner-scoped knowledge repository (sources and chunks) in `lib/server/repos/knowledge.ts`
+- [x] T042 [P] [US1] Implement parsers in `lib/server/ingestion/parse-pdf.ts`, `lib/server/ingestion/parse-text.ts` and `lib/server/ingestion/parse-markdown.ts`
+- [x] T043 [P] [US1] Implement URL fetch with Readability and the SSRF guard in `lib/server/ingestion/fetch-url.ts` and `lib/server/ssrf.ts`
+- [x] T044 [P] [US1] Implement the chunker with locations (`p. 4`, `§ Heading › Sub`) in `lib/server/ingestion/chunk.ts`
+- [x] T045 [P] [US1] Implement optional embeddings (dimension 1536, `EMBEDDING_MODEL=none` → skip) in `lib/server/ingestion/embed.ts`
+- [x] T046 [US1] Implement the idempotent ingest pipeline (parse → write the extracted-text snapshot to Blob `snapshots/{ownerId}/{personaId}/{sourceId}/v{version}.txt` and a `knowledge_source_versions` row → chunk with offsets into that snapshot → embed → mark ready with `passage_count`) in `lib/server/ingestion/ingest.ts`
+- [x] T047 [US1] Implement enqueue vs inline `after()` by `INGESTION_MODE` in `lib/server/queue.ts`
+- [x] T048 [US1] Add the private queue consumer with `visibilityTimeoutSeconds: 600` in `app/api/queues/knowledge-ingest/route.ts` and its trigger (`maxDeliveries: 5`, `maxDuration` up to 800 s on Pro) in `vercel.json` _(Consumer implemented; the trigger is opt-in with `INGESTION_MODE=queue` and documented in docs/deploy.md, because ingestion defaults to inline.)_
+- [x] T049 [P] [US1] Implement the Blob `handleUpload` route (path check, allowed types, size limit) in `app/api/knowledge/upload/route.ts` and helpers in `lib/server/blob.ts`
+- [x] T050 [US1] Implement knowledge actions `registerUploadedSource`, `addUrlSource`, `retrySource`, `refreshUrlSource`, `replaceSource`, `removeSource`, `listSources` in `lib/server/actions/knowledge.ts`
+- [x] T051 [US1] G6: replace the demo Knowledge tab with real ingestion states (queued, processing, ready · N passages, failed with reason and Retry/Remove/Replace), an `accept` list of PDF/TXT/MD, URL add with the workspace-link hint, polling while not ready, in `components/studio-editor.tsx`
+- [x] T052 [P] [US1] Implement hybrid retrieval (FTS + KNN + RRF, persona- and owner-filtered, top 8, lexical fallback) in `lib/server/ai/retrieval.ts`
+- [x] T053 [P] [US1] Implement the instruction builder (soul, non-overridable boundaries, accepted memories, numbered untrusted passages, citation and uncertainty rules, tool policy) in `lib/server/ai/instructions.ts`
+- [x] T054 [P] [US1] Implement the citation marker parser and snapshot builder (`CitationPartData`, invalid markers dropped) in `lib/server/ai/citations.ts`
+- [x] T055 [P] [US1] Copy `contracts/ui-message-types.ts` into `lib/chat/types.ts` with matching zod `dataSchemas` and `metadataSchema`, and make `lib/types.ts` re-export `PersonaUIMessage` instead of its structural `Message` subset _(`lib/types.ts` re-exports the contract types; the transcript still renders a view model built by `lib/chat/to-view.ts`.)_
+- [x] T056 [P] [US1] Implement owner-scoped conversations, messages and citations repositories in `lib/server/repos/conversations.ts` and `lib/server/repos/citations.ts`
+- [x] T057 [US1] Implement `POST /api/chat` per contracts/chat-stream.md steps 1–10 (validate, 424 when no provider, retrieve, instructions, stream, persist citations and metadata, abort → `stopped`) in `app/api/chat/route.ts`
+- [x] T058 [US1] Replace `useMockChat` with `useChat` + `DefaultChatTransport` (send only the newest message) behind the same `ChatController` interface in `lib/chat/use-persona-chat.ts`, and switch `components/studio-chat.tsx` to it
+- [x] T059 [US1] Render the `source-document` and `data-retrieval` parts as a collapsed "Searched N sources" row in `components/chat/message-item.tsx`
+- [x] T060 [US1] Show the "Not grounded in this persona's knowledge" badge from `metadata.grounded` and partial/failed/stopped states with Retry in `components/chat/message-item.tsx`
+- [x] T061 [US1] Add "View whole document" (FR-011, clarification 2026-10-18): implement `GET /api/knowledge/sources/[sourceId]/versions/[version]/snapshot` and `getSourceSnapshot` in `app/api/knowledge/sources/[sourceId]/versions/[version]/snapshot/route.ts`, and a document viewer in the source panel that loads the snapshot for the citation's source version and scrolls to and highlights the cited passage (URL and file sources alike; still works after the source is removed) in `components/persona-context-panel.tsx`
 
 **Checkpoint**: US1 works end to end with a real persona, document and model (or the mock provider).
 

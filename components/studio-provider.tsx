@@ -18,6 +18,8 @@ type StudioStore = {
   data: StudioData;
   savePersona: (data: PersonaData) => void;
   createConversation: (personaId: string) => Conversation;
+  /** Adds a conversation that already exists on the server. */
+  addConversation: (conversation: Conversation) => void;
   updateMessages: (
     personaId: string,
     conversationId: string,
@@ -37,6 +39,12 @@ export function StudioProvider({
   children: ReactNode;
 }) {
   const [data, setData] = useState(initialData);
+  // A server refresh (router.refresh) brings new initialData: adopt it.
+  const [prevInitial, setPrevInitial] = useState(initialData);
+  if (initialData !== prevInitial) {
+    setPrevInitial(initialData);
+    setData(initialData);
+  }
   const savePersona = useCallback(
     (entry: PersonaData) =>
       setData((prev) => ({
@@ -68,6 +76,23 @@ export function StudioProvider({
       };
     });
     return conversation;
+  }, []);
+  const addConversation = useCallback((conversation: Conversation) => {
+    setData((prev) => {
+      const entry = prev.personas[conversation.personaId];
+      if (!entry || entry.conversations.some((c) => c.id === conversation.id))
+        return prev;
+      return {
+        ...prev,
+        personas: {
+          ...prev.personas,
+          [conversation.personaId]: {
+            ...entry,
+            conversations: [conversation, ...entry.conversations],
+          },
+        },
+      };
+    });
   }, []);
   const updateMessages = useCallback(
     (
@@ -131,6 +156,7 @@ export function StudioProvider({
         data,
         savePersona,
         createConversation,
+        addConversation,
         updateMessages,
         updateToolCalls,
       }}

@@ -8,7 +8,7 @@ export function StudioPlaceholder({ title }: { title: string }) {
         <Compass />
         <h1>{title}</h1>
         <p>Coming in a later phase</p>
-        <Link href="/" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/studio" className={buttonVariants({ variant: "outline" })}>
           Back to persona library
         </Link>
       </div>
@@ -25,7 +25,7 @@ export function MissingStudioItem() {
           This persona or conversation is unavailable. Session-only items reset
           on a full reload.
         </p>
-        <Link href="/" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/studio" className={buttonVariants({ variant: "outline" })}>
           Back to persona library
         </Link>
       </div>

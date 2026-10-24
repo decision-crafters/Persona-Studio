@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm build && pnpm start -p ${port}`,
+    command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
     port,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
@@ -30,6 +30,17 @@ export default defineConfig({
       AI_PROVIDER: "mock",
       INGESTION_MODE: "inline",
       EMBEDDING_MODEL: "none",
+      // A fresh embedded database and file store per run, so first-run setup works.
+      PGLITE_DIR: ".pglite-e2e",
+      BLOB_LOCAL_DIR: ".blob-e2e",
+      DATABASE_URL: "",
+      POSTGRES_URL: "",
+      BLOB_STORE_ID: "",
+      BLOB_READ_WRITE_TOKEN: "",
+      BETTER_AUTH_URL: `http://localhost:${port}`,
+      BETTER_AUTH_SECRET:
+        process.env.BETTER_AUTH_SECRET ??
+        "e2e-only-secret-not-for-production-0000",
     },
   },
 });

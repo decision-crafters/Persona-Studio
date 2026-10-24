@@ -40,7 +40,7 @@ export function AuthForm({ mode }: { mode: "setup" | "sign-in" }) {
       );
       return;
     }
-    router.replace("/");
+    router.replace("/studio");
     router.refresh();
   }
 

@@ -1,8 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMockChat } from "@/lib/mock-chat";
-import type { CitationDTO, PersonaData } from "@/lib/types";
+import type { ChatController, CitationDTO, PersonaData } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ChatPage } from "./chat/chat-page";
 import { ChatHeader } from "./chat/chat-header";
@@ -12,11 +11,13 @@ import { Composer } from "./chat/composer";
 import { PersonaContextPanel } from "./persona-context-panel";
 export function StudioChat({
   data,
+  chat,
   conversationId,
   onNew,
   onDecide,
 }: {
   data: PersonaData;
+  chat: ChatController;
   conversationId: string;
   onNew: () => void;
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
@@ -28,7 +29,6 @@ export function StudioChat({
     opener.current = null;
   }
   const router = useRouter();
-  const chat = useMockChat(conversationId);
   const [panel, setPanel] = useState<"context" | "history" | null>(null);
   const [citation, setCitation] = useState<CitationDTO | null>(null);
   function openContext() {
@@ -64,7 +64,10 @@ export function StudioChat({
             const source = data.knowledge.find((s) => s.id === next.sourceId);
             setCitation({
               ...next,
-              status: source?.status === "deleted" ? "removed" : next.status,
+              status:
+                !data.live && source?.status === "deleted"
+                  ? "removed"
+                  : next.status,
               conversationId,
               messageId,
               liveChunkAvailable: false,

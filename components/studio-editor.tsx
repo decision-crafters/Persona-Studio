@@ -17,6 +17,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
+import { KnowledgePanel } from "./knowledge-panel";
 import type {
   EditorTab,
   KnowledgeSource,
@@ -38,6 +39,7 @@ export function PersonaEditor({
   onTab,
   onSave,
   onCancel,
+  uploadMode = "local",
 }: {
   data: PersonaData;
   tab: EditorTab;
@@ -45,6 +47,7 @@ export function PersonaEditor({
   onTab: (tab: EditorTab) => void;
   onSave: (data: PersonaData) => void;
   onCancel: () => void;
+  uploadMode?: "blob" | "local";
 }) {
   const [draft, setDraft] = useState(data);
   const [error, setError] = useState("");
@@ -130,7 +133,7 @@ export function PersonaEditor({
   }
   return (
     <main className="editor-page" style={personaStyle(persona)}>
-      <Link href="/" className="back-link">
+      <Link href="/studio" className="back-link">
         <ArrowLeft size={15} />
         Back to your library
       </Link>
@@ -332,130 +335,148 @@ export function PersonaEditor({
             </div>
           </TabsContent>
           <TabsContent value="knowledge">
-            <div className="editor-surface">
-              <h3>A grounded perspective starts here.</h3>
-              <p>
-                Demo records only. Files are not uploaded or processed; newly
-                added sources stay queued.
-              </p>
-              <button
-                className="upload-area"
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  addFiles(Array.from(e.dataTransfer.files));
-                }}
-              >
-                <Upload />
-                <b>Drop knowledge here</b>
-                <span>PDF, text, and Markdown files · or click to browse</span>
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".pdf,.txt,.md,.markdown"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  addFiles(Array.from(e.target.files ?? []));
-                  e.target.value = "";
-                }}
+            {data.live ? (
+              <KnowledgePanel
+                personaId={persona.id}
+                initial={data.knowledge}
+                uploadMode={uploadMode}
               />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowUrl(!showUrl)}
-              >
-                <Plus />
-                URL
-              </Button>
-              {showUrl && (
-                <div className="flex gap-2">
-                  <Input
-                    aria-label="Knowledge URL"
-                    placeholder="https://example.com/document"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                  />
-                  <Button
-                    type="button"
-                    disabled={!url.trim()}
-                    onClick={() => {
-                      try {
-                        const parsed = new URL(url);
-                        if (!["https:", "http:"].includes(parsed.protocol))
-                          throw new Error();
-                        setDraft((prev) => ({
-                          ...prev,
-                          knowledge: [
-                            ...prev.knowledge,
-                            {
-                              id: crypto.randomUUID(),
-                              personaId: persona.id,
-                              title: url,
-                              kind: "url",
-                              status: "queued",
-                              passageCount: 0,
-                              createdAt: new Date().toISOString(),
-                              version: 1,
-                            },
-                          ],
-                        }));
-                        setUrl("");
-                        setShowUrl(false);
-                      } catch {
-                        setError("Enter a valid http or https URL.");
-                      }
-                    }}
-                  >
-                    Add demo source
-                  </Button>
-                </div>
-              )}
-              {draft.knowledge
-                .filter((source) => source.status !== "deleted")
-                .map((source) => (
-                  <div className="source-row" key={source.id}>
-                    <FileText size={18} />
-                    <div>
-                      <b>{source.title}</b>
-                      <small>
-                        {source.passageCount} passages · {source.status}
-                        {source.error ? ` · ${source.error}` : ""}
-                      </small>
-                    </div>
+            ) : createMode ? (
+              <div className="editor-surface">
+                <h3>A grounded perspective starts here.</h3>
+                <p>
+                  Save {persona.name.trim() || "this persona"} first, then
+                  upload documents or add web pages here.
+                </p>
+              </div>
+            ) : (
+              <div className="editor-surface">
+                <h3>A grounded perspective starts here.</h3>
+                <p>
+                  Demo records only. Files are not uploaded or processed; newly
+                  added sources stay queued.
+                </p>
+                <button
+                  className="upload-area"
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    addFiles(Array.from(e.dataTransfer.files));
+                  }}
+                >
+                  <Upload />
+                  <b>Drop knowledge here</b>
+                  <span>
+                    PDF, text, and Markdown files · or click to browse
+                  </span>
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.txt,.md,.markdown"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    addFiles(Array.from(e.target.files ?? []));
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowUrl(!showUrl)}
+                >
+                  <Plus />
+                  URL
+                </Button>
+                {showUrl && (
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label="Knowledge URL"
+                      placeholder="https://example.com/document"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                    />
                     <Button
                       type="button"
-                      variant="ghost"
-                      aria-label={`Remove ${source.title}`}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          knowledge: prev.knowledge.map((s) =>
-                            s.id === source.id
-                              ? { ...s, status: "deleted" }
-                              : s,
-                          ),
-                          citations: prev.citations.map((c) =>
-                            c.sourceId === source.id
-                              ? {
-                                  ...c,
-                                  status: "removed",
-                                  liveChunkAvailable: false,
-                                }
-                              : c,
-                          ),
-                        }))
-                      }
+                      disabled={!url.trim()}
+                      onClick={() => {
+                        try {
+                          const parsed = new URL(url);
+                          if (!["https:", "http:"].includes(parsed.protocol))
+                            throw new Error();
+                          setDraft((prev) => ({
+                            ...prev,
+                            knowledge: [
+                              ...prev.knowledge,
+                              {
+                                id: crypto.randomUUID(),
+                                personaId: persona.id,
+                                title: url,
+                                kind: "url",
+                                status: "queued",
+                                passageCount: 0,
+                                createdAt: new Date().toISOString(),
+                                version: 1,
+                              },
+                            ],
+                          }));
+                          setUrl("");
+                          setShowUrl(false);
+                        } catch {
+                          setError("Enter a valid http or https URL.");
+                        }
+                      }}
                     >
-                      Remove
+                      Add demo source
                     </Button>
                   </div>
-                ))}
-              {!draft.knowledge.length && <p>No knowledge sources yet.</p>}
-            </div>
+                )}
+                {draft.knowledge
+                  .filter((source) => source.status !== "deleted")
+                  .map((source) => (
+                    <div className="source-row" key={source.id}>
+                      <FileText size={18} />
+                      <div>
+                        <b>{source.title}</b>
+                        <small>
+                          {source.passageCount} passages · {source.status}
+                          {source.error ? ` · ${source.error}` : ""}
+                        </small>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label={`Remove ${source.title}`}
+                        onClick={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            knowledge: prev.knowledge.map((s) =>
+                              s.id === source.id
+                                ? { ...s, status: "deleted" }
+                                : s,
+                            ),
+                            citations: prev.citations.map((c) =>
+                              c.sourceId === source.id
+                                ? {
+                                    ...c,
+                                    status: "removed",
+                                    liveChunkAvailable: false,
+                                  }
+                                : c,
+                            ),
+                          }))
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                {!draft.knowledge.length && <p>No knowledge sources yet.</p>}
+              </div>
+            )}
           </TabsContent>
           <TabsContent value="memory">
             <div className="editor-surface">

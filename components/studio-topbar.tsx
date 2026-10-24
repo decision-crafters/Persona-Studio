@@ -20,7 +20,7 @@ export function StudioTopbar({
   const segments = pathname.split("/");
   const persona = personas[segments[2]]?.persona;
   const title =
-    pathname === "/"
+    pathname === "/studio"
       ? "Persona library"
       : pathname === "/personas/new"
         ? "New persona"
@@ -45,7 +45,7 @@ export function StudioTopbar({
         >
           <Menu size={20} />
         </button>
-        <Link href="/" className="breadcrumb-muted">
+        <Link href="/studio" className="breadcrumb-muted">
           {viewer.workspace}
         </Link>
         <span className="breadcrumb-slash">/</span>

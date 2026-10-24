@@ -1,12 +1,22 @@
 import "server-only";
 import { getDb } from "./db/client";
 import { listPersonas, type PersonaRow } from "./repos/personas";
+import { listSourcesForOwner } from "./repos/knowledge";
+import { listConversations } from "./repos/conversations";
+import { toSourceDTO, type KnowledgeSourceDTO } from "./knowledge-service";
+import { blobMode } from "./blob";
 import type { Owner } from "./require-owner";
 import { emptyMockReply, mockData } from "@/lib/mock-data";
 import type { PersonaData, StudioData } from "@/lib/types";
 
 /** Maps a persona row to the client DTO the existing UI renders. */
-export function toPersonaData(row: PersonaRow): PersonaData {
+export function toPersonaData(
+  row: PersonaRow,
+  extra: {
+    knowledge?: KnowledgeSourceDTO[];
+    conversations?: PersonaData["conversations"];
+  } = {},
+): PersonaData {
   return {
     persona: {
       id: row.id,
@@ -26,17 +36,28 @@ export function toPersonaData(row: PersonaRow): PersonaData {
       updatedAt: row.updatedAt.toISOString(),
       version: row.currentVersion,
     },
-    // Not wired yet (US1–US4): knowledge, tools, memory, conversations and messages stay
-    // session-only in the client store until their tasks replace them.
-    knowledge: [],
+    // Tools and memory stay session-only until US3/US4. Messages load per conversation.
+    knowledge: (extra.knowledge ?? []).map((k) => ({
+      id: k.id,
+      personaId: k.personaId,
+      title: k.title,
+      kind: k.kind,
+      status: k.status,
+      error: k.error,
+      passageCount: k.passageCount,
+      createdAt: k.createdAt,
+      version: k.version,
+      url: k.url,
+    })),
     toolSources: [],
     memories: [],
-    conversations: [],
+    conversations: extra.conversations ?? [],
     messages: {},
     citations: [],
     toolCalls: [],
     mockReply: emptyMockReply,
     pendingUpdates: 0,
+    live: true,
   };
 }
 
@@ -54,7 +75,12 @@ function initials(name: string): string {
  * STUDIO_DEMO_DATA=1 (never in production) also shows the synthetic demo personas.
  */
 export async function loadStudioData(owner: Owner): Promise<StudioData> {
-  const rows = await listPersonas(await getDb(), owner.ownerId);
+  const db = await getDb();
+  const [rows, sources, convs] = await Promise.all([
+    listPersonas(db, owner.ownerId),
+    listSourcesForOwner(db, owner.ownerId),
+    listConversations(db, owner.ownerId),
+  ]);
   const demo =
     process.env.STUDIO_DEMO_DATA === "1" &&
     process.env.VERCEL_ENV !== "production";
@@ -67,9 +93,27 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
     },
     personas: {
       ...(demo ? mockData.personas : {}),
-      ...Object.fromEntries(rows.map((r) => [r.id, toPersonaData(r)])),
+      ...Object.fromEntries(
+        rows.map((r) => [
+          r.id,
+          toPersonaData(r, {
+            knowledge: sources
+              .filter((s) => s.personaId === r.id && s.status !== "deleted")
+              .map(toSourceDTO),
+            conversations: convs
+              .filter((c) => c.personaId === r.id)
+              .map((c) => ({
+                id: c.id,
+                personaId: c.personaId,
+                title: c.title,
+                updatedAt: c.lastMessageAt.toISOString(),
+              })),
+          }),
+        ]),
+      ),
     },
     rooms: demo ? mockData.rooms : [],
     roomTurns: demo ? mockData.roomTurns : {},
+    uploadMode: blobMode() === "vercel" ? "blob" : "local",
   };
 }
