@@ -23,3 +23,6 @@ test-results/
 .pglite/
 .vercel
 .env*
+.pglite-e2e/
+.blob-local/
+.blob-e2e/

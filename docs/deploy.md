@@ -5,8 +5,33 @@
 - Team: `decision-crafters-projects`, on the **Pro** plan (Fluid compute, Node.js 24, functions up to **800 s**).
 - `app/api/chat/route.ts` keeps `maxDuration = 60` (plan.md constraint). Long work never runs in the chat request.
 - `app/api/queues/knowledge-ingest/route.ts` (the private Vercel Queues consumer) may use up to 800 s; it uses `visibilityTimeoutSeconds: 600`, so a message is redelivered only after a consumer has had 10 minutes.
-- Integrations: Neon Postgres (Vercel Marketplace) injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (or `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, which the app accepts as aliases); a **private** Blob store injects `BLOB_READ_WRITE_TOKEN`.
+- Integrations: Neon Postgres (Vercel Marketplace) injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (or `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, which the app accepts as aliases); a **private** Blob store injects `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` and authenticates with Vercel OIDC. Uploads use presigned URLs (`handleUploadPresigned` + `uploadPresigned`), so no `BLOB_READ_WRITE_TOKEN` is needed; if one is set, the SDK uses it as a fallback.
 - Secrets to add: `OLLAMA_API_KEY` (or the alias `OLLAMA_CLOUD_API_KEY`), `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`. On Vercel the AI Gateway (embeddings) authenticates with `VERCEL_OIDC_TOKEN`; elsewhere set `AI_GATEWAY_API_KEY` or `EMBEDDING_MODEL=none`.
+
+## Knowledge ingestion
+
+Ingestion runs **inline** by default: `registerUploadedSource`/`addUrlSource` schedule `ingestSource()` with Next `after()` inside the action's request. Inline mode caps PDFs at `INLINE_MAX_PAGES`.
+
+To move it to Vercel Queues, set `INGESTION_MODE=queue` and add the consumer trigger to `vercel.json`:
+
+```json
+{
+  "functions": {
+    "app/api/queues/knowledge-ingest/route.ts": {
+      "maxDuration": 800,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "knowledge-ingest",
+          "maxDeliveries": 5
+        }
+      ]
+    }
+  }
+}
+```
+
+The consumer (`app/api/queues/knowledge-ingest/route.ts`) is already in the app and is idempotent (stale versions are dropped, chunks are replaced in one transaction).
 
 ## Migrations
 

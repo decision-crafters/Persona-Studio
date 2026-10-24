@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -48,7 +49,7 @@ const steps = [
 export function LandingHeader() {
   return (
     <header className="flex items-center justify-between gap-4 border-b border-border py-6">
-      <a
+      <Link
         href="/"
         className="flex items-center gap-2 text-lg font-semibold tracking-tight"
         aria-label="Persona Studio home"
@@ -59,7 +60,7 @@ export function LandingHeader() {
           <span className="font-normal text-muted-foreground">studio</span>
           <span className="text-primary">.</span>
         </span>
-      </a>
+      </Link>
       <a
         href={githubUrl}
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

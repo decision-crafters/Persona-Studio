@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/server/db/client";
 import { providerStatus } from "@/lib/server/ai/providers";
+import { ingestionMode } from "@/lib/server/queue";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,7 @@ export async function GET() {
       db,
       chatProvider: status.chatProvider,
       embeddings: status.embeddings,
-      ingestion:
-        process.env.INGESTION_MODE === "inline" || !process.env.VERCEL
-          ? "inline"
-          : "queue",
+      ingestion: ingestionMode(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
