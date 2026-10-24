@@ -3,10 +3,11 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChatController, CitationDTO, PersonaData } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
+import { getCitation } from "@/lib/server/actions/conversations";
 import { ChatPage } from "./chat/chat-page";
 import { ChatHeader } from "./chat/chat-header";
 import { ConversationList } from "./chat/conversation-list";
-import { Transcript } from "./chat/transcript";
+import { Transcript, anchorInTranscript } from "./chat/transcript";
 import { Composer } from "./chat/composer";
 import { PersonaContextPanel } from "./persona-context-panel";
 export function StudioChat({
@@ -14,19 +15,24 @@ export function StudioChat({
   chat,
   conversationId,
   onNew,
+  onRename,
+  onDelete,
   onDecide,
 }: {
   data: PersonaData;
   chat: ChatController;
   conversationId: string;
   onNew: () => void;
+  onRename: (id: string, title: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
 }) {
-  const opener = useRef<HTMLElement | null>(null);
+  // Restores focus and the transcript position to the chip that opened the panel.
+  const restore = useRef<(() => void) | null>(null);
   function closePanel() {
     setPanel(null);
-    opener.current?.focus();
-    opener.current = null;
+    restore.current?.();
+    restore.current = null;
   }
   const router = useRouter();
   const [panel, setPanel] = useState<"context" | "history" | null>(null);
@@ -57,11 +63,12 @@ export function StudioChat({
           onContext={openContext}
           onDecide={onDecide}
           onCitation={(next, messageId) => {
-            opener.current =
+            restore.current =
               document.activeElement instanceof HTMLElement
-                ? document.activeElement
+                ? anchorInTranscript(document.activeElement)
                 : null;
             const source = data.knowledge.find((s) => s.id === next.sourceId);
+            // Open at once from the snapshot in the message, then recompute status on the server.
             setCitation({
               ...next,
               status:
@@ -73,6 +80,17 @@ export function StudioChat({
               liveChunkAvailable: false,
             });
             setPanel("context");
+            if (data.live)
+              getCitation({ citationId: next.citationId })
+                .then((result) => {
+                  if (result.ok)
+                    setCitation((shown) =>
+                      shown?.citationId === result.data.citationId
+                        ? result.data
+                        : shown,
+                    );
+                })
+                .catch(() => {});
           }}
         />
       }
@@ -90,6 +108,8 @@ export function StudioChat({
             conversations={data.conversations}
             activeId={conversationId}
             onNew={onNew}
+            onRename={onRename}
+            onDelete={onDelete}
             onClose={() => setPanel(null)}
           />
         ) : panel === "context" ? (

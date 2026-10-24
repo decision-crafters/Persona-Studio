@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "roadmap": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:8da8b6c515c692f0efda4daeed43e318347ca86f98b16ec778e88f9ff0e7a47e",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "opencode": [
+          "speckit.roadmap.write",
+          "speckit.roadmap.brief",
+          "speckit.roadmap.debrief",
+          "speckit.roadmap.sync"
+        ],
+        "claude": [
+          "speckit.roadmap.write",
+          "speckit.roadmap.brief",
+          "speckit.roadmap.debrief",
+          "speckit.roadmap.sync"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-10-24T12:02:48.119663+00:00"
+    }
+  }
+}

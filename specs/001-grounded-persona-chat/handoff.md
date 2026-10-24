@@ -1,0 +1,145 @@
+# Handoff packet: 001 Grounded persona chat
+
+This is the one file a receiving agent trusts. If anything in the repo disagrees with it,
+**STOP and report**; don't guess. Only committed files cross a handoff. A decision that
+isn't in `spec.md`, `plan.md`, `tasks.md`, `ROADMAP.md` or this packet doesn't exist for
+the next agent.
+
+## 1. Pins
+
+| Field                  | Value                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Git branch             | `speckit-roadmap-us2`                                                                                               |
+| Base                   | `main` at `b71ce32`                                                                                                 |
+| Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
+| Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
+| Roadmap stage done     | R2 (US2)                                                                                                            |
+| Next stage             | **R3 (US3, T071–T087)**                                                                                             |
+
+Check the pin before you do anything:
+
+```bash
+git fetch origin
+git log -1 --oneline                        # must match the pin the launcher gave you
+git status --short                          # must be empty
+```
+
+## 2. Setup
+
+```bash
+git switch speckit-roadmap-us2
+export SPECIFY_FEATURE_DIRECTORY=specs/001-grounded-persona-chat
+export SPECIFY_FEATURE_NO_PERSIST=1         # don't rewrite .specify/feature.json
+npx -y pnpm@12.3.4 install --frozen-lockfile
+```
+
+- **pnpm version.** The project pins `pnpm@12.3.4`. An older global pnpm (9.x) fails with
+  `packages field missing or empty`. Use `npx -y pnpm@12.3.4 <script>` or
+  `corepack enable`. For `test:e2e`, Playwright's web server calls `pnpm` from `PATH`, so
+  put a pnpm 12 shim first on `PATH`.
+- **Node.** CI uses Node 24. Node 22 works locally.
+- **Environment.** Unit and integration tests need no `.env.local`; they use embedded
+  PGlite and a mock model. E2E sets its own env in `playwright.config.ts`
+  (`AI_PROVIDER=mock`). A real dev server needs keys from `.env.example`, by name only:
+  `OLLAMA_API_KEY`, `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`, plus `DATABASE_URL` or
+  `PGLITE_DIR`. **Never print or commit values.**
+
+## 3. Preflight baseline (fresh receiver)
+
+Run all of these. Each must match, or STOP.
+
+| Command                               | Expected                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
+| `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
+| `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
+| `npx -y pnpm@12.3.4 test:unit`        | 10 files, 38 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:integration` | 8 files, 27 passed                                                                                             |
+| `npx -y pnpm@12.3.4 test:e2e`         | 3 passed, 3 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
+
+Then append one line to the Log below: date, agent, pin, "baseline matches".
+
+## 4. Owned work: R3 (US3) — live tools and approvals
+
+Tasks **T071–T087** in `tasks.md` Phase 5, tests first (T071–T075 must fail before
+T076–T087). Paths you may create or change:
+
+- Tests: `tests/unit/mcp-policy.test.ts`, `tests/integration/tool-call-claim.test.ts`,
+  `tests/integration/chat-tools.test.ts`, `tests/e2e/approvals.spec.ts`,
+  `tests/fake-mcp/server.ts`, and `package.json` (only the `mcp:fake` script)
+- Server: `lib/server/repos/tools.ts`, `lib/server/repos/tool-calls.ts`,
+  `lib/server/mcp/{client,policy,fingerprint}.ts`, `lib/server/actions/tools.ts`,
+  `lib/server/ai/instructions.ts`, `app/api/chat/route.ts`
+- UI: `components/chat/tool-call-card.tsx`, `components/chat/composer.tsx`,
+  `components/studio-chat.tsx`, `components/studio-chat-route.tsx`, the Tools tab in
+  `components/studio-editor.tsx`, `lib/tool-calls.ts` (T087)
+- A new Drizzle migration under `drizzle/` only if the schema really lacks a column the
+  tasks need (check `data-model.md` first)
+
+**Handoff line:** nothing in T071–T087 depends on US4, US5 or Polish. If a task seems
+to need one, STOP.
+
+## 5. Allowed bookkeeping
+
+- Tick `[X]` in `tasks.md`, only after a green run of the related tests.
+- Append to the Log in this file.
+- Add decisions to `plan.md` under a dated "Implementation decisions" bullet.
+- Ask for a status change in `ROADMAP.md` via `/speckit-roadmap-write` (Claude) or
+  `/speckit.roadmap.write` (opencode). Don't hand-edit the ledger.
+
+## 6. Frozen
+
+`.specify/memory/constitution.md`, `spec.md`, everything under `contracts/` (unless a task
+names it), `data-model.md`, existing tests (add new ones; don't weaken old ones),
+`drizzle/` migrations already committed (add new migrations, never edit old ones).
+A needed change to anything frozen means **STOP and report**.
+
+## 7. STOP rules
+
+- Don't install or upgrade dependencies without human approval.
+- Don't edit outside the owned paths in section 4.
+- Don't commit transcripts, logs, `.env*`, `.pglite*`, `.blob*` or agent session files.
+- If a term means two things, or a test fails for a reason outside your tasks, ask.
+
+## 8. Commands per agent
+
+| Step                       | Claude Code                | opencode                                                             |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| Brief before building      | `/speckit-roadmap-brief`   | `/speckit.roadmap.brief`                                             |
+| Build the next tasks       | `/speckit-implement`       | `/speckit.implement` (or `opencode run --command speckit.implement`) |
+| Check after building       | `/speckit-roadmap-debrief` | `/speckit.roadmap.debrief`                                           |
+| Reconcile roadmap vs specs | `/speckit-roadmap-sync`    | `/speckit.roadmap.sync`                                              |
+| Find leftover work         | `/speckit-converge`        | `/speckit.converge`                                                  |
+
+Commit after each task or logical group. No attribution trailers. Never commit
+`package-lock.json`.
+
+## 9. Delivery check (reviewer)
+
+```bash
+git diff --stat <pin>..HEAD     # only owned paths + bookkeeping files
+npx -y pnpm@12.3.4 typecheck && npx -y pnpm@12.3.4 lint \
+  && npx -y pnpm@12.3.4 test:unit && npx -y pnpm@12.3.4 test:integration
+```
+
+Every `[X]` in `tasks.md` must match a fresh green run. Changes to approval, memory or
+tool-permission behavior need a review from a maintainer other than the author
+(constitution, Development Workflow).
+
+## Log
+
+- 2026-10-24 · Claude Code (Opus 5.5) · Spec Kit 1.2.0 initialized (claude default, opencode),
+  roadmap extension v0.1.0 installed from a local copy of the release zip
+  (sha256 `ecc41c08…1061`). Its `extension.yml` script names were renamed
+  `load-config.sh` → `load-config-sh` and `load-config.ps1` → `load-config-ps`, because
+  specify 1.2.0 rejects dots in names; no other change. Roadmap path is `ROADMAP.md`
+  (`.specify/extensions/roadmap/roadmap-config.yml`). ROADMAP.md 1.0.0 written. Pre-change baseline on `b71ce32`: unit 38 passed (10 files),
+  integration 17 passed (5 files).
+- 2026-10-24 · Claude Code (Opus 5.5) · R2 (US2) done: T062–T070 and T119 ticked. Tests:
+  `citation-snapshot`, `source-snapshot` and `chat-abort` (integration) and `restore.spec.ts`
+  (e2e). UI: rename and confirmed delete in the conversation list, citation status refreshed
+  from `getCitation`, transcript position anchored when the source panel closes.
+  `playwright.config.ts` now uses `workers: 1`. Baseline after R2: unit 38, integration 27,
+  e2e 3 passed (3 mobile skipped). Debrief:
+  `roadmap-reviews/debrief-2026-10-24T1215.md`; ROADMAP.md 1.0.1. Open item: T070 not
+  reproduced at desktop size (see debrief F2). Next: R3.

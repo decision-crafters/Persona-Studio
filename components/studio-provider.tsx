@@ -20,6 +20,12 @@ type StudioStore = {
   createConversation: (personaId: string) => Conversation;
   /** Adds a conversation that already exists on the server. */
   addConversation: (conversation: Conversation) => void;
+  renameConversation: (
+    personaId: string,
+    conversationId: string,
+    title: string,
+  ) => void;
+  removeConversation: (personaId: string, conversationId: string) => void;
   updateMessages: (
     personaId: string,
     conversationId: string,
@@ -94,6 +100,48 @@ export function StudioProvider({
       };
     });
   }, []);
+  const renameConversation = useCallback(
+    (personaId: string, conversationId: string, title: string) =>
+      setData((prev) => {
+        const entry = prev.personas[personaId];
+        if (!entry) return prev;
+        return {
+          ...prev,
+          personas: {
+            ...prev.personas,
+            [personaId]: {
+              ...entry,
+              conversations: entry.conversations.map((c) =>
+                c.id === conversationId ? { ...c, title } : c,
+              ),
+            },
+          },
+        };
+      }),
+    [],
+  );
+  const removeConversation = useCallback(
+    (personaId: string, conversationId: string) =>
+      setData((prev) => {
+        const entry = prev.personas[personaId];
+        if (!entry) return prev;
+        const { [conversationId]: _removed, ...messages } = entry.messages;
+        return {
+          ...prev,
+          personas: {
+            ...prev.personas,
+            [personaId]: {
+              ...entry,
+              conversations: entry.conversations.filter(
+                (c) => c.id !== conversationId,
+              ),
+              messages,
+            },
+          },
+        };
+      }),
+    [],
+  );
   const updateMessages = useCallback(
     (
       personaId: string,
@@ -157,6 +205,8 @@ export function StudioProvider({
         savePersona,
         createConversation,
         addConversation,
+        renameConversation,
+        removeConversation,
         updateMessages,
         updateToolCalls,
       }}
