@@ -1,0 +1,204 @@
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  CheckCheck,
+  Layers,
+  Server,
+} from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+
+const githubUrl = "https://github.com/Persona-Studio";
+const features = [
+  {
+    icon: BookOpen,
+    title: "Grounded answers with citations",
+    description:
+      "Give each persona its own documents and web pages. Follow a citation straight to the source passage behind an answer.",
+  },
+  {
+    icon: CheckCheck,
+    title: "Approval on every persona change",
+    description:
+      "Your personas can evolve, but you stay in control. Review and approve every proposed change before it takes effect.",
+  },
+  {
+    icon: Server,
+    title: "Self-host on Vercel with Ollama Cloud",
+    description:
+      "Your studio, your deployment. Run the open-source app on Vercel and power your conversations with Ollama Cloud.",
+  },
+];
+const steps = [
+  {
+    title: "Create a persona",
+    description: "Give it a perspective, a purpose, and a way of thinking.",
+  },
+  {
+    title: "Add files and links",
+    description: "Build its knowledge from the material that matters to you.",
+  },
+  {
+    title: "Chat and check sources",
+    description:
+      "Explore an idea, then follow the citations back to the evidence.",
+  },
+];
+
+export function LandingHeader() {
+  return (
+    <header className="flex items-center justify-between gap-4 border-b border-border py-6">
+      <a
+        href="/"
+        className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+        aria-label="Persona Studio home"
+      >
+        <Layers className="size-5 text-primary" aria-hidden="true" />
+        <span>
+          persona{" "}
+          <span className="font-normal text-muted-foreground">studio</span>
+          <span className="text-primary">.</span>
+        </span>
+      </a>
+      <a
+        href={githubUrl}
+        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        Open source <ArrowUpRight className="size-4" aria-hidden="true" />
+      </a>
+    </header>
+  );
+}
+
+export function LandingHero() {
+  return (
+    <section
+      aria-labelledby="hero-title"
+      className="flex flex-col items-start gap-7 py-20 sm:py-28"
+    >
+      <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
+        <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+        Open source. Grounded in your knowledge.
+      </p>
+      <h1
+        id="hero-title"
+        className="max-w-4xl text-5xl leading-tight font-medium tracking-tight text-balance sm:text-7xl"
+      >
+        Good company.
+        <br />
+        <span className="text-primary">Grounded thinking.</span>
+      </h1>
+      <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground text-pretty">
+        Chat with AI personas grounded in their own documents and web pages,
+        with citations that take you straight to the source.
+      </p>
+      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <a
+          href="/sign-in"
+          className={buttonVariants({ size: "lg", className: "px-6" })}
+        >
+          Sign in <ArrowRight data-icon="inline-end" aria-hidden="true" />
+        </a>
+        <a
+          href={githubUrl}
+          className={buttonVariants({
+            variant: "outline",
+            size: "lg",
+            className: "px-6",
+          })}
+        >
+          View on GitHub{" "}
+          <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+        </a>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        MIT licensed. Yours to explore, adapt, and self-host.
+      </p>
+    </section>
+  );
+}
+
+export function LandingFeatures() {
+  return (
+    <section aria-labelledby="features-title" className="pb-20">
+      <div className="mb-7 flex flex-col gap-2">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          A more thoughtful kind of chat
+        </p>
+        <h2 id="features-title" className="text-2xl font-medium tracking-tight">
+          Built on sources. Guided by you.
+        </h2>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {features.map(({ icon: Icon, title, description }) => (
+          <article
+            key={title}
+            className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6 sm:p-7"
+          >
+            <Icon
+              className="size-6 text-primary"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <h3 className="max-w-64 text-lg leading-snug font-medium">
+              {title}
+            </h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LandingHowItWorks() {
+  return (
+    <section
+      aria-labelledby="how-title"
+      className="border-t border-border py-16 sm:py-20"
+    >
+      <div className="mb-10 flex flex-col gap-3">
+        <p className="text-xs uppercase tracking-widest text-primary">
+          From knowledge to conversation
+        </p>
+        <h2 id="how-title" className="text-3xl font-medium tracking-tight">
+          How it works
+        </h2>
+      </div>
+      <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
+        {steps.map(({ title, description }, index) => (
+          <li key={title} className="flex items-start gap-4">
+            <span
+              className="mt-1 text-xs tabular-nums text-primary"
+              aria-hidden="true"
+            >
+              0{index + 1}
+            </span>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-base font-medium">{title}</h3>
+              <p className="max-w-72 text-sm leading-relaxed text-muted-foreground">
+                {description}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function LandingFooter() {
+  return (
+    <footer className="flex flex-col gap-4 border-t border-border py-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <p>Persona Studio · Open source under the MIT license.</p>
+      <a
+        href={githubUrl}
+        className="flex items-center gap-1 hover:text-foreground"
+      >
+        GitHub <ArrowUpRight className="size-3" aria-hidden="true" />
+      </a>
+    </footer>
+  );
+}
