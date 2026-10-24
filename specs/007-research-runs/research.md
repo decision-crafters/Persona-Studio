@@ -1,7 +1,7 @@
 # Research: Research Runs (007)
 
-**Status**: pre-plan research, 2026-10-24. Feeds `/speckit-plan`. The decisions below are
-recommendations until the owner confirms them; then they move into `ROADMAP.md`.
+**Status**: pre-plan research, 2026-10-24. Feeds `/speckit-plan`. R1 and R2 are decided
+by the owner and recorded in `ROADMAP.md` (C-10, C-08).
 
 ## R1. Durable runs: build in 007 or wait for 003? (roadmap Q6)
 
@@ -23,7 +23,7 @@ Roadmap entry 003 (persona-to-persona runs) needs the same thing. Which one buil
 | Self-hosting (Principle I) | Postgres World (`@workflow/world-postgres`, set with `WORKFLOW_TARGET_WORLD`); Local World in dev         | Same as ingestion today                                       |
 | Testing                    | `@workflow/vitest` runs workflows in-process; `vi.mock()` does not work inside workflow integration tests | Existing Vitest + PGlite setup                                |
 
-**Recommendation: A, built in 007 as a shared persona-run engine, with a short spike first.**
+**Decision (owner, 2026-10-24; roadmap C-10): A, built in 007 as a shared persona-run engine, with a short spike first.**
 007 gets research sooner and doesn't wait for 003. 003 then becomes "several personas on
 the same engine" (child workflows started from a parent run). Option B means re-building
 replay, approval waits, streaming and cancel by hand, and every one of them is a trust

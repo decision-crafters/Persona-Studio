@@ -131,7 +131,7 @@ The owner sets limits for a run (maximum searches and pages read). The run stops
 
 ## Assumptions
 
-- Depends on spec 001 US3 (live tool sources, permissions, approvals) and on durable multi-step runs (roadmap entry 003). If 003 is not built first, this feature builds the minimum durable-run support it needs.
+- Depends on spec 001 US3 (live tool sources, permissions, approvals). This feature builds the durable run engine itself, which roadmap entry 003 later reuses (roadmap C-10, `research.md` R1).
 - The web search service is connected as a live tool source. Any service with a search tool and a page-reading tool works; the plan recommends a default.
 - One persona researches at a time. Several personas researching together belongs to roadmap entry 003.
 - Research briefs are written in English, like the rest of phase 1.
