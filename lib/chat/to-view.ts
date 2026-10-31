@@ -1,3 +1,4 @@
+import { normalizeMarkers } from "./markers";
 import type { Message, MessagePart } from "../types";
 import type { PersonaMessageMetadata, PersonaUIMessage } from "./types";
 
@@ -44,6 +45,7 @@ export function splitMarkers(
   const out: (
     { kind: "text"; text: string } | { kind: "marker"; label: string }
   )[] = [];
+  text = normalizeMarkers(text);
   let last = 0;
   for (const m of text.matchAll(MARKER)) {
     const labels = m[1].split(/\s*,\s*/);

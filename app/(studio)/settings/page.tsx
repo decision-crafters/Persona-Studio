@@ -16,10 +16,10 @@ export default function SettingsPage() {
         <Settings2 />
       </div>
       <section className="editor-surface">
-        <h3>Mock preview</h3>
+        <h3>Storage</h3>
         <p>
-          Changes stay in this browser session while navigating. A full reload
-          resets the studio. No backend, AI model, or MCP server is connected.
+          Personas you create, their knowledge and their conversations are
+          saved to your account. Demo personas, when shown, are sample data.
         </p>
         <h3>Persona settings</h3>
         <p>

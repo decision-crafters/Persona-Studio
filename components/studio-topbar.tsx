@@ -52,11 +52,6 @@ export function StudioTopbar({
         <span>{title}</span>
       </div>
       <div className="topbar-right">
-        <span className="local-status">
-          <i className="status-dot" />
-          Mock preview · Session only
-        </span>
-        <span className="top-divider" />
         <Link href="/evolution" aria-label="View updates">
           <Sparkles size={16} />
         </Link>

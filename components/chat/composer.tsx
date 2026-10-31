@@ -8,11 +8,14 @@ export function Composer({
   status,
   onSend,
   onStop,
+  modeLabel,
 }: {
   name: string;
   status: ChatStatus;
   onSend: (text: string) => void;
   onStop: () => void;
+  /** e.g. "Live · gpt-oss:120b" for database personas, "Demo data" otherwise. */
+  modeLabel: string;
 }) {
   const [input, setInput] = useState("");
   function send() {
@@ -59,7 +62,7 @@ export function Composer({
         </div>
       </div>
       <p className="composer-footnote">
-        Every perspective has a source. You’re in control. · Simulated chat
+        Every perspective has a source. You’re in control. · {modeLabel}
       </p>
     </div>
   );

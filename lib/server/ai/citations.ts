@@ -1,3 +1,4 @@
+import { normalizeMarkers } from "@/lib/chat/markers";
 import type { CitationPartData } from "@/lib/chat/types";
 
 /**
@@ -9,7 +10,7 @@ const MARKER_GROUP = /\[((?:T?\d{1,3})(?:\s*,\s*T?\d{1,3})*)\]/g;
 /** Unique marker labels in order of first appearance. */
 export function extractMarkers(text: string): string[] {
   const seen = new Set<string>();
-  for (const m of text.matchAll(MARKER_GROUP))
+  for (const m of normalizeMarkers(text).matchAll(MARKER_GROUP))
     for (const label of m[1].split(/\s*,\s*/)) seen.add(label);
   return [...seen];
 }
@@ -31,9 +32,13 @@ export function createMarkerStreamParser() {
           found.push(label);
         }
       // Keep only a possible unfinished marker tail.
-      const open = buffer.lastIndexOf("[");
+      const open = Math.max(
+        buffer.lastIndexOf("["),
+        buffer.lastIndexOf("【"),
+        buffer.lastIndexOf("［"),
+      );
       buffer =
-        open >= 0 && !buffer.slice(open).includes("]")
+        open >= 0 && !/[\]】］]/.test(buffer.slice(open))
           ? buffer.slice(open)
           : "";
       return found;

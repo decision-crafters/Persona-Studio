@@ -110,7 +110,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   : "A little more human."}
             </DialogTitle>
             <DialogDescription>
-              Persona Studio · Interactive prototype
+              Persona Studio
             </DialogDescription>
           </DialogHeader>
           <p>
@@ -120,8 +120,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   "shape its perspective. Rooms and evolution are coming in a later phase.",
                 ].join(" ")
               : dialog === "workspace"
-                ? `${data.viewer.name} · ${data.viewer.plan}. All edits and conversations live in this preview session and reset on a full reload.`
-                : "A quiet space for different perspectives, grounded in knowledge. This preview uses mock data only; no tools or AI models are connected."}
+                ? `${data.viewer.name} · ${data.viewer.plan}. Your personas, knowledge and conversations are saved to your account.`
+                : "A quiet space for different perspectives, grounded in knowledge."}
           </p>
         </DialogContent>
       </Dialog>

@@ -37,6 +37,14 @@ export function StudioChat({
   const router = useRouter();
   const [panel, setPanel] = useState<"context" | "history" | null>(null);
   const [citation, setCitation] = useState<CitationDTO | null>(null);
+  const model = chat.messages.findLast(
+    (m) => m.role === "assistant" && m.metadata.model,
+  )?.metadata.model;
+  const modeLabel = data.live
+    ? model && model !== "mock"
+      ? `Live · ${model}`
+      : "Live"
+    : "Demo data";
   function openContext() {
     setCitation(null);
     setPanel("context");
@@ -60,6 +68,7 @@ export function StudioChat({
         <Transcript
           data={data}
           chat={chat}
+          modeLabel={modeLabel}
           onContext={openContext}
           onDecide={onDecide}
           onCitation={(next, messageId) => {
@@ -100,6 +109,7 @@ export function StudioChat({
           status={chat.status}
           onSend={chat.onSend}
           onStop={chat.onStop}
+          modeLabel={modeLabel}
         />
       }
       panel={

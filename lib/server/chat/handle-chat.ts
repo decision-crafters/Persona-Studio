@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 import type { Db } from "../db/client";
 import type { MessageMetadataJson } from "../db/schema";
+import { normalizeMarkers } from "@/lib/chat/markers";
 import { buildCitations } from "../ai/citations";
 import { buildInstructions } from "../ai/instructions";
 import {
@@ -228,7 +229,7 @@ export async function handleChat(
       const aborted = request.signal.aborted;
       let answer = "";
       try {
-        answer = aborted || failed ? "" : await result.text;
+        answer = aborted || failed ? "" : normalizeMarkers(await result.text);
       } catch {
         failed = true;
       }
@@ -272,7 +273,11 @@ export async function handleChat(
         ...(responseMessage.metadata ?? {}),
         ...(isAborted ? { status: "stopped" as const } : {}),
       };
-      const parts = responseMessage.parts.filter((p) => p.type !== "reasoning");
+      const parts = responseMessage.parts
+        .filter((p) => p.type !== "reasoning")
+        .map((p) =>
+          p.type === "text" ? { ...p, text: normalizeMarkers(p.text) } : p,
+        );
       await upsertMessage(db, ownerId, conversation.id, {
         id: responseMessage.id || assistantId,
         role: "assistant",
