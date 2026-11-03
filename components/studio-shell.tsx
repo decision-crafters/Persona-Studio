@@ -109,9 +109,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   ? "Your personal studio"
                   : "A little more human."}
             </DialogTitle>
-            <DialogDescription>
-              Persona Studio
-            </DialogDescription>
+            <DialogDescription>Persona Studio</DialogDescription>
           </DialogHeader>
           <p>
             {dialog === "help"

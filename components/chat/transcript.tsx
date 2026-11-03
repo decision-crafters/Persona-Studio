@@ -69,7 +69,9 @@ export function Transcript({
       <MessageScroller>
         <MessageScrollerViewport>
           <MessageScrollerContent className="transcript">
-            <div className="chat-date">A NEW PERSPECTIVE · {modeLabel.toUpperCase()}</div>
+            <div className="chat-date">
+              A NEW PERSPECTIVE · {modeLabel.toUpperCase()}
+            </div>
             {!chat.messages.length ? (
               <section className="empty-state">
                 <h2>Start a conversation with {data.persona.name}</h2>

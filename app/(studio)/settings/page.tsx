@@ -18,8 +18,8 @@ export default function SettingsPage() {
       <section className="editor-surface">
         <h3>Storage</h3>
         <p>
-          Personas you create, their knowledge and their conversations are
-          saved to your account. Demo personas, when shown, are sample data.
+          Personas you create, their knowledge and their conversations are saved
+          to your account. Demo personas, when shown, are sample data.
         </p>
         <h3>Persona settings</h3>
         <p>
