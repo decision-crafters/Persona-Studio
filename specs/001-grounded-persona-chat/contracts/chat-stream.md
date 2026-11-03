@@ -40,7 +40,7 @@ Validation:
 6. **Tools**:
    - MCP tools from this persona's enabled sources whose permission is not `off` and that have not drifted. They are namespaced `"{sourceSlug}__{toolName}"`.
    - The internal `propose_memory` tool.
-   - `toolApproval` = the policy in research R8.
+   - `toolApproval` = the policy in research R8. **R3 (2026-11-03):** every exposed tool returns `user-approval`; only `read` tools with permission `approval` are exposed.
    - `stopWhen: isStepCount(5)`.
 7. `createUIMessageStream({ execute({ writer }) { … } })`:
    - `writer.write({ type:'start', messageId })`

@@ -1,0 +1,171 @@
+import "server-only";
+import { and, asc, eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import type { Db } from "../db/client";
+import { toolCalls } from "../db/schema";
+import { canonicalJson } from "../mcp/fingerprint";
+
+/**
+ * Owner-scoped tool calls and approvals (T077; FR-022, FR-023, SC-004).
+ *
+ * Lifecycle in R3 (every call needs approval):
+ *   pending ──decide(approve)──▶ approved ──claim──▶ running ──▶ completed | failed
+ *   pending ──decide(decline)──▶ declined (terminal)
+ * Each transition is one conditional UPDATE, so concurrent requests can't decide or
+ * run a call twice. Only the request that wins the claim runs the tool.
+ */
+export type ToolCallRow = typeof toolCalls.$inferSelect;
+
+export function hashArgs(args: unknown): string {
+  return createHash("sha256")
+    .update(canonicalJson(args ?? {}))
+    .digest("hex");
+}
+
+/** Row id for an AI SDK tool call in a conversation. */
+export function toolCallRowId(conversationId: string, toolCallId: string) {
+  return `${conversationId}:${toolCallId}`;
+}
+
+export async function insertPendingCall(
+  db: Db,
+  ownerId: string,
+  input: {
+    conversationId: string;
+    messageId: string;
+    personaId: string;
+    toolId: string;
+    toolCallId: string;
+    approvalId: string;
+    args: Record<string, unknown>;
+  },
+) {
+  const [row] = await db
+    .insert(toolCalls)
+    .values({
+      id: toolCallRowId(input.conversationId, input.toolCallId),
+      ownerId,
+      conversationId: input.conversationId,
+      messageId: input.messageId,
+      personaId: input.personaId,
+      toolId: input.toolId,
+      approvalId: input.approvalId,
+      args: input.args,
+      argsHash: hashArgs(input.args),
+      status: "pending",
+    })
+    .onConflictDoNothing()
+    .returning();
+  return row ?? null;
+}
+
+export async function getCallByApproval(
+  db: Db,
+  ownerId: string,
+  approvalId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(toolCalls)
+    .where(
+      and(eq(toolCalls.ownerId, ownerId), eq(toolCalls.approvalId, approvalId)),
+    );
+  return row ?? null;
+}
+
+export async function getCall(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(toolCalls)
+    .where(and(eq(toolCalls.ownerId, ownerId), eq(toolCalls.id, id)));
+  return row ?? null;
+}
+
+export async function listCalls(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+) {
+  return db
+    .select()
+    .from(toolCalls)
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        eq(toolCalls.conversationId, conversationId),
+      ),
+    )
+    .orderBy(asc(toolCalls.id));
+}
+
+/**
+ * Records the owner's decision on a pending call. Returns the updated row, or null
+ * when the call is not pending in this conversation (already decided, unknown,
+ * another owner's, or another conversation's).
+ */
+export async function decideCall(
+  db: Db,
+  ownerId: string,
+  input: { conversationId: string; approvalId: string; approved: boolean },
+) {
+  const [row] = await db
+    .update(toolCalls)
+    .set({
+      status: input.approved ? "approved" : "declined",
+      decidedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        eq(toolCalls.conversationId, input.conversationId),
+        eq(toolCalls.approvalId, input.approvalId),
+        eq(toolCalls.status, "pending"),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}
+
+/** approved → running. Only the caller that gets a row back may run the tool. */
+export async function claimCall(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .update(toolCalls)
+    .set({ status: "running", startedAt: new Date() })
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        eq(toolCalls.id, id),
+        eq(toolCalls.status, "approved"),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}
+
+export async function finishCall(
+  db: Db,
+  ownerId: string,
+  id: string,
+  outcome: { result: unknown } | { error: string },
+) {
+  const [row] = await db
+    .update(toolCalls)
+    .set(
+      "error" in outcome
+        ? { status: "failed", error: outcome.error, finishedAt: new Date() }
+        : {
+            status: "completed",
+            result: outcome.result as never,
+            finishedAt: new Date(),
+          },
+    )
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        eq(toolCalls.id, id),
+        eq(toolCalls.status, "running"),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}

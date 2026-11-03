@@ -1,18 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.2.0 → 1.2.1
-Bump rationale: PATCH — wording: 007 now has an implementation plan; no status, scope or
-decision change.
+Version change: 1.2.1 → 1.3.0
+Bump rationale: MINOR — new decision C-11, new stage R11, material scope change to R3
+(every tool call approved; write tools deferred). C-02 still holds and is not reversed.
 
 Changes this revision:
-  - 007 plan written (specs/007-research-runs/plan.md, research.md R1–R13, data-model,
-    contracts, quickstart); R9 row and the 007 entry point to it
+  - R3 status planned → in-progress; scope and exit evidence rewritten for C-11
+  - C-11 added (owner decisions 2026-11-03, spec.md clarification session 2026-11-03)
+  - R11 added: write tools, gated on a written security review
+  - Q7 (007 search tools without readOnlyHint under C-11) and Q8 (where the security
+    review lives) added
 
-Specs affected: 007
-Open questions added/resolved: none
+Specs affected: 001, 007
+Open questions added/resolved: Q7, Q8 added
 
-Previous revisions: 1.2.0 (2026-10-24) C-10, Q6 resolved; 1.1.1 (2026-10-24) Q5 resolved,
+Previous revisions: 1.2.1 (2026-10-24) 007 plan written; 1.2.0 (2026-10-24) C-10, Q6 resolved; 1.1.1 (2026-10-24) Q5 resolved,
 Tavily; 1.1.0 (2026-10-24) added 007, 008, C-08, C-09, Q5, Q6; 1.0.1 (2026-10-24) stage R2
 done; 1.0.0 (2026-10-24) created entries 001–006, C-01..C-07, Q1–Q4.
 
@@ -45,19 +48,20 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grou
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on | Owner                       | Status    |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------- | --------------------------- | --------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —          | Implementer (review: Tosin) | done      |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0         | Implementer (review: Tosin) | done      |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1         | Implementer (review: Tosin) | done      |
-| R3  | Live MCP tools with per-tool permissions and approval cards                                              | 001 US3 (T071–T087)                   | R1         | Implementer (review: Tosin) | planned   |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1         | Implementer (review: Tosin) | planned   |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1         | Implementer (review: Tosin) | planned   |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5      | Implementer (review: Tosin) | planned   |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6         | Implementer (review: Tosin) | planned   |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7         | —                           | undecided |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3         | Implementer (review: Tosin) | planned   |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9         | Implementer (review: Tosin) | planned   |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status      |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | ----------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done        |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done        |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done        |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | in-progress |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | planned     |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned     |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned     |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned     |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided   |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned     |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned     |
+| R11 | Write tools: enable write/unknown MCP tools behind approval, run at most once                            | 001 FR-022/023, SC-004 (tasks TBD)    | R3, security review | Implementer (review: Tosin) | planned     |
 
 R9 builds the durable run engine that 003 later reuses (C-10).
 
@@ -86,8 +90,20 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 ### R3 — Live tools and approvals
 
-- **Exit evidence:** quickstart V10, V11; fake MCP server tests cover auto read, decline
-  (0 calls), approve (exactly 1 call), concurrent approvals and replay (SC-004).
+- **Scope (in), per C-11:** MCP tool sources with encrypted credentials; read tools set to
+  "needs approval" or "off"; an approval card for every call naming the persona, tool,
+  source and full arguments; at-most-once execution after approval; denied calls stay
+  denied; tool-result citations `[Tn]`; drift detection; unreachable-source fallback.
+- **Scope (out):** the "automatic" permission; enabling write or unknown tools (moved to R11).
+- **Delivery:** small stacked PRs per task group, CI green, merged only after Tosin's review.
+- ~~**Exit evidence:** quickstart V10, V11; fake MCP server tests cover auto read, decline
+  (0 calls), approve (exactly 1 call), concurrent approvals and replay (SC-004).~~
+  Superseded 2026-11-03 by C-11.
+- **Exit evidence:** quickstart V10, V11 (as amended for R3); tests with the mock model and
+  the hand-written fake MCP server cover approve (exactly 1 call), decline (0 calls), a tool
+  error, several pending approvals, concurrent approvals and replay, and that write/unknown
+  tools can't be enabled or called (SC-004 as amended); `tests/e2e/approvals.spec.ts` covers
+  approve, deny and a tool error; no credential appears in any client payload (FR-025).
 
 ### R4 — Private memory
 
@@ -110,6 +126,12 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 - **Exit evidence:** 007 SC-001 to SC-006; a run against a fake search tool source stays
   within its limits, resumes after a restart, and ignores instructions planted in a page.
+
+### R11 — Write tools
+
+- **Gate:** a written security review of write-tool execution exists and is linked here (Q8).
+- **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
+  times, concurrent approvals and retries never double-run; the review's findings are closed.
 
 ### R10 — Book writing
 
@@ -168,6 +190,16 @@ R9 builds the durable run engine that 003 later reuses (C-10).
   If the spike fails, 007 uses a step loop on Vercel Queues instead. 003 reuses the engine
   for several personas. Details: `specs/007-research-runs/research.md` R1.
 
+- **C-11 — R3 approves every tool call; write tools wait (owner decisions 2026-11-03):**
+  in R3 every live tool call, read included, shows an approval card naming the requesting
+  persona, the tool, its source and the full arguments, and nothing runs before approval;
+  a denied call stays denied. "Automatic" is not offered in R3. Write and unknown tools are
+  listed but locked off and never exposed to the model until a written security review
+  exists (stage R11). Tool credentials stay encrypted on the server with
+  `APP_ENCRYPTION_KEY` and never reach the client (FR-025). Tests use the mock model and a
+  hand-written fake MCP server. Recorded in spec.md (clarification session 2026-11-03),
+  tasks.md Phase 5 and plan.md Implementation decisions. Tightens C-02; does not reverse it.
+
 ## Planned Specs
 
 ### Phase 1
@@ -184,7 +216,7 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Depends on:** none.
 - **Governed by:** C-01 through C-07.
 - **Spec dir:** specs/001-grounded-persona-chat/
-- **Notes:** US1 and US2 are done (71 of 121 tasks). `components/room-chat.tsx` stays hidden behind
+- **Notes:** US1 and US2 are done (71 of 121 tasks). US3 (R3) is in progress under C-11. `components/room-chat.tsx` stays hidden behind
   `features.rooms=false` until 002.
 
 ### Phase 2
@@ -282,6 +314,12 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - ~~**Q6** — Does 007 wait for durable persona runs (003), or build durable runs itself?~~
   **Resolved 2026-10-24:** 007 builds them; 003 reuses the engine (C-10).
 
+- **Q7** — Under C-11, a search tool without `readOnlyHint` (007 relies on a run grant for
+  those) would be locked off. Does 007 wait for R11, or does the owner mark such a search
+  tool read-only after review? Decide before 007 tasks are generated.
+- **Q8** — Where does the security review that gates R11 live, and who writes it? The
+  owner cited message [internal ref]; it is not in this repo, so it should be linked or copied in.
+
 ## Cross-Cutting Notes
 
 - Package manager is pnpm 12.3.4 (`packageManager` in package.json). An older global pnpm
@@ -291,4 +329,4 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 ---
 
-**Version**: 1.2.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-10-24
+**Version**: 1.3.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-03
