@@ -46,6 +46,10 @@ test("grounded chat end to end", async ({ page }, testInfo) => {
   const chip = page.getByRole("button", { name: /^Citation 1:/ });
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Searched 1 source/)).toBeVisible();
+  // Token counts the provider reported (the mock reports 1 in, 1 out).
+  await expect(page.getByTestId("message-usage")).toHaveText(
+    "1 in · 1 out tokens",
+  );
 
   // Chip → highlighted passage, then the whole document.
   await chip.click();

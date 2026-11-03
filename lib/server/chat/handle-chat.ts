@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { Db } from "../db/client";
 import type { MessageMetadataJson } from "../db/schema";
 import { normalizeMarkers } from "@/lib/chat/markers";
+import { toUsageMetadata } from "@/lib/chat/usage";
 import { buildCitations } from "../ai/citations";
 import { buildInstructions } from "../ai/instructions";
 import {
@@ -241,13 +242,9 @@ export async function handleChat(
         grounded: built.grounded,
         invalidMarkers: built.invalidMarkers,
         status: aborted ? "stopped" : failed ? "failed" : "complete",
-        usage: usage
-          ? {
-              inputTokens: usage.inputTokens ?? undefined,
-              outputTokens: usage.outputTokens ?? undefined,
-            }
-          : undefined,
       };
+      const usageMeta = toUsageMetadata(usage);
+      if (usageMeta) finalMeta.usage = usageMeta;
       if (built.citations.length) {
         // The message row must exist before citations reference it.
         await upsertMessage(db, ownerId, conversation.id, {

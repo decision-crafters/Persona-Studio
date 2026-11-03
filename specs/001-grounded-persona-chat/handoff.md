@@ -53,8 +53,8 @@ Run all of these. Each must match, or STOP.
 | `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
 | `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
 | `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
-| `npx -y pnpm@12.3.4 test:unit`        | 10 files, 38 passed                                                                                            |
-| `npx -y pnpm@12.3.4 test:integration` | 8 files, 27 passed                                                                                             |
+| `npx -y pnpm@12.3.4 test:unit`        | 12 files, 57 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:integration` | 9 files, 29 passed                                                                                             |
 | `npx -y pnpm@12.3.4 test:e2e`         | 3 passed, 3 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
@@ -143,3 +143,16 @@ tool-permission behavior need a review from a maintainer other than the author
   e2e 3 passed (3 mobile skipped). Debrief:
   `roadmap-reviews/debrief-2026-10-24T1215.md`; ROADMAP.md 1.0.1. Open item: T070 not
   reproduced at desktop size (see debrief F2). Next: R3.
+- 2026-11-02 · Claude Code (Opus 5.5) · Fix outside R3 (owner request after the B1 live
+  test): token usage was empty for Ollama Cloud. Its OpenAI-compatible endpoint streams
+  usage only when `stream_options.include_usage` is set (checked live on `gpt-oss:120b`;
+  field names are the standard `prompt_tokens` / `completion_tokens`). `createOllamaChatModel`
+  now sets `includeUsage: true`; `handle-chat` saves usage through `toUsageMetadata`, which
+  leaves `usage` out when the provider reports none (previously an empty `{}` was saved).
+  The message footer shows "N in · M out tokens". Tests: `tests/unit/usage.test.ts`,
+  `tests/integration/chat-usage.test.ts`, one assertion in `grounded-chat.spec.ts`. Live
+  check through `getChatModel`: 73 in, 93 out. Also reformatted three files from `41e210b`
+  that failed `format:check` (CI on `main` was red). Baseline: unit 57 (12 files),
+  integration 29 (9 files), e2e 3 passed (3 mobile skipped). If port 3100 is busy, run
+  e2e with `E2E_PORT=3200`, or Playwright reuses that server and its database. Pins in
+  section 1 still name the deleted `speckit-roadmap-us2` branch; refresh them before R3.

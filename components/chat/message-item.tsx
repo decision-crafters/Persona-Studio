@@ -9,6 +9,7 @@ import type { CitationPartData, Message, Persona, ToolCall } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { splitMarkers } from "@/lib/chat/to-view";
+import { formatUsage } from "@/lib/chat/usage";
 export function MessageItem({
   message,
   persona,
@@ -27,7 +28,8 @@ export function MessageItem({
   onContext: () => void;
 }) {
   const human = message.role === "user";
-  const { createdAt, status, grounded } = message.metadata;
+  const { createdAt, status, grounded, usage } = message.metadata;
+  const usageText = formatUsage(usage);
   const citations = message.parts.flatMap((p) =>
     p.type === "data-citation" ? [p.data] : [],
   );
@@ -147,6 +149,15 @@ export function MessageItem({
             {grounded
               ? `Grounded in ${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size === 1 ? "1 source" : `${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size} sources`}`
               : "Not grounded in this persona’s knowledge"}
+          </small>
+        )}
+        {!human && !streaming && usageText && (
+          <small
+            className="text-muted-foreground tabular-nums"
+            data-testid="message-usage"
+            title="Tokens the model reported for this reply"
+          >
+            {usageText}
           </small>
         )}
       </MessageContent>
