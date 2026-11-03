@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import { KnowledgePanel } from "./knowledge-panel";
+import { ToolsPanel } from "./tools-panel";
 import type {
   EditorTab,
   KnowledgeSource,
@@ -511,50 +512,54 @@ export function PersonaEditor({
             </div>
           </TabsContent>
           <TabsContent value="tools">
-            <div className="editor-surface">
-              <h3>Useful tools. Thoughtful permissions.</h3>
-              <p>
-                Mock MCP sources only. Read actions can run automatically. Write
-                and unknown actions require approval. No external connections
-                are made.
-              </p>
-              {draft.toolSources.map((source) => (
-                <section key={source.id}>
-                  <h3>
-                    {source.name}{" "}
-                    <Badge variant="outline">Demo · {source.status}</Badge>
-                  </h3>
-                  <p className="break-all">{source.url}</p>
-                  {source.tools.map((tool) => (
-                    <div className="tool-setting" key={tool.id}>
-                      <span>
-                        {tool.name}
-                        <small>{tool.description}</small>
-                      </span>
-                      <select
-                        aria-label={`${source.name} · ${tool.name} permission`}
-                        value={tool.permission}
-                        onChange={(e) =>
-                          permission(source.id, tool.id, e.target.value)
-                        }
-                      >
-                        {tool.kind === "read" && (
-                          <option value="auto">Read-only auto</option>
-                        )}
-                        <option value="approval">Needs approval</option>
-                        <option value="off">Disabled</option>
-                      </select>
-                    </div>
-                  ))}
-                </section>
-              ))}
-              {!draft.toolSources.length && (
+            {data.live ? (
+              <ToolsPanel personaId={persona.id} />
+            ) : (
+              <div className="editor-surface">
+                <h3>Useful tools. Thoughtful permissions.</h3>
                 <p>
-                  No tool sources yet. Real MCP setup is coming in a later
-                  phase.
+                  Mock MCP sources only. Read actions can run automatically.
+                  Write and unknown actions require approval. No external
+                  connections are made.
                 </p>
-              )}
-            </div>
+                {draft.toolSources.map((source) => (
+                  <section key={source.id}>
+                    <h3>
+                      {source.name}{" "}
+                      <Badge variant="outline">Demo · {source.status}</Badge>
+                    </h3>
+                    <p className="break-all">{source.url}</p>
+                    {source.tools.map((tool) => (
+                      <div className="tool-setting" key={tool.id}>
+                        <span>
+                          {tool.name}
+                          <small>{tool.description}</small>
+                        </span>
+                        <select
+                          aria-label={`${source.name} · ${tool.name} permission`}
+                          value={tool.permission}
+                          onChange={(e) =>
+                            permission(source.id, tool.id, e.target.value)
+                          }
+                        >
+                          {tool.kind === "read" && (
+                            <option value="auto">Read-only auto</option>
+                          )}
+                          <option value="approval">Needs approval</option>
+                          <option value="off">Disabled</option>
+                        </select>
+                      </div>
+                    ))}
+                  </section>
+                ))}
+                {!draft.toolSources.length && (
+                  <p>
+                    No tool sources yet. Save this persona to connect a real MCP
+                    server.
+                  </p>
+                )}
+              </div>
+            )}
           </TabsContent>
           <TabsContent value="boundaries">
             <div className="editor-surface">

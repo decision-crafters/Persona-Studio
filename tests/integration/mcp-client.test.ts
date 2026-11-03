@@ -102,6 +102,23 @@ describe("validateToolSourceUrl", () => {
         VERCEL_ENV: "production",
       }),
     ).toThrow(ToolSourceUrlError);
+    expect(() =>
+      validateToolSourceUrl("http://localhost:4010/mcp", {
+        NODE_ENV: "production",
+      }),
+    ).toThrow(ToolSourceUrlError);
+    expect(
+      validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
+        NODE_ENV: "production",
+        ALLOW_LOOPBACK_TOOL_SOURCES: "1",
+      }).hostname,
+    ).toBe("127.0.0.1");
+    expect(() =>
+      validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
+        VERCEL_ENV: "production",
+        ALLOW_LOOPBACK_TOOL_SOURCES: "1",
+      }),
+    ).toThrow(ToolSourceUrlError);
     expect(() => validateToolSourceUrl("http://example.com/mcp", {})).toThrow(
       ToolSourceUrlError,
     );

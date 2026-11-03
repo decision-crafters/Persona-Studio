@@ -1,0 +1,71 @@
+"use server";
+import { getDb } from "../db/client";
+import { withOwner } from "../require-owner";
+import * as core from "../tool-service";
+import { ok } from "./result";
+
+/**
+ * Tool source Server Actions (T081). Each one re-checks the owner (FR-029). Inputs
+ * are validated in `tool-service.ts`; auth header values go in and never come back out.
+ */
+export async function addToolSource(input: {
+  personaId: string;
+  name: string;
+  url: string;
+  transport: "http" | "sse";
+  authHeaderName?: string;
+  authHeaderValue?: string;
+}) {
+  return withOwner(async (o) =>
+    core.addToolSource(await getDb(), o.ownerId, input),
+  );
+}
+export async function updateToolSource(input: {
+  id: string;
+  patch: {
+    name?: string;
+    url?: string;
+    transport?: "http" | "sse";
+    enabled?: boolean;
+    authHeaderName?: string;
+    authHeaderValue?: string | null;
+  };
+}) {
+  return withOwner(async (o) =>
+    core.updateToolSource(await getDb(), o.ownerId, input),
+  );
+}
+export async function testToolSource(input: { id: string }) {
+  return withOwner(async (o) =>
+    core.testToolSource(await getDb(), o.ownerId, input),
+  );
+}
+export async function setToolPermission(input: {
+  toolId: string;
+  permission: "auto" | "approval" | "off";
+}) {
+  return withOwner(async (o) =>
+    core.setToolPermission(await getDb(), o.ownerId, input),
+  );
+}
+export async function acceptToolDrift(input: { toolId: string }) {
+  return withOwner(async (o) =>
+    core.acceptToolDrift(await getDb(), o.ownerId, input),
+  );
+}
+export async function removeToolSource(input: { id: string }) {
+  return withOwner(async (o) =>
+    core.removeToolSource(await getDb(), o.ownerId, input),
+  );
+}
+export async function listToolSources(input: { personaId: string }) {
+  return withOwner(async (o) =>
+    ok(
+      await core.listToolSourcesWithTools(
+        await getDb(),
+        o.ownerId,
+        input.personaId,
+      ),
+    ),
+  );
+}
