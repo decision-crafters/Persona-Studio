@@ -161,3 +161,11 @@ tool-permission behavior need a review from a maintainer other than the author
   (PR #6), R3 starts on a new branch from `main`. The `speckit-roadmap-us2` branch is
   merged and deleted. CI on `main` is green at `4559162`; baseline unchanged (unit 57,
   integration 29, e2e 3 passed / 3 skipped).
+- 2026-11-03 · Claude Code (Opus 5.5) · R3 started on `r3-live-tools` under C-11 (every tool
+  call approved; write/unknown tools locked off; spec clarification 2026-11-03). PR 1 of 3:
+  T071, T075, T077–T080 done (policy, fake MCP server + `mcp:fake`, repos, client, fingerprints).
+  T072's claim tests are in `tool-call-claim.test.ts`; its 409 stale-hash case lands with
+  the chat route (T083), so T072 stays open. Tests were written with the code, then each
+  safety rule was broken on purpose to confirm a test fails (approval policy, permissions,
+  claim, decide, redirect refusal, drift). Baseline: unit 72 (13 files), integration 47
+  (12 files). Next: PR 2 (T081–T082, tool actions and Tools tab).

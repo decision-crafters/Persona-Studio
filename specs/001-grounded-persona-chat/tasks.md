@@ -174,19 +174,19 @@ _R3: the read tool is set to "needs approval"; the write tool can't be enabled. 
 
 ### Tests for User Story 3 (write first, must fail; Principle IX)
 
-- [ ] T071 [P] [US3] Unit test: classification (`readOnlyHint` true → read, else write/unknown) and `toolApproval` policy (R3: every exposed tool → user-approval; write/unknown are never exposed; off → excluded; `auto` refused for every tool) in `tests/unit/mcp-policy.test.ts`
+- [x] T071 [P] [US3] Unit test: classification (`readOnlyHint` true → read, else write/unknown) and `toolApproval` policy (R3: every exposed tool → user-approval; write/unknown are never exposed; off → excluded; `auto` refused for every tool) in `tests/unit/mcp-policy.test.ts`
 - [ ] T072 [P] [US3] Integration test: concurrent approvals claim each `tool_calls` row once (approved → running), replay returns the stored result, stale `args_hash` returns 409 (FR-023, SC-004) in `tests/integration/tool-call-claim.test.ts`
 - [ ] T073 [P] [US3] Integration test: chat route with the fake MCP server covers R3: approved read + citation, decline (0 calls), approve (1 call), multiple pending approvals, a tool error, off and write/unknown tools not exposed, unreachable source → knowledge-only answer in `tests/integration/chat-tools.test.ts`
 - [ ] T074 [P] [US3] E2E: approval card decline, approve, and a tool error (V11; R3) in `tests/e2e/approvals.spec.ts`
-- [ ] T075 [P] [US3] Build the fake MCP server (`lookup_note` with `readOnlyHint`, unannotated `create_note`, call log) and a `mcp:fake` script in `tests/fake-mcp/server.ts`
+- [x] T075 [P] [US3] Build the fake MCP server (`lookup_note` with `readOnlyHint`, unannotated `create_note`, call log) and a `mcp:fake` script in `tests/fake-mcp/server.ts`
 
 ### Implementation for User Story 3
 
 - [ ] T076 [US3] Lock the composer while any tool call in the conversation is pending, with the hint "Waiting for your approval" (round 2 deferral) in `components/chat/composer.tsx` and `components/studio-chat.tsx`
-- [ ] T077 [P] [US3] Implement owner-scoped tool sources, tools and tool-call repositories in `lib/server/repos/tools.ts` and `lib/server/repos/tool-calls.ts`
-- [ ] T078 [P] [US3] Implement the per-request MCP client factory (HTTP/SSE, `redirect: 'error'`, decrypted headers, closed in `onEnd`) in `lib/server/mcp/client.ts`
-- [ ] T079 [P] [US3] Implement classification and the `toolApproval` policy with `approvalDescriptor` in `lib/server/mcp/policy.ts`
-- [ ] T080 [P] [US3] Implement fingerprint baselines and drift detection in `lib/server/mcp/fingerprint.ts`
+- [x] T077 [P] [US3] Implement owner-scoped tool sources, tools and tool-call repositories in `lib/server/repos/tools.ts` and `lib/server/repos/tool-calls.ts`
+- [x] T078 [P] [US3] Implement the per-request MCP client factory (HTTP/SSE, `redirect: 'error'`, decrypted headers, closed in `onEnd`) in `lib/server/mcp/client.ts`
+- [x] T079 [P] [US3] Implement classification and the `toolApproval` policy with `approvalDescriptor` in `lib/server/mcp/policy.ts`
+- [x] T080 [P] [US3] Implement fingerprint baselines and drift detection in `lib/server/mcp/fingerprint.ts`
 - [ ] T081 [US3] Implement tool actions `addToolSource`, `updateToolSource`, `testToolSource`, `setToolPermission` (rejects `auto` for write/unknown; R3: rejects `auto` for every tool and anything but `off` for write/unknown), `acceptToolDrift`, `removeToolSource` in `lib/server/actions/tools.ts`
 - [ ] T082 [US3] G7: replace the mock Tools tab with Add server (URL, transport, auth header masked, never echoed), Test connection, per-tool read/write badge and permission select with Automatic disabled for write/unknown (R3: Automatic not offered; write/unknown locked Off with "Write tools wait for the security review"), drift and error states, in `components/studio-editor.tsx`
 - [ ] T083 [US3] Extend `POST /api/chat` with MCP tools, namespacing `{sourceSlug}__{toolName}`, `stopWhen: isStepCount(5)`, the approval resume path, the at-most-once execute wrapper and `tool_calls` persistence in `app/api/chat/route.ts`
