@@ -24,7 +24,8 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 /**
  * Tool source URLs must be https. Plain http is allowed only for a loopback host
- * outside production, for local servers such as `pnpm mcp:fake`.
+ * outside production (or with ALLOW_LOOPBACK_TOOL_SOURCES=1 off Vercel production),
+ * for local servers such as `pnpm mcp:fake`.
  */
 export function validateToolSourceUrl(
   raw: string,
@@ -43,9 +44,12 @@ export function validateToolSourceUrl(
       "Put credentials in the auth header, not in the URL",
     );
   if (url.protocol === "https:") return url;
-  const production =
-    env.VERCEL_ENV === "production" || env.NODE_ENV === "production";
-  if (url.protocol === "http:" && LOOPBACK.has(url.hostname) && !production)
+  // Loopback http is for development and the e2e build (`next start`, which sets
+  // NODE_ENV=production) via an explicit opt-in. Never on a Vercel production deploy.
+  const loopbackAllowed =
+    env.VERCEL_ENV !== "production" &&
+    (env.NODE_ENV !== "production" || env.ALLOW_LOOPBACK_TOOL_SOURCES === "1");
+  if (url.protocol === "http:" && LOOPBACK.has(url.hostname) && loopbackAllowed)
     return url;
   throw new ToolSourceUrlError(
     "Tool sources must use https (http only for localhost during development)",

@@ -169,3 +169,11 @@ tool-permission behavior need a review from a maintainer other than the author
   safety rule was broken on purpose to confirm a test fails (approval policy, permissions,
   claim, decide, redirect refusal, drift). Baseline: unit 72 (13 files), integration 47
   (12 files). Next: PR 2 (T081–T082, tool actions and Tools tab).
+- 2026-11-03 · Claude Code (Opus 5.5) · R3 PR 2 of 3 on `r3-tool-sources` (stacked on
+  `r3-live-tools`): T081 (`lib/server/tool-service.ts` + thin `lib/server/actions/tools.ts`,
+  same split as knowledge) and T082 (`components/tools-panel.tsx`, shown for live personas).
+  The Tools tab's form is a `role="group"`, not a `<form>`, because the editor already wraps
+  every tab in one. New env `ALLOW_LOOPBACK_TOOL_SOURCES=1` lets `next start` accept
+  `http://127.0.0.1` sources (e2e only; never on Vercel production). Playwright now also
+  starts `pnpm mcp:fake` on `E2E_FAKE_MCP_PORT` (default 4110). Baseline: unit 72 (13 files),
+  integration 57 (13 files), e2e 4 passed / 4 skipped.

@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.E2E_PORT ?? 3100);
+// The fake MCP server for tool specs (tests/fake-mcp/server.ts). helpers.ts reads the same var.
+const fakeMcpPort = Number(process.env.E2E_FAKE_MCP_PORT ?? 4110);
+process.env.E2E_FAKE_MCP_PORT = String(fakeMcpPort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -23,26 +26,41 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } },
     },
   ],
-  webServer: {
-    command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
-    port,
-    timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
-    env: {
-      AI_PROVIDER: "mock",
-      INGESTION_MODE: "inline",
-      EMBEDDING_MODEL: "none",
-      // A fresh embedded database and file store per run, so first-run setup works.
-      PGLITE_DIR: ".pglite-e2e",
-      BLOB_LOCAL_DIR: ".blob-e2e",
-      DATABASE_URL: "",
-      POSTGRES_URL: "",
-      BLOB_STORE_ID: "",
-      BLOB_READ_WRITE_TOKEN: "",
-      BETTER_AUTH_URL: `http://localhost:${port}`,
-      BETTER_AUTH_SECRET:
-        process.env.BETTER_AUTH_SECRET ??
-        "e2e-only-secret-not-for-production-0000",
+  webServer: [
+    {
+      command: `pnpm mcp:fake ${fakeMcpPort}`,
+      port: fakeMcpPort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: { FAKE_MCP_AUTH: "Bearer e2e-tool-token" },
     },
-  },
+    {
+      command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
+      port,
+      timeout: 240_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        AI_PROVIDER: "mock",
+        INGESTION_MODE: "inline",
+        EMBEDDING_MODEL: "none",
+        // A fresh embedded database and file store per run, so first-run setup works.
+        PGLITE_DIR: ".pglite-e2e",
+        BLOB_LOCAL_DIR: ".blob-e2e",
+        DATABASE_URL: "",
+        POSTGRES_URL: "",
+        BLOB_STORE_ID: "",
+        BLOB_READ_WRITE_TOKEN: "",
+        BETTER_AUTH_URL: `http://localhost:${port}`,
+        BETTER_AUTH_SECRET:
+          process.env.BETTER_AUTH_SECRET ??
+          "e2e-only-secret-not-for-production-0000",
+        // The fake MCP server is plain http on 127.0.0.1; `next start` is NODE_ENV=production.
+        ALLOW_LOOPBACK_TOOL_SOURCES: "1",
+        // e2e-only key (32 zero-ish bytes); CI sets its own test key.
+        APP_ENCRYPTION_KEY:
+          process.env.APP_ENCRYPTION_KEY ??
+          "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+      },
+    },
+  ],
 });
