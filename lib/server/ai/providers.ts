@@ -133,6 +133,25 @@ export function createMockChatModel(text?: string): LanguageModel {
   });
 }
 
+/**
+ * Ollama Cloud (or a self-hosted Ollama) through its OpenAI-compatible API.
+ * `includeUsage` sends `stream_options.include_usage`; without it Ollama streams no
+ * usage chunk and token counts come back empty. Ollama reports the standard
+ * `prompt_tokens` / `completion_tokens` names, which the provider already maps.
+ */
+export function createOllamaChatModel(
+  model: string,
+  opts: { apiKey: string; baseURL: string; fetch?: typeof fetch },
+): LanguageModel {
+  return createOpenAICompatible({
+    name: "ollama",
+    baseURL: opts.baseURL,
+    apiKey: opts.apiKey,
+    includeUsage: true,
+    fetch: opts.fetch,
+  }).chatModel(model);
+}
+
 export function getChatModel(
   id: string = defaultChatModelId(),
   env: Env = process.env,
@@ -145,11 +164,10 @@ export function getChatModel(
       throw new ProviderNotConfiguredError(
         "Add an Ollama Cloud key (OLLAMA_API_KEY)",
       );
-    return createOpenAICompatible({
-      name: "ollama",
-      baseURL: clean(env.OLLAMA_BASE_URL) ?? "https://ollama.com/v1",
+    return createOllamaChatModel(model, {
       apiKey,
-    }).chatModel(model);
+      baseURL: clean(env.OLLAMA_BASE_URL) ?? "https://ollama.com/v1",
+    });
   }
   // Other providers (openai, anthropic, …) go through the Vercel AI Gateway.
   const auth = gatewayAuth(env);
