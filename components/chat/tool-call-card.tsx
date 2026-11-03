@@ -21,6 +21,8 @@ function formatValue(value: unknown) {
 function formatTime(iso?: string) {
   return iso ? new Date(iso).toISOString().slice(11, 16) + " UTC" : "";
 }
+/** " · 10:15 UTC", or nothing while the server's decision time isn't loaded yet. */
+const at = (iso?: string) => (iso ? ` · ${formatTime(iso)}` : "");
 
 function ArgsTable({ args }: { args: Record<string, unknown> }) {
   const entries = Object.entries(args);
@@ -82,8 +84,12 @@ export function ToolCallCard({
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
 }) {
   const label = `${call.toolName} · ${call.sourceName}`;
+  // The requesting persona as the server recorded it (FR-022); demo data falls back.
+  const requester = call.personaName ?? persona.name;
 
-  if (call.kind === "read") {
+  // Demo read calls that ran without a card keep the compact summary. Live calls
+  // always have an approval (R3: every call is approved, C-11).
+  if (call.kind === "read" && !call.approvalId && call.status !== "pending") {
     return (
       <details className="tool-call" data-status={call.status}>
         <summary>
@@ -106,11 +112,11 @@ export function ToolCallCard({
     <div className="flex items-center gap-2">
       <Portrait persona={persona} size={24} />
       <span>
-        <b>{persona.name}</b> {call.status === "pending" ? "wants to" : "·"}{" "}
-        {call.toolName} in {call.sourceName}
+        <b>{requester}</b> {call.status === "pending" ? "wants to use" : "·"}{" "}
+        {call.toolName} from {call.sourceName}
       </span>
       <Badge variant="outline" className="ml-auto">
-        write
+        {call.kind}
       </Badge>
     </div>
   );
@@ -120,13 +126,13 @@ export function ToolCallCard({
       <section
         className="approval-card tool-approval"
         style={personaStyle(persona)}
-        aria-label={`${persona.name} requests approval: ${label}`}
+        aria-label={`${requester} requests approval: ${label}`}
         data-status="pending"
       >
         {header}
         <p className="flex items-center gap-1">
           <ShieldQuestion size={13} aria-hidden />
-          Nothing changes until you approve.
+          Nothing runs until you approve.
         </p>
         <ArgsTable args={call.args} />
         <div className="mt-4 flex gap-2">
@@ -159,17 +165,20 @@ export function ToolCallCard({
     ) : call.status === "completed" ? (
       <>
         <Check size={13} aria-hidden />
-        Approved by you · {formatTime(call.decidedAt)} · completed
+        Approved by you{at(call.decidedAt)} · completed
       </>
     ) : call.status === "declined" ? (
       <>
         <X size={13} aria-hidden />
-        Declined · no changes made
+        Declined by you{at(call.decidedAt)} · nothing ran
       </>
     ) : call.status === "failed" ? (
       <>
         <CircleAlert size={13} aria-hidden />
-        Failed · no changes confirmed
+        {call.approvalId
+          ? `Approved by you${at(call.decidedAt)} · failed`
+          : "Failed"}
+        {call.error ? `: ${call.error}` : " · no changes confirmed"}
       </>
     ) : (
       <>Approved · {formatTime(call.decidedAt)}</>
@@ -183,6 +192,7 @@ export function ToolCallCard({
       data-status={call.status}
     >
       {header}
+      {call.approvalId && <ArgsTable args={call.args} />}
       <p
         className="mt-2 flex items-center gap-1"
         role="status"

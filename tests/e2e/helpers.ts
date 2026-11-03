@@ -23,9 +23,21 @@ export async function signIn(page: Page) {
     await page.getByLabel("Password").fill(owner.password);
     await page.getByRole("button", { name: "Create owner account" }).click();
   } else if (/\/sign-in/.test(page.url())) {
-    await page.getByLabel("Email").fill(owner.email);
-    await page.getByLabel("Password").fill(owner.password);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    // Better Auth rate-limits sign-in (a few per 10 s); specs sign in back to back,
+    // so wait out the window and retry instead of weakening the limit.
+    for (let attempt = 0; ; attempt++) {
+      await page.getByLabel("Email").fill(owner.email);
+      await page.getByLabel("Password").fill(owner.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      const limited = page.getByText("Too many requests");
+      const outcome = await Promise.race([
+        page.waitForURL(/\/studio$/).then(() => "in" as const),
+        limited.waitFor().then(() => "limited" as const),
+      ]);
+      if (outcome === "in" || attempt >= 3) break;
+      await page.waitForTimeout(10_500);
+      await page.reload();
+    }
   }
   await expect(page).toHaveURL(/\/studio$/);
 }

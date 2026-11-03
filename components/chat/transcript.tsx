@@ -99,8 +99,8 @@ export function Transcript({
                   key={message.id}
                   message={message}
                   persona={data.persona}
-                  toolCalls={data.toolCalls}
-                  onDecide={onDecide}
+                  toolCalls={chat.toolCalls ?? data.toolCalls}
+                  onDecide={chat.onDecide ?? onDecide}
                   streaming={
                     chat.status === "streaming" &&
                     message.id === chat.messages.at(-1)?.id

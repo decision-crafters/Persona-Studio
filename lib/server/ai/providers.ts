@@ -97,6 +97,58 @@ export function mockReplyFor(prompt: unknown): string {
   return `From what I know: ${first} [1]`;
 }
 
+type MockPrompt = Array<{
+  role: string;
+  content: unknown;
+}>;
+type MockToolResult = {
+  type: string;
+  toolName?: string;
+  output?: { type: string; value?: unknown };
+};
+
+/**
+ * Tool behavior of the mock model (R3 tests): when a `…__lookup_note` tool is offered
+ * and the user asks about a note, it calls the tool; after a tool result it answers
+ * from it with the result's citation label, or acknowledges a decline or an error.
+ */
+export function mockToolStep(
+  prompt: MockPrompt,
+  tools: Array<{ type: string; name: string }> | undefined,
+):
+  | { kind: "call"; toolName: string; input: Record<string, unknown> }
+  | { kind: "reply"; text: string }
+  | null {
+  const last = prompt.at(-1);
+  if (last?.role === "tool" && Array.isArray(last.content)) {
+    const results = (last.content as MockToolResult[]).filter(
+      (c) => c.type === "tool-result",
+    );
+    const lines = results.map((r) => {
+      const out = r.output;
+      if (out?.type === "execution-denied")
+        return "All right, I won't look that up.";
+      if (out?.type === "error-text" || out?.type === "error-json")
+        return "The notes tool failed, so I can't check that right now.";
+      const value = (out?.value ?? {}) as {
+        citation?: string;
+        content?: string;
+      };
+      return `From the note: ${value.content ?? ""} [${value.citation ?? "T1"}]`;
+    });
+    return lines.length ? { kind: "reply", text: lines.join(" ") } : null;
+  }
+  if (last?.role !== "user") return null;
+  const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
+  const userText = JSON.stringify(last.content);
+  if (!lookup || !/\bnote\b/i.test(userText)) return null;
+  const title =
+    /note (?:titled|called|about) \\?"?([^"\\?.]+)/i
+      .exec(userText)?.[1]
+      ?.trim() ?? "Harbor schedule";
+  return { kind: "call", toolName: lookup.name, input: { title } };
+}
+
 /** Deterministic model for tests and e2e (AI_PROVIDER=mock). */
 export function createMockChatModel(text?: string): LanguageModel {
   const usage = {
@@ -114,7 +166,36 @@ export function createMockChatModel(text?: string): LanguageModel {
       warnings: [],
     }),
     doStream: async (options) => {
-      const reply = text ?? mockReplyFor(options.prompt);
+      const step = text
+        ? null
+        : mockToolStep(
+            options.prompt as MockPrompt,
+            options.tools as Array<{ type: string; name: string }> | undefined,
+          );
+      if (step?.kind === "call")
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              {
+                type: "tool-call" as const,
+                toolCallId: `call-${crypto.randomUUID()}`,
+                toolName: step.toolName,
+                input: JSON.stringify(step.input),
+              },
+              {
+                type: "finish" as const,
+                usage,
+                finishReason: {
+                  unified: "tool-calls" as const,
+                  raw: "tool_calls",
+                },
+              },
+            ],
+          }),
+        };
+      const reply =
+        text ??
+        (step?.kind === "reply" ? step.text : mockReplyFor(options.prompt));
       return {
         stream: simulateReadableStream({
           chunks: [

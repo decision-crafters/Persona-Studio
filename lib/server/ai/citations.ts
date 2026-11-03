@@ -65,22 +65,46 @@ export type CitationSnapshot = CitationPartData & {
   sourceVersion?: number;
 };
 
+/** A tool result that ran in this reply and can be cited as `[Tn]` (FR-024). */
+export type ToolResultForCitation = {
+  label: string; // 'T1', 'T2', …
+  toolCallId: string; // tool_calls row id
+  sourceTitle: string; // 'lookup_note · Fake notes'
+  text: string; // the result text the model saw
+};
+
 export function buildCitations(
   text: string,
   passages: RetrievedPassage[],
   makeId: () => string = () => crypto.randomUUID(),
+  toolResults: ToolResultForCitation[] = [],
 ): {
   citations: CitationSnapshot[];
   invalidMarkers: string[];
   grounded: boolean;
 } {
   const byN = new Map(passages.map((p) => [String(p.n), p]));
+  const byLabel = new Map(toolResults.map((t) => [t.label, t]));
   const citations: CitationSnapshot[] = [];
   const invalidMarkers: string[] = [];
   for (const label of extractMarkers(text)) {
+    const t = byLabel.get(label);
+    if (t) {
+      citations.push({
+        citationId: makeId(),
+        n: label,
+        kind: "tool_result",
+        sourceTitle: t.sourceTitle,
+        sourceKind: "tool",
+        location: "Tool result",
+        passage: t.text.slice(0, 1200),
+        toolCallId: t.toolCallId,
+        status: "current",
+      });
+      continue;
+    }
     const p = byN.get(label);
     if (!p) {
-      // Tool-result markers are resolved by US3; until then they are invalid.
       invalidMarkers.push(label);
       continue;
     }

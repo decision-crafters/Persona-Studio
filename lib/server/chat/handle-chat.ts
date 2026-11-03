@@ -4,6 +4,7 @@ import {
   createUIMessageStream,
   createUIMessageStreamResponse,
   generateId,
+  isStepCount,
   streamText,
   validateUIMessages,
   type LanguageModel,
@@ -31,6 +32,13 @@ import {
 } from "../repos/conversations";
 import { getPersona } from "../repos/personas";
 import {
+  decideCall,
+  getCallByApproval,
+  hashArgs,
+  insertPendingCall,
+} from "../repos/tool-calls";
+import { loadChatTools, ToolCallError, type ChatTools } from "./tools";
+import {
   dataSchemas,
   metadataSchema,
   type PersonaMessageMetadata,
@@ -38,8 +46,14 @@ import {
 } from "@/lib/chat/types";
 
 /**
- * POST /api/chat pipeline (T057, contracts/chat-stream.md steps 1–10).
- * Tools, approvals and memory proposals arrive with US3/US4.
+ * POST /api/chat pipeline (T057, T083; contracts/chat-stream.md steps 1–10).
+ *
+ * Tools (R3, roadmap C-11): only enabled read tools are given to the model, and every
+ * call stops at an approval request. The client answers with `approvals`; the server
+ * checks each one against its pending `tool_calls` row (owner, conversation, args hash),
+ * records the decision, then continues the same assistant message. Approved calls run
+ * at most once (claim in `./tools.ts`); declined calls never run.
+ * Memory proposals arrive with US4.
  */
 const requestSchema = z.object({
   conversationId: z.string().min(1),
@@ -53,7 +67,17 @@ const requestSchema = z.object({
         .min(1),
     })
     .optional(),
-  approvals: z.array(z.unknown()).optional(),
+  approvals: z
+    .array(
+      z.object({
+        approvalId: z.string().min(1).max(200),
+        approved: z.boolean(),
+        reason: z.string().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(10)
+    .optional(),
 });
 
 const err = (status: number, code: string, message?: string) =>
@@ -68,6 +92,11 @@ export type ChatDeps = {
   embed?: (q: string) => Promise<number[] | null>;
 };
 
+type ToolPart = Extract<
+  PersonaUIMessage["parts"][number],
+  { type: "dynamic-tool" }
+>;
+
 function userMeta(): PersonaMessageMetadata {
   return {
     grounded: false,
@@ -77,6 +106,9 @@ function userMeta(): PersonaMessageMetadata {
     createdAt: new Date().toISOString(),
   };
 }
+
+const textOf = (m: PersonaUIMessage | undefined) =>
+  (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join("");
 
 export async function handleChat(
   request: Request,
@@ -98,10 +130,11 @@ export async function handleChat(
       "invalid_input",
       "Send exactly one of message or approvals",
     );
-  if (body.approvals)
-    return err(400, "invalid_input", "Tool approvals are not available yet");
-  const text = body.message!.parts.map((p) => p.text).join("");
-  if (!text.trim()) return err(400, "invalid_input", "Message is empty");
+  const text = body.message
+    ? body.message.parts.map((p) => p.text).join("")
+    : "";
+  if (body.message && !text.trim())
+    return err(400, "invalid_input", "Message is empty");
   if (text.length > 8000)
     return err(400, "invalid_input", "Message is longer than 8,000 characters");
 
@@ -129,58 +162,182 @@ export async function handleChat(
     throw e;
   }
 
-  // 2. History from the database, validated, plus the new user message.
+  // 2. History from the database, validated.
   const rows = await listMessages(db, ownerId, conversation.id);
-  const userMessage: PersonaUIMessage = {
-    id: body.message!.id,
-    role: "user",
-    parts: [{ type: "text", text }],
-    metadata: userMeta(),
-  };
-  if (rows.some((r) => r.id === userMessage.id))
-    return err(409, "conflict", "Message already sent");
-  const history = await validateUIMessages<PersonaUIMessage>({
-    messages: [
-      ...rows.map((r) => ({
-        id: r.id,
-        role: r.role,
-        parts: r.parts,
-        ...(r.metadata ? { metadata: r.metadata } : {}),
-      })),
-      userMessage,
-    ],
-    dataSchemas,
-    metadataSchema,
-  });
-  await upsertMessage(db, ownerId, conversation.id, {
-    id: userMessage.id,
-    role: "user",
-    parts: userMessage.parts,
-    metadata: userMessage.metadata as MessageMetadataJson,
-  });
-  if (!rows.length)
-    await titleFromFirstMessage(db, ownerId, conversation.id, text);
+  const stored: PersonaUIMessage[] = !rows.length
+    ? []
+    : await validateUIMessages<PersonaUIMessage>({
+        messages: rows.map((r) => ({
+          id: r.id,
+          role: r.role,
+          parts: r.parts,
+          ...(r.metadata ? { metadata: r.metadata } : {}),
+        })),
+        dataSchemas,
+        metadataSchema,
+      });
 
-  // 4–5. Retrieve, then build instructions.
-  const retrieval = await retrieve(db, ownerId, persona.id, text, {
+  let history: PersonaUIMessage[];
+  let assistantId: string;
+  let resuming = false;
+  let question: string;
+
+  if (body.message) {
+    // 2a. A new user message.
+    const userMessage: PersonaUIMessage = {
+      id: body.message.id,
+      role: "user",
+      parts: [{ type: "text", text }],
+      metadata: userMeta(),
+    };
+    if (rows.some((r) => r.id === userMessage.id))
+      return err(409, "conflict", "Message already sent");
+    history = [...stored, userMessage];
+    await upsertMessage(db, ownerId, conversation.id, {
+      id: userMessage.id,
+      role: "user",
+      parts: userMessage.parts,
+      metadata: userMessage.metadata as MessageMetadataJson,
+    });
+    if (!rows.length)
+      await titleFromFirstMessage(db, ownerId, conversation.id, text);
+    assistantId = generateId();
+    question = text;
+  } else {
+    // 2b. Approval responses: verify every one before recording any (FR-022, FR-023).
+    const last = stored.at(-1);
+    if (!last || last.role !== "assistant")
+      return err(409, "conflict", "Nothing is waiting for approval");
+    const decisions = new Map(body.approvals!.map((a) => [a.approvalId, a]));
+    if (decisions.size !== body.approvals!.length)
+      return err(400, "invalid_input", "Each approval may appear once");
+    // Each card is decided on its own, but the reply continues once all are answered.
+    const pendingIds = last.parts.flatMap((p) =>
+      p.type === "dynamic-tool" && p.state === "approval-requested"
+        ? [p.approval.id]
+        : [],
+    );
+    if (pendingIds.some((id) => !decisions.has(id)))
+      return err(
+        400,
+        "invalid_input",
+        "Answer every pending approval in this reply",
+      );
+    for (const [approvalId] of decisions) {
+      const part = last.parts.find(
+        (p): p is ToolPart =>
+          p.type === "dynamic-tool" &&
+          p.state === "approval-requested" &&
+          p.approval.id === approvalId,
+      );
+      const row = await getCallByApproval(db, ownerId, approvalId);
+      if (
+        !part ||
+        !row ||
+        row.conversationId !== conversation.id ||
+        row.status !== "pending" ||
+        row.argsHash !== hashArgs(part.input)
+      )
+        return err(409, "conflict", "This approval is no longer pending");
+    }
+    const decidedAt = new Date().toISOString();
+    for (const a of decisions.values()) {
+      const decided = await decideCall(db, ownerId, {
+        conversationId: conversation.id,
+        approvalId: a.approvalId,
+        approved: a.approved,
+      });
+      if (!decided)
+        return err(409, "conflict", "This approval is no longer pending");
+    }
+    const parts = last.parts.map((p) => {
+      if (
+        p.type !== "dynamic-tool" ||
+        p.state !== "approval-requested" ||
+        !decisions.has(p.approval.id)
+      )
+        return p;
+      const a = decisions.get(p.approval.id)!;
+      return {
+        ...p,
+        state: "approval-responded" as const,
+        approval: {
+          id: p.approval.id,
+          approved: a.approved,
+          ...(a.reason ? { reason: a.reason } : {}),
+          descriptor: {
+            ...((p.approval.descriptor as object | undefined) ?? {}),
+            decidedAt,
+            decidedBy: "you",
+          },
+        },
+      } satisfies ToolPart;
+    });
+    const updated: PersonaUIMessage = { ...last, parts };
+    // The decision is durable even if the model call below fails.
+    await upsertMessage(db, ownerId, conversation.id, {
+      id: updated.id,
+      role: "assistant",
+      parts: updated.parts,
+      metadata: updated.metadata as MessageMetadataJson,
+      authorPersonaId: persona.id,
+    });
+    history = [...stored.slice(0, -1), updated];
+    assistantId = updated.id;
+    resuming = true;
+    question = textOf(stored.findLast((m) => m.role === "user"));
+  }
+
+  // 4–6. Retrieve, tools, then instructions.
+  const retrieval = await retrieve(db, ownerId, persona.id, question, {
     embed: deps.embed,
   });
+  let chatTools: ChatTools;
+  try {
+    chatTools = await loadChatTools(db, ownerId, {
+      personaId: persona.id,
+      personaName: persona.name,
+      conversationId: conversation.id,
+    });
+  } catch (e) {
+    console.error("[chat] tools unavailable", e);
+    chatTools = {
+      tools: {},
+      entries: new Map(),
+      sourceErrors: [],
+      executed: [],
+      labels: new Map(),
+      toolApproval: () => ({ type: "denied" }),
+      descriptor: () => undefined,
+      close: async () => {},
+    };
+  }
+  const hasTools = Object.keys(chatTools.tools).length > 0;
+  // Citation labels by call order in the message being continued.
+  if (resuming) {
+    let n = 0;
+    for (const p of history.at(-1)!.parts)
+      if (p.type === "dynamic-tool")
+        chatTools.labels.set(p.toolCallId, `T${++n}`);
+  }
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
+    hasTools,
+    unavailableSources: chatTools.sourceErrors.map((s) => s.sourceName),
   });
-  const assistantId = generateId();
   const createdAt = new Date().toISOString();
   const sources = [
     ...new Map(retrieval.passages.map((p) => [p.sourceId, p])).values(),
   ];
+  const previous = resuming ? history.at(-1)!.metadata : undefined;
 
   let finalMeta: PersonaMessageMetadata = {
-    grounded: false,
-    invalidMarkers: [],
+    grounded: previous?.grounded ?? false,
+    invalidMarkers: previous?.invalidMarkers ?? [],
     model: modelId,
     status: "complete",
-    createdAt,
+    createdAt: previous?.createdAt ?? createdAt,
   };
 
   // 7. Stream.
@@ -192,76 +349,135 @@ export async function handleChat(
         ? "The model provider rejected the request."
         : "The model could not answer. Try again.",
     execute: async ({ writer }) => {
-      writer.write({ type: "start", messageId: assistantId });
-      for (const s of sources)
-        writer.write({
-          type: "source-document",
-          sourceId: s.sourceId,
-          mediaType: s.sourceKind === "pdf" ? "application/pdf" : "text/plain",
-          title: s.sourceTitle,
-        });
-      writer.write({
-        type: "data-retrieval",
-        data: {
-          searched: retrieval.searched,
-          sources: sources.length,
-          mode: retrieval.mode,
-        },
-      });
-      const result = streamText({
-        model,
-        instructions,
-        messages: await convertToModelMessages(history),
-        abortSignal: request.signal,
-      });
-      let failed = false;
-      for await (const chunk of result.toUIMessageStream<PersonaUIMessage>({
-        sendStart: false,
-        sendFinish: false,
-        sendReasoning: false,
-        onError: () => {
-          failed = true;
-          return "The model could not answer. Try again.";
-        },
-      })) {
-        if (chunk.type === "error") failed = true;
-        writer.write(chunk);
-      }
-      const aborted = request.signal.aborted;
-      let answer = "";
       try {
-        answer = aborted || failed ? "" : normalizeMarkers(await result.text);
-      } catch {
-        failed = true;
-      }
-      // 8. Citations: parse markers, snapshot, then send data-citation parts.
-      const built = buildCitations(answer, retrieval.passages);
-      const usage = await Promise.resolve(result.usage).catch(() => undefined);
-      finalMeta = {
-        ...finalMeta,
-        grounded: built.grounded,
-        invalidMarkers: built.invalidMarkers,
-        status: aborted ? "stopped" : failed ? "failed" : "complete",
-      };
-      const usageMeta = toUsageMetadata(usage);
-      if (usageMeta) finalMeta.usage = usageMeta;
-      if (built.citations.length) {
-        // The message row must exist before citations reference it.
-        await upsertMessage(db, ownerId, conversation.id, {
-          id: assistantId,
-          role: "assistant",
-          parts: [{ type: "text", text: answer }],
-          metadata: finalMeta,
-          authorPersonaId: persona.id,
-        });
-        await insertCitations(db, ownerId, assistantId, built.citations);
-        for (const c of built.citations) {
-          const { chunkId: _chunk, ...data } = c;
-          writer.write({ type: "data-citation", id: `cit-${c.n}`, data });
+        writer.write({ type: "start", messageId: assistantId });
+        if (!resuming) {
+          for (const s of sources)
+            writer.write({
+              type: "source-document",
+              sourceId: s.sourceId,
+              mediaType:
+                s.sourceKind === "pdf" ? "application/pdf" : "text/plain",
+              title: s.sourceTitle,
+            });
+          writer.write({
+            type: "data-retrieval",
+            data: {
+              searched: retrieval.searched,
+              sources: sources.length,
+              mode: retrieval.mode,
+            },
+          });
         }
+        for (const s of chatTools.sourceErrors)
+          writer.write({
+            type: "data-tool-source-error",
+            id: `tool-source-error-${s.sourceName}`,
+            data: s,
+          });
+        const result = streamText({
+          model,
+          instructions,
+          messages: await convertToModelMessages(history),
+          tools: chatTools.tools,
+          toolApproval: chatTools.toolApproval,
+          stopWhen: isStepCount(5),
+          abortSignal: request.signal,
+        });
+        let failed = false;
+        let answer = "";
+        const inputs = new Map<string, { toolName: string; input: unknown }>();
+        for await (const raw of result.toUIMessageStream<PersonaUIMessage>({
+          sendStart: false,
+          sendFinish: false,
+          sendReasoning: false,
+          onError: (e) => {
+            // A failed tool call is shown on its card; the reply itself goes on.
+            if (e instanceof ToolCallError) return e.message;
+            failed = true;
+            return "The model could not answer. Try again.";
+          },
+        })) {
+          let chunk = raw;
+          if (chunk.type === "error") failed = true;
+          if (chunk.type === "text-delta") answer += chunk.delta;
+          if (chunk.type === "tool-input-available")
+            inputs.set(chunk.toolCallId, {
+              toolName: chunk.toolName,
+              input: chunk.input,
+            });
+          if (chunk.type === "tool-approval-request" && !chunk.isAutomatic) {
+            // 9. The pending row exists before the client can answer it.
+            const call = inputs.get(chunk.toolCallId);
+            const entry = call && chatTools.entries.get(call.toolName);
+            if (call && entry) {
+              await insertPendingCall(db, ownerId, {
+                conversationId: conversation.id,
+                messageId: assistantId,
+                personaId: persona.id,
+                toolId: entry.toolId,
+                toolCallId: chunk.toolCallId,
+                approvalId: chunk.approvalId,
+                args: (call.input ?? {}) as Record<string, unknown>,
+              });
+              chunk = {
+                ...chunk,
+                approvalDescriptor: chatTools.descriptor(call.toolName),
+              };
+            }
+          }
+          writer.write(chunk);
+        }
+        const aborted = request.signal.aborted;
+        answer = aborted || failed ? "" : normalizeMarkers(answer);
+        // 8. Citations: passages [n] and tool results [Tn] from this request.
+        const built = buildCitations(
+          answer,
+          retrieval.passages,
+          undefined,
+          chatTools.executed,
+        );
+        const usage = await Promise.resolve(result.usage).catch(
+          () => undefined,
+        );
+        finalMeta = {
+          ...finalMeta,
+          grounded: finalMeta.grounded || built.grounded,
+          invalidMarkers: [
+            ...finalMeta.invalidMarkers,
+            ...built.invalidMarkers,
+          ],
+          status: aborted ? "stopped" : failed ? "failed" : "complete",
+        };
+        const usageMeta = toUsageMetadata(usage);
+        if (usageMeta) finalMeta.usage = usageMeta;
+        if (built.citations.length) {
+          // The message row must exist before citations reference it.
+          await upsertMessage(db, ownerId, conversation.id, {
+            id: assistantId,
+            role: "assistant",
+            parts: [
+              ...(resuming ? history.at(-1)!.parts : []),
+              { type: "text", text: answer },
+            ],
+            metadata: finalMeta,
+            authorPersonaId: persona.id,
+          });
+          await insertCitations(db, ownerId, assistantId, built.citations);
+          for (const c of built.citations) {
+            const { chunkId: _chunk, ...data } = c;
+            writer.write({
+              type: "data-citation",
+              id: `cit-${c.citationId}`,
+              data,
+            });
+          }
+        }
+        writer.write({ type: "message-metadata", messageMetadata: finalMeta });
+        writer.write({ type: "finish" });
+      } finally {
+        await chatTools.close();
       }
-      writer.write({ type: "message-metadata", messageMetadata: finalMeta });
-      writer.write({ type: "finish" });
     },
     // 9. Persist the response message (also on abort, as `stopped`).
     onEnd: async ({ responseMessage, isAborted }) => {

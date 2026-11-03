@@ -86,6 +86,14 @@ server: verify each pending row (owner, conversation, args_hash) → record deci
 
 Several approvals in one step are independent. Each one has its own `approvalId` and its own row.
 
+**R3 details (2026-11-03):**
+
+- An `approvals` request must answer every `approval-requested` part of the last assistant message (`400 invalid_input` otherwise). Each answer is still checked and recorded on its own row; the client sends them together once all cards are decided (`lastAssistantMessageIsCompleteWithApprovalResponses`).
+- The server attaches `approvalDescriptor = { personaId, personaName, toolName, toolSourceName, kind }` to each `tool-approval-request` chunk, and adds `decidedAt` and `decidedBy: 'you'` when it records the decision. The descriptor is display data only; the decision is checked against the `tool_calls` row.
+- The pending `tool_calls` row is written before the approval chunk reaches the client.
+- A failing tool call ends as `output-error` with a credential-free `errorText`; the reply continues and is not marked `failed`.
+- A tool source that can't be reached adds a `data-tool-source-error` part `{ sourceName, message }`, and the reply uses knowledge only.
+
 ## Error responses (before streaming)
 
 `401 unauthorized` · `404 not_found` · `400 invalid_input` · `409 conflict` (stale approval) · `424 provider_not_configured`. Errors after streaming has started are sent as a stream `error` part. The message is then persisted with `metadata.status='failed'`, and the UI offers Retry.

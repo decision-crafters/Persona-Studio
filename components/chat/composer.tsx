@@ -9,6 +9,7 @@ export function Composer({
   onSend,
   onStop,
   modeLabel,
+  locked = false,
 }: {
   name: string;
   status: ChatStatus;
@@ -16,10 +17,12 @@ export function Composer({
   onStop: () => void;
   /** e.g. "Live · gpt-oss:120b" for database personas, "Demo data" otherwise. */
   modeLabel: string;
+  /** True while a tool call waits for approval (T076): the reply continues first. */
+  locked?: boolean;
 }) {
   const [input, setInput] = useState("");
   function send() {
-    if (!input.trim() || status === "streaming") return;
+    if (!input.trim() || status === "streaming" || locked) return;
     onSend(input.trim());
     setInput("");
   }
@@ -28,7 +31,11 @@ export function Composer({
       <div className="composer">
         <textarea
           aria-label="Message"
-          placeholder={`Ask ${name} a question…`}
+          aria-describedby={locked ? "composer-locked" : undefined}
+          disabled={locked}
+          placeholder={
+            locked ? "Waiting for your approval…" : `Ask ${name} a question…`
+          }
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(event) => {
@@ -53,7 +60,7 @@ export function Composer({
             <Button
               size="icon-sm"
               aria-label="Send message"
-              disabled={!input.trim()}
+              disabled={!input.trim() || locked}
               onClick={send}
             >
               <ArrowUp />
@@ -61,6 +68,12 @@ export function Composer({
           )}
         </div>
       </div>
+      {locked && (
+        <p id="composer-locked" role="status" className="composer-footnote">
+          Waiting for your approval. Approve or decline the request above to
+          continue.
+        </p>
+      )}
       <p className="composer-footnote">
         Every perspective has a source. You’re in control. · {modeLabel}
       </p>
