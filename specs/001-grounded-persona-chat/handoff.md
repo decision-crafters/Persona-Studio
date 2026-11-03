@@ -177,3 +177,18 @@ tool-permission behavior need a review from a maintainer other than the author
   `http://127.0.0.1` sources (e2e only; never on Vercel production). Playwright now also
   starts `pnpm mcp:fake` on `E2E_FAKE_MCP_PORT` (default 4110). Baseline: unit 72 (13 files),
   integration 57 (13 files), e2e 4 passed / 4 skipped.
+- 2026-11-03 · Claude Code (Opus 5.5) · R3 PR 3 of 3 on `r3-chat-approvals` (stacked on
+  `r3-tool-sources`): T072–T074, T076, T083–T086. Chat loads tools in
+  `lib/server/chat/tools.ts` (route logic lives in `handle-chat.ts`, which `app/api/chat/route.ts`
+  calls). Every call stops at an approval; `approvalDescriptor` carries the persona, tool and
+  source; the server adds `decidedAt` when it records the decision. Pending rows are written
+  before the approval chunk is sent; `execute` claims the row and checks the args hash.
+  Tool errors are `ToolCallError` and don't fail the reply. The mock model calls
+  `…__lookup_note` when asked about a note; the fake server fails the title "Broken note".
+  Found in the browser, not by integration tests: tool errors were masked and failed the
+  whole reply (fixed, test strengthened); the instruction fence didn't strip `<tools>`
+  (fixed, tested). Known limit: in the live session the card shows "Approved by you"
+  without the time until a reload (the time is recorded server-side). e2e helper retries
+  sign-in after Better Auth's rate-limit window. T087 stays open for R6 (demo personas
+  still use mock approvals). Baseline: unit 80 (15 files), integration 65 (14 files),
+  e2e 5 passed / 5 skipped. Next: owner review of PRs 1–3, then `/speckit-roadmap-debrief`.

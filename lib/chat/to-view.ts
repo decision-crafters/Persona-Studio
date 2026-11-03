@@ -1,4 +1,5 @@
 import { normalizeMarkers } from "./markers";
+import { toolCallViewId } from "./tool-view";
 import type { Message, MessagePart } from "../types";
 import type { PersonaMessageMetadata, PersonaUIMessage } from "./types";
 
@@ -6,6 +7,7 @@ import type { PersonaMessageMetadata, PersonaUIMessage } from "./types";
 export function toViewMessage(
   m: PersonaUIMessage,
   fallbackCreatedAt?: string,
+  conversationId?: string,
 ): Message {
   const metadata: PersonaMessageMetadata = {
     grounded: false,
@@ -25,6 +27,13 @@ export function toViewMessage(
       parts.push({ type: "data-citation", data: p.data });
     else if (p.type === "data-retrieval")
       parts.push({ type: "data-retrieval", data: p.data });
+    else if (p.type === "dynamic-tool" && conversationId)
+      parts.push({
+        type: "tool-call",
+        toolCallId: toolCallViewId(conversationId, p.toolCallId),
+      });
+    else if (p.type === "data-tool-source-error")
+      parts.push({ type: "data-tool-source-error", data: p.data });
     else if (p.type === "source-document")
       parts.push({
         type: "source-document",

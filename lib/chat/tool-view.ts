@@ -1,0 +1,101 @@
+import type { ToolCall } from "../types";
+import type { ApprovalDescriptor, PersonaUIMessage } from "./types";
+
+/**
+ * Maps AI SDK dynamic tool parts onto the `ToolCall` view model the approval card
+ * renders (T084). The card's persona, tool and source come from the server's
+ * `approvalDescriptor`, so they survive a reload; the decision time is added by the
+ * server when it records the owner's decision (T085).
+ *
+ * Ids match the `tool_calls` row id (`{conversationId}:{toolCallId}`), which is also
+ * what tool-result citations point to.
+ */
+type ToolPart = Extract<
+  PersonaUIMessage["parts"][number],
+  { type: "dynamic-tool" }
+>;
+
+export function toolCallViewId(conversationId: string, toolCallId: string) {
+  return `${conversationId}:${toolCallId}`;
+}
+
+function status(part: ToolPart, streaming: boolean): ToolCall["status"] {
+  switch (part.state) {
+    case "approval-requested":
+      return "pending";
+    case "approval-responded":
+      return part.approval.approved
+        ? streaming
+          ? "running"
+          : "approved"
+        : "declined";
+    case "output-available":
+      return "completed";
+    case "output-error":
+      return "failed";
+    case "output-denied":
+      return "declined";
+    default:
+      return "running";
+  }
+}
+
+export function toolCallFromPart(
+  part: ToolPart,
+  ctx: { conversationId: string; personaId: string; streaming?: boolean },
+): ToolCall {
+  const approval = "approval" in part ? part.approval : undefined;
+  const d = (approval?.descriptor ?? {}) as Partial<ApprovalDescriptor>;
+  const [, fallbackTool] = part.toolName.split("__");
+  return {
+    id: toolCallViewId(ctx.conversationId, part.toolCallId),
+    approvalId: approval?.id,
+    personaId: d.personaId ?? ctx.personaId,
+    personaName: d.personaName,
+    toolName: d.toolName ?? fallbackTool ?? part.toolName,
+    sourceName: d.toolSourceName ?? part.toolName.split("__")[0],
+    kind: d.kind === "read" ? "read" : "write",
+    args: (part.input ?? {}) as Record<string, unknown>,
+    status: status(part, ctx.streaming ?? false),
+    ...(part.state === "output-available" ? { result: part.output } : {}),
+    ...(part.state === "output-error" ? { error: part.errorText } : {}),
+    ...(d.decidedAt ? { decidedAt: d.decidedAt } : {}),
+  };
+}
+
+export function toolCallsFromMessages(
+  messages: PersonaUIMessage[],
+  ctx: { conversationId: string; personaId: string; streaming?: boolean },
+): ToolCall[] {
+  const last = messages.at(-1);
+  return messages.flatMap((m) =>
+    m.parts.flatMap((p) =>
+      p.type === "dynamic-tool"
+        ? [
+            toolCallFromPart(p, {
+              ...ctx,
+              streaming: !!ctx.streaming && m === last,
+            }),
+          ]
+        : [],
+    ),
+  );
+}
+
+/** Approval responses the server hasn't seen yet (the request body for `approvals`). */
+export function pendingApprovalResponses(
+  message: PersonaUIMessage | undefined,
+) {
+  if (!message || message.role !== "assistant") return [];
+  return message.parts.flatMap((p) =>
+    p.type === "dynamic-tool" && p.state === "approval-responded"
+      ? [
+          {
+            approvalId: p.approval.id,
+            approved: p.approval.approved,
+            ...(p.approval.reason ? { reason: p.approval.reason } : {}),
+          },
+        ]
+      : [],
+  );
+}

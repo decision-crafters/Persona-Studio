@@ -110,6 +110,7 @@ export function StudioChat({
           onSend={chat.onSend}
           onStop={chat.onStop}
           modeLabel={modeLabel}
+          locked={(chat.toolCalls ?? []).some((c) => c.status === "pending")}
         />
       }
       panel={
@@ -126,7 +127,7 @@ export function StudioChat({
           <PersonaContextPanel
             data={data}
             citation={citation}
-            toolCalls={data.toolCalls}
+            toolCalls={chat.toolCalls ?? data.toolCalls}
             onClose={closePanel}
             onCitation={setCitation}
             onBack={() => setCitation(null)}

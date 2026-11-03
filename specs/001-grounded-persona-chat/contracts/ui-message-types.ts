@@ -36,10 +36,17 @@ export type MemoryProposalPartData = {
   status: "proposed" | "accepted" | "rejected";
 };
 
+/** A tool source that couldn't be reached for this reply (T085). */
+export type ToolSourceErrorPartData = {
+  sourceName: string;
+  message: string;
+};
+
 export type PersonaDataParts = {
   citation: CitationPartData;
   retrieval: RetrievalPartData;
   "memory-proposal": MemoryProposalPartData;
+  "tool-source-error": ToolSourceErrorPartData;
 };
 
 export type PersonaMessageMetadata = {
@@ -58,6 +65,9 @@ export type ApprovalDescriptor = {
   toolSourceName: string;
   toolName: string;
   kind: "read" | "write" | "unknown";
+  /** Set by the server when it records the owner's decision (T085). */
+  decidedAt?: string;
+  decidedBy?: "you";
 };
 
 /** MCP tools are dynamic; the only static tool is propose_memory. */

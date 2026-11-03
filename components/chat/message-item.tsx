@@ -87,6 +87,18 @@ export function MessageItem({
             </time>
           </span>
         </div>
+        {message.parts.map((part) =>
+          part.type === "data-tool-source-error" ? (
+            <p
+              key={`src-err-${part.data.sourceName}`}
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {part.data.sourceName} is unavailable ({part.data.message}). This
+              reply uses {persona.name}&rsquo;s knowledge only.
+            </p>
+          ) : null,
+        )}
         {!human && retrieval && (
           <details className="text-muted-foreground text-sm">
             <summary>

@@ -79,7 +79,11 @@ export type MessagePart =
       type: "data-retrieval";
       data: { searched: number; sources: number; mode: "hybrid" | "lexical" };
     }
-  | { type: "source-document"; sourceId: string; title: string };
+  | { type: "source-document"; sourceId: string; title: string }
+  | {
+      type: "data-tool-source-error";
+      data: { sourceName: string; message: string };
+    };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";
@@ -88,7 +92,11 @@ export type Message = {
 };
 export type ToolCall = {
   id: string;
+  /** Live calls: the AI SDK approval id answered with addToolApprovalResponse. */
+  approvalId?: string;
   personaId: string;
+  /** The requesting persona, as recorded by the server (FR-022). */
+  personaName?: string;
   toolName: string;
   sourceName: string;
   kind: "read" | "write";
@@ -96,6 +104,7 @@ export type ToolCall = {
   status:
     "pending" | "approved" | "declined" | "running" | "completed" | "failed";
   result?: unknown;
+  error?: string;
   decidedAt?: string;
 };
 export type Room = {
@@ -152,4 +161,8 @@ export type ChatController = {
   onSend: (text: string) => void;
   onStop: () => void;
   onRetry: () => void;
+  /** Live chat: tool calls derived from the messages (T084). Demo chat uses PersonaData.toolCalls. */
+  toolCalls?: ToolCall[];
+  /** Live chat: answers an approval card with addToolApprovalResponse. */
+  onDecide?: (toolCallId: string, decision: "approve" | "decline") => void;
 };

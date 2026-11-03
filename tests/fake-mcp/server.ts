@@ -6,7 +6,8 @@ import { createServer, type Server } from "node:http";
  * Hand-written JSON-RPC over Streamable HTTP with `application/json` responses, so no
  * MCP SDK dependency is needed (plan.md, Implementation decisions 2026-11-03).
  * Tools:
- * - `lookup_note` — annotated `readOnlyHint: true`, returns a stored note by title.
+ * - `lookup_note` — annotated `readOnlyHint: true`, returns a stored note by title
+ *   (the title "Broken note" always returns a tool error).
  * - `create_note` — no annotations (classified unknown → write); records the note.
  *
  * Every `tools/call` is appended to `calls`, so tests can count side effects.
@@ -96,7 +97,11 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         const args = (req.params?.arguments ?? {}) as Record<string, unknown>;
         calls.push({ name, arguments: args });
         if (name === "lookup_note") {
-          if (options.failLookup)
+          // A per-call failure, for the e2e tool-error case (separate process).
+          if (
+            options.failLookup ||
+            String(args.title ?? "").toLowerCase() === "broken note"
+          )
             return {
               content: [{ type: "text", text: "Notes service is down." }],
               isError: true,

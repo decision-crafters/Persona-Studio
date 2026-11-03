@@ -1,9 +1,17 @@
 "use client";
 import { useMemo } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+} from "ai";
 import type { ChatController } from "../types";
 import { toViewMessage } from "./to-view";
+import {
+  pendingApprovalResponses,
+  toolCallViewId,
+  toolCallsFromMessages,
+} from "./tool-view";
 import { dataSchemas, metadataSchema, type PersonaUIMessage } from "./types";
 
 /**
@@ -25,9 +33,16 @@ export function usePersonaChat({
     () =>
       new DefaultChatTransport<PersonaUIMessage>({
         api: "/api/chat",
-        prepareSendMessagesRequest: ({ messages }) => ({
-          body: { conversationId, personaId, message: messages.at(-1) },
-        }),
+        // The server owns history: send only the newest message, or the answers to
+        // the approval cards in the last reply (chat-stream.md › Approval round-trip).
+        prepareSendMessagesRequest: ({ messages }) => {
+          const approvals = pendingApprovalResponses(messages.at(-1));
+          return {
+            body: approvals.length
+              ? { conversationId, personaId, approvals }
+              : { conversationId, personaId, message: messages.at(-1) },
+          };
+        },
       }),
     [conversationId, personaId],
   );
@@ -37,13 +52,27 @@ export function usePersonaChat({
     transport,
     dataPartSchemas: dataSchemas,
     messageMetadataSchema: metadataSchema,
+    // Continue the reply once every approval card in it has been answered.
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onFinish: () => onActivity?.(),
   });
   const messages = useMemo(
-    () => chat.messages.map((m) => toViewMessage(m, new Date().toISOString())),
-    [chat.messages],
+    () =>
+      chat.messages.map((m) =>
+        toViewMessage(m, new Date().toISOString(), conversationId),
+      ),
+    [chat.messages, conversationId],
   );
   const streaming = chat.status === "submitted" || chat.status === "streaming";
+  const toolCalls = useMemo(
+    () =>
+      toolCallsFromMessages(chat.messages, {
+        conversationId,
+        personaId,
+        streaming,
+      }),
+    [chat.messages, conversationId, personaId, streaming],
+  );
   const lastFailed = messages.at(-1)?.metadata.status === "failed";
   const error = chat.error
     ? /provider_not_configured/.test(chat.error.message)
@@ -54,8 +83,20 @@ export function usePersonaChat({
     : lastFailed
       ? "The response failed. Try again."
       : null;
+  const { addToolApprovalResponse } = chat;
   return {
     messages,
+    toolCalls,
+    onDecide: (id, decision) => {
+      const call = toolCalls.find(
+        (c) => c.id === id || c.id === toolCallViewId(conversationId, id),
+      );
+      if (!call?.approvalId || call.status !== "pending") return;
+      void addToolApprovalResponse({
+        id: call.approvalId,
+        approved: decision === "approve",
+      });
+    },
     status: streaming ? "streaming" : error ? "error" : "idle",
     error,
     onSend: (text) => {
