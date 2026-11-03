@@ -22,6 +22,11 @@
 - Q: What does "view the surrounding document" show for a web URL source (FR-011)? → A: When a URL is added or refreshed, a text snapshot of the extracted page is stored with that source version. "View whole document" opens that snapshot with the cited passage highlighted. Uploaded files open their stored original or extracted text the same way.
 - Q: Where and how is a persona deleted (FR-002)? → A: A Delete button in a danger-zone area of the persona editor. It asks the user to confirm by typing the persona name, then permanently deletes the persona's conversations, messages, citations, knowledge sources and passages, stored files and snapshots, memories, and tool configuration. Nothing is kept for recovery.
 
+### Session 2026-11-03
+
+- Q: Do read tools run automatically, or does every live tool call need approval? → A: In stage R3, **every** live tool call, read tools included, shows an approval card naming the requesting persona, the tool, its source and the full arguments, and runs only after the user approves it. A declined call stays declined. The "automatic" permission is not offered in R3; a later stage may enable it for read tools (FR-021).
+- Q: Are write tools callable in R3? → A: No. Write and unknown tools are listed with their classification, but their permission is locked to "off" and they are never given to the model until a written security review is in place. Write-tool approvals (FR-022 for write tools, SC-004) move to a later stage gated on that review.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Create a persona and get a cited answer (Priority: P1)
@@ -82,6 +87,11 @@ and cites their output. When it wants to run a write tool, it shows an approval 
 the persona, the tool, its source, and the exact intended action. Nothing happens until the
 user approves.
 
+> **R3 scope (clarification 2026-11-03):** in stage R3 every tool call, read included, needs
+> the user's approval on a card, and only read tools can be enabled. Write and unknown tools
+> stay locked off until the security review exists. Scenarios 2 and 3–5 apply to read tools
+> set to "needs approval" in R3; scenario 7 covers the locked write tools.
+
 **Why this priority**: Live tools greatly increase usefulness, but grounded chat works without
 them, so this story builds on Story 1.
 
@@ -98,7 +108,9 @@ produces no side effect, and that approving it runs exactly once.
 4. **Given** a pending approval, **When** the user declines, **Then** no side effect occurs, the persona acknowledges the decision, and the conversation continues.
 5. **Given** a pending approval, **When** the user approves, **Then** the action runs once and its result is shown and cited. The approval decision is recorded with the time and the user.
 6. **Given** a tool set to "off" or not exposed to this persona, **When** the persona would benefit from it, **Then** the persona cannot call it.
-7. **Given** a tool source that is unreachable, **When** the persona needs it, **Then** the user sees a clear error on that source and the persona answers from knowledge only, saying so.
+7. **(R3)** **Given** a write or unknown tool, **When** the user opens the tools settings, **Then** it is listed with its classification, its permission is "off" and cannot be changed, and the persona cannot call it.
+8. **(R3)** **Given** an approved read tool call whose source returns an error, **When** the call runs, **Then** the card shows the error, nothing is retried automatically, and the persona answers from its knowledge.
+9. **Given** a tool source that is unreachable, **When** the persona needs it, **Then** the user sees a clear error on that source and the persona answers from knowledge only, saying so.
 
 ---
 
@@ -200,8 +212,8 @@ persona's documents.
 
 - **FR-019**: Users MUST be able to connect a live tool source to a persona by entering its address and any required credentials. The system lists the tools the source exposes.
 - **FR-020**: Each tool MUST be classified as read or write. Tools whose classification is unknown are treated as write.
-- **FR-021**: Users MUST be able to set each tool's permission per persona to automatic (read tools only), needs approval, or off. Tools not on a persona's allow-list MUST NOT be callable by that persona.
-- **FR-022**: Before any write tool runs, the system MUST show an approval request naming the requesting persona, the tool, its source, and the full intended arguments, and MUST wait for an explicit approve or decline.
+- **FR-021**: Users MUST be able to set each tool's permission per persona to automatic (read tools only), needs approval, or off. Tools not on a persona's allow-list MUST NOT be callable by that persona. _R3 (2026-11-03): only "needs approval" and "off" are offered, only read tools can be enabled, and write/unknown tools are fixed to "off"._
+- **FR-022**: Before any write tool runs (in R3: before **any** tool runs), the system MUST show an approval request naming the requesting persona, the tool, its source, and the full intended arguments, and MUST wait for an explicit approve or decline.
 - **FR-023**: Each approval request MUST be decided independently, and each approved action MUST run at most once.
 - **FR-024**: Tool results used in a reply MUST be citable, and users can view the raw result.
 - **FR-025**: Credentials for tool sources and model providers MUST never be shown back in full in the interface, never be included in persona exports, and never be sent to the persona as conversation content.
@@ -246,7 +258,7 @@ persona's documents.
 - **SC-001**: A first-time user can create a persona, add a short document, and receive a cited answer in under 5 minutes, and can create three name-only personas in under 2 minutes.
 - **SC-002**: In an evaluation set of questions answerable from the persona's documents, at least 95% of replies include citations, and at least 95% of citations open to a passage that actually supports the cited statement.
 - **SC-003**: In an evaluation set of questions not covered by the persona's knowledge, 100% of replies contain no citations and at least 90% clearly state that the knowledge does not cover the question.
-- **SC-004**: No write-tool action runs without a recorded user approval, verified by automated tests covering approve, decline, multiple pending approvals, and retry scenarios.
+- **SC-004**: No write-tool action runs without a recorded user approval, verified by automated tests covering approve, decline, multiple pending approvals, and retry scenarios. _R3 (2026-11-03): the same guarantee and tests apply to every tool call, and tests also prove write/unknown tools can't be enabled or called._
 - **SC-005**: No persona can retrieve another persona's knowledge passages or memories, verified by automated isolation tests.
 - **SC-006**: Opening a citation shows the highlighted passage within 1 second for at least 95% of openings.
 - **SC-007**: For typical questions, the first words of a reply appear within 3 seconds at least 90% of the time, assuming the model provider is healthy.
