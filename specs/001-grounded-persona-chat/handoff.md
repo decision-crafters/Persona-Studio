@@ -9,8 +9,8 @@ the next agent.
 
 | Field                  | Value                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Git branch             | `speckit-roadmap-us2`                                                                                               |
-| Base                   | `main` at `b71ce32`                                                                                                 |
+| Git branch             | start R3 on a new branch from `main`, for example `git switch -c r3-live-tools origin/main`                         |
+| Base                   | `main` at `4559162` (PR #6 merge), plus at most the commit that refreshed this packet                               |
 | Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
 | Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
 | Roadmap stage done     | R2 (US2)                                                                                                            |
@@ -20,14 +20,15 @@ Check the pin before you do anything:
 
 ```bash
 git fetch origin
-git log -1 --oneline                        # must match the pin the launcher gave you
+git merge-base --is-ancestor 4559162 origin/main && echo "base ok"
+git diff --stat 4559162 origin/main         # empty, or only this handoff.md
 git status --short                          # must be empty
 ```
 
 ## 2. Setup
 
 ```bash
-git switch speckit-roadmap-us2
+git switch -c r3-live-tools origin/main
 export SPECIFY_FEATURE_DIRECTORY=specs/001-grounded-persona-chat
 export SPECIFY_FEATURE_NO_PERSIST=1         # don't rewrite .specify/feature.json
 npx -y pnpm@12.3.4 install --frozen-lockfile
@@ -156,3 +157,7 @@ tool-permission behavior need a review from a maintainer other than the author
   integration 29 (9 files), e2e 3 passed (3 mobile skipped). If port 3100 is busy, run
   e2e with `E2E_PORT=3200`, or Playwright reuses that server and its database. Pins in
   section 1 still name the deleted `speckit-roadmap-us2` branch; refresh them before R3.
+- 2026-11-03 · Claude Code (Opus 5.5) · Pins refreshed for R3: base is `main` at `4559162`
+  (PR #6), R3 starts on a new branch from `main`. The `speckit-roadmap-us2` branch is
+  merged and deleted. CI on `main` is green at `4559162`; baseline unchanged (unit 57,
+  integration 29, e2e 3 passed / 3 skipped).
