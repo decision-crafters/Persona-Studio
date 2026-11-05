@@ -90,43 +90,53 @@ describe("MCP client factory", () => {
 });
 
 describe("validateToolSourceUrl", () => {
-  it("accepts https, and http only for loopback outside production", () => {
-    expect(validateToolSourceUrl("https://mcp.example.com/mcp", {}).host).toBe(
-      "mcp.example.com",
-    );
-    expect(validateToolSourceUrl("http://localhost:4010/mcp", {}).port).toBe(
-      "4010",
-    );
-    expect(() =>
-      validateToolSourceUrl("http://localhost:4010/mcp", {
-        VERCEL_ENV: "production",
-      }),
-    ).toThrow(ToolSourceUrlError);
-    expect(() =>
-      validateToolSourceUrl("http://localhost:4010/mcp", {
-        NODE_ENV: "production",
-      }),
-    ).toThrow(ToolSourceUrlError);
+  const resolve = async () => ["93.184.215.14"];
+  it("accepts https, and http only for loopback outside production", async () => {
     expect(
-      validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
-        NODE_ENV: "production",
-        ALLOW_LOOPBACK_TOOL_SOURCES: "1",
-      }).hostname,
-    ).toBe("127.0.0.1");
-    expect(() =>
-      validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
-        VERCEL_ENV: "production",
-        ALLOW_LOOPBACK_TOOL_SOURCES: "1",
+      (
+        await validateToolSourceUrl("https://mcp.example.com/mcp", {
+          env: {},
+          resolve,
+        })
+      ).host,
+    ).toBe("mcp.example.com");
+    expect(
+      (await validateToolSourceUrl("http://localhost:4010/mcp", { env: {} }))
+        .port,
+    ).toBe("4010");
+    await expect(
+      validateToolSourceUrl("http://localhost:4010/mcp", {
+        env: { VERCEL_ENV: "production" },
       }),
-    ).toThrow(ToolSourceUrlError);
-    expect(() => validateToolSourceUrl("http://example.com/mcp", {})).toThrow(
-      ToolSourceUrlError,
-    );
-    expect(() =>
-      validateToolSourceUrl("https://user:pass@example.com/mcp", {}),
-    ).toThrow(/auth header/);
-    expect(() => validateToolSourceUrl("not a url", {})).toThrow(
-      ToolSourceUrlError,
-    );
+    ).rejects.toThrow(ToolSourceUrlError);
+    await expect(
+      validateToolSourceUrl("http://localhost:4010/mcp", {
+        env: { NODE_ENV: "production" },
+      }),
+    ).rejects.toThrow(ToolSourceUrlError);
+    expect(
+      (
+        await validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
+          env: { NODE_ENV: "production", ALLOW_LOOPBACK_TOOL_SOURCES: "1" },
+        })
+      ).hostname,
+    ).toBe("127.0.0.1");
+    await expect(
+      validateToolSourceUrl("http://127.0.0.1:4010/mcp", {
+        env: { VERCEL_ENV: "production", ALLOW_LOOPBACK_TOOL_SOURCES: "1" },
+      }),
+    ).rejects.toThrow(ToolSourceUrlError);
+    await expect(
+      validateToolSourceUrl("http://example.com/mcp", { env: {}, resolve }),
+    ).rejects.toThrow(ToolSourceUrlError);
+    await expect(
+      validateToolSourceUrl("https://user:pass@example.com/mcp", {
+        env: {},
+        resolve,
+      }),
+    ).rejects.toThrow(/auth header/);
+    await expect(
+      validateToolSourceUrl("not a url", { env: {} }),
+    ).rejects.toThrow(ToolSourceUrlError);
   });
 });

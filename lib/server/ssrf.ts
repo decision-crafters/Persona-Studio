@@ -66,6 +66,13 @@ export function isPrivateAddress(ip: string): boolean {
     const a = ip.toLowerCase();
     const mapped = a.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isPrivateAddress(mapped[1]);
+    // WHATWG URL serializes IPv4-mapped addresses in hex ("::ffff:a9fe:a9fe").
+    const hex = a.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) {
+      const hi = parseInt(hex[1], 16);
+      const lo = parseInt(hex[2], 16);
+      return isPrivateAddress([hi >> 8, hi & 255, lo >> 8, lo & 255].join("."));
+    }
     return (
       a === "::" ||
       a === "::1" ||
@@ -98,12 +105,25 @@ export async function assertPublicHttpsUrl(
     throw new UrlRefusedError("Only https URLs are supported.");
   if (url.username || url.password)
     throw new UrlRefusedError("URLs with credentials are not supported.");
-  const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (isWorkspaceHost(host))
+  if (isWorkspaceHost(url.hostname.replace(/^\[|\]$/g, "")))
     throw new UrlRefusedError(
       "This looks like a workspace link that needs sign-in. Connect it as a tool source instead.",
       "use_tool_source",
     );
+  await assertPublicHost(url, resolve);
+  return url;
+}
+
+/**
+ * Throws UrlRefusedError unless the URL's host is public: not localhost or `.internal`,
+ * and every address it is (or resolves to) outside the private and reserved blocks.
+ * Shared by knowledge URLs and tool sources.
+ */
+export async function assertPublicHost(
+  url: URL,
+  resolve: Resolver = dnsResolver,
+): Promise<void> {
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
@@ -115,7 +135,6 @@ export async function assertPublicHttpsUrl(
     throw new UrlRefusedError("That host could not be resolved.");
   if (addresses.some(isPrivateAddress))
     throw new UrlRefusedError("That address is not public.");
-  return url;
 }
 
 /**

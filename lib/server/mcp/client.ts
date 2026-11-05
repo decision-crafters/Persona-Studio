@@ -1,12 +1,15 @@
 import "server-only";
 import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import { decryptSecret } from "../crypto";
+import { assertPublicHost, UrlRefusedError, type Resolver } from "../ssrf";
 
 /**
  * Per-request MCP client factory (research R8, T078).
  *
  * - The auth header is decrypted here, on the server, only for the outgoing request.
  *   It is never returned, logged, or placed in prompts (FR-025).
+ * - Only public https hosts (or loopback http in development) are contacted; every
+ *   request is re-checked at send time with a fresh DNS lookup (`guardedToolFetch`).
  * - Redirects are refused (`redirect: 'error'`), so a source can't bounce the request,
  *   and its credential, to another host.
  * - Callers close the client when the request ends (chat: in `onEnd`).
@@ -22,15 +25,30 @@ export class ToolSourceUrlError extends Error {}
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
+type Env = Record<string, string | undefined>;
+
+function loopbackAllowed(env: Env): boolean {
+  // Loopback http is for development and the e2e build (`next start`, which sets
+  // NODE_ENV=production) via an explicit opt-in. Never on a Vercel production deploy.
+  return (
+    env.VERCEL_ENV !== "production" &&
+    (env.NODE_ENV !== "production" || env.ALLOW_LOOPBACK_TOOL_SOURCES === "1")
+  );
+}
+
 /**
- * Tool source URLs must be https. Plain http is allowed only for a loopback host
- * outside production (or with ALLOW_LOOPBACK_TOOL_SOURCES=1 off Vercel production),
- * for local servers such as `pnpm mcp:fake`.
+ * Tool source URLs must be https on a public address: the host must not be localhost
+ * or `.internal`, and every address it resolves to must be outside the private and
+ * reserved blocks (same guard as knowledge URLs, `lib/server/ssrf.ts`). Plain http is
+ * allowed only for a loopback host outside production (or with
+ * ALLOW_LOOPBACK_TOOL_SOURCES=1 off Vercel production), for local servers such as
+ * `pnpm mcp:fake`.
  */
-export function validateToolSourceUrl(
+export async function validateToolSourceUrl(
   raw: string,
-  env: Record<string, string | undefined> = process.env,
-): URL {
+  opts: { env?: Env; resolve?: Resolver } = {},
+): Promise<URL> {
+  const env = opts.env ?? process.env;
   let url: URL;
   try {
     url = new URL(raw);
@@ -43,17 +61,48 @@ export function validateToolSourceUrl(
     throw new ToolSourceUrlError(
       "Put credentials in the auth header, not in the URL",
     );
-  if (url.protocol === "https:") return url;
-  // Loopback http is for development and the e2e build (`next start`, which sets
-  // NODE_ENV=production) via an explicit opt-in. Never on a Vercel production deploy.
-  const loopbackAllowed =
-    env.VERCEL_ENV !== "production" &&
-    (env.NODE_ENV !== "production" || env.ALLOW_LOOPBACK_TOOL_SOURCES === "1");
-  if (url.protocol === "http:" && LOOPBACK.has(url.hostname) && loopbackAllowed)
+  if (
+    url.protocol === "http:" &&
+    LOOPBACK.has(url.hostname) &&
+    loopbackAllowed(env)
+  )
     return url;
-  throw new ToolSourceUrlError(
-    "Tool sources must use https (http only for localhost during development)",
-  );
+  if (url.protocol !== "https:")
+    throw new ToolSourceUrlError(
+      "Tool sources must use https (http only for localhost during development)",
+    );
+  try {
+    await assertPublicHost(url, opts.resolve);
+  } catch (e) {
+    if (e instanceof UrlRefusedError)
+      throw new ToolSourceUrlError(
+        /resolved/.test(e.message)
+          ? "That host could not be resolved"
+          : "Tool sources must be on a public address, not a private or internal one",
+      );
+    throw e;
+  }
+  return url;
+}
+
+/**
+ * fetch for MCP transports: re-validates every request URL (including SSE message
+ * endpoints the server announces) with a fresh DNS lookup, and never follows redirects.
+ */
+export function guardedToolFetch(
+  opts: { env?: Env; resolve?: Resolver; fetchImpl?: typeof fetch } = {},
+): typeof fetch {
+  const base = opts.fetchImpl ?? fetch;
+  return async (input, init) => {
+    const raw =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    await validateToolSourceUrl(raw, opts);
+    return base(input, { ...init, redirect: "error" });
+  };
 }
 
 export function authHeaders(
@@ -69,15 +118,21 @@ export function authHeaders(
 
 export async function openMcpClient(
   source: ToolSourceConnection,
-  opts: { timeoutMs?: number; env?: Record<string, string | undefined> } = {},
+  opts: {
+    timeoutMs?: number;
+    env?: Env;
+    resolve?: Resolver;
+    fetchImpl?: typeof fetch;
+  } = {},
 ): Promise<MCPClient> {
-  const url = validateToolSourceUrl(source.url, opts.env);
+  const url = await validateToolSourceUrl(source.url, opts);
   return createMCPClient({
     transport: {
       type: source.transport,
       url: url.href,
       headers: authHeaders(source),
       redirect: "error",
+      fetch: guardedToolFetch(opts),
     },
     initializationOptions: { timeout: opts.timeoutMs ?? 10_000 },
     name: "persona-studio",

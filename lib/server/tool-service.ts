@@ -69,9 +69,9 @@ const addSchema = z.object({
 
 export type ToolSourceWithTools = ToolSourceDTO & { tools: ToolDTO[] };
 
-function urlOrFail(url: string): ActionResult<never> | null {
+async function urlOrFail(url: string): Promise<ActionResult<never> | null> {
   try {
-    validateToolSourceUrl(url);
+    await validateToolSourceUrl(url);
     return null;
   } catch (e) {
     return fail(
@@ -99,7 +99,7 @@ export async function addToolSource(
       "invalid_input",
       "Give both the header name and its value, or neither",
     );
-  const bad = urlOrFail(v.url);
+  const bad = await urlOrFail(v.url);
   if (bad) return bad;
   if (!(await getPersona(db, ownerId, v.personaId)))
     return fail("not_found", "Persona not found");
@@ -145,7 +145,7 @@ export async function updateToolSource(
   const current = await getToolSource(db, ownerId, id);
   if (!current) return fail("not_found", "Tool source not found");
   if (patch.url) {
-    const bad = urlOrFail(patch.url);
+    const bad = await urlOrFail(patch.url);
     if (bad) return bad;
   }
   const next: Parameters<typeof updateToolSourceRow>[3] = {};

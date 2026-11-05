@@ -213,7 +213,7 @@ describe("tool source actions", () => {
       await addToolSource(db, stranger, {
         personaId,
         name: "x",
-        url: "https://example.com/mcp",
+        url: "https://93.184.215.14/mcp",
         transport: "http",
       }),
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
