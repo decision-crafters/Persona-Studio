@@ -11,7 +11,7 @@ import type { ToolResultForCitation } from "../ai/citations";
 import { describeSourceError, openMcpClient } from "../mcp/client";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 import {
-  approvalFor,
+  chatApprovalFor,
   isExposed,
   namespacedToolName,
   uniqueSlugs,
@@ -227,7 +227,10 @@ export async function loadChatTools(
     executed,
     labels,
     toolApproval: ({ toolCall }) =>
-      approvalFor(entries.get(toolCall.toolName)?.policy),
+      chatApprovalFor(
+        toolCall.toolName,
+        entries.get(toolCall.toolName)?.policy,
+      ),
     descriptor: (toolName) => {
       const e = entries.get(toolName);
       return e

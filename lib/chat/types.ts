@@ -33,6 +33,10 @@ export type MemoryProposalPartData = {
   memoryId: string;
   text: string;
   status: "proposed" | "accepted" | "rejected";
+  /** The user message the proposal came from (spec US4 AS1; roadmap C-12, 2026-11-05). */
+  originMessageId?: string;
+  /** An accepted memory already says much the same (spec edge case; C-12). */
+  similarExists?: boolean;
 };
 
 /** A tool source that couldn't be reached for this reply (T085). */
@@ -117,6 +121,8 @@ export const dataSchemas = {
     memoryId: z.string(),
     text: z.string(),
     status: z.enum(["proposed", "accepted", "rejected"]),
+    originMessageId: z.string().optional(),
+    similarExists: z.boolean().optional(),
   }),
   "tool-source-error": z.object({
     sourceName: z.string(),
