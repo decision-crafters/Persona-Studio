@@ -192,3 +192,11 @@ tool-permission behavior need a review from a maintainer other than the author
   sign-in after Better Auth's rate-limit window. T087 stays open for R6 (demo personas
   still use mock approvals). Baseline: unit 80 (15 files), integration 65 (14 files),
   e2e 5 passed / 5 skipped. Next: owner review of PRs 1–3, then `/speckit-roadmap-debrief`.
+- 2026-11-03 · Claude Code (Opus 5.5) · R3 debrief (`roadmap-reviews/debrief-2026-11-03T1905.md`,
+  PROCEED WITH UPDATES) and live check with `gpt-oss:120b` (`checklists/r3-live-check.md`).
+  The live run found that after a decline the model asked for permission in prose and
+  stopped calling the tool. The tool instructions now say the card is the permission step
+  and a decline covers only that call; the rerun passed approve, decline, tool error and
+  reload. ROADMAP.md 1.3.1: R3 done; T087 and tool-card polish carried to R6. Note:
+  `next dev` appends a "nextjs-agent-rules" block to AGENTS.md; don't commit it by accident.
+  Next stage: R4 (US4, T088–T097).

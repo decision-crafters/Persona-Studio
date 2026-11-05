@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.3.0 → 1.3.1
+Bump rationale: PATCH — R3 status transition and wording after the R3 debrief and live
+check; no new spec, decision or open question.
+
+Changes this revision:
+  - R3 in-progress → done (verified 2026-11-03: automated tests plus a live run on
+    gpt-oss:120b, after an instruction fix found by that run)
+  - R3 exit evidence: e2e file name corrected to tests/e2e/tools-approvals.spec.ts
+  - R6 carry-over: T087 mock tool timers and three tool-card polish items
+  - 001 notes: US1–US3 done, 87 of 121 tasks
+
+Specs affected: 001
+Open questions added/resolved: none (Q7, Q8 still open)
+
+Previous revisions: 1.3.0 (2026-11-03) C-11, R11, Q7, Q8, R3 started. Before that:
 Version change: 1.2.1 → 1.3.0
 Bump rationale: MINOR — new decision C-11, new stage R11, material scope change to R3
 (every tool call approved; write tools deferred). C-02 still holds and is not reversed.
@@ -48,20 +63,20 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grou
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status      |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | ----------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done        |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done        |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done        |
-| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | in-progress |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | planned     |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned     |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned     |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned     |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided   |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned     |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned     |
-| R11 | Write tools: enable write/unknown MCP tools behind approval, run at most once                            | 001 FR-022/023, SC-004 (tasks TBD)    | R3, security review | Implementer (review: Tosin) | planned     |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status    |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | --------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done      |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done      |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done      |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done      |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | planned   |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned   |
+| R11 | Write tools: enable write/unknown MCP tools behind approval, run at most once                            | 001 FR-022/023, SC-004 (tasks TBD)    | R3, security review | Implementer (review: Tosin) | planned   |
 
 R9 builds the durable run engine that 003 later reuses (C-10).
 
@@ -102,8 +117,16 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Exit evidence:** quickstart V10, V11 (as amended for R3); tests with the mock model and
   the hand-written fake MCP server cover approve (exactly 1 call), decline (0 calls), a tool
   error, several pending approvals, concurrent approvals and replay, and that write/unknown
-  tools can't be enabled or called (SC-004 as amended); `tests/e2e/approvals.spec.ts` covers
+  tools can't be enabled or called (SC-004 as amended); ~~`tests/e2e/approvals.spec.ts`~~
+  `tests/e2e/tools-approvals.spec.ts` (renamed so it runs after `grounded-chat.spec.ts`) covers
   approve, deny and a tool error; no credential appears in any client payload (FR-025).
+
+- **Verified 2026-11-03:** PRs #8–#10 merged at `690058d`; debrief
+  `specs/001-grounded-persona-chat/roadmap-reviews/debrief-2026-11-03T1905.md`; live run with
+  `gpt-oss:120b` and the fake MCP server in
+  `specs/001-grounded-persona-chat/checklists/r3-live-check.md`. The live run found that the
+  model asked for permission in prose after a decline; the tool instructions were fixed and
+  the rerun passed approve, decline, tool error and reload.
 
 ### R4 — Private memory
 
@@ -114,6 +137,11 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Exit evidence:** quickstart V2, V8, V13; retrieval isolation and hard-delete tests green (SC-005).
 
 ### R6 — Polish and release check
+
+- **Carry-over from R3:** T087 (remove the mock tool timers once demo personas no longer
+  use the mock approval flow); tool-card polish from the live check: the reply text renders
+  above the tool card, an empty bubble shows while a card waits, and the decision time
+  appears only after a reload.
 
 - **Carry-over from R2:** re-check that closing the source panel keeps the transcript
   position on a narrow window (with T110); the desktop test did not reproduce the original loss.
@@ -216,7 +244,8 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Depends on:** none.
 - **Governed by:** C-01 through C-07.
 - **Spec dir:** specs/001-grounded-persona-chat/
-- **Notes:** US1 and US2 are done (71 of 121 tasks). US3 (R3) is in progress under C-11. `components/room-chat.tsx` stays hidden behind
+- **Notes:** ~~US1 and US2 are done (71 of 121 tasks). US3 (R3) is in progress under C-11.~~
+  US1–US3 are done (87 of 121 tasks, 2026-11-03); US3 shipped under C-11. Next: R4 (US4). `components/room-chat.tsx` stays hidden behind
   `features.rooms=false` until 002.
 
 ### Phase 2
@@ -329,4 +358,4 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 ---
 
-**Version**: 1.3.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-03
+**Version**: 1.3.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-03
