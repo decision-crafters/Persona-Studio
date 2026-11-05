@@ -5,10 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+# One self-hosted runner: a newer push to the same ref cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Self-hosted runner on the dev host, registered to this repo only
+    # (its own OS user, separate from the decision-crafters runner).
+    runs-on: [self-hosted, linux, persona-studio]
+    timeout-minutes: 30
     env:
+      # Off the local defaults (3100/4110), so CI never collides with a dev server
+      # or reuses one on the same host.
+      E2E_PORT: 3300
+      E2E_FAKE_MCP_PORT: 4310
       AI_PROVIDER: mock
       EMBEDDING_MODEL: none
       INGESTION_MODE: inline
@@ -28,5 +40,7 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:integration
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      # No --with-deps: the runner user has no sudo. System libraries are
+      # installed once on the host (`sudo npx playwright install-deps chromium`).
+      - run: pnpm exec playwright install chromium
       - run: pnpm test:e2e
