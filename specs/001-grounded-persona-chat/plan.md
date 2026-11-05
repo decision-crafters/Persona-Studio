@@ -207,3 +207,12 @@ Work is delivered in this order, which `/speckit-tasks` should keep:
   - Write and unknown tools are listed but locked `off` and never exposed to the model until a written security review exists. Write approvals move to a later stage.
   - The fake MCP server (T075) is hand-written JSON-RPC over Streamable HTTP (`application/json` responses) instead of `@modelcontextprotocol/sdk`, which research lists but was never installed. This avoids a new dependency (handoff STOP rule).
   - R3 ships as stacked PRs in task groups, each with green CI, merged only after the owner's review.
+
+- **2026-11-05 (R4 start, owner decisions on the R4 brief; ROADMAP C-12):**
+  - `propose_memory` is exempt from the tool approval card by exact name; the memory
+    proposal card is its approval. Tools without an MCP policy otherwise stay denied.
+  - `MemoryProposalPartData` gains the origin message id and a `similarExists` flag
+    (additive contract change).
+  - `deleteMemory` is a soft delete to `deleted`, as in data-model.md.
+  - Chat wiring goes in `lib/server/chat/handle-chat.ts` / `lib/server/chat/tools.ts`, not
+    `app/api/chat/route.ts` (T094); memory actions use the service + thin action split.
