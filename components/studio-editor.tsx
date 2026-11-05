@@ -19,6 +19,7 @@ import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import { KnowledgePanel } from "./knowledge-panel";
 import { ToolsPanel } from "./tools-panel";
+import { MemoryPanel } from "./memory-panel";
 import type {
   EditorTab,
   KnowledgeSource,
@@ -480,36 +481,40 @@ export function PersonaEditor({
             )}
           </TabsContent>
           <TabsContent value="memory">
-            <div className="editor-surface">
-              <h3>Remember with intention.</h3>
-              <p>
-                Private memories stay between you and{" "}
-                {persona.name || "your persona"}. Memories are private in this
-                phase.
-              </p>
-              <FieldGroup>
-                {(["private"] as const).map((visibility) => (
-                  <Field key={visibility}>
-                    <FieldLabel htmlFor={`${visibility}-memory`}>
-                      Private memory
-                    </FieldLabel>
-                    <Textarea
-                      id={`${visibility}-memory`}
-                      rows={5}
-                      value={draft.memories
-                        .filter(
-                          (m) =>
-                            m.visibility === visibility &&
-                            m.status === "accepted",
-                        )
-                        .map((m) => m.text)
-                        .join("\n")}
-                      onChange={(e) => editMemory(visibility, e.target.value)}
-                    />
-                  </Field>
-                ))}
-              </FieldGroup>
-            </div>
+            {data.live ? (
+              <MemoryPanel personaId={persona.id} personaName={persona.name} />
+            ) : (
+              <div className="editor-surface">
+                <h3>Remember with intention.</h3>
+                <p>
+                  Private memories stay between you and{" "}
+                  {persona.name || "your persona"}. Memories are private in this
+                  phase.
+                </p>
+                <FieldGroup>
+                  {(["private"] as const).map((visibility) => (
+                    <Field key={visibility}>
+                      <FieldLabel htmlFor={`${visibility}-memory`}>
+                        Private memory
+                      </FieldLabel>
+                      <Textarea
+                        id={`${visibility}-memory`}
+                        rows={5}
+                        value={draft.memories
+                          .filter(
+                            (m) =>
+                              m.visibility === visibility &&
+                              m.status === "accepted",
+                          )
+                          .map((m) => m.text)
+                          .join("\n")}
+                        onChange={(e) => editMemory(visibility, e.target.value)}
+                      />
+                    </Field>
+                  ))}
+                </FieldGroup>
+              </div>
+            )}
           </TabsContent>
           <TabsContent value="tools">
             {data.live ? (

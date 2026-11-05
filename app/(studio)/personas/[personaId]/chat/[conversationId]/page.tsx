@@ -6,6 +6,7 @@ import {
   listMessages,
 } from "@/lib/server/repos/conversations";
 import { citationStatuses } from "@/lib/server/repos/citations";
+import { memoryStatuses } from "@/lib/server/repos/memory";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /** Loads a saved conversation from Postgres so its URL reopens it exactly (US1/US2). */
@@ -21,6 +22,13 @@ async function loadMessages(personaId: string, conversationId: string) {
     owner.ownerId,
     rows.map((r) => r.id),
   );
+  // Proposal cards show the decision made since the reply (deleted reads as accepted).
+  const memoryIds = rows.flatMap((r) =>
+    (r.parts as PersonaUIMessage["parts"]).flatMap((p) =>
+      p.type === "data-memory-proposal" ? [p.data.memoryId] : [],
+    ),
+  );
+  const memory = await memoryStatuses(db, owner.ownerId, memoryIds);
   return rows.map((r): PersonaUIMessage => ({
     id: r.id,
     role: r.role,
@@ -40,7 +48,18 @@ async function loadMessages(personaId: string, conversationId: string) {
               status: statuses.get(p.data.citationId) ?? p.data.status,
             },
           }
-        : p,
+        : p.type === "data-memory-proposal"
+          ? {
+              ...p,
+              data: {
+                ...p.data,
+                status: ((s) =>
+                  s === "deleted" ? "accepted" : (s ?? p.data.status))(
+                  memory.get(p.data.memoryId),
+                ),
+              },
+            }
+          : p,
     ),
   }));
 }

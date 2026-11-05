@@ -9,6 +9,7 @@ import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import type { CitationDTO, PersonaData, ToolCall } from "@/lib/types";
 import { WholeDocument } from "./whole-document";
+import { useMemories } from "./memory-panel";
 export function PersonaContextPanel({
   data,
   citation,
@@ -28,7 +29,12 @@ export function PersonaContextPanel({
   onBack: () => void;
   onEdit: () => void;
 }) {
-  const { persona, knowledge, memories, toolSources } = data;
+  const { persona, knowledge, toolSources } = data;
+  // T097: saved personas show accepted memories from the server; demo data is local.
+  const live = useMemories(persona.id, !!data.live && !shared);
+  const accepted = data.live
+    ? (live.memory?.accepted ?? [])
+    : data.memories.filter((m) => m.status === "accepted");
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -218,12 +224,19 @@ export function PersonaContextPanel({
               <Lock size={13} />
               PRIVATE MEMORY
             </h4>
-            <p>
-              {memories
-                .filter((m) => m.status === "accepted")
-                .map((m) => m.text)
-                .join("\n") || "No private memories yet."}
-            </p>
+            {accepted.length ? (
+              <ul className="memory-list" aria-label="Private memories">
+                {accepted.map((m) => (
+                  <li key={m.id}>{m.text}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                {data.live && !live.memory && !live.error
+                  ? "Loading…"
+                  : "No private memories yet."}
+              </p>
+            )}
             <small>Only you and {persona.name}. Not shared in rooms.</small>
           </TabsContent>
           <TabsContent value="tools" className="context-body">

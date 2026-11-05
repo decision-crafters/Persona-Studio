@@ -216,3 +216,13 @@ Work is delivered in this order, which `/speckit-tasks` should keep:
   - `deleteMemory` is a soft delete to `deleted`, as in data-model.md.
   - Chat wiring goes in `lib/server/chat/handle-chat.ts` / `lib/server/chat/tools.ts`, not
     `app/api/chat/route.ts` (T094); memory actions use the service + thin action split.
+  - As built (R4): the pure state machine, input schemas and the similar-memory check
+    live in `lib/memory-states.ts`, shared by the repo, the service and the UI. The exact
+    exemption is `chatApprovalFor` in `lib/server/mcp/policy.ts`. Accepted memories reach
+    the model through the existing `<memories>` block; a new `<memory>` section tells it how
+    to propose (one per reply, never secrets, never claim it saved). The tool caps itself at
+    3 proposals per reply. Proposal cards don't lock the composer (an unanswered proposal
+    just stays pending, spec edge case). A reopened conversation refreshes card status from
+    `memory_items` like citations; a deleted memory's card reads "Saved to memory" (the
+    Memory tab is the source of truth). The Memory tab (`components/memory-panel.tsx`) and
+    the context panel read `listMemory` for saved personas; demo personas keep local data.

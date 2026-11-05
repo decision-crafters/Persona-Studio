@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createPersona, signIn } from "./helpers";
 
@@ -48,6 +49,14 @@ test("accept a memory, see it applied, then delete it", async ({
   await expect(card).toContainText(MEMORY);
   await expect(card).toContainText("Nothing is saved until you accept.");
   await expect(card).toContainText("From your message");
+  const cardA11y = await new AxeBuilder({ page })
+    .include(".memory-card")
+    .analyze();
+  expect(
+    cardA11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
   await page.goto(editor.replace("tab=knowledge", "tab=memory"));
   const accepted = page.getByRole("list", { name: "Accepted memories" });
   const pending = page.getByRole("list", { name: "Pending proposals" });
@@ -68,6 +77,14 @@ test("accept a memory, see it applied, then delete it", async ({
   await page.goto(editor.replace("tab=knowledge", "tab=memory"));
   await expect(accepted).toContainText(MEMORY);
   await expect(pending).not.toContainText(MEMORY);
+  const tabA11y = await new AxeBuilder({ page })
+    .include(".memory-panel")
+    .analyze();
+  expect(
+    tabA11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 
   // 4. A new conversation reflects it.
   await newConversation(page, chatUrl);
