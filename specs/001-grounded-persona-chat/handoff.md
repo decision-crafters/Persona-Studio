@@ -9,26 +9,26 @@ the next agent.
 
 | Field                  | Value                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Git branch             | start R3 on a new branch from `main`, for example `git switch -c r3-live-tools origin/main`                         |
-| Base                   | `main` at `4559162` (PR #6 merge), plus at most the commit that refreshed this packet                               |
+| Git branch             | start R4 on a new branch from `main`, for example `git switch -c r4-private-memory origin/main`                     |
+| Base                   | `main` at `1960b58` (SSRF guard), plus at most this packet's refresh and PR #12 (CI runner, `ci.yml` only)          |
 | Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
 | Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
-| Roadmap stage done     | R2 (US2)                                                                                                            |
-| Next stage             | **R3 (US3, T071–T087)**                                                                                             |
+| Roadmap stage done     | R3 (US3; T087 carried to R6)                                                                                        |
+| Next stage             | **R4 (US4, T088–T097)**                                                                                             |
 
 Check the pin before you do anything:
 
 ```bash
 git fetch origin
-git merge-base --is-ancestor 4559162 origin/main && echo "base ok"
-git diff --stat 4559162 origin/main         # empty, or only this handoff.md
+git merge-base --is-ancestor 1960b58 origin/main && echo "base ok"
+git diff --stat 1960b58 origin/main         # empty, or only this handoff.md and .github/workflows/ci.yml
 git status --short                          # must be empty
 ```
 
 ## 2. Setup
 
 ```bash
-git switch -c r3-live-tools origin/main
+git switch -c r4-private-memory origin/main
 export SPECIFY_FEATURE_DIRECTORY=specs/001-grounded-persona-chat
 export SPECIFY_FEATURE_NO_PERSIST=1         # don't rewrite .specify/feature.json
 npx -y pnpm@12.3.4 install --frozen-lockfile
@@ -54,31 +54,38 @@ Run all of these. Each must match, or STOP.
 | `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
 | `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
 | `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
-| `npx -y pnpm@12.3.4 test:unit`        | 12 files, 57 passed                                                                                            |
-| `npx -y pnpm@12.3.4 test:integration` | 9 files, 29 passed                                                                                             |
-| `npx -y pnpm@12.3.4 test:e2e`         | 3 passed, 3 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
+| `npx -y pnpm@12.3.4 test:unit`        | 16 files, 98 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:integration` | 14 files, 65 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:e2e`         | 5 passed, 5 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
 
-## 4. Owned work: R3 (US3) — live tools and approvals
+## 4. Owned work: R4 (US4) — private memory
 
-Tasks **T071–T087** in `tasks.md` Phase 5, tests first (T071–T075 must fail before
-T076–T087). Paths you may create or change:
+Tasks **T088–T097** in `tasks.md` Phase 6, tests first (T088–T090 must fail before
+T091–T097). The `memory_items` table, its `memory_scope`/`memory_status` enums and the
+`<memories>` block in `instructions.ts` already exist; no migration is expected. Paths you
+may create or change:
 
-- Tests: `tests/unit/mcp-policy.test.ts`, `tests/integration/tool-call-claim.test.ts`,
-  `tests/integration/chat-tools.test.ts`, `tests/e2e/approvals.spec.ts`,
-  `tests/fake-mcp/server.ts`, and `package.json` (only the `mcp:fake` script)
-- Server: `lib/server/repos/tools.ts`, `lib/server/repos/tool-calls.ts`,
-  `lib/server/mcp/{client,policy,fingerprint}.ts`, `lib/server/actions/tools.ts`,
-  `lib/server/ai/instructions.ts`, `app/api/chat/route.ts`
-- UI: `components/chat/tool-call-card.tsx`, `components/chat/composer.tsx`,
-  `components/studio-chat.tsx`, `components/studio-chat-route.tsx`, the Tools tab in
-  `components/studio-editor.tsx`, `lib/tool-calls.ts` (T087)
+- Tests: `tests/unit/memory-states.test.ts`, `tests/integration/memory-isolation.test.ts`,
+  `tests/e2e/memory.spec.ts`, and the mock model in `lib/server/ai/test-model.ts` (only to
+  make it call `propose_memory`, as R3 did for tools)
+- Server: `lib/server/repos/memory.ts`, `lib/server/ai/memory-tool.ts`,
+  `lib/server/memory-service.ts` + thin `lib/server/actions/memory.ts` (same split as
+  knowledge and tools), `lib/server/ai/instructions.ts`, `lib/server/studio-data.ts`
+  (accepted memories instead of `memories: []`)
+- Chat: T094 names `app/api/chat/route.ts`, but since R3 the route only calls
+  `lib/server/chat/handle-chat.ts`; register `propose_memory` there or in
+  `lib/server/chat/tools.ts`
+- UI: `lib/types.ts`, `components/chat/memory-proposal-card.tsx`,
+  `components/chat/message-item.tsx` (to render the card), the memory section of
+  `components/studio-editor.tsx`, `components/persona-context-panel.tsx`
 - A new Drizzle migration under `drizzle/` only if the schema really lacks a column the
   tasks need (check `data-model.md` first)
 
-**Handoff line:** nothing in T071–T087 depends on US4, US5 or Polish. If a task seems
-to need one, STOP.
+**Handoff line:** nothing in T088–T097 depends on US5, Polish or rooms
+(`components/room-chat.tsx` stays hidden). Shared-room memory is out of scope; the scope
+enum is `private` only. If a task seems to need more, STOP.
 
 ## 5. Allowed bookkeeping
 
@@ -200,3 +207,10 @@ tool-permission behavior need a review from a maintainer other than the author
   reload. ROADMAP.md 1.3.1: R3 done; T087 and tool-card polish carried to R6. Note:
   `next dev` appends a "nextjs-agent-rules" block to AGENTS.md; don't commit it by accident.
   Next stage: R4 (US4, T088–T097).
+- 2026-11-05 · Claude Code (Opus 5.5) · Pins refreshed for R4. Not logged before: `1960b58`
+  (2026-11-04) guards tool-source URLs against private addresses (`lib/server/ssrf.ts`,
+  `lib/server/mcp/client.ts`, `tests/unit/tool-source-ssrf.test.ts`). GitHub-hosted Actions
+  minutes ran out; PR #12 moves CI to a self-hosted runner on the dev host
+  (`persona-studio-host`, label `persona-studio`, OS user `ps-runner`), e2e on ports
+  3300/4310. Its run passed. Baseline at `1960b58`: unit 98 (16 files), integration 65
+  (14 files), lint 0 errors / 2 warnings, e2e 5 passed / 5 skipped (CI run 42093096177).
