@@ -7,28 +7,28 @@ the next agent.
 
 ## 1. Pins
 
-| Field                  | Value                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Git branch             | start R4 on a new branch from `main`, for example `git switch -c r4-private-memory origin/main`                     |
-| Base                   | `main` at `1960b58` (SSRF guard), plus at most this packet's refresh and PR #12 (CI runner, `ci.yml` only)          |
-| Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
-| Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
-| Roadmap stage done     | R3 (US3; T087 carried to R6)                                                                                        |
-| Next stage             | **R4 (US4, T088–T097)**                                                                                             |
+| Field                  | Value                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Git branch             | start R5 on a new branch from `main`, for example `git switch -c r5-setup-portability origin/main`                   |
+| Base                   | `main` at `d8c4f20` (PR #14, R4), plus at most this packet's refresh and the R4 close-out (`ROADMAP.md`, checklists) |
+| Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                           |
+| Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch")  |
+| Roadmap stage done     | R4 (US4; live model check of V12 pending, see Log)                                                                   |
+| Next stage             | **R5 (US5, T098–T104, T118, T120, T121)**                                                                            |
 
 Check the pin before you do anything:
 
 ```bash
 git fetch origin
-git merge-base --is-ancestor 1960b58 origin/main && echo "base ok"
-git diff --stat 1960b58 origin/main         # empty, or only this handoff.md and .github/workflows/ci.yml
+git merge-base --is-ancestor d8c4f20 origin/main && echo "base ok"
+git diff --stat d8c4f20 origin/main         # empty, or only this handoff.md, ROADMAP.md and files under specs/
 git status --short                          # must be empty
 ```
 
 ## 2. Setup
 
 ```bash
-git switch -c r4-private-memory origin/main
+git switch -c r5-setup-portability origin/main
 export SPECIFY_FEATURE_DIRECTORY=specs/001-grounded-persona-chat
 export SPECIFY_FEATURE_NO_PERSIST=1         # don't rewrite .specify/feature.json
 npx -y pnpm@12.3.4 install --frozen-lockfile
@@ -54,38 +54,47 @@ Run all of these. Each must match, or STOP.
 | `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
 | `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
 | `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
-| `npx -y pnpm@12.3.4 test:unit`        | 16 files, 98 passed                                                                                            |
-| `npx -y pnpm@12.3.4 test:integration` | 14 files, 65 passed                                                                                            |
-| `npx -y pnpm@12.3.4 test:e2e`         | 5 passed, 5 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
+| `npx -y pnpm@12.3.4 test:unit`        | 17 files, 110 passed                                                                                           |
+| `npx -y pnpm@12.3.4 test:integration` | 15 files, 76 passed                                                                                            |
+| `npx -y pnpm@12.3.4 test:e2e`         | 6 passed, 6 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
 
-## 4. Owned work: R4 (US4) — private memory
+## 4. Owned work: R5 (US5) — quick setup, import/export, versions, hard delete
 
-Tasks **T088–T097** in `tasks.md` Phase 6, tests first (T088–T090 must fail before
-T091–T097). The `memory_items` table, its `memory_scope`/`memory_status` enums and the
-`<memories>` block in `instructions.ts` already exist; no migration is expected. Paths you
-may create or change:
+Tasks **T098, T099, T118, T120** (tests, write first, must fail) then **T100–T104, T121**
+in `tasks.md` Phase 7. Run `/speckit-roadmap-brief` first: the R5 roadmap entry has exit
+evidence only (no scope in/out yet), so the brief should record scope before building.
 
-- Tests: `tests/unit/memory-states.test.ts`, `tests/integration/memory-isolation.test.ts`,
-  `tests/e2e/memory.spec.ts`, and the mock model in `lib/server/ai/test-model.ts` (only to
-  make it call `propose_memory`, as R3 did for tools)
-- Server: `lib/server/repos/memory.ts`, `lib/server/ai/memory-tool.ts`,
-  `lib/server/memory-service.ts` + thin `lib/server/actions/memory.ts` (same split as
-  knowledge and tools), `lib/server/ai/instructions.ts`, `lib/server/studio-data.ts`
-  (accepted memories instead of `memories: []`)
-- Chat: T094 names `app/api/chat/route.ts`, but since R3 the route only calls
-  `lib/server/chat/handle-chat.ts`; register `propose_memory` there or in
-  `lib/server/chat/tools.ts`
-- UI: `lib/types.ts`, `components/chat/memory-proposal-card.tsx`,
-  `components/chat/message-item.tsx` (to render the card), the memory section of
-  `components/studio-editor.tsx`, `components/persona-context-panel.tsx`
+What already exists, so you extend rather than rebuild:
+
+- Every persona child table cascades from `personas` (`lib/server/db/schema.ts`), and
+  `deletePersonaRow` exists in `lib/server/repos/personas.ts`; T101 adds the confirm-name
+  check and Blob cleanup after commit (`lib/server/blob.ts`).
+- `persona_versions` exists, with `listPersonaVersionRows` in the same repo; T121 adds the
+  read-time change summary.
+- Memory rows (R4) are soft-deleted to `deleted` and keep their text (C-12(c)); a hard
+  persona delete removes them through the cascade. Export "with memory" (FR-006, opt-in)
+  must include `accepted` memories only, never `proposed`, `rejected` or `deleted`.
+
+Paths you may create or change:
+
+- Tests: `tests/unit/persona-import.test.ts`, `tests/unit/version-summary.test.ts`,
+  `tests/integration/retrieval-isolation.test.ts`, `tests/integration/persona-delete.test.ts`,
+  and a new e2e spec for V2/V13 if needed
+- Server: `lib/server/actions/personas.ts`, `lib/server/repos/personas.ts`, a pure
+  import/export mapping module beside them if it keeps the action thin (same split as
+  `memory-service.ts`), `lib/server/blob.ts` (delete by prefix only)
+- Docs: `docs/persona-format.md`
+- UI: `components/library/quick-create-dialog.tsx` (new folder), `components/persona-studio.tsx`,
+  `components/studio-sidebar.tsx` (the Quick create entry), `components/studio-editor.tsx`
+  (import review, Export, danger zone, Versions tab), `lib/types.ts` (`EditorTab`)
 - A new Drizzle migration under `drizzle/` only if the schema really lacks a column the
   tasks need (check `data-model.md` first)
 
-**Handoff line:** nothing in T088–T097 depends on US5, Polish or rooms
-(`components/room-chat.tsx` stays hidden). Shared-room memory is out of scope; the scope
-enum is `private` only. If a task seems to need more, STOP.
+**Handoff line:** nothing in R5 depends on Polish or rooms (`components/room-chat.tsx`
+stays hidden). Export never includes credentials or tool-source secrets (FR-025). Restore
+of an old version is out of scope (FR-005). If a task seems to need more, STOP.
 
 ## 5. Allowed bookkeeping
 
@@ -228,3 +237,11 @@ tool-permission behavior need a review from a maintainer other than the author
   integration 76 (15 files), e2e 6 passed / 6 skipped, lint 0 errors / 2 warnings. Needs
   review by a maintainer other than the author (approval and memory behavior). Next:
   `/speckit-roadmap-debrief` for R4, optionally a live check with `gpt-oss:120b`.
+- 2026-11-06 · Claude Code (Opus 5.5) · PR #14 merged (`d8c4f20`). R4 debrief
+  (`roadmap-reviews/debrief-2026-11-06T1255.md`, PROCEED WITH UPDATES, no must-address).
+  ROADMAP.md 1.4.1: R4 done; R6 carry-over for a deleted state on chat memory cards and an
+  origin excerpt on the proposal card. R4 `verified` waits on a live run of V12 with
+  `gpt-oss:120b` (`checklists/r4-live-check.md`, not yet run). Vercel preview deploys
+  have failed since PR #12 (not caused by R4; check before R6). Pins refreshed for R5.
+  Baseline at `d8c4f20`: unit 110 (17 files), integration 76 (15 files), e2e 6 passed /
+  6 skipped, lint 0 errors / 2 warnings.
