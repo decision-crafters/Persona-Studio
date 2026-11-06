@@ -88,13 +88,16 @@ export function parseModelId(id: string): { provider: string; model: string } {
 export function mockReplyFor(prompt: unknown): string {
   const raw = JSON.stringify(prompt);
   const m = /<passage n=\\"1\\"[^>]*>\\n([\s\S]*?)\\n<\/passage>/.exec(raw);
+  // R4: an accepted memory shows in the reply, so tests can see it was applied.
+  const memory = /<memories>\\n[^\\]*?\\n- ([^\\]*?)\\n/.exec(raw)?.[1];
+  const remembered = memory ? ` I'll keep in mind: ${memory}` : "";
   if (!m)
-    return "My knowledge doesn't cover that yet, so I can't answer it from my sources.";
+    return `My knowledge doesn't cover that yet, so I can't answer it from my sources.${remembered}`;
   const first = m[1]
     .replace(/\\n/g, " ")
     .split(/(?<=[.!?])\s/)[0]
     .slice(0, 200);
-  return `From what I know: ${first} [1]`;
+  return `From what I know: ${first} [1]${remembered}`;
 }
 
 type MockPrompt = Array<{
@@ -111,6 +114,8 @@ type MockToolResult = {
  * Tool behavior of the mock model (R3 tests): when a `…__lookup_note` tool is offered
  * and the user asks about a note, it calls the tool; after a tool result it answers
  * from it with the result's citation label, or acknowledges a decline or an error.
+ * R4: when `propose_memory` is offered and the user states a preference ("I prefer …"),
+ * it proposes remembering it.
  */
 export function mockToolStep(
   prompt: MockPrompt,
@@ -126,6 +131,10 @@ export function mockToolStep(
     );
     const lines = results.map((r) => {
       const out = r.output;
+      if (r.toolName === "propose_memory")
+        return out?.type === "error-text" || out?.type === "error-json"
+          ? "I couldn't suggest remembering that."
+          : "I've suggested remembering that. Accept the card if you'd like me to keep it in mind.";
       if (out?.type === "execution-denied")
         return "All right, I won't look that up.";
       if (out?.type === "error-text" || out?.type === "error-json")
@@ -139,8 +148,15 @@ export function mockToolStep(
     return lines.length ? { kind: "reply", text: lines.join(" ") } : null;
   }
   if (last?.role !== "user") return null;
-  const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
   const userText = JSON.stringify(last.content);
+  const preference = /\bI prefer ([^."\\]+)/i.exec(userText)?.[1]?.trim();
+  if (preference && tools?.some((t) => t.name === "propose_memory"))
+    return {
+      kind: "call",
+      toolName: "propose_memory",
+      input: { text: `Prefers ${preference}.` },
+    };
+  const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
   if (!lookup || !/\bnote\b/i.test(userText)) return null;
   const title =
     /note (?:titled|called|about) \\?"?([^"\\?.]+)/i

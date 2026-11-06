@@ -214,3 +214,17 @@ tool-permission behavior need a review from a maintainer other than the author
   (`persona-studio-host`, label `persona-studio`, OS user `ps-runner`), e2e on ports
   3300/4310. Its run passed. Baseline at `1960b58`: unit 98 (16 files), integration 65
   (14 files), lint 0 errors / 2 warnings, e2e 5 passed / 5 skipped (CI run 42093096177).
+- 2026-11-05 · Claude Code (Opus 5.5) · R4 (US4) built on `r4-private-memory` under C-12:
+  T088–T097 ticked. Tests were written first and failed on missing modules; each safety
+  rule was then broken on purpose to confirm a test fails (tool exemption by exact name,
+  proposed text in the prompt, cross-persona read, owner scope, re-decide, concurrent
+  decide — the last needed a new test). Files outside the §4 list: `lib/memory-states.ts`
+  (pure state machine), `components/memory-panel.tsx`, the conversation page
+  `app/(studio)/personas/[personaId]/chat/[conversationId]/page.tsx` (card status on reload,
+  same as citations), `app/globals.css`, and the mock model in `lib/server/ai/providers.ts`
+  (§4 named `test-model.ts`, which isn't the mock). One existing test changed:
+  `chat-tools.test.ts` asserts the exact offered-tools list, which now includes
+  `propose_memory` (still an exact match, not loosened). Baseline: unit 110 (17 files),
+  integration 76 (15 files), e2e 6 passed / 6 skipped, lint 0 errors / 2 warnings. Needs
+  review by a maintainer other than the author (approval and memory behavior). Next:
+  `/speckit-roadmap-debrief` for R4, optionally a live check with `gpt-oss:120b`.

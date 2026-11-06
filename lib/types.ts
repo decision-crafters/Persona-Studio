@@ -51,7 +51,11 @@ export type MemoryItem = {
   status: "proposed" | "accepted" | "rejected";
   visibility: "private";
   originMessageId?: string;
+  /** Live memories: the start of the message it came from, and where to find it. */
+  originText?: string;
+  originConversationId?: string;
   createdAt: string;
+  decidedAt?: string;
 };
 export type Conversation = {
   id: string;
@@ -62,11 +66,13 @@ export type Conversation = {
 import type {
   CitationDTO,
   CitationPartData,
+  MemoryProposalPartData,
   PersonaMessageMetadata,
 } from "./chat/types";
 export type {
   CitationDTO,
   CitationPartData,
+  MemoryProposalPartData,
   PersonaMessageMetadata,
   PersonaUIMessage,
 } from "./chat/types";
@@ -83,7 +89,8 @@ export type MessagePart =
   | {
       type: "data-tool-source-error";
       data: { sourceName: string; message: string };
-    };
+    }
+  | { type: "data-memory-proposal"; data: MemoryProposalPartData };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";

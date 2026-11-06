@@ -8,6 +8,7 @@ import { Portrait } from "@/lib/personas";
 import type { CitationPartData, Message, Persona, ToolCall } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
+import { MemoryProposalCard } from "./memory-proposal-card";
 import { splitMarkers } from "@/lib/chat/to-view";
 import { formatUsage } from "@/lib/chat/usage";
 export function MessageItem({
@@ -156,6 +157,15 @@ export function MessageItem({
             </p>
           );
         })}
+        {message.parts.map((part) =>
+          part.type === "data-memory-proposal" ? (
+            <MemoryProposalCard
+              key={part.data.memoryId}
+              proposal={part.data}
+              persona={persona}
+            />
+          ) : null,
+        )}
         {!human && !streaming && status === "complete" && (
           <small className="text-muted-foreground">
             {grounded

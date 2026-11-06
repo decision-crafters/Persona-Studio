@@ -74,6 +74,24 @@ export function approvalFor(t: PolicyTool | undefined): ToolApprovalStatus {
   };
 }
 
+/** The internal memory tool (T092). Not an MCP tool: MCP names are always `source__tool`. */
+export const PROPOSE_MEMORY_TOOL = "propose_memory";
+
+/**
+ * Approval for any tool the model calls in chat (roadmap C-12). `propose_memory` needs
+ * no tool card: it only writes a `proposed` row with no effect until the owner accepts
+ * the memory proposal card, which is its approval. It is matched by exact name and only
+ * when no MCP policy claims that name; every other tool goes through `approvalFor`,
+ * so a tool without a policy stays denied.
+ */
+export function chatApprovalFor(
+  toolName: string,
+  policy: PolicyTool | undefined,
+): ToolApprovalStatus {
+  if (toolName === PROPOSE_MEMORY_TOOL && !policy) return "not-applicable";
+  return approvalFor(policy);
+}
+
 /** What the approval card shows besides the arguments (FR-022). */
 export type ApprovalDescriptor = {
   personaId: string;

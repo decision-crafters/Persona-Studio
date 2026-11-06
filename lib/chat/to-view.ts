@@ -32,6 +32,8 @@ export function toViewMessage(
         type: "tool-call",
         toolCallId: toolCallViewId(conversationId, p.toolCallId),
       });
+    else if (p.type === "data-memory-proposal")
+      parts.push({ type: "data-memory-proposal", data: p.data });
     else if (p.type === "data-tool-source-error")
       parts.push({ type: "data-tool-source-error", data: p.data });
     else if (p.type === "source-document")

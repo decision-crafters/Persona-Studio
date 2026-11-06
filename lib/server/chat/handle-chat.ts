@@ -31,6 +31,9 @@ import {
   upsertMessage,
 } from "../repos/conversations";
 import { getPersona } from "../repos/personas";
+import { acceptedMemoryTexts } from "../repos/memory";
+import { createMemoryTool } from "../ai/memory-tool";
+import { chatApprovalFor } from "../mcp/policy";
 import {
   decideCall,
   getCallByApproval,
@@ -53,7 +56,11 @@ import {
  * checks each one against its pending `tool_calls` row (owner, conversation, args hash),
  * records the decision, then continues the same assistant message. Approved calls run
  * at most once (claim in `./tools.ts`); declined calls never run.
- * Memory proposals arrive with US4.
+ *
+ * Memory (R4, roadmap C-12): the internal `propose_memory` tool is always offered. It
+ * runs without a tool card and only writes a `proposed` row; the client gets a
+ * `data-memory-proposal` card, and nothing is remembered until the owner accepts it.
+ * Only accepted private memories of this persona reach the instructions.
  */
 const requestSchema = z.object({
   conversationId: z.string().min(1),
@@ -181,6 +188,7 @@ export async function handleChat(
   let assistantId: string;
   let resuming = false;
   let question: string;
+  let originMessageId: string | null;
 
   if (body.message) {
     // 2a. A new user message.
@@ -203,6 +211,7 @@ export async function handleChat(
       await titleFromFirstMessage(db, ownerId, conversation.id, text);
     assistantId = generateId();
     question = text;
+    originMessageId = userMessage.id;
   } else {
     // 2b. Approval responses: verify every one before recording any (FR-022, FR-023).
     const last = stored.at(-1);
@@ -285,7 +294,9 @@ export async function handleChat(
     history = [...stored.slice(0, -1), updated];
     assistantId = updated.id;
     resuming = true;
-    question = textOf(stored.findLast((m) => m.role === "user"));
+    const lastUser = stored.findLast((m) => m.role === "user");
+    question = textOf(lastUser);
+    originMessageId = lastUser?.id ?? null;
   }
 
   // 4–6. Retrieve, tools, then instructions.
@@ -307,12 +318,17 @@ export async function handleChat(
       sourceErrors: [],
       executed: [],
       labels: new Map(),
-      toolApproval: () => ({ type: "denied" }),
+      toolApproval: ({ toolCall }) =>
+        chatApprovalFor(toolCall.toolName, undefined),
       descriptor: () => undefined,
       close: async () => {},
     };
   }
   const hasTools = Object.keys(chatTools.tools).length > 0;
+  const memory = createMemoryTool(db, ownerId, {
+    personaId: persona.id,
+    originMessageId,
+  });
   // Citation labels by call order in the message being continued.
   if (resuming) {
     let n = 0;
@@ -323,6 +339,7 @@ export async function handleChat(
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
+    memories: await acceptedMemoryTexts(db, ownerId, persona.id),
     hasTools,
     unavailableSources: chatTools.sourceErrors.map((s) => s.sourceName),
   });
@@ -379,7 +396,7 @@ export async function handleChat(
           model,
           instructions,
           messages: await convertToModelMessages(history),
-          tools: chatTools.tools,
+          tools: { ...chatTools.tools, ...memory.tools },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
           abortSignal: request.signal,
@@ -427,6 +444,16 @@ export async function handleChat(
             }
           }
           writer.write(chunk);
+          // The proposal card follows the tool output that created its row.
+          if (chunk.type === "tool-output-available") {
+            const proposal = memory.proposals.get(chunk.toolCallId);
+            if (proposal)
+              writer.write({
+                type: "data-memory-proposal",
+                id: `memory-${proposal.memoryId}`,
+                data: proposal,
+              });
+          }
         }
         const aborted = request.signal.aborted;
         answer = aborted || failed ? "" : normalizeMarkers(answer);

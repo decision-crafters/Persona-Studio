@@ -207,19 +207,19 @@ _R3: the read tool is set to "needs approval"; the write tool can't be enabled. 
 
 ### Tests for User Story 4 (write first, must fail; Principle IX)
 
-- [ ] T088 [P] [US4] Unit test: memory state machine (proposed → accepted|rejected only, edit-and-accept, no bulk accept, conflict on re-decide) in `tests/unit/memory-states.test.ts`
-- [ ] T089 [P] [US4] Integration test: proposed and rejected memories never reach instructions; another persona never sees an accepted memory; deleted memory stops influencing replies (SC-005, SC-012) in `tests/integration/memory-isolation.test.ts`
-- [ ] T090 [P] [US4] E2E: accept a proposal, see it applied in a new conversation, delete it (V12) in `tests/e2e/memory.spec.ts`
+- [x] T088 [P] [US4] Unit test: memory state machine (proposed → accepted|rejected only, edit-and-accept, no bulk accept, conflict on re-decide) in `tests/unit/memory-states.test.ts`
+- [x] T089 [P] [US4] Integration test: proposed and rejected memories never reach instructions; another persona never sees an accepted memory; deleted memory stops influencing replies (SC-005, SC-012) in `tests/integration/memory-isolation.test.ts`
+- [x] T090 [P] [US4] E2E: accept a proposal, see it applied in a new conversation, delete it (V12) in `tests/e2e/memory.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T091 [P] [US4] Implement the owner-scoped memory repository (private scope only) in `lib/server/repos/memory.ts`
-- [ ] T092 [P] [US4] Implement the internal `propose_memory` tool (creates a `proposed` row with origin message and a "similar memory exists" flag) in `lib/server/ai/memory-tool.ts`
-- [ ] T093 [US4] Implement `decideMemoryProposal`, `editMemory`, `deleteMemory`, `listMemory` in `lib/server/actions/memory.ts`
-- [ ] T094 [US4] Register `propose_memory` and emit `data-memory-proposal` parts in `app/api/chat/route.ts`
-- [ ] T095 [US4] Add `MemoryProposalPartData` to `MessagePart` and render a proposal card (text, origin, Accept, Edit & accept, Reject, live-region announcement) in `lib/types.ts` and `components/chat/memory-proposal-card.tsx`
-- [ ] T096 [US4] G8: replace the single private-memory textarea with a list of accepted memories (origin, date, edit, delete) and pending proposals in `components/studio-editor.tsx`
-- [ ] T097 [US4] Show accepted memories from the server in the context panel Memory tab in `components/persona-context-panel.tsx`
+- [x] T091 [P] [US4] Implement the owner-scoped memory repository (private scope only) in `lib/server/repos/memory.ts`
+- [x] T092 [P] [US4] Implement the internal `propose_memory` tool (creates a `proposed` row with origin message and a "similar memory exists" flag) in `lib/server/ai/memory-tool.ts`
+- [x] T093 [US4] Implement `decideMemoryProposal`, `editMemory`, `deleteMemory`, `listMemory` in `lib/server/actions/memory.ts`
+- [x] T094 [US4] Register `propose_memory` and emit `data-memory-proposal` parts in `app/api/chat/route.ts`
+- [x] T095 [US4] Add `MemoryProposalPartData` to `MessagePart` and render a proposal card (text, origin, Accept, Edit & accept, Reject, live-region announcement) in `lib/types.ts` and `components/chat/memory-proposal-card.tsx`
+- [x] T096 [US4] G8: replace the single private-memory textarea with a list of accepted memories (origin, date, edit, delete) and pending proposals in `components/studio-editor.tsx`
+- [x] T097 [US4] Show accepted memories from the server in the context panel Memory tab in `components/persona-context-panel.tsx`
 
 **Checkpoint**: US4 works independently on top of US1.
 
