@@ -361,3 +361,26 @@ tool-permission behavior need a review from a maintainer other than the author
   - New baseline: unit 154 (22 files), integration 103 (21 files), e2e 6 passed /
     6 skipped.
   - Next: US6 access and deletion (T043–T052, T083), or US5 secrets.
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 4 (US6 access and deletion) on
+  `009-part4-access-deletion` (base `be9d2c3`). T004, T043–T052 and T083 are done.
+  - **Sweep:** `route-sweep.test.ts` discovers every action and route from the file system
+    and refuses each with no session, a forged cookie, and a valid non-owner session. It
+    found no gaps.
+  - **Sign-in limits:** Better Auth limits are on in every environment, stored in the
+    database (new `rate_limit` table), with sign-in at 10 per 5 min per address. The e2e
+    helper still fits.
+  - **Cross-site:** `lib/server/request-origin.ts` refuses cross-site POSTs to chat and
+    upload. `next.config.mjs` adds security headers. The new e2e
+    `tests/e2e/security.spec.ts` proves the server-action origin check.
+  - **Deletion:** `deletePersonaRow` queues every stored file in `pending_file_deletions`
+    within the same transaction. The new `lib/server/persona-delete.ts` (`deletePersona`,
+    `drainPendingFileDeletions`) deletes them after commit and retries failures. R5's
+    delete action must call `deletePersona`.
+  - Migration `drizzle/0003_auth_limits_file_deletions.sql`.
+  - Removal checks are logged. S2, P6 and D2 were done earlier; S5's first attempt crashed
+    the worker and was redone.
+  - Threat model: 29 closed (all O, U, S and D rows except D4, which is accepted),
+    18 open.
+  - New baseline: unit 154 (22 files), integration 128 (27 files), e2e 10 passed /
+    6 skipped, lint 0 errors / 2 warnings.
+  - Next: US5 secrets (T053–T059, T084), then US4 injection (T005, T060–T064, T085–T087).

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getDb } from "@/lib/server/db/client";
 import { ownerOr401 } from "@/lib/server/require-owner";
+import { crossSiteRefusal } from "@/lib/server/request-origin";
 import { getPersona } from "@/lib/server/repos/personas";
 import {
   ALLOWED_UPLOAD_TYPES,
@@ -35,6 +36,8 @@ export const runtime = "nodejs";
  * again in ingestion, and refusals use fixed messages (contracts/security-checks.md).
  */
 export async function POST(request: Request) {
+  const crossSite = crossSiteRefusal(request);
+  if (crossSite) return crossSite;
   const owner = await ownerOr401(request);
   if (owner instanceof Response) return owner;
   const db = await getDb();

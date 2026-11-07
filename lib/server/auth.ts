@@ -7,6 +7,7 @@ import { getDb, type Db } from "./db/client";
 import {
   account,
   deployment,
+  rateLimit,
   session,
   user,
   verification,
@@ -56,8 +57,18 @@ function buildAuth(
         : undefined),
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user, session, account, verification },
+      schema: { user, session, account, verification, rateLimit },
     }),
+    // 009 S3 (FR-012): limits on in every environment, counted in the database so they
+    // hold across serverless instances, keyed by client address so another address
+    // isn't locked out. Sign-in allows 10 attempts per 5 minutes per address.
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/sign-in/email": { window: 300, max: 10 },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
