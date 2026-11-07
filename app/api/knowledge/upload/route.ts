@@ -7,10 +7,19 @@ import {
   ALLOWED_UPLOAD_TYPES,
   blobMode,
   getBlobStore,
+  isAllowedUpload,
+  maxSourcesPerPersona,
   maxUploadBytes,
   safeName,
+  tooLargeMessage,
+  tooManySourcesMessage,
+  UNSUPPORTED_TYPE_MESSAGE,
   UPLOAD_PATH,
 } from "@/lib/server/blob";
+import { listSources } from "@/lib/server/repos/knowledge";
+import { logError } from "@/lib/server/log";
+
+class SourceLimitError extends Error {}
 
 export const runtime = "nodejs";
 
@@ -20,6 +29,10 @@ export const runtime = "nodejs";
  *   (BLOB_STORE_ID) or a read-write token; the browser PUTs straight to Blob.
  * - Local development without Blob: multipart POST stored under .blob-local/.
  * Registration happens afterwards in the `registerUploadedSource` action.
+ *
+ * 009 (FR-020, threat-model U1–U3, K5): the type rule is `isAllowedUpload`, the size and
+ * per-persona source limits are checked before anything is stored, the bytes are checked
+ * again in ingestion, and refusals use fixed messages (contracts/security-checks.md).
  */
 export async function POST(request: Request) {
   const owner = await ownerOr401(request);
@@ -35,6 +48,11 @@ export async function POST(request: Request) {
       throw new Error("Invalid upload path");
     if (!(await getPersona(db, owner.ownerId, personaId!)))
       throw new Error("Persona not found");
+    if (
+      (await listSources(db, owner.ownerId, personaId!)).length >=
+      maxSourcesPerPersona()
+    )
+      throw new SourceLimitError(tooManySourcesMessage());
   };
 
   if (
@@ -55,30 +73,32 @@ export async function POST(request: Request) {
         { error: { code: "invalid_input" } },
         { status: 400 },
       );
-    if (
-      !ALLOWED_UPLOAD_TYPES.includes(file.type) &&
-      !/\.(md|markdown|txt|pdf)$/i.test(file.name)
-    )
+    if (!isAllowedUpload(file.name, file.type))
       return NextResponse.json(
         {
           error: {
-            code: "invalid_input",
-            message: "Choose a PDF, text or Markdown file",
+            code: "unsupported_type",
+            message: UNSUPPORTED_TYPE_MESSAGE,
           },
         },
-        { status: 400 },
+        { status: 415 },
       );
     if (file.size > maxUploadBytes())
       return NextResponse.json(
-        { error: { code: "limit_exceeded", message: "File is too large" } },
+        { error: { code: "limit_exceeded", message: tooLargeMessage() } },
         { status: 413 },
       );
     const pathname = `knowledge/${owner.ownerId}/${personaId}/${randomUUID()}-${safeName(file.name)}`;
     try {
       await checkPath(pathname, JSON.stringify({ personaId }));
     } catch (e) {
+      if (e instanceof SourceLimitError)
+        return NextResponse.json(
+          { error: { code: "limit_exceeded", message: e.message } },
+          { status: 409 },
+        );
       return NextResponse.json(
-        { error: { code: "not_found", message: (e as Error).message } },
+        { error: { code: "not_found", message: "Persona not found" } },
         { status: 404 },
       );
     }
@@ -116,8 +136,19 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (e) {
+    if (e instanceof SourceLimitError)
+      return NextResponse.json(
+        { error: { code: "limit_exceeded", message: e.message } },
+        { status: 409 },
+      );
+    logError("upload", e);
     return NextResponse.json(
-      { error: { code: "invalid_input", message: (e as Error).message } },
+      {
+        error: {
+          code: "invalid_input",
+          message: "The upload couldn't be started. Try again.",
+        },
+      },
       { status: 400 },
     );
   }

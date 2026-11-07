@@ -1,0 +1,106 @@
+import { and, eq, lt, sql } from "drizzle-orm";
+import type { Db } from "./db/client";
+import { rateLimitCounters } from "./db/schema";
+
+/**
+ * Per-owner limits on costly actions (009 FR-021, threat-model U4).
+ *
+ * Fixed windows in Postgres, so the count is shared by every server instance. One
+ * conditional upsert both checks and counts, so concurrent requests can't overshoot:
+ * the update only applies while the count is below the limit.
+ */
+export type RateAction = "chat_reply" | "tool_execution" | "source_ingest";
+
+const CONFIG: Record<
+  RateAction,
+  { env: string; limit: number; windowMs: number; label: string }
+> = {
+  chat_reply: {
+    env: "RATE_LIMIT_CHAT_PER_10_MIN",
+    limit: 60,
+    windowMs: 10 * 60_000,
+    label: "replies",
+  },
+  tool_execution: {
+    env: "RATE_LIMIT_TOOL_EXECUTIONS_PER_HOUR",
+    limit: 120,
+    windowMs: 60 * 60_000,
+    label: "tool calls",
+  },
+  source_ingest: {
+    env: "RATE_LIMIT_INGEST_PER_HOUR",
+    limit: 50,
+    windowMs: 60 * 60_000,
+    label: "adding knowledge",
+  },
+};
+
+export function rateLimitFor(
+  action: RateAction,
+  env: Record<string, string | undefined> = process.env,
+): { limit: number; windowMs: number } {
+  const c = CONFIG[action];
+  const raw = env[c.env];
+  const n = raw === undefined || raw === "" ? NaN : Number(raw);
+  return {
+    limit: Number.isInteger(n) && n >= 0 ? n : c.limit,
+    windowMs: c.windowMs,
+  };
+}
+
+export type RateResult =
+  { ok: true } | { ok: false; retryAfterSeconds: number };
+
+export async function consumeRateLimit(
+  db: Db,
+  ownerId: string,
+  action: RateAction,
+  opts: { limit?: number; windowMs?: number; now?: Date } = {},
+): Promise<RateResult> {
+  const conf = rateLimitFor(action);
+  const limit = opts.limit ?? conf.limit;
+  const windowMs = opts.windowMs ?? conf.windowMs;
+  const now = opts.now ?? new Date();
+  const start = Math.floor(now.getTime() / windowMs) * windowMs;
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((start + windowMs - now.getTime()) / 1000),
+  );
+  if (limit <= 0) return { ok: false, retryAfterSeconds };
+
+  const rows = await db
+    .insert(rateLimitCounters)
+    .values({ ownerId, action, windowStart: new Date(start), count: 1 })
+    .onConflictDoUpdate({
+      target: [
+        rateLimitCounters.ownerId,
+        rateLimitCounters.action,
+        rateLimitCounters.windowStart,
+      ],
+      set: { count: sql`${rateLimitCounters.count} + 1` },
+      setWhere: sql`${rateLimitCounters.count} < ${limit}`,
+    })
+    .returning({ count: rateLimitCounters.count });
+
+  // Opportunistic cleanup of this owner's old windows for the action.
+  await db
+    .delete(rateLimitCounters)
+    .where(
+      and(
+        eq(rateLimitCounters.ownerId, ownerId),
+        eq(rateLimitCounters.action, action),
+        lt(rateLimitCounters.windowStart, new Date(start - 2 * windowMs)),
+      ),
+    );
+
+  return rows.length ? { ok: true } : { ok: false, retryAfterSeconds };
+}
+
+/** "You've hit the limit for {action}. Try again in {minutes} min." (contract). */
+export function rateLimitMessage(
+  action: RateAction,
+  retryAfterSeconds: number,
+): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+  return `You've hit the limit for ${CONFIG[action].label}. Try again in ${minutes} min.`;
+}

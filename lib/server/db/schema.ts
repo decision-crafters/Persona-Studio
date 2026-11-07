@@ -13,6 +13,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -541,5 +542,29 @@ export const memoryItems = pgTable(
       "memory_items_text_when_accepted",
       sql`${t.status} <> 'accepted' or ${t.text} is not null`,
     ),
+  ],
+);
+
+// --- 009 security hardening ---
+
+/**
+ * Per-owner fixed-window counters for costly actions (009 FR-021, threat-model U4).
+ * Shared by every server instance, so limits hold on serverless.
+ */
+export const rateLimitCounters = pgTable(
+  "rate_limit_counters",
+  {
+    ownerId: ownerId(),
+    action: text("action").notNull(),
+    windowStart: ts("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
+    check(
+      "rate_limit_counters_action",
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest')`,
+    ),
+    check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
 );

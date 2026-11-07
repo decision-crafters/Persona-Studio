@@ -91,12 +91,12 @@ Attackers:
 
 ### Uploads and abuse limits (FR-020, FR-021)
 
-| ID  | Risk                                                               | Attacker | Control                                                  | Test | Status |
-| --- | ------------------------------------------------------------------ | -------- | -------------------------------------------------------- | ---- | ------ |
-| U1  | Disallowed file type indexed (MIME or extension spoofed)           | A4       | Both MIME and extension required; first-bytes check (R7) | new  | open   |
-| U2  | Oversized upload                                                   | A4       | Size limit on both upload paths                          | new  | open   |
-| U3  | Unbounded number of sources per persona                            | A1       | `KNOWLEDGE_MAX_SOURCES_PER_PERSONA` (R7)                 | new  | open   |
-| U4  | Provider quota exhausted by repeated chat, tool or ingestion calls | A1       | Postgres-backed per-owner limits (R8)                    | new  | open   |
+| ID  | Risk                                                               | Attacker | Control                                                                                                                   | Test                    | Status |
+| --- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------ |
+| U1  | Disallowed file type indexed (MIME or extension spoofed)           | A4       | Extension must be allowed and the declared type allowed or unknown; first bytes checked in ingestion before indexing (R7) | `upload-limits.test.ts` | closed |
+| U2  | Oversized upload                                                   | A4       | Size limit in the upload route (and the signed Blob token) and on the stored bytes in ingestion                           | `upload-limits.test.ts` | closed |
+| U3  | Unbounded number of sources per persona                            | A1       | `KNOWLEDGE_MAX_SOURCES_PER_PERSONA` (default 200), checked in the route before storing and in the service                 | `upload-limits.test.ts` | closed |
+| U4  | Provider quota exhausted by repeated chat, tool or ingestion calls | A1       | Postgres fixed-window counters per owner and action; one conditional upsert (R8)                                          | `rate-limit.test.ts`    | closed |
 
 ### Deletion (FR-013)
 

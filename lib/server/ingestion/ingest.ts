@@ -9,6 +9,7 @@ import {
   type SourceRow,
 } from "../repos/knowledge";
 import { chunkDocument } from "./chunk";
+import { checkUploadContent } from "./content-check";
 import { embedTexts } from "./embed";
 import { fetchUrlDocument } from "./fetch-url";
 import { parseMarkdown } from "./parse-markdown";
@@ -37,6 +38,7 @@ async function parseSource(
   if (!file)
     throw new Error(`Uploaded file not found yet (${source.blobPath})`); // transient
   const name = source.title;
+  checkUploadContent(source.kind, file.bytes);
   if (source.kind === "pdf")
     return parsePdf(file.bytes, {
       title: name,

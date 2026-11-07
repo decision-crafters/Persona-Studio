@@ -24,6 +24,12 @@ BlueOak-1.0.0, Unlicense.
 | Outbound address refused | 400    | `url_refused`      | "That address points inside a private network, so it can't be used." |
 | Internal error           | 500    | `internal`         | "Something went wrong on the server. Try again."                     |
 
+Upload type rule (as built): the extension must be `.pdf`, `.txt`, `.md` or `.markdown`, and the
+declared type must be an allowed type or unknown (empty or `application/octet-stream`). The
+bytes are checked in ingestion before anything is indexed: a PDF must start with `%PDF-`, and
+text must be valid UTF-8 with no NUL bytes. Server actions use the same `rate_limited` code,
+added to the shared `ErrorCode` type and mapped to 429.
+
 `Retry-After` is set on 429. No response body includes stack traces, query parameters, storage
 paths or provider messages.
 

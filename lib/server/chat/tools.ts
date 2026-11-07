@@ -13,6 +13,7 @@ import {
   describeSourceError,
   openMcpClient,
 } from "../mcp/client";
+import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 import {
   chatApprovalFor,
@@ -184,6 +185,17 @@ export async function loadChatTools(
             throw new ToolCallError(row.error ?? "The tool failed.");
           if (!(await claimCall(db, ownerId, rowId)))
             throw new ToolCallError("This tool call was not approved.");
+          // 009 U4: past the per-owner limit, the claimed call is recorded as failed and
+          // never sent, so it still runs at most once (never later by surprise).
+          const limited = await consumeRateLimit(db, ownerId, "tool_execution");
+          if (!limited.ok) {
+            const error = rateLimitMessage(
+              "tool_execution",
+              limited.retryAfterSeconds,
+            );
+            await finishCall(db, ownerId, rowId, { error });
+            throw new ToolCallError(error);
+          }
           try {
             const result = await callToolWithTimeout(
               mcp,
