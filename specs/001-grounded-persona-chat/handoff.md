@@ -7,21 +7,21 @@ the next agent.
 
 ## 1. Pins
 
-| Field                  | Value                                                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Git branch             | start R5 on a new branch from `main`, for example `git switch -c r5-setup-portability origin/main`                   |
-| Base                   | `main` at `d8c4f20` (PR #14, R4), plus at most this packet's refresh and the R4 close-out (`ROADMAP.md`, checklists) |
-| Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                           |
-| Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch")  |
-| Roadmap stage done     | R4 (US4; live model check of V12 pending, see Log)                                                                   |
-| Next stage             | **R5 (US5, T098–T104, T118, T120, T121)**                                                                            |
+| Field                  | Value                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Git branch             | start R5 on a new branch from `main`, for example `git switch -c r5-setup-portability origin/main`                  |
+| Base                   | `main` at `49f2485` (PR #16, Blacksmith CI), plus at most this packet's refresh and ROADMAP.md 1.5.0                |
+| Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
+| Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
+| Roadmap stage done     | R4 (US4; live model check of V12 pending, see Log)                                                                  |
+| Next stage             | **R4 live check and preview-deploy fix first, then spec 009, then R5 (US5)** (see §4 order of work)                 |
 
 Check the pin before you do anything:
 
 ```bash
 git fetch origin
-git merge-base --is-ancestor d8c4f20 origin/main && echo "base ok"
-git diff --stat d8c4f20 origin/main         # empty, or only this handoff.md, ROADMAP.md and files under specs/
+git merge-base --is-ancestor 49f2485 origin/main && echo "base ok"
+git diff --stat 49f2485 origin/main         # empty, or only this handoff.md, ROADMAP.md and files under specs/
 git status --short                          # must be empty
 ```
 
@@ -60,7 +60,31 @@ Run all of these. Each must match, or STOP.
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
 
-## 4. Owned work: R5 (US5) — quick setup, import/export, versions, hard delete
+## 4. Order of work (ROADMAP.md 1.5.0) and owned work
+
+The first public release is R0–R6 plus R11 (write tools) and R12 (release gate); rooms,
+research and books come after it (Q9, owner decision 2026-11-06). Work in this order:
+
+1. **R4 live check.** Run quickstart V12 with `pnpm dev` and `gpt-oss:120b`; record it as
+   `checklists/r4-live-check.md` (R4 debrief F1). Needs the owner's live keys; if you don't
+   have them, STOP and ask. Then propose R4 `verified` via `/speckit-roadmap-write`.
+2. **Preview deploy failure.** Vercel preview deploys have failed since PR #12 (R4 debrief
+   F6). Read the build log, report the cause, and fix only if it is inside the repo.
+3. **Spec 009** (`specs/009-security-hardening`): `/speckit-specify`, then plan and tasks.
+   Spec only; no hardening code until the owner reviews the spec. It gates R11 and R12.
+4. **R5** (below), then **R6**, then **R11** once the 009 review has passed, then **R12**.
+
+The public repo gets generic MCP support and docs only; service-specific setups (Notion,
+Google Drive, read-only GitHub) belong to the private fork (R13, Q12). Don't add them here.
+
+**Open owner decisions (don't act on these until ROADMAP.md records an answer):** Q10
+(fresh public repo vs. making this one public), Q11 (private fork model), Q13 (public
+repository home), Q14 (does an owner merge count as the non-author review), C-13
+(public/private boundary). Q10, Q11, Q14 and C-13 have a recommendation awaiting the owner.
+Until Q14 is answered, ask the owner for an explicit PR review on approval, memory or
+tool-execution changes.
+
+### Owned work: R5 (US5) — quick setup, import/export, versions, hard delete
 
 Tasks **T098, T099, T118, T120** (tests, write first, must fail) then **T100–T104, T121**
 in `tasks.md` Phase 7. Run `/speckit-roadmap-brief` first: the R5 roadmap entry has exit
@@ -250,3 +274,8 @@ tool-permission behavior need a review from a maintainer other than the author
   CI moves from the self-hosted runner (PR #12) to Blacksmith: `runs-on: blacksmith-4vcpu-ubuntu-2404`,
   `playwright install --with-deps` restored, e2e back on the default ports 3100/4110. The
   `persona-studio-host` runner is no longer used and can be unregistered by the owner.
+- 2026-11-06 · Grok Bot (Persona Studio agent) · ROADMAP.md 1.5.0 on
+  `docs/roadmap-1.5.0-release-gate`: R11 (write tools, behind the 009 review) and R12
+  (release gate) placed before R7–R10; R13 private fork; spec 009 ledger entry; C-13; Q9
+  and Q12 resolved by the owner; Q10, Q11, Q14 recommended, Q13 open. Pins refreshed to
+  `49f2485` and §4 now lists the order of work. Docs only; no code or tests changed.

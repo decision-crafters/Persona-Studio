@@ -1,6 +1,28 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.4.1 → 1.5.0
+Bump rationale: MINOR — new stages R12 (open-source release readiness) and R13 (private
+downstream fork), new decision C-13 (public/private boundary), open questions Q9–Q14; Q9 and Q12 resolved by the owner.
+No existing decision reversed; no deadline added.
+
+Changes this revision:
+  - R12 added: security review (spec 009) + threat model, non-author review record,
+    R3/R4 live verification, public docs, synthetic examples, contribution guide, release
+    inventory, licence/dependency and history review, installability and deploy check
+  - R13 added: private downstream fork (for example on Bitbucket) for personal and
+    multi-brand additions, after R12; not limited to one brand
+  - C-13 added: the public repo carries no private records, configuration or prompts
+  - Q8 reworded to drop an external message reference from the public file
+  - Q9 and Q12 resolved (owner, 2026-11-06): first-release scope includes R11 behind the
+    009 review; service connectors live in the private fork
+  - Q10, Q11, Q14 and C-13 recorded as recommended, awaiting owner; Q13 open
+  - Stage table reordered: R11 and R12 (release gate) before R7–R10
+
+Specs affected: 009 (new, not yet specced)
+Open questions added/resolved: Q9–Q14 added; Q9, Q12 resolved; Q8 proposed to resolve as spec 009
+
+Previous revisions: 1.4.1 (2026-11-06) R4 done. Before that:
 Version change: 1.4.0 → 1.4.1
 Bump rationale: PATCH — R4 status transition and notes after the R4 debrief; R6 carry-over
 wording. No new spec, decision or open question.
@@ -100,13 +122,23 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | done      |
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (not yet specced)                 | R4, R6, R11         | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned   |
-| R11 | Write tools: enable write/unknown MCP tools behind approval, run at most once                            | 001 FR-022/023, SC-004 (tasks TBD)    | R3, security review | Implementer (review: Tosin) | planned   |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | R12, owner decision | Tosin                       | undecided |
 
 R9 builds the durable run engine that 003 later reuses (C-10).
+
+**Sequencing (owner decision 2026-11-06, Q9):** the first public release is R0–R6 plus
+R11 and R12: grounded single-persona chat with citations, saved chats, memory, MCP tool
+integrations with approval cards including write tools, docs and synthetic examples. MCP
+integrations land before the repo goes public. R11 ships in that release but is enabled
+only after the spec 009 security review passes. The private downstream fork (R13) follows
+R12. Rooms (R7), later phases (R8), research runs (R9) and books (R10) come after the
+first release.
 
 ### R0 — Foundation
 
@@ -198,16 +230,56 @@ R9 builds the durable run engine that 003 later reuses (C-10).
   axe with zero serious/critical violations (SC-010); deploy to first cited answer under
   15 minutes (SC-011); secrets never leave the server (FR-025).
 
+### R11 — Write tools
+
+- **Gate:** the spec 009 security review of write-tool execution has passed and is linked
+  here (Q8). R11 is part of the first public release (Q9) and sits inside the R12 gate.
+- **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
+  times, concurrent approvals and retries never double-run; the review's findings are closed.
+
+### R12 — Open-source release readiness
+
+- **Scope (in):** R11 write tools, enabled only after the 009 review passes; generic MCP
+  tool-source support and its docs (no service-specific presets); spec `specs/009-security-hardening` (spec, plan, tasks) with a threat model
+  covering outbound requests (SSRF, DNS rebinding, connection IP pinning), owner sign-in and
+  owner-only access, secret encryption and key rotation, approval rules, instructions planted
+  in documents, tool results and memory, upload limits, data deletion and keeping data out
+  of logs — each risk mapped to a test; a recorded review by someone other than the author
+  of the approval, memory and tool-execution code (constitution; R3 debrief F6, R4 debrief
+  F2); live-model checks for R3 and R4 (`checklists/r4-live-check.md`, R4 debrief F1); a
+  public README, install guide, SECURITY.md (disclosure route), CONTRIBUTING.md and code of
+  conduct; synthetic example personas and knowledge only (no real people or private
+  documents); a generic tool-source guide showing how to connect any MCP server read-only;
+  a release inventory of every tracked file and of git history (authors, trailers, deploy
+  references, secrets scan); a licence and dependency review (MIT, third-party licences,
+  notices); an installability check from a clean clone with one model provider key, and a
+  passing preview deploy (SC-011; R4 debrief F6).
+- **Scope (out):** changing repository visibility, the licence or publishing a release
+  (Q10); service-specific connector configuration such as Notion, Google Drive or GitHub
+  (R13); rooms, research runs and books (R7, R9, R10).
+- **Governed by:** C-02, C-06, C-11, C-13. Resolves Q8.
+- **Exit evidence:** R11 exit evidence met after the 009 review passed; 009 tasks done with each threat-model row linked to a passing test; a
+  non-author review recorded; R3 and R4 `verified`; a clean-clone install reaches a first
+  cited answer; the release inventory and secrets/history scan recorded with no open
+  findings; the owner signs off.
+
+### R13 — Private downstream fork
+
+- **Intent:** after R12, the owner may keep a private fork (for example on Bitbucket) for
+  personal projects and several brands. It pulls from the public repo and adds private
+  integrations on top of the public interfaces. It is not tied to a single brand. Notion,
+  Google Drive and read-only GitHub are configured here, on top of the generic MCP support
+  (owner decision 2026-11-06, Q12).
+- **Boundary:** nothing from the fork flows back except generic, reviewed changes through the
+  normal public contribution path (C-13). This roadmap records only that the fork exists as
+  an option; its contents are tracked privately.
+- **Gate:** R12 done and the owner confirms the fork model (Q11; recommended: Bitbucket,
+  one-way sync from upstream, generic fixes returned as upstream PRs).
+
 ### R9 — Research runs
 
 - **Exit evidence:** 007 SC-001 to SC-006; a run against a fake search tool source stays
   within its limits, resumes after a restart, and ignores instructions planted in a page.
-
-### R11 — Write tools
-
-- **Gate:** a written security review of write-tool execution exists and is linked here (Q8).
-- **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
-  times, concurrent approvals and retries never double-run; the review's findings are closed.
 
 ### R10 — Book writing
 
@@ -287,6 +359,15 @@ R9 builds the durable run engine that 003 later reuses (C-10).
   never used again, which preserves the SC-012 acceptance record. Applies C-02; does not
   change C-11, which covers live MCP tools.
 
+- **C-13 — Public/private boundary (recommended, awaiting owner confirmation):** the public repo
+  holds only the generic engine, public interfaces, documentation and synthetic examples.
+  Private brand records, agent-coordination configuration and records, governed prompts,
+  credentials, tenant or account mappings and custom integration details never enter the
+  public repo, its history, issues or examples. Private additions live downstream (R13) and
+  use the same public interfaces (tool sources over MCP, model providers, knowledge ingestion).
+  External registries stay canonical for their own records; an import into Studio is a
+  version-stamped, read-only copy and never a second source of truth.
+
 ## Planned Specs
 
 ### Phase 1
@@ -358,6 +439,23 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
+### 009 — Security hardening and release readiness [status: planned]
+
+- **Description:** a written security review and threat model for the first public
+  release, with a test for every risk, plus the release inventory and review record.
+- **Outcome:** write tools (R11) can be enabled and the foundation released with each
+  known risk either closed by a passing test or accepted by the owner in writing.
+- **Scope (in):** outbound requests (SSRF, DNS rebinding, IP pinning), owner-only access,
+  secret encryption and key rotation, approval and at-most-once rules for write tools,
+  planted instructions in documents, tool results and memory, upload limits, deletion and
+  logging; file/history inventory and secrets scan; licence and dependency review.
+- **Scope (out):** service-specific connector configuration (R13); multi-user (005).
+- **Depends on:** 001 (R3, R4).
+- **Governed by:** C-02, C-06, C-11, C-13.
+- **Spec dir:** specs/009-security-hardening/ (not yet created)
+- **Notes:** gates R11 and R12; resolves Q8. The author of the code under review is not
+  the reviewer (constitution).
+
 ### Research and writing
 
 ### 007 — Research runs [status: specced]
@@ -407,8 +505,26 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 - **Q7** — Under C-11, a search tool without `readOnlyHint` (007 relies on a run grant for
   those) would be locked off. Does 007 wait for R11, or does the owner mark such a search
   tool read-only after review? Decide before 007 tasks are generated.
-- **Q8** — Where does the security review that gates R11 live, and who writes it? The
-  owner cited message [internal ref]; it is not in this repo, so it should be linked or copied in.
+- **Q8** — Where does the security review that gates R11 live, and who writes it?
+  **Proposed:** in `specs/009-security-hardening` (R12); the author is not its reviewer.
+- ~~**Q9** — What is in the first public release?~~ **Resolved 2026-11-06 (owner):** grounded
+  single-persona chat with citations, saved chats, memory, MCP tools with approval cards
+  including write tools (R11, gated on the 009 review), docs and synthetic examples. Rooms,
+  research and books come later.
+- **Q10** — Release mechanics: make this repo public after a history review, or publish a
+  fresh repo from a reviewed tree? Who approves the visibility change? **Recommended,
+  awaiting owner:** publish a fresh repo from a reviewed tree.
+- **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
+  overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
+  Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
+- ~~**Q12** — Do Notion, Google Drive or GitHub connectors ship publicly?~~ **Resolved
+  2026-11-06 (owner):** no. The public repo gets generic MCP support and docs only; Notion,
+  Drive and read-only GitHub are configured in the private fork (R13).
+- **Q13** — Repository home: the repo now lives in an organisation account. Is that the
+  public home, or does the public foundation live under a neutral owner?
+- **Q14** — Review rule: does the owner's merge count as the review by someone other than
+  the author for approval, memory and tool-execution changes? **Recommended, awaiting
+  owner:** record an explicit owner review on the PR (not just a merge) before merging.
 
 ## Cross-Cutting Notes
 
@@ -419,4 +535,4 @@ R9 builds the durable run engine that 003 later reuses (C-10).
 
 ---
 
-**Version**: 1.4.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-06
+**Version**: 1.5.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-06
