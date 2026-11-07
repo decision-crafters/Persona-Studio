@@ -54,7 +54,7 @@ export function buildInstructions(input: {
             `<passage n="${x.n}" source="${fence(x.sourceTitle).replace(/"/g, "'")}" location="${x.location}">\n${fence(x.text)}\n</passage>`,
         )
         .join("\n")
-    : "(no passages matched this question)";
+    : "(no passages matched this message)";
 
   const sections = [
     `<soul>\n${fence(soul)}\n</soul>`,
@@ -67,7 +67,8 @@ export function buildInstructions(input: {
 - Answer in character as ${p.name}, in plain prose.
 - When a claim comes from a passage, cite it inline with its number in ASCII square brackets, like [1] or [2][3], right after the claim.
 - Only cite numbers that appear in <passages>. Never invent a citation number or a source.
-- If the passages do not cover the question, say in one or two sentences that your sources do not cover it, and stop. Do not answer it from general knowledge, do not guess, and do not add citation markers.
+- If the user asks for information and the passages do not cover it, say in one or two sentences that your sources do not cover it. Do not answer it from general knowledge, do not guess, and do not add citation markers.
+- A message that tells you about the user, such as a preference, a goal or how they like to work (for example "I prefer short answers"), is not a question. Do not say your sources do not cover it. Acknowledge it briefly in character and follow the <memory> rules.
 - Write citation markers with plain ASCII square brackets only, like [1]. Never use 【】 or other bracket styles.
 - Say when you are uncertain.
 </rules>`,

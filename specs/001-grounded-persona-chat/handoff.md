@@ -279,3 +279,9 @@ tool-permission behavior need a review from a maintainer other than the author
   (release gate) placed before R7–R10; R13 private fork; spec 009 ledger entry; C-13; Q9
   and Q12 resolved by the owner; Q10, Q11, Q14 recommended, Q13 open. Pins refreshed to
   `49f2485` and §4 now lists the order of work. Docs only; no code or tests changed.
+- 2026-11-06 · Grok Bot (Persona Studio agent) · R4 live check FAILED at the proposal step
+  (`checklists/r4-live-check.md`): gpt-oss:120b refused "I prefer three contrasting
+  options." on grounding and never called `propose_memory`. Cause: the refusal rule from
+  `41e210b` ("… and stop") caught statements, not just questions; the mock model hid it.
+  Fix on `fix/r4-memory-proposal-refusal` (instructions only, plus a unit test). R4 stays
+  done, not verified; re-run the live check after the fix deploys.
