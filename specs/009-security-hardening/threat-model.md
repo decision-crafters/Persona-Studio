@@ -110,14 +110,14 @@ Attackers:
 
 ### Supply chain and release (FR-022–FR-025)
 
-| ID  | Risk                                                           | Attacker | Control                                              | Test / evidence                         | Status |
-| --- | -------------------------------------------------------------- | -------- | ---------------------------------------------------- | --------------------------------------- | ------ |
-| L1  | A secret in the tree or history is published                   | A5       | TruffleHog scan of history and tree; CI on PRs (R10) | new: CI job + `release/inventory.md`    | open   |
-| L2  | Private records, real ids or deploy URLs are published         | A5       | Release inventory with dispositions (R10)            | `release/inventory.md`                  | open   |
-| L3  | A dependency licence isn't compatible with MIT                 | A5       | `pnpm licenses` allow-list check in CI (R10)         | new: CI step + `THIRD_PARTY_NOTICES.md` | open   |
-| L4  | Vulnerabilities have no private reporting route                | —        | SECURITY.md with private reporting (R10)             | file exists and is linked               | open   |
-| L5  | Sample data looks real                                         | —        | Synthetic, labelled samples (constitution V)         | inventory check                         | open   |
-| L6  | A dependency with a known high or critical vulnerability ships | A5       | `pnpm audit --prod` in CI (FR-026)                   | new: CI job                             | open   |
+| ID  | Risk                                                           | Attacker | Control                                                                                                                                                    | Test / evidence                                          | Status |
+| --- | -------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------ |
+| L1  | A secret in the tree or history is published                   | A5       | TruffleHog in CI (PR diffs and full history on `main`) plus a gitleaks pass; one documented false-positive exclusion                                       | `.github/workflows/security.yml`, `release/inventory.md` | closed |
+| L2  | Private records, real ids or deploy URLs are published         | A5       | Release inventory with dispositions; tree rewritten (deploy URL, real ids, v0 tag). **History still holds author emails and a deploy URL: open until Q10** | `release/inventory.md`                                   | open   |
+| L3  | A dependency licence isn't compatible with MIT                 | A5       | `pnpm licence:check` allow-list, 2 accepted with reasons, notices generated; CI check                                                                      | `licence-check.test.ts`, `security.yml`                  | closed |
+| L4  | Vulnerabilities have no private reporting route                | —        | `SECURITY.md`: private reporting, 7-day response, latest version supported                                                                                 | `SECURITY.md`                                            | closed |
+| L5  | Sample data looks real                                         | —        | Demo personas labelled "Sample" and the data file marked synthetic; portraits confirmed AI-generated                                                       | `lib/mock-data.ts`, sidebar, inventory                   | closed |
+| L6  | A dependency with a known high or critical vulnerability ships | A5       | `pnpm audit --prod --audit-level=high` in CI; shadcn moved to dev; overrides                                                                               | `security.yml`, `release/inventory.md`                   | closed |
 
 ## Accepted risks
 

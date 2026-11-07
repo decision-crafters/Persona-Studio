@@ -16,6 +16,7 @@ import {
 import type { PersonaData, Room, StudioViewer } from "@/lib/types";
 import { Portrait } from "@/lib/personas";
 import { cn } from "@/lib/utils";
+import { SAMPLE_PERSONA_IDS } from "@/lib/mock-data";
 export function StudioSidebar({
   viewer,
   personas,
@@ -122,6 +123,14 @@ export function StudioSidebar({
           >
             <Portrait persona={p} size={27} />
             <span>{p.name}</span>
+            {SAMPLE_PERSONA_IDS.has(p.id) && (
+              <small
+                className="sample-tag"
+                title="Synthetic sample persona (demo data)"
+              >
+                Sample
+              </small>
+            )}
             <i className={cn("status-dot", !pendingUpdates && "muted-dot")} />
           </Link>
         ))}

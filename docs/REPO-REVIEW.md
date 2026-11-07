@@ -27,16 +27,16 @@ App Router, but effectively a **single page**. `app/page.tsx` renders `<PersonaS
 
 ## 4. Components → screens
 
-| Screen | Component(s) | Notes |
-|---|---|---|
-| Shell (sidebar, top bar, breadcrumb, toast, dialogs) | `PersonaStudio` in `components/persona-studio.tsx` | One 679-line client component holding all app state |
-| Persona library and room cards | inline JSX in `persona-studio.tsx` | Search, "With updates" filter, sort, cards, empty state |
-| Rooms list | same JSX, `view==='rooms'` | Shares the library heading |
-| 1:1 chat and group room | `ChatView` in `components/studio-chat.tsx` (`group` prop) | Canned transcript, simulated streaming, modes, autonomous bar, mention picker, approval card |
-| Context panel (Soul, Knowledge, Memory, Tools tabs; source document; shared room memory) | `PersonaContextPanel` in `components/persona-context-panel.tsx` | Source view highlights `<mark>` and focuses it |
-| Persona editor (Soul, Knowledge, Memory, Tools, Boundaries tabs) | `PersonaEditor` in `components/studio-editor.tsx` | Import persona.json reads only name, summary, and role |
-| Soul evolution | `EvolutionReview` in `components/studio-editor.tsx` | Two hardcoded proposals, diff, preview, version history |
-| Portrait avatar | `Portrait` in `lib/personas.tsx` | Sprite-sheet position from `id % 6` |
+| Screen                                                                                   | Component(s)                                                    | Notes                                                                                        |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Shell (sidebar, top bar, breadcrumb, toast, dialogs)                                     | `PersonaStudio` in `components/persona-studio.tsx`              | One 679-line client component holding all app state                                          |
+| Persona library and room cards                                                           | inline JSX in `persona-studio.tsx`                              | Search, "With updates" filter, sort, cards, empty state                                      |
+| Rooms list                                                                               | same JSX, `view==='rooms'`                                      | Shares the library heading                                                                   |
+| 1:1 chat and group room                                                                  | `ChatView` in `components/studio-chat.tsx` (`group` prop)       | Canned transcript, simulated streaming, modes, autonomous bar, mention picker, approval card |
+| Context panel (Soul, Knowledge, Memory, Tools tabs; source document; shared room memory) | `PersonaContextPanel` in `components/persona-context-panel.tsx` | Source view highlights `<mark>` and focuses it                                               |
+| Persona editor (Soul, Knowledge, Memory, Tools, Boundaries tabs)                         | `PersonaEditor` in `components/studio-editor.tsx`               | Import persona.json reads only name, summary, and role                                       |
+| Soul evolution                                                                           | `EvolutionReview` in `components/studio-editor.tsx`             | Two hardcoded proposals, diff, preview, version history                                      |
+| Portrait avatar                                                                          | `Portrait` in `lib/personas.tsx`                                | Sprite-sheet position from `id % 6`                                                          |
 
 Unused UI primitives: `label`, `separator`, `slider`, `switch`, `tooltip`.
 
@@ -68,7 +68,7 @@ None. There are no `app/api` routes, route handlers, server actions, `fetch` cal
 
 ## 9. README / license / specs / Spec Kit
 
-There is **no README, no LICENSE, no CONTRIBUTING, no `.specify/` folder, no `specs/`, and no Spec Kit files**. The only product copy is in the UI and the `metadata` in `app/layout.tsx` (title "Persona Studio — Good company. Better thinking.", `generator: "v0.app"`). "Lumina" does not appear anywhere in the repo. The name mismatch comes only from the Vercel project or domain (`example.vercel.app`) and the `package.json` name `my-project`.
+There is **no README, no LICENSE, no CONTRIBUTING, no `.specify/` folder, no `specs/`, and no Spec Kit files**. The only product copy is in the UI and the `metadata` in `app/layout.tsx` (title "Persona Studio — Good company. Better thinking.", `generator: "v0.app"`). "Lumina" does not appear anywhere in the repo. The name mismatch comes only from the Vercel project or domain (a `*.vercel.app` deployment address, not recorded here) and the `package.json` name `my-project`.
 
 ## 10. Deploy config
 

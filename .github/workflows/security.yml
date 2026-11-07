@@ -1,0 +1,76 @@
+name: Security
+
+# 009 release checks (contracts/security-checks.md):
+# - secrets-scan: TruffleHog over the PR's new commits, or the full history (push to main
+#   and manual runs). Fails on any finding: verified, unverified or unknown.
+#   `.github/trufflehog-exclude.txt` lists verified false positives, each explained in
+#   release/inventory.md (today: a test that checks credentials in URLs are refused).
+# - licence-check: every production dependency licence is allowed or accepted, and
+#   THIRD_PARTY_NOTICES.md is up to date.
+# - dependency-audit: no high or critical advisory in production dependencies.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned by digest (tag 3.99.4, released 2026-10-22), not "latest".
+  TRUFFLEHOG_IMAGE: ghcr.io/trufflesecurity/trufflehog@sha256:bf9238f5bdf26ac28230d4b0bae5162a752b151bf10bea612dad7a62da938731
+
+jobs:
+  secrets-scan:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan the pull request's commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          docker run --rm -v "$PWD:/repo" "$TRUFFLEHOG_IMAGE"
+          git file:///repo --since-commit "$BASE" --branch "$HEAD"
+          --results=verified,unverified,unknown --fail --no-update
+          --exclude-paths=/repo/.github/trufflehog-exclude.txt
+      - name: Scan the full history
+        if: github.event_name != 'pull_request'
+        run: >-
+          docker run --rm -v "$PWD:/repo" "$TRUFFLEHOG_IMAGE"
+          git file:///repo
+          --results=verified,unverified,unknown --fail --no-update
+          --exclude-paths=/repo/.github/trufflehog-exclude.txt
+
+  licence-check:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm licence:check --check
+
+  dependency-audit:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm audit --prod --audit-level=high

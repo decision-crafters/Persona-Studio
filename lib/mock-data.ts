@@ -1,3 +1,9 @@
+/**
+ * Synthetic sample data for the demo (STUDIO_DEMO_DATA=1, never in production) and tests.
+ * Every persona, knowledge snippet, message and tool call here is invented; none of it
+ * describes a real person (constitution V; 009 threat-model L5). The portrait sprite
+ * (public/images/personas.png) is AI-generated (v0).
+ */
 import type {
   Persona,
   PersonaData,
@@ -431,6 +437,11 @@ function makeProfile(
 }
 const personas = Object.fromEntries(
   profiles.map((p, i) => [p.id, makeProfile(p, i)]),
+);
+
+/** Ids of the synthetic demo personas, so the UI can label them "Sample" (009 L5). */
+export const SAMPLE_PERSONA_IDS: ReadonlySet<string> = new Set(
+  profiles.map((p) => p.id),
 );
 const rooms = [
   {

@@ -132,3 +132,15 @@ The touched files were checksummed before and after the run, and were identical.
 | --- | ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
 | P8  | `providers.ts` imports the mock statically again  | `tests/unit/mock-model-boundary.test.ts` | 1 failed: "providers.ts has no static import of the mock model" |
 | P8  | Mock no longer refused on a production deployment | same                                     | 1 failed: "the mock is refused on a production deployment"      |
+
+### 2026-11-07, base `5f5f2ad`, branch `009-part7-release` (US7 and US8 release)
+
+| Row | Control disabled                                                                                                  | How it was checked                                | Result                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| L1  | A made-up AWS key committed (throwaway local clone; nothing pushed; verification off, so nothing was sent to AWS) | the pinned TruffleHog image with the CI arguments | Found `AWS lib/leak.ts`, exit 183 (fail). The clone was deleted                                                  |
+| L3  | Both licence acceptances withdrawn                                                                                | `pnpm licence:check --check`                      | `flagged=2` (`@vercel/analytics` MPL-2.0, `caniuse-lite` CC-BY-4.0), exit 1. Restored; checksum verified; exit 0 |
+| L6  | Before/after evidence (the fix is the lockfile itself)                                                            | `pnpm audit --prod --audit-level=high`            | Before the fixes: 1 critical and 32 high, exit 1. After: 0 high or critical, exit 0                              |
+
+**Finding:** TruffleHog found 2 unverified "URI" credentials that gitleaks didn't. Both are the test URL `https://user:<password>@example.com/mcp` in `tests/integration/mcp-client.test.ts`, which checks that such URLs are refused. That file alone is excluded, in `.github/trufflehog-exclude.txt`, and the exclusion is recorded in `release/inventory.md`.
+
+**Finding:** `pnpm audit --prod` showed 1 critical and 32 high advisories, mostly through `shadcn`, a build-time CLI that was listed as a runtime dependency. Fixed as described in the inventory.

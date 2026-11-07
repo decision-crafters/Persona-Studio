@@ -36,12 +36,11 @@ The fix is on branch `fix/r4-memory-proposal-refusal`.
 
 > R4 rerun (2026-11-06, post-fix fd35504 / PR #18, B1 Lighthouse Test, live ollama:gpt-oss:120b): OVERALL PASS — proposal card on preference statement PASS, nothing saved pre-accept PASS, accept + Memory tab listing PASS, new chat follows preference (three contrasting options) PASS, delete PASS, post-delete chat no longer follows it PASS, negative control (Reykjavik weather) still grounding-refused PASS. Final memory state empty. Notes: Memory tab slow to load; pending proposals not mirrored in Memory tab; "Not grounded" tag also appears on engaged preference replies.
 
-- **Production deploy:** `lumina-nk10sbia8`, deployed from a clean tree at `fd35504`.
-- **Chats:**
-  - [Preference statement and proposal card](https://example.vercel.app/personas/fc896f61-989b-462e-8b3c-e58616894218/chat/83f2be21-c0a7-4e05-9709-9b0a480ba882)
-  - [Ideas chat with the memory](https://example.vercel.app/personas/fc896f61-989b-462e-8b3c-e58616894218/chat/905bcd88-6734-4e1f-ab45-24af71e50014)
-  - [Ideas chat after deletion](https://example.vercel.app/personas/fc896f61-989b-462e-8b3c-e58616894218/chat/d6d6be3d-51a5-437a-a46b-7c86aa45d790)
-  - [Negative control](https://example.vercel.app/personas/fc896f61-989b-462e-8b3c-e58616894218/chat/6c6d9b99-bb5d-4095-a67b-67324c1de8ac)
+- **Production deploy:** deployed from a clean tree at `fd35504`. (Deployment address and
+  chat links removed for the public release, 009 L2: they named the deployment and real
+  persona and conversation ids. The four chats checked were the preference statement with
+  its proposal card, the ideas chat with the memory, the ideas chat after deletion, and the
+  negative control.)
 - **Follow-ups (non-blocking, under R6 polish):**
   - (a) The Memory tab shows blank lists while it loads. Add a loading state.
   - (b) Pending proposals aren't listed in the Memory tab while the in-chat card is live.

@@ -420,3 +420,22 @@ tool-permission behavior need a review from a maintainer other than the author
     6 skipped.
   - **Needs the owner's recorded GitHub review** (approval and memory behavior; Q14).
   - Next: US7 and US8 release work (T065–T073, T088), then US3 (T074–T078).
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 7 (US7 and US8 release) on
+  `009-part7-release` (base `5f5f2ad`). T065–T073 and T088 are done.
+  - **New workflow:** `.github/workflows/security.yml`.
+    - TruffleHog image pinned by digest; PR diffs and full history on `main`.
+    - Licence check: `pnpm licence:check --check`, which generates
+      `THIRD_PARTY_NOTICES.md` (listed in `.prettierignore`).
+    - Dependency audit: `pnpm audit --prod --audit-level=high`.
+  - **Dependencies:** shadcn moved to devDependencies; six exact overrides in
+    `pnpm-workspace.yaml`. The audit went from 1 critical and 32 high to 0.
+  - **Inventory:** `pnpm release:inventory` generates `release/inventory.md`.
+  - **Tree cleanup:** deploy URL and real ids rewritten, v0 generator tag removed, demo
+    personas labelled "Sample".
+  - **SECURITY.md** added.
+  - Threat model: 44 closed, 2 accepted. Open: P4 and P5 (US3), and L2, which stays open
+    for history until Q10 (author emails and a deploy URL in 2 commits).
+  - New baseline: unit 180 (26 files), integration 142 (31 files), e2e 10 passed /
+    6 skipped.
+  - **PR #27 (US4) still has no recorded owner review (Q14).**
+  - Next: US3 (T074–T078), then the review record.
