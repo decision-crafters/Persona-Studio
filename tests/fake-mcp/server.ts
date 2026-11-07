@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
 /**
@@ -36,6 +37,55 @@ export type FakeMcpOptions = {
    * included) in its 401 body, to prove they never reach logs or stored errors.
    */
   echoHeadersOn401?: boolean;
+  /**
+   * 010: protect the MCP endpoint with OAuth and serve a fake authorization server on
+   * the same host under `/as` (research R14). All values are synthetic.
+   */
+  oauth?: FakeOAuthOptions;
+};
+
+/** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
+export type FakeOAuthEndpoint =
+  "resource-metadata" | "as-metadata" | "register" | "token" | "revoke";
+
+export type FakeOAuthOptions = {
+  /** Overrides `authorization_servers` in the protected-resource metadata. */
+  authorizationServers?: string[];
+  /** Overrides `resource` in the protected-resource metadata. */
+  resource?: string;
+  /** Dynamic client registration offered (default true). */
+  registration?: boolean;
+  /** Token revocation offered (default true). */
+  revocation?: boolean;
+  /** `iss` returned on the authorization response (default true). */
+  issParameter?: boolean;
+  /** The consent screen's answer (default "approve"); tests may change it later. */
+  consent?: "approve" | "deny";
+  /** Access-token lifetime in seconds (default 3600). */
+  expiresIn?: number;
+  /** Scopes listed in the resource metadata and granted (default ["notes:read"]). */
+  scopes?: string[];
+  /** These endpoints answer 302 to a metadata address instead of their normal reply. */
+  redirectOn?: FakeOAuthEndpoint[];
+  /** `/token` answers with this HTTP status instead (010 failed-exchange tests). */
+  tokenStatus?: number;
+  /** `/revoke` answers with this HTTP status instead. */
+  revokeStatus?: number;
+};
+
+/** What the fake authorization server has done, for assertions. */
+export type FakeOAuthState = {
+  clients: Map<string, { secret?: string; redirectUris: string[] }>;
+  issued: number;
+  refreshed: number;
+  /** Tokens revoked through `/revoke` (values, for assertions in tests only). */
+  revoked: string[];
+  /** Refresh-token families revoked because a used refresh token came back. */
+  reuseDetected: number;
+  /** Every access token presented to the MCP endpoint, or null when none. */
+  presented: (string | null)[];
+  /** The `resource` parameter of every token request. */
+  tokenResources: (string | null)[];
 };
 
 export type FakeMcpCall = { name: string; arguments: Record<string, unknown> };
@@ -46,6 +96,13 @@ export type FakeMcp = {
   options: FakeMcpOptions;
   /** Every HTTP request the server received, as "METHOD /path". */
   requests: string[];
+  /** The `Authorization` header of every MCP endpoint request (null when absent). */
+  authorizations: (string | null)[];
+  /** 010: handles the OAuth endpoints (metadata, `/as/*`); null when not OAuth. */
+  handleOAuth: ((request: Request) => Promise<Response | null>) | null;
+  oauth: FakeOAuthState;
+  /** Set once the server listens, e.g. `http://127.0.0.1:4010`. */
+  origin: string;
 };
 
 const DEFAULT_NOTES: Record<string, string> = {
@@ -94,9 +151,35 @@ function toolList(options: FakeMcpOptions) {
   ];
 }
 
+const b64url = (buf: Buffer) => buf.toString("base64url");
+const random = (prefix: string) => `${prefix}-${b64url(randomBytes(18))}`;
+
 export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
   const calls: FakeMcpCall[] = [];
   const requests: string[] = [];
+  const authorizations: (string | null)[] = [];
+  const oauthState: FakeOAuthState = {
+    clients: new Map(),
+    issued: 0,
+    refreshed: 0,
+    revoked: [],
+    reuseDetected: 0,
+    presented: [],
+    tokenResources: [],
+  };
+  const access = new Map<string, { expiresAt: number }>();
+  type Refresh = { family: string; used: boolean; revoked: boolean };
+  const refresh = new Map<string, Refresh>();
+  const revokedFamilies = new Set<string>();
+  const codes = new Map<
+    string,
+    {
+      clientId: string;
+      challenge: string;
+      redirectUri: string;
+      resource: string | null;
+    }
+  >();
   const notes = { ...DEFAULT_NOTES, ...options.notes };
 
   function result(req: JsonRpcRequest): unknown {
@@ -146,7 +229,232 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     }
   }
 
+  const fakeRef: { origin: string } = { origin: "" };
+  const o = options.oauth;
+  const issuer = () => `${fakeRef.origin}/as`;
+  const metadataUrl = () =>
+    `${fakeRef.origin}/.well-known/oauth-protected-resource/mcp`;
+  const redirectAway = () =>
+    new Response(null, {
+      status: 302,
+      headers: { location: "http://169.254.169.254/latest/meta-data/" },
+    });
+  const redirects = (e: FakeOAuthEndpoint) => !!o?.redirectOn?.includes(e);
+
+  function issueTokens(family: string) {
+    const at = random("at");
+    const rt = random("rt");
+    access.set(at, {
+      expiresAt: Date.now() + (o?.expiresIn ?? 3600) * 1000,
+    });
+    refresh.set(rt, { family, used: false, revoked: false });
+    oauthState.issued++;
+    return json({
+      access_token: at,
+      token_type: "Bearer",
+      expires_in: o?.expiresIn ?? 3600,
+      refresh_token: rt,
+      scope: (o?.scopes ?? ["notes:read"]).join(" "),
+    });
+  }
+
+  function clientFrom(request: Request, form: URLSearchParams) {
+    const basic = request.headers.get("authorization");
+    if (basic?.startsWith("Basic ")) {
+      const [id, secret] = Buffer.from(basic.slice(6), "base64")
+        .toString()
+        .split(":")
+        .map(decodeURIComponent);
+      const c = oauthState.clients.get(id);
+      return c && c.secret === secret ? id : null;
+    }
+    const id = form.get("client_id") ?? "";
+    const c = oauthState.clients.get(id);
+    if (!c) return null;
+    if (c.secret && form.get("client_secret") !== c.secret) return null;
+    return id;
+  }
+
+  async function handleOAuth(request: Request): Promise<Response | null> {
+    if (!o) return null;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path.startsWith("/.well-known/oauth-protected-resource")) {
+      if (redirects("resource-metadata")) return redirectAway();
+      return json({
+        resource: o.resource ?? `${fakeRef.origin}/mcp`,
+        authorization_servers: o.authorizationServers ?? [issuer()],
+        scopes_supported: o.scopes ?? ["notes:read"],
+        resource_name: "Fake notes",
+      });
+    }
+    if (
+      path.startsWith("/.well-known/oauth-authorization-server") ||
+      path.startsWith("/.well-known/openid-configuration") ||
+      path.startsWith("/as/.well-known/")
+    ) {
+      if (redirects("as-metadata")) return redirectAway();
+      return json({
+        issuer: issuer(),
+        authorization_endpoint: `${issuer()}/authorize`,
+        token_endpoint: `${issuer()}/token`,
+        ...(o.registration === false
+          ? {}
+          : { registration_endpoint: `${issuer()}/register` }),
+        ...(o.revocation === false
+          ? {}
+          : { revocation_endpoint: `${issuer()}/revoke` }),
+        response_types_supported: ["code"],
+        grant_types_supported: ["authorization_code", "refresh_token"],
+        code_challenge_methods_supported: ["S256"],
+        token_endpoint_auth_methods_supported: [
+          "client_secret_basic",
+          "client_secret_post",
+          "none",
+        ],
+        authorization_response_iss_parameter_supported:
+          o.issParameter !== false,
+      });
+    }
+    if (path === "/as/register" && request.method === "POST") {
+      if (redirects("register")) return redirectAway();
+      if (o.registration === false) return new Response(null, { status: 404 });
+      const meta = (await request.json()) as {
+        redirect_uris?: string[];
+        token_endpoint_auth_method?: string;
+      };
+      const id = random("client");
+      const secret =
+        meta.token_endpoint_auth_method === "none"
+          ? undefined
+          : random("secret");
+      oauthState.clients.set(id, {
+        secret,
+        redirectUris: meta.redirect_uris ?? [],
+      });
+      return json(
+        {
+          ...meta,
+          client_id: id,
+          ...(secret ? { client_secret: secret } : {}),
+          client_id_issued_at: Math.floor(Date.now() / 1000),
+        },
+        201,
+      );
+    }
+    if (path === "/as/authorize" && request.method === "GET") {
+      const q = url.searchParams;
+      const client = oauthState.clients.get(q.get("client_id") ?? "");
+      const redirectUri = q.get("redirect_uri") ?? "";
+      if (
+        !client ||
+        !client.redirectUris.includes(redirectUri) ||
+        q.get("response_type") !== "code" ||
+        q.get("code_challenge_method") !== "S256" ||
+        !q.get("code_challenge")
+      )
+        return json({ error: "invalid_request" }, 400);
+      const back = new URL(redirectUri);
+      if (q.get("state")) back.searchParams.set("state", q.get("state")!);
+      if (o.issParameter !== false) back.searchParams.set("iss", issuer());
+      if ((o.consent ?? "approve") === "deny")
+        back.searchParams.set("error", "access_denied");
+      else {
+        const code = random("code");
+        codes.set(code, {
+          clientId: q.get("client_id")!,
+          challenge: q.get("code_challenge")!,
+          redirectUri,
+          resource: q.get("resource"),
+        });
+        back.searchParams.set("code", code);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { location: back.href },
+      });
+    }
+    if (path === "/as/token" && request.method === "POST") {
+      if (redirects("token")) return redirectAway();
+      if (o.tokenStatus) return json({ error: "server_error" }, o.tokenStatus);
+      const form = new URLSearchParams(await request.text());
+      oauthState.tokenResources.push(form.get("resource"));
+      const clientId = clientFrom(request, form);
+      if (!clientId) return json({ error: "invalid_client" }, 401);
+      if (form.get("grant_type") === "authorization_code") {
+        const code = codes.get(form.get("code") ?? "");
+        codes.delete(form.get("code") ?? "");
+        const verifier = form.get("code_verifier") ?? "";
+        if (
+          !code ||
+          code.clientId !== clientId ||
+          code.redirectUri !== form.get("redirect_uri") ||
+          b64url(createHash("sha256").update(verifier).digest()) !==
+            code.challenge
+        )
+          return json({ error: "invalid_grant" }, 400);
+        return issueTokens(random("family"));
+      }
+      if (form.get("grant_type") === "refresh_token") {
+        const token = form.get("refresh_token") ?? "";
+        const r = refresh.get(token);
+        if (!r || r.revoked || revokedFamilies.has(r.family))
+          return json({ error: "invalid_grant" }, 400);
+        if (r.used) {
+          // OAuth 2.1 reuse detection: revoke the whole family.
+          revokedFamilies.add(r.family);
+          oauthState.reuseDetected++;
+          return json({ error: "invalid_grant" }, 400);
+        }
+        r.used = true;
+        oauthState.refreshed++;
+        return issueTokens(r.family);
+      }
+      return json({ error: "unsupported_grant_type" }, 400);
+    }
+    if (path === "/as/revoke" && request.method === "POST") {
+      if (redirects("revoke")) return redirectAway();
+      if (o.revocation === false) return new Response(null, { status: 404 });
+      if (o.revokeStatus)
+        return json({ error: "server_error" }, o.revokeStatus);
+      const form = new URLSearchParams(await request.text());
+      if (!clientFrom(request, form))
+        return json({ error: "invalid_client" }, 401);
+      const token = form.get("token") ?? "";
+      oauthState.revoked.push(token);
+      access.delete(token);
+      const r = refresh.get(token);
+      if (r) {
+        r.revoked = true;
+        revokedFamilies.add(r.family);
+      }
+      return new Response(null, { status: 200 });
+    }
+    return null;
+  }
+
+  /** Test hook: revoke every refresh token (US2 "provider revoked access"). */
+  function revokeAllRefreshTokens() {
+    for (const r of refresh.values()) revokedFamilies.add(r.family);
+    access.clear();
+  }
+
   async function handle(request: Request): Promise<Response> {
+    authorizations.push(request.headers.get("authorization"));
+    if (o) {
+      const header = request.headers.get("authorization");
+      const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
+      oauthState.presented.push(token);
+      const valid = token ? access.get(token) : undefined;
+      if (!valid || valid.expiresAt < Date.now())
+        return new Response(JSON.stringify({ error: "invalid_token" }), {
+          status: 401,
+          headers: {
+            "content-type": "application/json",
+            "www-authenticate": `Bearer resource_metadata="${metadataUrl()}"`,
+          },
+        });
+    }
     if (
       options.requireAuth &&
       request.headers.get("authorization") !== options.requireAuth
@@ -203,15 +511,39 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     return json(Array.isArray(body) ? replies : replies[0]);
   }
 
-  return { handle, calls, options, requests };
+  const fake: FakeMcp & { revokeAllRefreshTokens: () => void } = {
+    handle,
+    calls,
+    options,
+    requests,
+    authorizations,
+    handleOAuth: o ? handleOAuth : null,
+    oauth: oauthState,
+    get origin() {
+      return fakeRef.origin;
+    },
+    set origin(v: string) {
+      fakeRef.origin = v;
+    },
+    revokeAllRefreshTokens,
+  };
+  return fake;
 }
 
 /** Serves a fake MCP on `http://127.0.0.1:{port}/mcp`. Port 0 picks a free port. */
 export async function startFakeMcpServer(
   options: FakeMcpOptions = {},
   port = 0,
-): Promise<FakeMcp & { url: string; close: () => Promise<void> }> {
-  const fake = createFakeMcp(options);
+): Promise<
+  FakeMcp & {
+    url: string;
+    close: () => Promise<void>;
+    revokeAllRefreshTokens: () => void;
+  }
+> {
+  const fake = createFakeMcp(options) as ReturnType<typeof createFakeMcp> & {
+    revokeAllRefreshTokens: () => void;
+  };
   const server: Server = createServer(async (req, res) => {
     fake.requests.push(`${req.method} ${req.url?.split("?")[0]}`);
     if (req.url?.split("?")[0] === "/sse" && options.sseEndpoint) {
@@ -227,19 +559,19 @@ export async function startFakeMcpServer(
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers))
       if (typeof v === "string") headers.set(k, v);
+    const request = new Request(`${fake.origin}${req.url}`, {
+      method: req.method,
+      headers,
+      body:
+        req.method === "GET" || req.method === "HEAD"
+          ? undefined
+          : Buffer.concat(chunks),
+    });
     const response =
       req.url?.split("?")[0] === "/mcp"
-        ? await fake.handle(
-            new Request(`http://127.0.0.1${req.url}`, {
-              method: req.method,
-              headers,
-              body:
-                req.method === "GET" || req.method === "HEAD"
-                  ? undefined
-                  : Buffer.concat(chunks),
-            }),
-          )
-        : new Response("Not found", { status: 404 });
+        ? await fake.handle(request)
+        : ((await fake.handleOAuth?.(request)) ??
+          new Response("Not found", { status: 404 }));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   });
@@ -248,14 +580,14 @@ export async function startFakeMcpServer(
   );
   const address = server.address();
   const actual = typeof address === "object" && address ? address.port : port;
-  return {
-    ...fake,
+  fake.origin = `http://127.0.0.1:${actual}`;
+  return Object.assign(fake, {
     url: `http://127.0.0.1:${actual}/mcp`,
     close: () =>
       new Promise<void>((resolve, reject) =>
         server.close((e) => (e ? reject(e) : resolve())),
       ),
-  };
+  });
 }
 
 // `pnpm mcp:fake [port]`

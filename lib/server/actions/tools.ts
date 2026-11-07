@@ -54,6 +54,20 @@ export async function acceptToolDrift(input: { toolId: string }) {
     core.acceptToolDrift(await getDb(), o.ownerId, input),
   );
 }
+/** 010 FR-001a: header token, OAuth sign-in or none; the old credential is deleted. */
+export async function setToolSourceAuthMethod(
+  input:
+    | {
+        toolSourceId: string;
+        method: "header";
+        header: { name: string; value: string };
+      }
+    | { toolSourceId: string; method: "oauth" | "none" },
+) {
+  return withOwner(async (o) =>
+    core.setToolSourceAuthMethod(await getDb(), o.ownerId, input),
+  );
+}
 export async function removeToolSource(input: { id: string }) {
   return withOwner(async (o) =>
     core.removeToolSource(await getDb(), o.ownerId, input),

@@ -9,6 +9,7 @@ import {
   type ToolPermission,
 } from "../mcp/policy";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
+import type { OAuthStatusDTO } from "./oauth";
 
 /**
  * Owner-scoped tool sources and tools (T077, FR-019–021, FR-029a).
@@ -29,6 +30,10 @@ export type ToolSourceDTO = {
   enabled: boolean;
   hasAuthHeader: boolean;
   authHeaderName?: string;
+  /** 010 FR-001a: exactly one way to authenticate. */
+  authMethod: ToolSourceRow["authMethod"];
+  /** 010: the shared sign-in's status; null unless `authMethod` is "oauth" and connected once. */
+  oauth: OAuthStatusDTO | null;
 };
 
 export type ToolDTO = {
@@ -58,6 +63,8 @@ export function toToolSourceDTO(row: ToolSourceRow): ToolSourceDTO {
     enabled: row.enabled,
     hasAuthHeader: !!row.authHeaderCiphertext,
     ...(row.authHeaderName ? { authHeaderName: row.authHeaderName } : {}),
+    authMethod: row.authMethod,
+    oauth: null,
   };
 }
 
@@ -123,6 +130,7 @@ export async function insertToolSource(
       transport: input.transport,
       authHeaderName: input.authHeaderName ?? null,
       authHeaderCiphertext: input.authHeaderCiphertext ?? null,
+      authMethod: input.authHeaderCiphertext ? "header" : "none",
     })
     .returning();
   return row;
@@ -141,6 +149,8 @@ export async function updateToolSourceRow(
       | "enabled"
       | "authHeaderName"
       | "authHeaderCiphertext"
+      | "authMethod"
+      | "oauthConnectionId"
       | "status"
       | "lastError"
       | "lastCheckedAt"

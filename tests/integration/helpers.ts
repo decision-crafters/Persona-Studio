@@ -90,3 +90,22 @@ export async function seedCitedConversation() {
     citation,
   };
 }
+
+/**
+ * 010 T002: follows the fake authorization server's `/authorize` the way a browser
+ * would (one redirect, not followed further) and returns the callback query.
+ */
+export async function completeConsent(authorizationUrl: string | URL) {
+  const res = await fetch(authorizationUrl, { redirect: "manual" });
+  const location = res.headers.get("location");
+  if (res.status !== 302 || !location)
+    throw new Error(`Consent did not redirect (HTTP ${res.status})`);
+  const back = new URL(location);
+  return {
+    url: back,
+    code: back.searchParams.get("code"),
+    state: back.searchParams.get("state"),
+    iss: back.searchParams.get("iss"),
+    error: back.searchParams.get("error"),
+  };
+}

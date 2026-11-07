@@ -30,13 +30,13 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 **Purpose**: the test double every later phase uses.
 
-- [ ] T001 Add an `oauth` option to `tests/fake-mcp/server.ts` (research R14). When set, the MCP endpoint requires `Authorization: Bearer <issued token>` and answers 401 with `WWW-Authenticate: Bearer resource_metadata="<url>"`. It serves:
+- [x] T001 Add an `oauth` option to `tests/fake-mcp/server.ts` (research R14). When set, the MCP endpoint requires `Authorization: Bearer <issued token>` and answers 401 with `WWW-Authenticate: Bearer resource_metadata="<url>"`. It serves:
   - `/.well-known/oauth-protected-resource`, with `resource`, `authorization_servers` (overridable list) and `scopes_supported`;
   - a fake authorization server on the same host under `/as`: `/.well-known/oauth-authorization-server` (issuer, endpoints; `registration_endpoint`, `revocation_endpoint` and `authorization_response_iss_parameter_supported` each switchable), `/register`, `/authorize` (auto-approve or `error=access_denied` per a test switch; redirects to `redirect_uri` with `code`, `state` and optional `iss`), `/token` (`authorization_code` with PKCE S256 check; `refresh_token` with rotation and reuse detection that revokes the family; configurable `expires_in`), and `/revoke`.
 
   Every request goes into the existing `requests` log, and a `tokens` view shows the issued, revoked and refreshed counts. All values are synthetic.
 
-- [ ] T002 [P] Add `tests/integration/helpers.ts` helpers `startOAuthFake(opts)` and `completeConsent(redirectUrl)`. `completeConsent` follows the fake `/authorize` the way a browser would, and returns the callback query (`code`, `state`, `iss`).
+- [x] T002 [P] Add `tests/integration/helpers.ts` helpers `startOAuthFake(opts)` and `completeConsent(redirectUrl)`. `completeConsent` follows the fake `/authorize` the way a browser would, and returns the callback query (`code`, `state`, `iss`).
 
 ---
 
@@ -46,37 +46,37 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T003 [P] Write `tests/integration/tool-auth-method.test.ts` (FR-001a, T10):
+- [x] T003 [P] Write `tests/integration/tool-auth-method.test.ts` (FR-001a, T10):
   - the database refuses a source with both a header ciphertext and `auth_method = 'oauth'`;
   - switching header → oauth deletes `auth_header_name` and `auth_header_ciphertext`;
   - switching oauth → header detaches `oauth_connection_id`;
   - the fake server's request log shows exactly one credential type per request.
-- [ ] T004 [P] Write `tests/unit/oauth-resource.test.ts` (FR-002, FR-006, T3, T9):
+- [x] T004 [P] Write `tests/unit/oauth-resource.test.ts` (FR-002, FR-006, T3, T9):
   - the canonical resource URL drops the query and trailing slash and keeps the path;
   - an issuer not in `authorization_servers` is refused;
   - the authorization-URL check refuses a non-https URL (except loopback where 009 allows it), another host, a missing `code_challenge_method=S256`, a missing `state` or `resource`, or a different `redirect_uri`;
   - `redirectUri()` ignores a spoofed `Host` header and uses the configured origin.
-- [ ] T005 [P] Write `tests/integration/oauth-outbound.test.ts` (FR-015, T4, SC-005). With injectable resolvers and the fake server, each of these is refused before any request is sent, and the request log shows no follow-up:
+- [x] T005 [P] Write `tests/integration/oauth-outbound.test.ts` (FR-015, T4, SC-005). With injectable resolvers and the fake server, each of these is refused before any request is sent, and the request log shows no follow-up:
   - resource metadata naming an authorization server on 10.0.0.1, 169.254.169.254 or [::1] (in production mode);
   - a DNS-rebinding issuer;
   - a 302 on metadata, `/register`, `/token` or `/revoke`;
-  - (FR-006) an SSE endpoint announced on another origin gets no `Authorization` header, and across a full sign-in, tool call, refresh and revocation the request log shows the access token only on MCP server requests and the refresh token only on the listed authorization server's `/token` and `/revoke`.
+  - _(moved: the FR-006 case needs the provider wired into the transport, so it lands with T024 in the US1 PR; the `/revoke` redirect case lands with T036)_ (FR-006) an SSE endpoint announced on another origin gets no `Authorization` header, and across a full sign-in, tool call, refresh and revocation the request log shows the access token only on MCP server requests and the refresh token only on the listed authorization server's `/token` and `/revoke`.
 
 ### Implementation
 
-- [ ] T006 Extend `lib/server/db/schema.ts` per data-model.md:
+- [x] T006 Extend `lib/server/db/schema.ts` per data-model.md:
   - enum `tool_auth_method` (`none`, `header`, `oauth`); enum `oauth_registration` (`dynamic`, `manual`); enum `oauth_status` (`not_connected`, `connected`, `reconnect_needed`);
   - `tool_source_status` gains `needs_sign_in`;
   - tables `oauth_clients` (unique `(owner_id, issuer, redirect_uri)`), `oauth_connections` (unique `(owner_id, resource_url)`; checks `status <> 'connected' or access_token_ciphertext is not null` and `status = 'connected' or (access_token_ciphertext is null and refresh_token_ciphertext is null)`) and `oauth_pending_sign_ins` (PK `state_hash`; check `expires_at <= created_at + interval '10 minutes'`);
   - `tool_sources.auth_method` (not null) and `tool_sources.oauth_connection_id` (FK `on delete set null`), with check `tool_sources_one_auth_method`;
   - the `rate_limit_counters` action check gains `oauth_sign_in`.
-- [ ] T007 Generate `drizzle/0004_oauth_tool_sources.sql` with the repo's drizzle-kit script. Hand-add the backfill `auth_method = case when auth_header_ciphertext is not null then 'header' else 'none' end` before the check constraint, and confirm the migration applies to a copy of the PGlite test database.
-- [ ] T008 [P] Create `lib/server/mcp/oauth/app-origin.ts` by moving the origin resolution out of `lib/server/auth.ts` (`BETTER_AUTH_URL`, then the Vercel production URL, then the deployment URL) and export `redirectUri()` = `${origin}/api/tools/oauth/callback`. `auth.ts` imports it, with no change in behaviour (research R7, T9).
-- [ ] T009 [P] Create `lib/server/mcp/oauth/resource.ts`: `canonicalResource(url, metadata?)`, `assertIssuerListed(issuer, metadata)`, `checkAuthorizationUrl(url, { issuerMetadata, redirectUri })`. Make T004 pass (research R4).
-- [ ] T010 Create `lib/server/repos/oauth.ts`, with owner-scoped queries for clients, connections and pending rows. It includes `sourcesUsingConnection(ownerId, connectionId)` (with persona names) and `deleteConnectionIfUnreferenced(ownerId, connectionId)` (research R8; 009 S6).
-- [ ] T011 Add `setToolSourceAuthMethod` to `lib/server/tool-service.ts` and `lib/server/actions/tools.ts`. Switching deletes the old credential in the same statement, and switching away from OAuth calls the last-reference cleanup (it deletes locally; revocation is added by T036–T037, which ship in the same PR as US1, so `main` never has sign-ins without revocation). Extend `ToolSourceDTO` with `authMethod` and `oauth: OAuthStatusDTO | null`, per data-model.md. Make T003 pass.
-- [ ] T012 Pass `fetchFn: guardedToolFetch()` and a `validateAuthorizationServerURL` hook that runs `checkToolSourceUrl` into a shared `oauthFetchOptions()` in `lib/server/mcp/oauth/resource.ts`, used by every later OAuth call. Make T005 pass (research R3).
-- [ ] T013 Removal checks for T9 (hard-code the Host header in `redirectUri`), T10 (drop the check constraint in a scratch migration) and T3 (skip `assertIssuerListed`). Log them in `specs/009-security-hardening/reviews/removal-checks.md`.
+- [x] T007 Generate `drizzle/0004_oauth_tool_sources.sql` with the repo's drizzle-kit script. Hand-add the backfill `auth_method = case when auth_header_ciphertext is not null then 'header' else 'none' end` before the check constraint, and confirm the migration applies to a copy of the PGlite test database.
+- [x] T008 [P] Create `lib/server/mcp/oauth/app-origin.ts` by moving the origin resolution out of `lib/server/auth.ts` (`BETTER_AUTH_URL`, then the Vercel production URL, then the deployment URL) and export `redirectUri()` = `${origin}/api/tools/oauth/callback`. `auth.ts` imports it, with no change in behaviour (research R7, T9).
+- [x] T009 [P] Create `lib/server/mcp/oauth/resource.ts`: `canonicalResource(url, metadata?)`, `assertIssuerListed(issuer, metadata)`, `checkAuthorizationUrl(url, { issuerMetadata, redirectUri })`. Make T004 pass (research R4).
+- [x] T010 Create `lib/server/repos/oauth.ts`, with owner-scoped queries for clients, connections and pending rows. It includes `sourcesUsingConnection(ownerId, connectionId)` (with persona names) and `deleteConnectionIfUnreferenced(ownerId, connectionId)` (research R8; 009 S6).
+- [x] T011 Add `setToolSourceAuthMethod` to `lib/server/tool-service.ts` and `lib/server/actions/tools.ts`. Switching deletes the old credential in the same statement, and switching away from OAuth calls the last-reference cleanup (it deletes locally; revocation is added by T036–T037, which ship in the same PR as US1, so `main` never has sign-ins without revocation). Extend `ToolSourceDTO` with `authMethod` and `oauth: OAuthStatusDTO | null`, per data-model.md. Make T003 pass.
+- [x] T012 Pass `fetchFn: guardedToolFetch()` and a `validateAuthorizationServerURL` hook that runs `checkToolSourceUrl` into a shared `oauthFetchOptions()` in `lib/server/mcp/oauth/resource.ts`, used by every later OAuth call. Make T005 pass (research R3).
+- [x] T013 Removal checks for T9 (hard-code the Host header in `redirectUri`), T10 (drop the check constraint in a scratch migration) and T3 (skip `assertIssuerListed`). Log them in `specs/009-security-hardening/reviews/removal-checks.md`.
 
 **Checkpoint**: header-token sources behave exactly as before (the existing `tests/integration/tool-*.test.ts` and `chat-tools.test.ts` stay green); the schema is ready.
 

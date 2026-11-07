@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.1 → 1.8.2
+Bump rationale: PATCH. Status transition for 010 (specced → in-progress) and the owner's
+ordering decision for it. No new spec, decision or open question.
+
+Changes this revision:
+  - 010 specced → in-progress; owner placed it next, before R5, R6 and R12 (2026-11-07)
+
+Specs affected: 010
+Open questions added/resolved: none
+
+Previous revisions: 1.8.1 (2026-11-07) 010 specced. Before that:
 Version change: 1.8.0 → 1.8.1
 Bump rationale: PATCH. Status transition for 010 (undecided → specced), filling in the
 outcome and scope that an undecided entry may leave undefined. No new spec, decision or open
@@ -639,7 +650,7 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 010 — OAuth sign-in for tool sources [status: specced]
+### 010 — OAuth sign-in for tool sources [status: in-progress]
 
 - **Description:** connect MCP servers that only offer an OAuth sign-in, not a fixed header
   token, so more official servers work without a bridge.
@@ -662,9 +673,9 @@ first release.
 - **Notes:** added 2026-11-07 with the Q12 revision; specced the same day. Owner
   clarifications 2026-11-07: shared sign-in per MCP server, one auth method per source,
   owner-entered clients in scope. No new dependency. Each PR changes tool behaviour, so it
-  needs the owner's recorded comment review (Q14). Its place in the stage order (before or
-  after R12) is the owner's decision; until it ships, the R12 guide lists OAuth-only servers
-  as not yet supported.
+  needs the owner's recorded comment review (Q14). **Order (owner, 2026-11-07): next,
+  before R5, R6 and R12**, so the R12 guide can list OAuth servers as supported at release.
+  PR 1 (foundation) in progress.
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -791,4 +802,4 @@ first release.
 
 ---
 
-**Version**: 1.8.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.8.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

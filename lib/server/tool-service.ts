@@ -29,6 +29,7 @@ import {
   type ToolSourceDTO,
   type ToolSourceRow,
 } from "./repos/tools";
+import { deleteConnectionIfUnreferenced, oauthStatusFor } from "./repos/oauth";
 
 /**
  * Tool source and permission operations (T081, contracts/server-actions.md › Tool
@@ -161,11 +162,15 @@ export async function updateToolSource(
   if (patch.authHeaderValue === null) {
     next.authHeaderName = null;
     next.authHeaderCiphertext = null;
+    if (current.authMethod === "header") next.authMethod = "none";
   } else if (patch.authHeaderValue !== undefined) {
     const name = patch.authHeaderName ?? current.authHeaderName;
     if (!name) return fail("invalid_input", "Give the header name too");
+    // 010 FR-001a: setting a header token switches the source to header auth.
     next.authHeaderName = name;
     next.authHeaderCiphertext = encryptSecret(patch.authHeaderValue);
+    next.authMethod = "header";
+    next.oauthConnectionId = null;
   } else if (patch.authHeaderName !== undefined) {
     if (!current.authHeaderCiphertext)
       return fail("invalid_input", "Give the header value too");
@@ -177,7 +182,72 @@ export async function updateToolSource(
     next.lastError = null;
   }
   await updateToolSourceRow(db, ownerId, id, next);
+  if (current.oauthConnectionId && next.oauthConnectionId === null)
+    await releaseConnection(db, ownerId, current.oauthConnectionId);
   return ok({ id });
+}
+
+/**
+ * Deletes a sign-in once no tool source uses it (010 research R8). US3 adds revocation
+ * at the provider before the delete (T036–T037, shipped with US1).
+ */
+async function releaseConnection(
+  db: Db,
+  ownerId: string,
+  connectionId: string,
+): Promise<void> {
+  await deleteConnectionIfUnreferenced(db, ownerId, connectionId);
+}
+
+const authMethodSchema = z.discriminatedUnion("method", [
+  z.object({
+    toolSourceId: z.string().min(1),
+    method: z.literal("header"),
+    header: z.object({ name: headerName, value: headerValue }),
+  }),
+  z.object({
+    toolSourceId: z.string().min(1),
+    method: z.enum(["oauth", "none"]),
+  }),
+]);
+
+/**
+ * 010 FR-001a: switches how a source authenticates. The old credential is deleted in
+ * the same statement; switching away from a sign-in releases it when no other source
+ * uses it. A changed method must be tested (or signed in) again.
+ */
+export async function setToolSourceAuthMethod(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ source: ToolSourceDTO }>> {
+  const parsed = authMethodSchema.safeParse(input);
+  if (!parsed.success)
+    return fail("invalid_input", "Choose how this source signs in");
+  const v = parsed.data;
+  const current = await getToolSource(db, ownerId, v.toolSourceId);
+  if (!current) return fail("not_found", "Tool source not found");
+  const next: Parameters<typeof updateToolSourceRow>[3] = {
+    authMethod: v.method,
+    authHeaderName: v.method === "header" ? v.header.name : null,
+    authHeaderCiphertext:
+      v.method === "header" ? encryptSecret(v.header.value) : null,
+    oauthConnectionId:
+      v.method === "oauth" && current.authMethod === "oauth"
+        ? current.oauthConnectionId
+        : null,
+  };
+  if (v.method !== current.authMethod || v.method === "header") {
+    next.status = "untested";
+    next.lastError = null;
+  }
+  const row = await updateToolSourceRow(db, ownerId, current.id, next);
+  if (
+    current.oauthConnectionId &&
+    current.oauthConnectionId !== next.oauthConnectionId
+  )
+    await releaseConnection(db, ownerId, current.oauthConnectionId);
+  return ok({ source: toToolSourceDTO(row!) });
 }
 
 async function listDefinitions(
@@ -289,8 +359,11 @@ export async function removeToolSource(
   ownerId: string,
   input: { id: string },
 ): Promise<ActionResult<{ id: string }>> {
-  if (!(await deleteToolSource(db, ownerId, input.id)))
+  const current = await getToolSource(db, ownerId, input.id);
+  if (!current || !(await deleteToolSource(db, ownerId, input.id)))
     return fail("not_found", "Tool source not found");
+  if (current.oauthConnectionId)
+    await releaseConnection(db, ownerId, current.oauthConnectionId);
   return ok({ id: input.id });
 }
 
@@ -300,9 +373,17 @@ export async function listToolSourcesWithTools(
   personaId: string,
 ): Promise<ToolSourceWithTools[]> {
   const sources = await listToolSources(db, ownerId, personaId);
+  const oauth = await oauthStatusFor(
+    db,
+    ownerId,
+    sources.flatMap((s) => (s.oauthConnectionId ? [s.oauthConnectionId] : [])),
+  );
   return Promise.all(
     sources.map(async (s) => ({
       ...toToolSourceDTO(s),
+      oauth: s.oauthConnectionId
+        ? (oauth.get(s.oauthConnectionId) ?? null)
+        : null,
       tools: (await listToolsForSource(db, ownerId, s.id)).map(toToolDTO),
     })),
   );
