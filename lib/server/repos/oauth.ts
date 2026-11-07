@@ -390,3 +390,65 @@ export async function claimPending(
     .returning();
   return row ?? null;
 }
+
+// --- Renewal lease (research R9, threat-model T6) ---
+
+/**
+ * Takes the renewal lease for a connected sign-in: only one caller at a time may use
+ * the refresh token, so a provider that rotates refresh tokens never sees one twice.
+ * Returns the row when this caller won, or null when someone else holds the lease.
+ */
+export async function takeRenewalLease(
+  db: Db,
+  ownerId: string,
+  id: string,
+  leaseMs: number,
+) {
+  const now = new Date();
+  const [row] = await db
+    .update(oauthConnections)
+    .set({ refreshLeaseUntil: new Date(now.getTime() + leaseMs) })
+    .where(
+      and(
+        eq(oauthConnections.ownerId, ownerId),
+        eq(oauthConnections.id, id),
+        eq(oauthConnections.status, "connected"),
+        or(
+          isNull(oauthConnections.refreshLeaseUntil),
+          lt(oauthConnections.refreshLeaseUntil, now),
+        ),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}
+
+/** Stores renewed tokens and clears the lease (version + 1). */
+export async function saveRenewedTokens(
+  db: Db,
+  ownerId: string,
+  id: string,
+  columns: {
+    scopes?: string;
+    accessTokenCiphertext: Buffer;
+    refreshTokenCiphertext: Buffer | null;
+    tokenType: string | null;
+    expiresAt: Date | null;
+  },
+) {
+  const [row] = await db
+    .update(oauthConnections)
+    .set({
+      ...columns,
+      status: "connected",
+      lastError: null,
+      refreshLeaseUntil: null,
+      version: sql`${oauthConnections.version} + 1`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(eq(oauthConnections.ownerId, ownerId), eq(oauthConnections.id, id)),
+    )
+    .returning();
+  return row ?? null;
+}

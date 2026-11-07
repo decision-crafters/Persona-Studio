@@ -519,3 +519,11 @@ tool-permission behavior need a review from a maintainer other than the author
   flow against a second fake server. Removal checks for T1, T2, T7, T8 and T11 logged.
   - Note: locally, port 3100 is taken by another app; run e2e with `E2E_PORT=3197`.
   - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-07 · Claude Code (Opus 5.5) · 010 PR 3 (US2, staying connected) on branch
+  `010-part3-stay-connected`: T029–T034. Renewal on use under a lease (one refresh at a
+  time; waiters poll for the new version), compare-and-set on the library's 401 refresh,
+  "reconnect needed" with tokens deleted when renewal fails or access is revoked, the chat
+  banner "{source} needs you to sign in again", and approved calls on a source that can't
+  open are now recorded as failed (never left "approved"). Removal checks for T6 and the
+  lapsed-card rule logged.
+  - **Needs the owner's recorded review** (tool behaviour).

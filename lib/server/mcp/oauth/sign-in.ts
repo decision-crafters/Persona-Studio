@@ -21,6 +21,8 @@ import {
   insertPending,
   saveClient,
   saveConnectedTokens,
+  saveRenewedTokens,
+  takeRenewalLease,
   type OAuthClientRow,
   type OAuthConnectionRow,
 } from "../../repos/oauth";
@@ -372,6 +374,8 @@ export async function providerForConnection(
     hooks: {
       validateAuthorizationServerURL,
       onTokens: async (tokens) => {
+        // A refresh after a 401 (the library's fallback): stored only if no other
+        // renewal won meanwhile (compare-and-set on the version, research R9).
         await db
           .update(oauthConnections)
           .set({
@@ -384,6 +388,7 @@ export async function providerForConnection(
             and(
               eq(oauthConnections.ownerId, ownerId),
               eq(oauthConnections.id, connection.id),
+              eq(oauthConnections.version, connection.version),
             ),
           );
       },
@@ -403,13 +408,15 @@ export async function openSourceClient(
   db: Db,
   ownerId: string,
   source: ToolSourceRow,
-  opts: Parameters<typeof openMcpClient>[1] & OAuthOutboundOptions = {},
+  opts: Parameters<typeof openMcpClient>[1] &
+    OAuthOutboundOptions & { renewWaitMs?: number; pollMs?: number } = {},
 ): Promise<MCPClient> {
   if (source.authMethod !== "oauth")
     return openMcpClient(source as ToolSourceConnection, opts);
   if (!source.oauthConnectionId) throw new SignInNeededError(false);
-  const connection = await getConnection(db, ownerId, source.oauthConnectionId);
-  if (!connection) throw new SignInNeededError(false);
+  const stored = await getConnection(db, ownerId, source.oauthConnectionId);
+  if (!stored) throw new SignInNeededError(false);
+  const connection = await ensureFresh(db, ownerId, stored, source.url, opts);
   const authProvider = await providerForConnection(
     db,
     ownerId,
@@ -439,4 +446,151 @@ export async function releaseConnection(
     ? await getClient(db, ownerId, row.oauthClientId)
     : null;
   return revokeTokens(row, client);
+}
+
+/** Renew when the access token expires within this window (FR-009). */
+export const RENEW_BEFORE_MS = 60_000;
+const LEASE_MS = 30_000;
+
+export class RenewalTimeoutError extends Error {
+  constructor() {
+    super("The sign-in is being renewed. Try again in a moment.");
+  }
+}
+
+/**
+ * Renews an expiring access token on use, under the lease (010 FR-009, FR-011,
+ * research R9, threat-model T6). The winner refreshes and stores the new pair; everyone
+ * else waits for the version to change and then uses the stored pair. A failed renewal
+ * (refresh token revoked or rejected) moves the sign-in to "reconnect needed".
+ */
+export async function ensureFresh(
+  db: Db,
+  ownerId: string,
+  connection: OAuthConnectionRow,
+  serverUrl: string,
+  opts: OAuthOutboundOptions & { renewWaitMs?: number; pollMs?: number } = {},
+): Promise<OAuthConnectionRow> {
+  if (connection.status !== "connected")
+    throw new SignInNeededError(connection.status === "reconnect_needed");
+  const expiresAt = connection.expiresAt?.getTime();
+  if (expiresAt === undefined || expiresAt - Date.now() > RENEW_BEFORE_MS)
+    return connection;
+  if (!connection.refreshTokenCiphertext) {
+    if (expiresAt > Date.now()) return connection;
+    await disconnect(
+      db,
+      ownerId,
+      connection.id,
+      "reconnect_needed",
+      "Sign in again to use this source",
+    );
+    throw new SignInNeededError(true);
+  }
+
+  const leased = await takeRenewalLease(db, ownerId, connection.id, LEASE_MS);
+  if (!leased) return waitForRenewal(db, ownerId, connection, opts);
+
+  const client = leased.oauthClientId
+    ? await getClient(db, ownerId, leased.oauthClientId)
+    : null;
+  if (!client || !leased.accessTokenCiphertext) {
+    await disconnect(
+      db,
+      ownerId,
+      leased.id,
+      "reconnect_needed",
+      "Sign in again to use this source",
+    );
+    throw new SignInNeededError(true);
+  }
+  const { fetchFn, validateAuthorizationServerURL } = oauthFetchOptions(opts);
+  let renewed: OAuthTokens | undefined;
+  let lost = false;
+  const provider = new PersonaOAuthProvider({
+    redirectUri: redirectUri(),
+    client: storedClient(client),
+    tokens: {
+      accessToken: decryptSecret(Buffer.from(leased.accessTokenCiphertext)),
+      refreshToken: decryptSecret(Buffer.from(leased.refreshTokenCiphertext!)),
+      tokenType: leased.tokenType ?? undefined,
+      expiresAt: leased.expiresAt ?? undefined,
+      scope: leased.scopes || undefined,
+    },
+    hooks: {
+      validateAuthorizationServerURL,
+      onTokens: async (t) => {
+        renewed = t;
+      },
+      onInvalidate: async (scope) => {
+        if (scope === "tokens" || scope === "all") lost = true;
+      },
+      onRedirect: async () => {
+        // The library fell back to a new sign-in: the refresh token is no good.
+        lost = true;
+      },
+    },
+  });
+  try {
+    await auth(provider, { serverUrl, fetchFn });
+  } catch (e) {
+    logError("oauth", e, { step: "renew" });
+    lost = true;
+  }
+  if (!renewed?.access_token || lost) {
+    await disconnect(
+      db,
+      ownerId,
+      leased.id,
+      "reconnect_needed",
+      "Sign in again to use this source",
+    );
+    throw new SignInNeededError(true);
+  }
+  const row = await saveRenewedTokens(db, ownerId, leased.id, {
+    ...tokenColumns(renewed, leased.refreshTokenCiphertext),
+  });
+  if (!row) throw new SignInNeededError(true);
+  return row;
+}
+
+async function waitForRenewal(
+  db: Db,
+  ownerId: string,
+  before: OAuthConnectionRow,
+  opts: { renewWaitMs?: number; pollMs?: number },
+): Promise<OAuthConnectionRow> {
+  const deadline = Date.now() + (opts.renewWaitMs ?? 5_000);
+  const poll = opts.pollMs ?? 250;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, poll));
+    const row = await getConnection(db, ownerId, before.id);
+    if (!row) throw new SignInNeededError(false);
+    if (row.version !== before.version) {
+      if (row.status !== "connected")
+        throw new SignInNeededError(row.status === "reconnect_needed");
+      return row;
+    }
+  }
+  throw new RenewalTimeoutError();
+}
+
+/**
+ * The banner reason for a source that failed in a reply (FR-010): a sign-in that needs
+ * the owner again is reported as such, whatever error the transport raised.
+ */
+export async function sourceSignInError(
+  db: Db,
+  ownerId: string,
+  source: ToolSourceRow,
+  e: unknown,
+): Promise<SignInNeededError | null> {
+  if (e instanceof SignInNeededError) return e;
+  if (source.authMethod !== "oauth") return null;
+  if (!source.oauthConnectionId) return new SignInNeededError(false);
+  const row = await getConnection(db, ownerId, source.oauthConnectionId);
+  if (!row || row.status === "not_connected")
+    return new SignInNeededError(false);
+  if (row.status === "reconnect_needed") return new SignInNeededError(true);
+  return null;
 }
