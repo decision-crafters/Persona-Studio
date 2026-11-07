@@ -67,10 +67,14 @@ research and books come after it (Q9, owner decision 2026-11-06). Work in this o
 
 1. ~~**R4 live check.**~~ Done 2026-11-06: R4 is verified (rerun after PR #18; three
    non-blocking follow-ups recorded under R6 in ROADMAP.md).
-2. **Preview deploy failure.** Vercel preview deploys have failed since PR #12 (R4 debrief
-   F6). Read the build log, report the cause, and fix only if it is inside the repo.
-3. **Spec 009** (`specs/009-security-hardening`): `/speckit-specify`, then plan and tasks.
-   Spec only; no hardening code until the owner reviews the spec. It gates R11 and R12.
+2. ~~**Preview deploy failure.**~~ Done 2026-11-07: the cause was outside the repo (the Neon
+   free plan's branch limit was full of preview branches from merged PRs). It was fixed in the
+   Vercel and Neon settings (ROADMAP.md 1.5.2, R4 F6).
+3. **Spec 009** (`specs/009-security-hardening`): specced 2026-11-07 (spec, plan, threat
+   model, 81 tasks). **Waiting on the owner's review of the spec PR.** Then implement it with
+   `SPECIFY_FEATURE_DIRECTORY=specs/009-security-hardening`, starting with T001 (the owner
+   approves or declines the `undici` dependency) and the US1 removal checks. It gates R11
+   and R12.
 4. **R5** (below), then **R6**, then **R11** once the 009 review has passed, then **R12**.
 
 The public repo gets generic MCP support and docs only; service-specific setups (Notion,
@@ -290,3 +294,12 @@ tool-permission behavior need a review from a maintainer other than the author
   1.5.1: R4 verified; R6 carry-over adds a Memory tab loading state, pending proposals in
   the Memory tab, and no "Not grounded" tag on personal/memory replies. Pins moved to
   `fd35504`. Next: preview-deploy failure, then spec 009, then R5.
+- 2026-11-07 · Claude Code (Opus 5.5) · The repo moved to `decision-crafters/Persona-Studio`.
+  PR #16 moved CI to Blacksmith. The preview-deploy failure was the Neon branch limit
+  (outside the repo), fixed in settings. Spec 009 is written on `009-security-hardening`:
+  spec (owner clarifications: the recorded PR review counts as the non-author review, key
+  rotation is required, the history review covers full history plus the published tree),
+  plan, research (code map at `ab6127c`), threat model (44 rows: 13 close with removal checks
+  only, P7 is deferred to R11), data model, contracts, quickstart and 81 tasks. The analyze
+  pass found 0 critical issues, and F1–F5 are fixed. Preflight at `ab6127c` matched (unit 114,
+  integration 76). ROADMAP.md 1.5.2. No code changed.

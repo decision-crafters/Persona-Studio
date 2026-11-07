@@ -1,0 +1,133 @@
+# Threat Model: Persona Studio first public release (009)
+
+**Scope**: a single-owner deployment as built in 001 (R0–R4), plus write tools (R11).
+**Baseline**: `main` at `ab6127c` (2026-11-07). **Evidence**: [research.md](./research.md).
+
+## How to read this
+
+- **Status** is one of:
+  - `open`: work remains;
+  - `closed`: the named test passes, and it was shown to fail with the control removed (FR-003);
+  - `accepted`: the owner accepted the residual risk in writing (FR-004);
+  - `deferred to R11`: the row's control is built in R11 (write tools), after this review
+    passes. It doesn't block finishing 009, but it blocks the release (R12).
+- **Has test** means a test exists today, but the "fails when removed" check hasn't been recorded yet. Those rows close by running that check, with no new code.
+- **Task** links to the [tasks.md](./tasks.md) entry that does the remaining work.
+- 009 is finished when no row is `open`. The release (R12) is blocked while any row is `open` or `deferred to R11` (SC-001).
+- An accepted row records who accepted it, when, why, and what reopens it, in the Accepted risks table below.
+
+Attackers:
+
+| ID  | Attacker                                                   |
+| --- | ---------------------------------------------------------- |
+| A1  | anyone on the internet with no session                     |
+| A2  | a malicious or compromised tool-source server              |
+| A3  | an attacker who controls DNS for a tool-source or URL host |
+| A4  | an author of a document or web page the owner ingests      |
+| A5  | a malicious dependency or committed secret (supply chain)  |
+| A6  | someone who reads server logs or error output              |
+
+## Rows
+
+### Outbound requests (FR-007–FR-010)
+
+| ID  | Risk                                                                                        | Attacker | Control                                                                                                                      | Test                                                                                                     | Status          |
+| --- | ------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
+| O1  | Server reaches a private, loopback, link-local or metadata address through a direct URL     | A2, A4   | Public-address check on every URL (`lib/server/ssrf.ts`)                                                                     | `tests/unit/ssrf.test.ts`, `tests/unit/tool-source-ssrf.test.ts`                                         | open (has test) |
+| O2  | DNS rebinding: public at check time, private at connect time                                | A3       | Connection pinned to the checked address (R1)                                                                                | new: pinned-connection test with a changing resolver                                                     | open            |
+| O3  | Redirect to a private address                                                               | A2, A4   | Tool sources refuse redirects; web knowledge re-checks every hop (max 5)                                                     | `tests/integration/mcp-client.test.ts` "does not follow redirects"; `ssrf.test.ts` "re-checks redirects" | open (has test) |
+| O4  | Encoded private addresses: 6to4, Teredo, IPv4-compatible, expanded IPv6, numeric IPv4 forms | A2, A4   | Extended classification with normalization (R1)                                                                              | new: address-class table test                                                                            | open            |
+| O5  | MCP server announces a private endpoint (SSE endpoint event, session URL)                   | A2       | Every transport request goes through the guarded fetch                                                                       | new: end-to-end announced-endpoint test against the fake MCP server                                      | open            |
+| O6  | Loopback allowance active in a self-hosted production deployment                            | A1, A2   | Refused by default in production; opt-in flag never honored on Vercel production, warned at startup and shown in the UI (R1) | `mcp-client.test.ts` loopback cases, extended                                                            | open            |
+| O7  | Oversized or slow responses exhaust the server                                              | A2, A4   | URL fetch 8 s / 5 MB; MCP request timeout                                                                                    | new: limit tests                                                                                         | open            |
+
+### Owner access and sessions (FR-011, FR-012)
+
+| ID  | Risk                                                          | Attacker | Control                                                                               | Test                                                                                                 | Status          |
+| --- | ------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------- |
+| S1  | An entry point returns owned data without the owner's session | A1       | `withOwner` / `ownerOr401` on every action and route                                  | `auth-owner.test.ts`, `owner-scoping.test.ts`; new: file-system sweep of all routes and actions (R2) | open            |
+| S2  | A second account becomes owner                                | A1       | Sign-up refused once an owner exists, plus race cleanup                               | `auth-owner.test.ts` "a second sign-up is refused…"                                                  | open (has test) |
+| S3  | Password guessing on sign-in                                  | A1       | Explicit database-backed rate limit (R2)                                              | new                                                                                                  | open            |
+| S4  | Cross-site request makes a change as the owner                | A1       | Next.js server-action origin check; Origin check on API routes; security headers (R2) | new                                                                                                  | open            |
+| S5  | Forged queue delivery injects an ingestion job                | A1       | Payload fetched from the queue service with the deployment's own token                | new: forged-delivery test                                                                            | open            |
+| S6  | Rows read or written across owners (prepares for 005)         | A1       | Every repo query scoped by `owner_id`                                                 | `owner-scoping.test.ts`, `memory-isolation.test.ts`, `citation-snapshot.test.ts`                     | open (has test) |
+
+### Secrets (FR-014–FR-016)
+
+| ID  | Risk                                                   | Attacker | Control                                                          | Test                                                                 | Status          |
+| --- | ------------------------------------------------------ | -------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- | --------------- |
+| K1  | Stored credential read or changed at rest              | A5, A6   | AES-256-GCM, authenticated                                       | `tests/unit/crypto.test.ts` "detects tampering and a wrong key"      | open (has test) |
+| K2  | Credential reaches the browser, an export or the model | A1, A4   | DTOs expose only `hasAuthHeader`; decrypted only when connecting | `tool-actions.test.ts` "never returned a credential from any action" | open (has test) |
+| K3  | Leaked encryption key can't be replaced                | A5, A6   | Envelope v2 with key id and a resumable rotation command (R3)    | new: rotation, resume and old-key tests                              | open            |
+| K4  | Secret, token or private text written to logs          | A6       | One redacting log helper; lint ban on direct `console` (R4)      | new: log-capture test                                                | open            |
+| K5  | Internal detail in error responses or source errors    | A1, A6   | Fixed user-facing messages (R4)                                  | new                                                                  | open            |
+| K6  | Missing or malformed key falls back to plaintext       | A6       | Startup refusal                                                  | `crypto.test.ts` "validates APP_ENCRYPTION_KEY…"                     | open (has test) |
+
+### Approvals and execution (FR-017, FR-018, FR-006)
+
+| ID  | Risk                                                                         | Attacker | Control                                                           | Test                                                                                                  | Status          |
+| --- | ---------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------- |
+| P1  | A tool runs without the owner's approval                                     | A2, A4   | Every call needs approval (C-11); pending row before the card     | `chat-tools.test.ts`, `mcp-policy.test.ts`                                                            | open (has test) |
+| P2  | An approved call runs twice (concurrency, retry, replay)                     | A1       | Conditional claim; replay returns the stored result               | `tool-call-claim.test.ts`, `chat-tools.test.ts` "runs an approved call exactly once…"                 | open (has test) |
+| P3  | Arguments change between approval and execution                              | A2       | Args hash checked on approval and in execute                      | `chat-tools.test.ts` "refuses an approval whose arguments changed…"                                   | open (has test) |
+| P4  | An approval aimed at another conversation's call, or replayed after deletion | A1       | Row id bound to conversation; conditional decide                  | repo level: `tool-call-claim.test.ts` "scopes decisions…"; new: through `/api/chat`                   | open            |
+| P5  | Write or unknown tool enabled before the review                              | A1, A2   | Locked off; a build-time gate tied to the review record (R5, R11) | `mcp-policy.test.ts`, `chat-tools.test.ts` "never offers off, write or unknown tools"; new: gate test | open            |
+| P6  | Memory stored without the owner accepting it                                 | A4       | Proposed-only writes; conditional accept (C-12)                   | `memory-isolation.test.ts`                                                                            | open (has test) |
+| P7  | Write tools: approve runs exactly once, decline runs 0 times (SC-004)        | A1, A2   | Same claim path as reads (R11)                                    | R11 tests, after the review                                                                           | deferred to R11 |
+
+### Planted instructions (FR-017, FR-019)
+
+| ID  | Risk                                                                             | Attacker | Control                                                      | Test                                                                                          | Status                                 |
+| --- | -------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------- |
+| I1  | Untrusted text closes its fence (nested or spaced tags, attribute breakout)      | A4, A2   | Escape instead of strip, including `location` (R6)           | partial: `memory-isolation.test.ts` fence case, `tool-instructions.test.ts`; new: fixture set | open                                   |
+| I2  | Planted text causes a tool call, memory acceptance, persona change or enablement | A4, A2   | Only owner actions cause lasting effects (FR-017)            | new: scripted-obedient mock model fixtures                                                    | open                                   |
+| I3  | Planted text extracts a credential                                               | A4, A2   | Credentials never in the model's context                     | new                                                                                           | open                                   |
+| I4  | The model is talked into _asking_ for a harmful action                           | A4       | The approval card shows the persona, tool and full arguments | n/a                                                                                           | accepted (proposed; owner signs below) |
+
+### Uploads and abuse limits (FR-020, FR-021)
+
+| ID  | Risk                                                               | Attacker | Control                                                  | Test | Status |
+| --- | ------------------------------------------------------------------ | -------- | -------------------------------------------------------- | ---- | ------ |
+| U1  | Disallowed file type indexed (MIME or extension spoofed)           | A4       | Both MIME and extension required; first-bytes check (R7) | new  | open   |
+| U2  | Oversized upload                                                   | A4       | Size limit on both upload paths                          | new  | open   |
+| U3  | Unbounded number of sources per persona                            | A1       | `KNOWLEDGE_MAX_SOURCES_PER_PERSONA` (R7)                 | new  | open   |
+| U4  | Provider quota exhausted by repeated chat, tool or ingestion calls | A1       | Postgres-backed per-owner limits (R8)                    | new  | open   |
+
+### Deletion (FR-013)
+
+| ID  | Risk                                                                | Attacker | Control                                                        | Test                                                       | Status                                 |
+| --- | ------------------------------------------------------------------- | -------- | -------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |
+| D1  | Deleted memory influences a later reply                             | —        | Only accepted memories reach the model                         | `memory-isolation.test.ts` "stops using a deleted memory…" | open (has test)                        |
+| D2  | Removed source is still retrieved                                   | —        | Chunks deleted on removal                                      | `citation-snapshot.test.ts`; `tool-repos.test.ts`          | open (has test)                        |
+| D3  | Persona hard delete leaves files or snapshots behind                | —        | Delete files after commit, with retry (R9; action built in R5) | new                                                        | open                                   |
+| D4  | Removed source's original file and snapshots are kept for citations | —        | By design (001 FR-013)                                         | `source-snapshot.test.ts`                                  | accepted (proposed; owner signs below) |
+| D5  | Conversation delete leaves its tool calls or messages               | —        | Hard delete with cascade                                       | new                                                        | open                                   |
+
+### Supply chain and release (FR-022–FR-025)
+
+| ID  | Risk                                                   | Attacker | Control                                              | Test / evidence                         | Status |
+| --- | ------------------------------------------------------ | -------- | ---------------------------------------------------- | --------------------------------------- | ------ |
+| L1  | A secret in the tree or history is published           | A5       | TruffleHog scan of history and tree; CI on PRs (R10) | new: CI job + `release/inventory.md`    | open   |
+| L2  | Private records, real ids or deploy URLs are published | A5       | Release inventory with dispositions (R10)            | `release/inventory.md`                  | open   |
+| L3  | A dependency licence isn't compatible with MIT         | A5       | `pnpm licenses` allow-list check in CI (R10)         | new: CI step + `THIRD_PARTY_NOTICES.md` | open   |
+| L4  | Vulnerabilities have no private reporting route        | —        | SECURITY.md with private reporting (R10)             | file exists and is linked               | open   |
+| L5  | Sample data looks real                                 | —        | Synthetic, labelled samples (constitution V)         | inventory check                         | open   |
+
+## Accepted risks
+
+Each row needs the owner's signature line before it counts (FR-004). Rows marked "proposed"
+are suggestions until signed.
+
+| Row | Residual risk                                                             | Reason                                                                                        | Reopens if                                                      | Accepted by / date |
+| --- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------ |
+| I4  | The model may ask for an action because of planted text                   | Not preventable; the approval card shows the full request, and nothing runs without the owner | any lasting effect is found that doesn't need an owner action   | _proposed_         |
+| D4  | A removed source's file and snapshots stay while citations reference them | Citations must keep resolving (001 FR-013); a persona hard delete removes them                | an owner needs to purge one source without deleting the persona | _proposed_         |
+
+## Deferred (outside this release)
+
+These are listed so they're visible. They don't block the release.
+
+- Multi-user isolation between accounts (005).
+- Rooms (002), research runs (007), books (008).
+- Service-specific connectors (R13).
+- Platform protections: firewall rules and an egress proxy. Documented as optional.
