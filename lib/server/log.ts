@@ -33,6 +33,19 @@ export function redact(text: string): string {
     /\b(authorization|proxy-authorization|x-api-key|api-key|cookie|set-cookie)\s*[:=]\s*(?!Bearer \[redacted\])[^\s,;"']+/gi,
     "$1: [redacted]",
   );
+  // 010 FR-014 / threat-model T5: OAuth values in query strings, form bodies and JSON
+  // (an OAuth library error can carry the raw response body).
+  out = out.replace(
+    /("?)\b(access_token|refresh_token|id_token|client_secret|code_verifier)\1(\s*[:=]\s*)("?)[^\s&,;"'}]+\4/gi,
+    "$1$2$1$3$4[redacted]$4",
+  );
+  out = out.replace(
+    /((?:^|[?&\s])(?:code|state)=)[^\s&#"']+/gi,
+    "$1[redacted]",
+  );
+  out = out.replace(/("(?:code|state)"\s*:\s*")[^"]*"/gi, '$1[redacted]"');
+  // Basic credentials (client id and secret) in an Authorization header.
+  out = out.replace(/\bBasic\s+[A-Za-z0-9+/=]{8,}/g, "Basic [redacted]");
   // Storage paths carry owner and persona ids and the original file name.
   out = out.replace(
     /\b(?:knowledge|snapshots|avatars)\/[^\s)"'\],]+/g,

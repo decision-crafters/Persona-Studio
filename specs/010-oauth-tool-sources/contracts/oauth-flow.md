@@ -20,6 +20,10 @@ http where 009 allows it), on the issuer's host or the metadata's `authorization
 host, and carry `response_type=code`, `code_challenge_method=S256`, `state`, `resource` and
 our `redirect_uri`. The browser navigates to it at the top level.
 
+Error codes as built (PR 2) use the shared `ActionResult` codes: a refused server or
+address is `invalid_input`, and a server with no usable sign-in metadata is
+`tool_source_unreachable`, each with a fixed message.
+
 ## Callback route: `GET /api/tools/oauth/callback`
 
 Query: `code`, `state`, optional `iss`, or `error`.
@@ -36,7 +40,7 @@ Processing order:
    `oauth=failed`, store nothing. On success, store the encrypted tokens, set status
    `connected` and `version + 1`, attach the starting source, and refresh its tool list
    (tools start "Off").
-6. **Respond** with `303` to `/personas/{personaId}?tab=tools&oauth=<outcome>&source=<toolSourceId>`. The persona context panel opens its Tools tab when `tab=tools` is present (a small new behaviour, which also gives the Tools tab a stable URL per constitution VII).
+6. **Respond** with `303` to `/personas/{personaId}/edit?tab=tools&oauth=<outcome>&source=<toolSourceId>`. The persona editor already opens its Tools tab from `tab=tools` (a stable URL, constitution VII); the Tools panel announces the outcome.
 
 Response headers: `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. The body is
 empty. Outcome values are a fixed set: `connected`, `denied`, `stale`, `refused`, `failed`.

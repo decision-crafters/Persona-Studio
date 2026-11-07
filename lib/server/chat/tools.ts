@@ -8,11 +8,8 @@ import {
 } from "ai";
 import type { Db } from "../db/client";
 import type { ToolResultForCitation } from "../ai/citations";
-import {
-  callToolWithTimeout,
-  describeSourceError,
-  openMcpClient,
-} from "../mcp/client";
+import { callToolWithTimeout, describeSourceError } from "../mcp/client";
+import { openSourceClient } from "../mcp/oauth/sign-in";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 import {
@@ -120,7 +117,7 @@ export async function loadChatTools(
     let client: MCPClient;
     let defs: ToolDefinition[];
     try {
-      client = await openMcpClient(source);
+      client = await openSourceClient(db, ownerId, source);
       clients.push(client);
       defs = (await client.listTools()).tools as ToolDefinition[];
     } catch (e) {

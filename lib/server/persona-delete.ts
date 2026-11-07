@@ -2,7 +2,8 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { getBlobStore } from "./blob";
 import type { Db } from "./db/client";
-import { pendingFileDeletions } from "./db/schema";
+import { pendingFileDeletions, toolSources } from "./db/schema";
+import { releaseConnection } from "./mcp/oauth/sign-in";
 import { logError } from "./log";
 import { deletePersonaRow } from "./repos/personas";
 
@@ -19,8 +20,25 @@ export async function deletePersona(
   ownerId: string,
   personaId: string,
 ): Promise<boolean> {
+  // 010 FR-012 / T7: sign-ins this persona's sources used are released after the
+  // delete (revoked and deleted when no other persona's source still uses them).
+  const signIns = await db
+    .selectDistinct({ id: toolSources.oauthConnectionId })
+    .from(toolSources)
+    .where(
+      and(
+        eq(toolSources.ownerId, ownerId),
+        eq(toolSources.personaId, personaId),
+      ),
+    );
   const deleted = await deletePersonaRow(db, ownerId, personaId);
   await drainPendingFileDeletions(db, ownerId);
+  if (deleted)
+    for (const { id } of signIns)
+      if (id)
+        await releaseConnection(db, ownerId, id).catch((e) =>
+          logError("delete.oauth", e),
+        );
   return deleted;
 }
 

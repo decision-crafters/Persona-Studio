@@ -282,7 +282,9 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     if (path.startsWith("/.well-known/oauth-protected-resource")) {
       if (redirects("resource-metadata")) return redirectAway();
       return json({
-        resource: o.resource ?? `${fakeRef.origin}/mcp`,
+        resource:
+          o.resource ??
+          `${fakeRef.origin}${path.slice("/.well-known/oauth-protected-resource".length) || "/mcp"}`,
         authorization_servers: o.authorizationServers ?? [issuer()],
         scopes_supported: o.scopes ?? ["notes:read"],
         resource_name: "Fake notes",
@@ -597,6 +599,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     {
       requireAuth: process.env.FAKE_MCP_AUTH,
       failLookup: process.env.FAKE_MCP_FAIL === "1",
+      // 010: FAKE_MCP_OAUTH=1 serves an OAuth-protected MCP and a fake sign-in server.
+      ...(process.env.FAKE_MCP_OAUTH === "1" ? { oauth: {} } : {}),
     },
     port,
   ).then((fake) => console.log(`Fake MCP server on ${fake.url}`));

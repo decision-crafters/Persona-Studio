@@ -509,3 +509,13 @@ tool-permission behavior need a review from a maintainer other than the author
   for T3, T4, T9 and T10 logged. The 009 rotation fixture now sets `auth_method`.
   - New baseline: unit 204, integration 176.
   - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-07 · Claude Code (Opus 5.5) · 010 PR 2 (US1 sign-in, with revocation) on branch
+  `010-part2-sign-in`: T014–T028 and T036, plus the release-with-revocation parts of
+  T035/T037 and the OAuth log redaction (T044 patterns). Migration 0005 (`oauth_clients.server_info`).
+  Discovery, the database-backed provider, start and callback (`/api/tools/oauth/callback`,
+  added to the route sweep as a sign-in-redirect route), the shared sign-in, the
+  `oauth_sign_in` rate limit, RFC 7009 revocation on removal, switch-away and persona
+  delete, and the Tools tab sign-in UI. e2e `tools-oauth.spec.ts` runs the real browser
+  flow against a second fake server. Removal checks for T1, T2, T7, T8 and T11 logged.
+  - Note: locally, port 3100 is taken by another app; run e2e with `E2E_PORT=3197`.
+  - **Needs the owner's recorded review** (tool behaviour).

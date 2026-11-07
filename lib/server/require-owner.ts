@@ -24,6 +24,25 @@ export async function getOwner(
   return { ownerId, name: result.user.name, email: result.user.email };
 }
 
+/**
+ * The owner plus their Better Auth session id (010 research R5): an OAuth sign-in is
+ * bound to the session that started it. The id is only ever stored hashed.
+ */
+export async function getOwnerSession(
+  requestHeaders?: Headers,
+): Promise<{ owner: Owner; sessionId: string } | null> {
+  const h = requestHeaders ?? (await (await import("next/headers")).headers());
+  const auth = await getAuth();
+  const result = await auth.api.getSession({ headers: h });
+  if (!result?.session?.id) return null;
+  const ownerId = await getDeploymentOwnerId();
+  if (!ownerId || result.user.id !== ownerId) return null;
+  return {
+    owner: { ownerId, name: result.user.name, email: result.user.email },
+    sessionId: result.session.id,
+  };
+}
+
 /** Every data operation except sign-in and first-run setup calls this (FR-029, SC-013). */
 export async function requireOwner(requestHeaders?: Headers): Promise<Owner> {
   const owner = await getOwner(requestHeaders);

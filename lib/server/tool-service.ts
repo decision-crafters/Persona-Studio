@@ -5,10 +5,20 @@ import { encryptSecret } from "./crypto";
 import { fail, ok, type ActionResult } from "./actions/result";
 import {
   describeSourceError,
-  openMcpClient,
   ToolSourceUrlError,
   validateToolSourceUrl,
 } from "./mcp/client";
+import {
+  completeSignIn,
+  openSourceClient,
+  releaseConnection,
+  startSignIn,
+  type CallbackResult,
+  type StartResult,
+} from "./mcp/oauth/sign-in";
+import type { RevokeOutcome } from "./mcp/oauth/revoke";
+import { discoverResource } from "./mcp/oauth/metadata";
+import { canonicalResource, SignInNeededError } from "./mcp/oauth/resource";
 import { permissionError, type ToolPermission } from "./mcp/policy";
 import type { ToolDefinition } from "./mcp/fingerprint";
 import { getPersona } from "./repos/personas";
@@ -29,7 +39,11 @@ import {
   type ToolSourceDTO,
   type ToolSourceRow,
 } from "./repos/tools";
-import { deleteConnectionIfUnreferenced, oauthStatusFor } from "./repos/oauth";
+import {
+  attachSource,
+  findConnectionByResource,
+  oauthStatusFor,
+} from "./repos/oauth";
 
 /**
  * Tool source and permission operations (T081, contracts/server-actions.md › Tool
@@ -187,18 +201,6 @@ export async function updateToolSource(
   return ok({ id });
 }
 
-/**
- * Deletes a sign-in once no tool source uses it (010 research R8). US3 adds revocation
- * at the provider before the delete (T036–T037, shipped with US1).
- */
-async function releaseConnection(
-  db: Db,
-  ownerId: string,
-  connectionId: string,
-): Promise<void> {
-  await deleteConnectionIfUnreferenced(db, ownerId, connectionId);
-}
-
 const authMethodSchema = z.discriminatedUnion("method", [
   z.object({
     toolSourceId: z.string().min(1),
@@ -251,9 +253,11 @@ export async function setToolSourceAuthMethod(
 }
 
 async function listDefinitions(
+  db: Db,
+  ownerId: string,
   source: ToolSourceRow,
 ): Promise<ToolDefinition[]> {
-  const client = await openMcpClient(source);
+  const client = await openSourceClient(db, ownerId, source);
   try {
     const { tools } = await client.listTools();
     return tools as ToolDefinition[];
@@ -269,7 +273,7 @@ export async function testToolSource(
   input: { id: string },
 ): Promise<
   ActionResult<{
-    status: "connected" | "error" | "drifted";
+    status: "connected" | "error" | "drifted" | "needs_sign_in";
     tools: ToolDTO[];
     error?: string;
   }>
@@ -278,8 +282,22 @@ export async function testToolSource(
   if (!source) return fail("not_found", "Tool source not found");
   let defs: ToolDefinition[];
   try {
-    defs = await listDefinitions(source);
+    defs = await listDefinitions(db, ownerId, source);
   } catch (e) {
+    const signIn = await signInNeeded(db, ownerId, source, e);
+    if (signIn === "attached") return testToolSource(db, ownerId, input);
+    if (signIn) {
+      await updateToolSourceRow(db, ownerId, source.id, {
+        ...(source.authMethod === "none" ? { authMethod: "oauth" } : {}),
+        status: "needs_sign_in",
+        lastError: signIn,
+        lastCheckedAt: new Date(),
+      });
+      const tools = (await listToolsForSource(db, ownerId, source.id)).map(
+        toToolDTO,
+      );
+      return ok({ status: "needs_sign_in", tools, error: signIn });
+    }
     const error = describeSourceError(e);
     await updateToolSourceRow(db, ownerId, source.id, {
       status: "error",
@@ -337,7 +355,7 @@ export async function acceptToolDrift(
   if (!found) return fail("not_found", "Tool not found");
   let defs: ToolDefinition[];
   try {
-    defs = await listDefinitions(found.source);
+    defs = await listDefinitions(db, ownerId, found.source);
   } catch (e) {
     return fail("tool_source_unreachable", describeSourceError(e));
   }
@@ -358,13 +376,14 @@ export async function removeToolSource(
   db: Db,
   ownerId: string,
   input: { id: string },
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; revoked?: RevokeOutcome }>> {
   const current = await getToolSource(db, ownerId, input.id);
   if (!current || !(await deleteToolSource(db, ownerId, input.id)))
     return fail("not_found", "Tool source not found");
-  if (current.oauthConnectionId)
-    await releaseConnection(db, ownerId, current.oauthConnectionId);
-  return ok({ id: input.id });
+  const revoked = current.oauthConnectionId
+    ? await releaseConnection(db, ownerId, current.oauthConnectionId)
+    : null;
+  return ok({ id: input.id, ...(revoked ? { revoked } : {}) });
 }
 
 export async function listToolSourcesWithTools(
@@ -387,4 +406,70 @@ export async function listToolSourcesWithTools(
       tools: (await listToolsForSource(db, ownerId, s.id)).map(toToolDTO),
     })),
   );
+}
+
+const isUnauthorized = (e: unknown) =>
+  (e as { statusCode?: number })?.statusCode === 401 ||
+  (e instanceof Error &&
+    (e.name === "UnauthorizedError" ||
+      /\b401\b|unauthori[sz]ed/i.test(e.message)));
+
+/**
+ * 010 research R12: decides whether a failed connection means "sign in". Returns
+ * "attached" when an existing sign-in for the same server was attached (FR-018), a
+ * message when the owner needs to sign in, or null for an ordinary failure.
+ */
+async function signInNeeded(
+  db: Db,
+  ownerId: string,
+  source: ToolSourceRow,
+  e: unknown,
+): Promise<"attached" | string | null> {
+  if (e instanceof SignInNeededError) return e.message;
+  if (source.authMethod !== "none" || !isUnauthorized(e)) return null;
+  const resource = await discoverResource(source.url).catch(() => null);
+  if (!resource?.authorization_servers?.length) return null;
+  let resourceUrl: string;
+  try {
+    resourceUrl = canonicalResource(source.url, resource);
+  } catch {
+    return null;
+  }
+  const existing = await findConnectionByResource(db, ownerId, resourceUrl);
+  if (existing?.status === "connected") {
+    await attachSource(db, ownerId, source.id, existing.id);
+    return "attached";
+  }
+  return "This server needs you to sign in";
+}
+
+/**
+ * Starts an OAuth sign-in (010 US1). When an existing sign-in for the same server was
+ * attached instead, the source's tools are listed right away (all start "Off").
+ */
+export async function startOAuthSignIn(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  input: { toolSourceId: string },
+): Promise<ActionResult<StartResult>> {
+  const parsed = z.object({ toolSourceId: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a tool source");
+  const r = await startSignIn(db, ownerId, sessionId, parsed.data.toolSourceId);
+  if (r.ok && r.data.kind === "connected")
+    await testToolSource(db, ownerId, { id: parsed.data.toolSourceId });
+  return r;
+}
+
+/** Completes the callback, then lists the source's tools (all start "Off", FR-007). */
+export async function completeOAuthSignIn(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  query: Parameters<typeof completeSignIn>[3],
+): Promise<CallbackResult> {
+  const result = await completeSignIn(db, ownerId, sessionId, query);
+  if (result.outcome === "connected" && result.sourceId)
+    await testToolSource(db, ownerId, { id: result.sourceId });
+  return result;
 }

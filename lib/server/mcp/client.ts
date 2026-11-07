@@ -1,11 +1,16 @@
 import "server-only";
-import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
+import {
+  createMCPClient,
+  type MCPClient,
+  type OAuthClientProvider,
+} from "@ai-sdk/mcp";
 import { decryptSecret } from "../crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { logWarn } from "../log";
 import { pinnedFetch, type PinnedFetch } from "../net/pinned-fetch";
 import { assertPublicHost, UrlRefusedError, type Resolver } from "../ssrf";
+import { SignInNeededError } from "./oauth/resource";
 
 /**
  * Per-request MCP client factory (research R8, T078).
@@ -33,6 +38,11 @@ export class ToolSourceUrlError extends Error {}
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 type Env = Record<string, string | undefined>;
+
+/** Whether loopback http tool sources (and OAuth servers) are accepted here (009 O6). */
+export function loopbackToolSourcesAllowed(env: Env = process.env): boolean {
+  return loopbackAllowed(env);
+}
 
 function loopbackAllowed(env: Env): boolean {
   // Loopback http is for development and the e2e build (`next start`, which sets
@@ -197,6 +207,8 @@ export async function openMcpClient(
     env?: Env;
     resolve?: Resolver;
     fetchImpl?: typeof fetch;
+    /** 010: the sign-in for an OAuth source; its tokens are attached by the transport. */
+    authProvider?: OAuthClientProvider;
   } = {},
 ): Promise<MCPClient> {
   const url = await validateToolSourceUrl(source.url, opts);
@@ -204,7 +216,10 @@ export async function openMcpClient(
     transport: {
       type: source.transport,
       url: url.href,
-      headers: authHeaders(source),
+      // FR-001a: an OAuth source never sends a header credential (the database
+      // check also keeps its header columns empty).
+      headers: opts.authProvider ? {} : authHeaders(source),
+      ...(opts.authProvider ? { authProvider: opts.authProvider } : {}),
       redirect: "error",
       fetch: guardedToolFetch(opts),
     },
@@ -216,6 +231,7 @@ export async function openMcpClient(
 
 /** A short, credential-free reason for the Tools tab and the chat banner. */
 export function describeSourceError(e: unknown): string {
+  if (e instanceof SignInNeededError) return e.message;
   const status = (e as { statusCode?: number })?.statusCode;
   if (status === 401 || status === 403)
     return "The server refused the credentials (check the auth header)";
