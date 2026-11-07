@@ -19,7 +19,7 @@ export async function testChatModel(
   const started = Date.now();
   try {
     const result = await generateText({
-      model: model ?? getChatModel(modelId),
+      model: model ?? (await getChatModel(modelId)),
       prompt: "Reply with the single word: ok",
       maxOutputTokens: TEST_MAX_OUTPUT_TOKENS,
       maxRetries: 0,

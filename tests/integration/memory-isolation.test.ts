@@ -3,7 +3,7 @@ import type { LanguageModel } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/server/db/client";
-import { createMockChatModel } from "@/lib/server/ai/providers";
+import { createMockChatModel } from "@/lib/server/ai/mock-model";
 import { handleChat } from "@/lib/server/chat/handle-chat";
 import { createPersona } from "@/lib/server/repos/personas";
 import { createConversation } from "@/lib/server/repos/conversations";

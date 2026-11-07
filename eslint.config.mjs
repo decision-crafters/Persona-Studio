@@ -18,6 +18,11 @@ const config = [
     },
   },
   {
+    // 009 K4: server and app code log only through lib/server/log.ts (redacting).
+    files: ["lib/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    rules: { "no-console": "error" },
+  },
+  {
     ignores: [
       ".next/**",
       "node_modules/**",

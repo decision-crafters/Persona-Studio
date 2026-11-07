@@ -33,30 +33,30 @@ describe("provider factory (T013)", () => {
     expect(JSON.stringify(configured)).not.toContain("secret-value");
   });
 
-  test("throws provider_not_configured for the default model without a key", () => {
-    expect(() => getChatModel(defaultChatModelId({}), {})).toThrow(
+  test("throws provider_not_configured for the default model without a key", async () => {
+    await expect(getChatModel(defaultChatModelId({}), {})).rejects.toThrow(
       ProviderNotConfiguredError,
     );
   });
 
-  test("builds an Ollama model from the alias key", () => {
-    const model = getChatModel("ollama:gpt-oss:120b", {
+  test("builds an Ollama model from the alias key", async () => {
+    const model = await getChatModel("ollama:gpt-oss:120b", {
       OLLAMA_CLOUD_API_KEY: "k",
     });
     expect(typeof model === "object" && model.modelId).toBe("gpt-oss:120b");
   });
 
-  test("refuses AI_PROVIDER=mock in production", () => {
+  test("refuses AI_PROVIDER=mock in production", async () => {
     expect(isMockProvider({ AI_PROVIDER: "mock" })).toBe(true);
     expect(() =>
       isMockProvider({ AI_PROVIDER: "mock", VERCEL_ENV: "production" }),
     ).toThrow(/refused/);
-    expect(() =>
+    await expect(
       getChatModel("ollama:x", {
         AI_PROVIDER: "mock",
         VERCEL_ENV: "production",
       }),
-    ).toThrow();
+    ).rejects.toThrow();
   });
 
   test("model ids are provider:model and OLLAMA_MODEL overrides the default", () => {

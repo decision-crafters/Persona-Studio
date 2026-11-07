@@ -1,6 +1,7 @@
 import "server-only";
 import type { Db } from "../db/client";
 import { getBlobStore, snapshotPath } from "../blob";
+import { logError } from "../log";
 import {
   commitIngest,
   getSource,
@@ -108,7 +109,7 @@ export async function ingestSource(
             ? "Processing kept failing; try again."
             : `Processing failed: ${(e as Error).message}`.slice(0, 300);
       if (!(e instanceof IngestError))
-        console.error("[ingest]", msg.sourceId, e);
+        logError("ingest", e, { sourceId: msg.sourceId });
       await setSourceStatus(db, msg.ownerId, source.id, source.version, {
         status: "failed",
         error: reason,

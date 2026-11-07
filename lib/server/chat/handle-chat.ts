@@ -1,4 +1,5 @@
 import "server-only";
+import { logError } from "../log";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -162,7 +163,7 @@ export async function handleChat(
   try {
     if (!deps.model && providerStatus().chatProvider === "missing")
       throw new ProviderNotConfiguredError();
-    model = deps.model ?? getChatModel(modelId);
+    model = deps.model ?? (await getChatModel(modelId));
   } catch (e) {
     if (e instanceof ProviderNotConfiguredError)
       return err(424, "provider_not_configured", e.message);
@@ -311,7 +312,7 @@ export async function handleChat(
       conversationId: conversation.id,
     });
   } catch (e) {
-    console.error("[chat] tools unavailable", e);
+    logError("chat.tools", e, { conversationId: conversation.id });
     chatTools = {
       tools: {},
       entries: new Map(),
@@ -524,7 +525,9 @@ export async function handleChat(
         parts,
         metadata,
         authorPersonaId: persona.id,
-      }).catch((e) => console.error("[chat] persist failed", e));
+      }).catch((e) =>
+        logError("chat.persist", e, { conversationId: conversation.id }),
+      );
     },
   });
   // 10.

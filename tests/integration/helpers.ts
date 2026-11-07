@@ -12,7 +12,7 @@ import {
   listMessages,
 } from "@/lib/server/repos/conversations";
 import { handleChat } from "@/lib/server/chat/handle-chat";
-import { createMockChatModel } from "@/lib/server/ai/providers";
+import { createMockChatModel } from "@/lib/server/ai/mock-model";
 
 /** Inserts a synthetic user row and returns its id. */
 export async function seedUser(name = "Test Owner"): Promise<string> {

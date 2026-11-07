@@ -305,3 +305,19 @@ tool-permission behavior need a review from a maintainer other than the author
   81 tasks (88 after the review). The analyze
   pass found 0 critical issues, and F1–F5 are fixed. Preflight at `ab6127c` matched (unit 114,
   integration 76). ROADMAP.md 1.5.2. No code changed.
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 1 on `009-part1-foundation` (base `2ceac55`).
+  Done: T002, T003, T006–T011, T012–T024 and T082 (T001 was already approved).
+  - The mock model moved to `lib/server/ai/mock-model.ts`, loaded by a dynamic import, and
+    `getChatModel` is now async.
+  - New `lib/server/log.ts` (`logError`/`logWarn`, redacting) replaces every `console` call
+    in lib/ and app/. A `no-console` lint rule enforces it.
+  - New `pnpm threat-model:status`.
+  - The 13 removal checks are logged in `specs/009-security-hardening/reviews/removal-checks.md`.
+    S2, P6 and D2 have two layers, so their checks disable both.
+  - D2 had no real test; added `removed-source-retrieval.test.ts`.
+  - Threat model: 13 closed, 34 open, D4 accepted, I4 waiting on its conditions, P7 deferred.
+  - Existing tests changed mechanically only: the import path for `createMockChatModel`, and
+    `providers.test.ts` now awaits `getChatModel`, with the same expectations.
+  - New baseline: unit 126 (21 files), integration 77 (16 files), e2e 6 passed / 6 skipped,
+    lint 0 errors / 2 warnings.
+  - Next: US2 outbound (T033–T042) or US1 uploads and limits (T025–T032).
