@@ -1,6 +1,24 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.7.0 → 1.8.0
+Bump rationale: MINOR. Material scope addition to R12 (a public landing demo) and a new
+Open Question (Q15). No decision reversed; C-13 holds (synthetic content only).
+
+Changes this revision:
+  - R12 scope (in): landing demo (owner, 2026-11-07): (a) a 30–45s looping video;
+    (b) a no-signup "Try it" sandbox, mock model by default, one synthetic persona, tool
+    step against a free no-auth public MCP server (read tools only, behind approval cards);
+    (c) a "Deploy with Vercel" call to action after the demo. Abuse controls recorded
+  - R12 landing demo (owner, 2026-11-07): (d) a labeled "Coming soon: group rooms" preview
+    segment at the end of the video (three synthetic personas, scripted or mocked), linked
+    to R7; it becomes a live sandbox room when R7 ships
+  - New Q15: does the sandbox ever use a real model? (default: no, mock only)
+
+Specs affected: R12 (references R7)
+Open questions added/resolved: Q15 added
+
+Previous revisions: 1.7.0 (2026-11-07) Q12 revised, 010 added. Before that:
 Version change: 1.6.1 → 1.7.0
 Bump rationale: MINOR. A resolved question (Q12) is revised by the owner, with a material
 scope change to R12 and R13, and a new backlog entry (010) is added. No existing entry is
@@ -392,6 +410,32 @@ first release.
   - an **end-to-end release check** before Q10: the live security scenarios on a preview
     deploy with the real model (009 quickstart S-V5–S-V11), and the clean-clone install to a
     first cited answer, recorded under `checklists/`.
+  - a **landing demo** on the public page (owner, 2026-11-07), synthetic content only (C-13):
+    - (a) a 30–45 second looping video: a synthetic persona answers with a citation, the
+      cited passage opens highlighted, it honestly refuses a question its sources don't
+      cover, a tool call shows an approval card, and a stated preference produces a memory
+      proposal card;
+    - (b) a no-signup **"Try it" sandbox**: one preloaded synthetic persona, the mock model
+      by default (no token cost, no owner data), suggested questions, and state that resets
+      (every change is discarded per visit). Its tool step calls a free, no-auth public
+      remote MCP server with read tools only, still behind approval cards. Recommended
+      (verified 2026-11-07 by initialize + tools/list): primary Microsoft Learn MCP
+      (`https://learn.microsoft.com/api/mcp`, streamable HTTP; `microsoft_docs_search`,
+      `microsoft_docs_fetch`, `microsoft_code_sample_search`), backup DeepWiki MCP
+      (`https://mcp.deepwiki.com/mcp`, streamable HTTP; `read_wiki_structure`,
+      `read_wiki_contents`, `ask_wiki_question`). The persona should fit the server (a docs
+      guide); recheck both endpoints and their terms when built;
+    - (c) a **Deploy with Vercel** call to action after the demo;
+    - (d) a clearly labeled **"Coming soon: group rooms"** segment at the end of the video:
+      three synthetic personas with distinct viewpoints (for example a skeptic, a builder
+      and a user advocate) discuss one topic, take turns with a visible next speaker and a
+      color per persona, each cites its own sources, and they end with a summarized
+      solution. It may be scripted or mocked but must be labeled as a preview. Group rooms
+      are R7, not the first release; when R7 ships, this segment becomes a live sandbox
+      room. Synthetic content only (C-13);
+    - abuse controls: the existing 009 rate limits applied to sandbox visitors, no write
+      tools in the sandbox, and an allowlist containing only the demo MCP endpoint. Whether
+      the sandbox ever uses a real model is Q15.
 - **Scope (out):** changing repository visibility, the licence or publishing a release
   (Q10); the owner's own connector setups, accounts, tokens and private prompts, and any
   service presets in code (R13); rooms, research runs and books (R7, R9, R10).
@@ -702,6 +746,9 @@ first release.
   the author for approval, memory and tool-execution changes?~~ **Answered 2026-11-07
   (owner, 009 clarification):** a merge alone doesn't count. While the code is agent-written,
   the owner's recorded GitHub PR review with written comments counts as the non-author review.
+- **Q15** — Does the R12 "Try it" sandbox ever use a real model? **Default: no, mock model
+  only** (no token cost, no abuse surface). Revisit only with the owner's approval and
+  per-visitor limits beyond the 009 rate limits.
 
 ## Cross-Cutting Notes
 
@@ -715,4 +762,4 @@ first release.
 
 ---
 
-**Version**: 1.7.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.8.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
