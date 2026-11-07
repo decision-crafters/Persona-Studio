@@ -5,6 +5,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -85,6 +86,17 @@ export const verification = pgTable("verification", {
   expiresAt: ts("expires_at").notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+});
+
+/**
+ * Better Auth rate-limit counters (009 FR-012, threat-model S3). Stored in the database
+ * so limits hold across serverless instances.
+ */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 // --- Enums ---
@@ -567,4 +579,20 @@ export const rateLimitCounters = pgTable(
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
+);
+
+/**
+ * Files to delete from storage after a persona hard delete commits (009 FR-013,
+ * threat-model D3). Written in the same transaction as the delete, drained afterwards,
+ * and retried later if storage fails, so no file is left behind for good.
+ */
+export const pendingFileDeletions = pgTable(
+  "pending_file_deletions",
+  {
+    path: text("path").primaryKey(),
+    ownerId: ownerId(),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pending_file_deletions_owner_idx").on(t.ownerId)],
 );

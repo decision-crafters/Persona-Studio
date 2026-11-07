@@ -40,7 +40,7 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
 
 **⚠️ CRITICAL**: no user story work starts until this phase is done, except the US1 removal checks T012–T024, which need no new helpers.
 
-- [ ] T004 [P] Add test helpers in `tests/integration/helpers.ts`:
+- [x] T004 (**as built:** the session cases live in `route-sweep.test.ts`, which forges a real non-owner session by moving ownership after sign-up, and log capture uses `vi.spyOn(console)`; T005's obedient model comes with US4) [P] Add test helpers in `tests/integration/helpers.ts`:
   - `withoutSession()`;
   - `withForgedSession()`, which uses a valid session of a non-owner user;
   - `captureLogs()`, which records stdout and stderr during a callback.
@@ -163,37 +163,37 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: `tests/integration/route-sweep.test.ts` fails when an unguarded route or action is added.
 
-- [ ] T043 [P] [US6] Write `tests/integration/route-sweep.test.ts`:
+- [x] T043 [P] [US6] Write `tests/integration/route-sweep.test.ts`:
   - glob `app/**/route.ts` and `lib/server/actions/*.ts`;
   - call every exported handler or action `withoutSession()` and `withForgedSession()`;
   - expect a refusal and no owned data;
   - an allow-list with reasons covers `app/api/health`, `app/api/auth/[...all]` and `app/api/queues/knowledge-ingest`;
   - render each `app/(studio)/**/page.tsx` without a session and expect a redirect to sign-in (S1).
-- [ ] T044 [P] [US6] Write `tests/integration/queue-forgery.test.ts`: a POST to the queue route without a valid queue message ingests nothing and changes no row (S5).
-- [ ] T045 [P] [US6] Write `tests/integration/sign-in-limit.test.ts`: repeated failed sign-ins are limited, and the limit holds across two app instances sharing the database (S3).
-- [ ] T046 [P] [US6] Write `tests/integration/origin-check.test.ts`:
+- [x] T044 [P] [US6] Write `tests/integration/queue-forgery.test.ts`: a POST to the queue route without a valid queue message ingests nothing and changes no row (S5).
+- [x] T045 [P] [US6] Write `tests/integration/sign-in-limit.test.ts`: repeated failed sign-ins are limited, and the limit holds across two app instances sharing the database (S3).
+- [x] T046 [P] [US6] Write `tests/integration/origin-check.test.ts`:
   - a cross-origin POST to `/api/chat` and `/api/knowledge/upload`, or one with `Sec-Fetch-Site: cross-site`, gets 403 `forbidden_origin`;
   - a server action called with a foreign `Origin` header is refused by the framework's origin check (proves the built-in control);
   - security headers are present (S4).
-- [ ] T047 [P] [US6] Write `tests/integration/deletion.test.ts`. Hard-delete a persona through the repository function and check that:
+- [x] T047 [P] [US6] Write `tests/integration/deletion.test.ts`. Hard-delete a persona through the repository function and check that:
   - no row with its id remains in any table;
   - no stored file under its path remains;
   - failed file deletes are retried from `pending_file_deletions` (D3);
   - deleting a conversation removes its messages and tool calls (D5).
-- [ ] T083 [P] [US6] Write `tests/integration/session-cookie.test.ts` (S7):
+- [x] T083 [P] [US6] Write `tests/integration/session-cookie.test.ts` (S7):
   - after sign-in over HTTPS, the session cookie is `Secure`, `HttpOnly` and `SameSite=Lax` or stricter;
   - after sign-out, a request with the old cookie gets 401.
 
   Fix the cookie settings in `lib/server/auth.ts` if the test fails, then do the removal check for S7.
 
-- [ ] T048 [US6] Fix any gaps the sweep finds. Add an explicit `getOwner` check to studio pages that rely only on the layout, in `app/(studio)/**/page.tsx` (S1).
-- [ ] T049 [US6] Configure the Better Auth rate limit in `lib/server/auth.ts`:
+- [x] T048 (**result:** the sweep found no unguarded action or route; the only studio page that loads server data, the chat page, already checks the owner) [US6] Fix any gaps the sweep finds. Add an explicit `getOwner` check to studio pages that rely only on the layout, in `app/(studio)/**/page.tsx` (S1).
+- [x] T049 [US6] Configure the Better Auth rate limit in `lib/server/auth.ts`:
   - `rateLimit: { enabled: true, storage: "database" }`;
   - a stricter sign-in rule;
   - generate the migration for its table (S3).
-- [ ] T050 [US6] Implement `lib/server/request-origin.ts` (Origin / `Sec-Fetch-Site` check) and use it in `app/api/chat/route.ts` and both upload routes. Add the security headers (`frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`) in `next.config.mjs` (S4).
-- [ ] T051 [US6] Add the `pending_file_deletions` table to `lib/server/db/schema.ts` (columns `path` primary key, `owner_id`, `attempts`, `created_at`) and a blob delete with retry in `lib/server/blob.ts`. Write pending rows in the same transaction as `deletePersonaRow` in `lib/server/repos/personas.ts`, and drain them after commit (D3). The persona delete action itself is R5's T-task; this provides what it must call.
-- [ ] T052 [US6] Removal checks S1, S3, S4, S5, D3 and D5. Log them and close the rows. D4 was signed by the owner on 2026-11-07 (PR #20 review).
+- [x] T050 [US6] Implement `lib/server/request-origin.ts` (Origin / `Sec-Fetch-Site` check) and use it in `app/api/chat/route.ts` and both upload routes. Add the security headers (`frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`) in `next.config.mjs` (S4).
+- [x] T051 [US6] Add the `pending_file_deletions` table to `lib/server/db/schema.ts` (columns `path` primary key, `owner_id`, `attempts`, `created_at`) and a blob delete with retry in `lib/server/blob.ts`. Write pending rows in the same transaction as `deletePersonaRow` in `lib/server/repos/personas.ts`, and drain them after commit (D3). The persona delete action itself is R5's T-task; this provides what it must call.
+- [x] T052 [US6] Removal checks S1, S3, S4, S5, D3 and D5. Log them and close the rows. D4 was signed by the owner on 2026-11-07 (PR #20 review).
 
 ---
 

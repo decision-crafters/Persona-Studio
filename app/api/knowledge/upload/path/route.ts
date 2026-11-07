@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "@/lib/server/db/client";
 import { ownerOr401 } from "@/lib/server/require-owner";
+import { crossSiteRefusal } from "@/lib/server/request-origin";
 import { getPersona } from "@/lib/server/repos/personas";
 import { safeName } from "@/lib/server/blob";
 
@@ -8,6 +9,8 @@ export const runtime = "nodejs";
 
 /** Issues the owner-scoped Blob pathname for a new upload: knowledge/{ownerId}/{personaId}/{uuid}-{name}. */
 export async function POST(request: Request) {
+  const crossSite = crossSiteRefusal(request);
+  if (crossSite) return crossSite;
   const owner = await ownerOr401(request);
   if (owner instanceof Response) return owner;
   const body = (await request.json().catch(() => ({}))) as {

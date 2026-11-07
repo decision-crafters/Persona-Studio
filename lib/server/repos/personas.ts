@@ -3,6 +3,9 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/client";
 import {
+  knowledgeSources,
+  knowledgeSourceVersions,
+  pendingFileDeletions,
   personas,
   personaVersions,
   type AvatarJson,
@@ -296,15 +299,63 @@ export async function listPersonaVersionRows(
     .orderBy(asc(personaVersions.version));
 }
 
-/** Hard delete; children cascade (FR-002). Returns false if not the owner's. Blob cleanup is the action's job. */
+/**
+ * Hard delete; children cascade (FR-002). Returns false if not the owner's.
+ *
+ * 009 FR-013 / threat-model D3: in the same transaction, every stored file of the
+ * persona (uploads, replaced originals, snapshots, avatar image) is queued in
+ * `pending_file_deletions`, so the files can't be forgotten once the rows are gone.
+ * Callers drain the queue after commit (`deletePersona` in persona-delete.ts).
+ */
 export async function deletePersonaRow(
   db: Db,
   ownerId: string,
   id: string,
 ): Promise<boolean> {
-  const deleted = await db
-    .delete(personas)
-    .where(and(eq(personas.ownerId, ownerId), eq(personas.id, id)))
-    .returning({ id: personas.id });
-  return deleted.length > 0;
+  return db.transaction(async (tx) => {
+    const own = and(eq(personas.ownerId, ownerId), eq(personas.id, id));
+    const [persona] = await tx
+      .select({ avatar: personas.avatar })
+      .from(personas)
+      .where(own);
+    if (!persona) return false;
+    const sources = await tx
+      .select({ blobPath: knowledgeSources.blobPath })
+      .from(knowledgeSources)
+      .where(
+        and(
+          eq(knowledgeSources.ownerId, ownerId),
+          eq(knowledgeSources.personaId, id),
+        ),
+      );
+    const versions = await tx
+      .select({
+        original: knowledgeSourceVersions.originalBlobPath,
+        snapshot: knowledgeSourceVersions.snapshotBlobPath,
+      })
+      .from(knowledgeSourceVersions)
+      .where(
+        and(
+          eq(knowledgeSourceVersions.ownerId, ownerId),
+          eq(knowledgeSourceVersions.personaId, id),
+        ),
+      );
+    const paths = new Set<string>();
+    for (const s of sources) if (s.blobPath) paths.add(s.blobPath);
+    for (const v of versions) {
+      if (v.original) paths.add(v.original);
+      paths.add(v.snapshot);
+    }
+    if (persona.avatar.kind === "image") paths.add(persona.avatar.blobPath);
+    if (paths.size)
+      await tx
+        .insert(pendingFileDeletions)
+        .values([...paths].map((path) => ({ path, ownerId })))
+        .onConflictDoNothing();
+    const deleted = await tx
+      .delete(personas)
+      .where(own)
+      .returning({ id: personas.id });
+    return deleted.length > 0;
+  });
 }
