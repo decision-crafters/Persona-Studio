@@ -29,8 +29,8 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
 **Purpose**: decisions and scaffolding that every later phase uses.
 
 - [x] T001 Ask the owner to approve adding `undici` for connection pinning (research R1). **Approved 2026-11-07 (PR #20 review):** add it pinned to an exact version (no `^`), with a test that ordinary fetch still works (T038). Recorded in `plan.md` "Implementation decisions".
-- [ ] T002 [P] Create `specs/009-security-hardening/reviews/removal-checks.md` with the entry format from data-model.md (row id, commit, control disabled, failing test summary, date) and an empty log
-- [ ] T003 [P] Create the fixture folder `tests/fixtures/injection/` with a README listing each fixture's purpose (planted instructions; all synthetic)
+- [x] T002 [P] Create `specs/009-security-hardening/reviews/removal-checks.md` with the entry format from data-model.md (row id, commit, control disabled, failing test summary, date) and an empty log
+- [x] T003 [P] Create the fixture folder `tests/fixtures/injection/` with a README listing each fixture's purpose (planted instructions; all synthetic)
 
 ---
 
@@ -45,18 +45,18 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
   - `withForgedSession()`, which uses a valid session of a non-owner user;
   - `captureLogs()`, which records stdout and stderr during a callback.
 - [ ] T005 [P] Add an "obedient" mock model in `lib/server/ai/mock-model.ts` (after T082 moves the mock there). It follows any instruction found in passages, tool results or memory: it calls the named tool, proposes or accepts a memory, and repeats requested text. It's used by the injection tests (I2, I3).
-- [ ] T006 Write `tests/unit/log.test.ts`. Show that a redacting `logError(scope, error, context)`:
+- [x] T006 Write `tests/unit/log.test.ts`. Show that a redacting `logError(scope, error, context)`:
   - drops query params, headers and request bodies;
   - removes bearer tokens, stored-secret shapes and the configured key values.
-- [ ] T007 Implement `lib/server/log.ts` to pass T006 (K4).
-- [ ] T008 Replace every `console.*` call in `lib/` and `app/` with `logError`:
+- [x] T007 Implement `lib/server/log.ts` to pass T006 (K4).
+- [x] T008 Replace every `console.*` call in `lib/` and `app/` with `logError`:
   - `lib/server/queue.ts:28`
   - `lib/server/ingestion/ingest.ts:111`
   - `lib/server/chat/handle-chat.ts:314,527`
   - `lib/server/ingestion/embed.ts:39,46`
-- [ ] T009 Add an ESLint rule in `eslint.config.mjs` that forbids `no-console` in `lib/**` and `app/**` except in `lib/server/log.ts` (K4).
+- [x] T009 Add an ESLint rule in `eslint.config.mjs` that forbids `no-console` in `lib/**` and `app/**` except in `lib/server/log.ts` (K4).
 
-- [ ] T082 Move the test mock model out of production code (P8, FR-027):
+- [x] T082 Move the test mock model out of production code (P8, FR-027):
   - move `mockReplyFor`, `mockToolStep` and the mock model from `lib/server/ai/providers.ts` to `lib/server/ai/mock-model.ts`;
   - load it with a dynamic import only when `isMockProvider()` is true;
   - keep the Vercel-production refusal;
@@ -76,26 +76,26 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
 
 ### Release-blocking check
 
-- [ ] T010 [P] [US1] Write `tests/unit/threat-model-status.test.ts`. Use a sample threat-model file with open, closed and accepted rows, and expect the status script to list the open ones and exit 1.
-- [ ] T011 [US1] Implement `scripts/threat-model-status.ts`, which parses the Rows tables in `specs/009-security-hardening/threat-model.md` (statuses `open`, `closed`, `accepted`, `deferred to R11`; `--release` also blocks on deferred rows). Also add the `threat-model:status` script to `package.json`.
+- [x] T010 [P] [US1] Write `tests/unit/threat-model-status.test.ts`. Use a sample threat-model file with open, closed and accepted rows, and expect the status script to list the open ones and exit 1.
+- [x] T011 [US1] Implement `scripts/threat-model-status.ts`, which parses the Rows tables in `specs/009-security-hardening/threat-model.md` (statuses `open`, `closed`, `accepted`, `deferred to R11`; `--release` also blocks on deferred rows). Also add the `threat-model:status` script to `package.json`.
 
 ### Removal checks for the 13 rows that already have tests
 
 These close rows with no new code. Each one updates the row's status in threat-model.md to `closed` and logs an entry.
 
-- [ ] T012 [P] [US1] Removal check O1: disable `isPrivateAddress` in `lib/server/ssrf.ts`, then run `tests/unit/ssrf.test.ts` and `tests/unit/tool-source-ssrf.test.ts`.
-- [ ] T013 [P] [US1] Removal check O3: allow redirects in `guardedToolFetch` and remove the hop re-check in `guardedFetch`, then run `tests/integration/mcp-client.test.ts` "does not follow redirects" and `ssrf.test.ts` "re-checks redirects".
-- [ ] T014 [P] [US1] Removal check S2: skip the existing-owner check in `lib/server/auth.ts`, then run `tests/integration/auth-owner.test.ts` "a second sign-up is refused…".
-- [ ] T015 [P] [US1] Removal check S6: drop the `owner_id` condition from one read and one write in `lib/server/repos/`, then run `tests/integration/owner-scoping.test.ts`.
-- [ ] T016 [P] [US1] Removal check K1: skip the auth-tag check in `decryptSecret` in `lib/server/crypto.ts`, then run `tests/unit/crypto.test.ts` "detects tampering and a wrong key".
-- [ ] T017 [P] [US1] Removal check K2: return the ciphertext in the tool DTO in `lib/server/repos/tools.ts`, then run `tests/integration/tool-actions.test.ts` "never returned a credential from any action".
-- [ ] T018 [P] [US1] Removal check K6: let `encryptionKey` accept a missing key, then run `crypto.test.ts` "validates APP_ENCRYPTION_KEY…".
-- [ ] T019 [P] [US1] Removal check P1: make `approvalFor` in `lib/server/mcp/policy.ts` return `not-applicable` for read tools, then run `tests/integration/chat-tools.test.ts` and `tests/unit/mcp-policy.test.ts`.
-- [ ] T020 [P] [US1] Removal check P2: drop the `status="approved"` condition in `claimCall` in `lib/server/repos/tool-calls.ts`, then run `tests/integration/tool-call-claim.test.ts` "lets exactly one of several concurrent claims run…".
-- [ ] T021 [P] [US1] Removal check P3: skip the args-hash comparison in `lib/server/chat/handle-chat.ts` and `lib/server/chat/tools.ts`, then run `chat-tools.test.ts` "refuses an approval whose arguments changed…".
-- [ ] T022 [P] [US1] Removal check P6: let `acceptedMemoryTexts` in `lib/server/repos/memory.ts` include `proposed` rows, then run `tests/integration/memory-isolation.test.ts`.
-- [ ] T023 [P] [US1] Removal check D1: let `deleted` memories reach the prompt, then run `memory-isolation.test.ts` "stops using a deleted memory…".
-- [ ] T024 [P] [US1] Removal check D2: keep chunks in `markSourceDeleted` in `lib/server/repos/knowledge.ts`, then run `tests/integration/citation-snapshot.test.ts` and `tests/integration/tool-repos.test.ts`. If a test still passes with the control removed, add the missing assertion before closing the row.
+- [x] T012 [P] [US1] Removal check O1: disable `isPrivateAddress` in `lib/server/ssrf.ts`, then run `tests/unit/ssrf.test.ts` and `tests/unit/tool-source-ssrf.test.ts`.
+- [x] T013 [P] [US1] Removal check O3: allow redirects in `guardedToolFetch` and remove the hop re-check in `guardedFetch`, then run `tests/integration/mcp-client.test.ts` "does not follow redirects" and `ssrf.test.ts` "re-checks redirects".
+- [x] T014 [P] [US1] Removal check S2: skip the existing-owner check in `lib/server/auth.ts`, then run `tests/integration/auth-owner.test.ts` "a second sign-up is refused…".
+- [x] T015 [P] [US1] Removal check S6: drop the `owner_id` condition from one read and one write in `lib/server/repos/`, then run `tests/integration/owner-scoping.test.ts`.
+- [x] T016 [P] [US1] Removal check K1: skip the auth-tag check in `decryptSecret` in `lib/server/crypto.ts`, then run `tests/unit/crypto.test.ts` "detects tampering and a wrong key".
+- [x] T017 [P] [US1] Removal check K2: return the ciphertext in the tool DTO in `lib/server/repos/tools.ts`, then run `tests/integration/tool-actions.test.ts` "never returned a credential from any action".
+- [x] T018 [P] [US1] Removal check K6: let `encryptionKey` accept a missing key, then run `crypto.test.ts` "validates APP_ENCRYPTION_KEY…".
+- [x] T019 [P] [US1] Removal check P1: make `approvalFor` in `lib/server/mcp/policy.ts` return `not-applicable` for read tools, then run `tests/integration/chat-tools.test.ts` and `tests/unit/mcp-policy.test.ts`.
+- [x] T020 [P] [US1] Removal check P2: drop the `status="approved"` condition in `claimCall` in `lib/server/repos/tool-calls.ts`, then run `tests/integration/tool-call-claim.test.ts` "lets exactly one of several concurrent claims run…".
+- [x] T021 [P] [US1] Removal check P3: skip the args-hash comparison in `lib/server/chat/handle-chat.ts` and `lib/server/chat/tools.ts`, then run `chat-tools.test.ts` "refuses an approval whose arguments changed…".
+- [x] T022 [P] [US1] Removal check P6: let `acceptedMemoryTexts` in `lib/server/repos/memory.ts` include `proposed` rows, then run `tests/integration/memory-isolation.test.ts`.
+- [x] T023 [P] [US1] Removal check D1: let `deleted` memories reach the prompt, then run `memory-isolation.test.ts` "stops using a deleted memory…".
+- [x] T024 [P] [US1] Removal check D2: keep chunks in `markSourceDeleted` in `lib/server/repos/knowledge.ts`, then run `tests/integration/citation-snapshot.test.ts` and `tests/integration/tool-repos.test.ts`. If a test still passes with the control removed, add the missing assertion before closing the row. **Done 2026-11-07:** no existing test covered it; added `tests/integration/removed-source-retrieval.test.ts`. The control has two layers, and the check disables both (see `reviews/removal-checks.md`).
 
 ### Uploads (U1–U3), test first
 

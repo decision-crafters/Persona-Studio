@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { getDb } from "./db/client";
+import { logError } from "./log";
 import { ingestSource, type KnowledgeIngestMessage } from "./ingestion/ingest";
 
 export const INGEST_TOPIC = "knowledge-ingest";
@@ -25,7 +26,7 @@ export async function enqueueIngest(
     try {
       await ingestSource(await getDb(), msg, { inline: true });
     } catch (e) {
-      console.error("[ingest inline]", e);
+      logError("ingest.inline", e, { sourceId: msg.sourceId });
     }
   };
   try {

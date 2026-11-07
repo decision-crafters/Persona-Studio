@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/server/db/client";
 import { messages, tools as toolsTable } from "@/lib/server/db/schema";
-import { createMockChatModel } from "@/lib/server/ai/providers";
+import { createMockChatModel } from "@/lib/server/ai/mock-model";
 import { handleChat } from "@/lib/server/chat/handle-chat";
 import { createPersona } from "@/lib/server/repos/personas";
 import {

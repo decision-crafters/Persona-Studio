@@ -6,7 +6,7 @@ import {
   listMessages,
 } from "@/lib/server/repos/conversations";
 import { handleChat } from "@/lib/server/chat/handle-chat";
-import { createMockChatModel } from "@/lib/server/ai/providers";
+import { createMockChatModel } from "@/lib/server/ai/mock-model";
 import { chatRequest, seedCitedConversation } from "./helpers";
 
 const usage = {

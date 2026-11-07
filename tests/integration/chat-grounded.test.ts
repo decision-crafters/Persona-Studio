@@ -12,7 +12,7 @@ import {
 } from "@/lib/server/repos/conversations";
 import { getCitation } from "@/lib/server/repos/citations";
 import { handleChat } from "@/lib/server/chat/handle-chat";
-import { createMockChatModel } from "@/lib/server/ai/providers";
+import { createMockChatModel } from "@/lib/server/ai/mock-model";
 import { citations } from "@/lib/server/db/schema";
 import { seedUser } from "./helpers";
 
