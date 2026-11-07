@@ -175,3 +175,5 @@ The touched files were checksummed before and after the run, and were identical.
 | P7  | "Automatic" allowed for write tools                        | same (filter "never automatic")         | 1 failed                                                                                                               |
 
 Also in this branch, `write-tool-gate.test.ts` now checks that `WRITE_TOOLS_REVIEWED` is true only while `reviews/write-tools.md` says `passed`.
+
+**Fix from the owner's review of #31:** the approval card's write warning checked `call.kind === "write"`, so a card built with kind `unknown` had no warning. It now checks `call.kind !== "read"`. `tests/integration/write-tool-card.test.ts` failed before the fix ("the card itself warns for any kind that isn't read", 1 failed) and passes after it. It also checks the real path, from an approval with kind `unknown` through `toolCallFromPart` to the card.

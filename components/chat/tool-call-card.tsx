@@ -134,8 +134,9 @@ export function ToolCallCard({
           <ShieldQuestion size={13} aria-hidden />
           Nothing runs until you approve.
         </p>
-        {call.kind === "write" && (
-          <p role="note" data-kind="write">
+        {/* Any tool that isn't read-only can change data, including "unknown" ones (R11). */}
+        {call.kind !== "read" && (
+          <p role="note" data-kind={call.kind}>
             <b>This can change data in {call.sourceName}.</b> Check the details
             below. If you approve, it runs once.
           </p>
