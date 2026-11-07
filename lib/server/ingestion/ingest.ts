@@ -35,8 +35,7 @@ async function parseSource(
 ): Promise<ParsedDoc> {
   if (source.kind === "url") return fetchUrlDocument(source.url!);
   const file = await getBlobStore().get(source.blobPath!);
-  if (!file)
-    throw new Error(`Uploaded file not found yet (${source.blobPath})`); // transient
+  if (!file) throw new Error("Uploaded file not found yet"); // transient; no path (009 K4)
   const name = source.title;
   checkUploadContent(source.kind, file.bytes);
   if (source.kind === "pdf")
@@ -109,7 +108,9 @@ export async function ingestSource(
           ? e.message
           : opts.finalAttempt
             ? "Processing kept failing; try again."
-            : `Processing failed: ${(e as Error).message}`.slice(0, 300);
+            : // 009 K5: a fixed message; the cause (which can name storage paths)
+              // goes only to the redacting log below.
+              "Processing failed. Try again, or upload the file again.";
       if (!(e instanceof IngestError))
         logError("ingest", e, { sourceId: msg.sourceId });
       await setSourceStatus(db, msg.ownerId, source.id, source.version, {

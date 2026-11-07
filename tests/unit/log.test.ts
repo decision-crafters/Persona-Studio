@@ -72,6 +72,14 @@ describe("redacting logger (K4)", () => {
     expect(out).not.toContain("secret body");
   });
 
+  test("removes storage paths, which carry ids and original file names", () => {
+    expect(
+      redact(
+        "not found (knowledge/owner-1/persona-2/0b6f-divorce-notes.pdf) and snapshots/o/p/s/v1.txt",
+      ),
+    ).toBe("not found ([storage path]) and [storage path]");
+  });
+
   test("redact() is idempotent and keeps ordinary text", () => {
     expect(redact("source s-1 failed to parse")).toBe(
       "source s-1 failed to parse",

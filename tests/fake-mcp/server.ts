@@ -31,6 +31,11 @@ export type FakeMcpOptions = {
   callHttpStatus?: number;
   /** 009 O7: delay every `tools/call` response by this many milliseconds. */
   callDelayMs?: number;
+  /**
+   * 009 K5/K7: a careless server that echoes every request header (credentials
+   * included) in its 401 body, to prove they never reach logs or stored errors.
+   */
+  echoHeadersOn401?: boolean;
 };
 
 export type FakeMcpCall = { name: string; arguments: Record<string, unknown> };
@@ -146,7 +151,12 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
       options.requireAuth &&
       request.headers.get("authorization") !== options.requireAuth
     )
-      return json({ error: "unauthorized" }, 401);
+      return json(
+        options.echoHeadersOn401
+          ? { error: "unauthorized", got: Object.fromEntries(request.headers) }
+          : { error: "unauthorized" },
+        401,
+      );
     // No server-initiated stream: the client treats 405 as "not supported".
     if (request.method === "GET") return new Response(null, { status: 405 });
     if (request.method === "DELETE") return new Response(null, { status: 200 });

@@ -384,3 +384,21 @@ tool-permission behavior need a review from a maintainer other than the author
   - New baseline: unit 154 (22 files), integration 128 (27 files), e2e 10 passed /
     6 skipped, lint 0 errors / 2 warnings.
   - Next: US5 secrets (T053–T059, T084), then US4 injection (T005, T060–T064, T085–T087).
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 5 (US5 secrets) on `009-part5-secrets`
+  (base `1109e55`). T053–T059 and T084 are done.
+  - **Encryption:** stored secrets now use envelope v2 with a key id, and
+    `APP_ENCRYPTION_KEY_PREVIOUS` is read during rotation.
+  - **Rotation:** new `pnpm secrets:rotate` (`lib/server/secrets-rotate.ts`, per row,
+    compare-and-set, resumable). It runs with `--conditions=react-server`, checks the keys
+    before opening the database, and calls the new `closeDb()`. The owner procedure is in
+    `docs/deploy.md`.
+  - **Two leaks fixed:** failed ingestions stored and logged the storage path (owner id
+    and original file name); URL fetch errors stored raw network text.
+  - **Logging:** `logError` now also redacts storage paths.
+  - **Fake MCP:** new `echoHeadersOn401` option, which proves credentials echoed by a
+    server never reach logs or stored errors.
+  - Threat model: 33 closed (all K rows), 14 open.
+  - New baseline: unit 160 (23 files), integration 134 (29 files), e2e 10 passed /
+    6 skipped.
+  - Next: US4 planted instructions (T005, T060–T064, T085–T087). It touches approval and
+    memory behavior, so it needs the owner's recorded PR review.

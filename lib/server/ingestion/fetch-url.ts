@@ -58,9 +58,8 @@ export async function fetchUrlDocument(
     }));
   } catch (e) {
     if (e instanceof UrlRefusedError) throw new IngestError(e.message);
-    throw new TransientFetchError(
-      `Could not reach the page: ${(e as Error).message}`,
-    );
+    // 009 K5: no raw network error text (hosts, addresses) in the stored message.
+    throw new TransientFetchError("Could not reach the page.");
   }
   if (res.status === 401 || res.status === 403)
     throw new IngestError(
