@@ -20,6 +20,20 @@
 - Q: What do the history review and secrets scan cover (FR-022, Q10)? → A: Both: this
   repository's full history now, and the reviewed tree too if Q10 picks a fresh repository.
 
+### Owner review of the spec (PR #20), 2026-11-07
+
+- Connection pinning may add the `undici` package, pinned to an exact version, with a test
+  that ordinary fetch still works.
+- D4 is accepted. I4 is accepted on condition: it takes effect only after the approval-card
+  rows P1–P3 and I2 are closed, because those make it safe.
+- GitHub private vulnerability reporting is turned on when the repository goes public,
+  together with SECURITY.md, or on the fresh public repository if Q10 chooses one.
+- Added before work starts: a dependency vulnerability audit in CI (FR-026); session cookie
+  flags and session revocation on sign-out (FR-012); MCP auth headers never in logs (FR-016);
+  memory poisoning, with the proposal card showing where a proposal came from (FR-019a);
+  safe rendering of model output in the browser (FR-019b); the test mock model moved out of
+  production code (FR-027).
+
 ## Context
 
 Persona Studio is about to be released as open source (roadmap stage R12). Before that, the
@@ -311,7 +325,9 @@ target. The README that links to it is written in R12, and the link is checked t
   session and scope every read and write to the owner. An automated check MUST cover all of
   them, so a new route without the check fails the test suite.
 - **FR-012**: Sign-in MUST limit repeated failed attempts, and changes the owner makes MUST be
-  protected against cross-site request forgery.
+  protected against cross-site request forgery. The session cookie MUST be `Secure` (on
+  HTTPS), `HttpOnly` and `SameSite=Lax` or stricter, and signing out MUST revoke the session
+  on the server so the old cookie no longer works.
 - **FR-013**: Deleted personas, conversations, knowledge sources and memories MUST never appear
   in later retrieval, replies or exports. Removing a knowledge source keeps its citation
   snapshots by design (001 FR-013). Hard-deleting a persona (001 FR-002, built in R5) MUST remove
@@ -327,8 +343,8 @@ target. The README that links to it is written in R12, and the link is checked t
   key. Key replacement is required before the first public release; it may not be replaced by
   an accepted risk.
 - **FR-016**: Server logs and error responses MUST NOT contain credentials, session tokens,
-  encryption keys, or the full text of private knowledge or memory. Errors shown to the user
-  give a plain cause with no internal detail.
+  encryption keys, tool-source auth headers (name or value), or the full text of private
+  knowledge or memory. Errors shown to the user give a plain cause with no internal detail.
 
 **Approval and planted instructions**
 
@@ -339,6 +355,12 @@ target. The README that links to it is written in R12, and the link is checked t
   MUST be usable once. Replays, cross-conversation approvals and changed arguments are rejected.
 - **FR-019**: Instructions and data from outside sources MUST be kept separate in what the
   model receives, and fenced content MUST NOT be able to close or escape its fence.
+- **FR-019a**: A memory proposal card MUST show what prompted it (the owner's own message, a
+  knowledge passage, or a tool result) with a short excerpt, so a harmless-looking memory
+  planted by a document or tool result can be recognised before it is accepted.
+- **FR-019b**: Model output, tool results and passage text MUST be rendered in the browser as
+  text. No raw HTML or script runs, and links use only `https:` or `http:` (no `javascript:`
+  or `data:` URLs).
 
 **Uploads and abuse limits**
 
@@ -363,6 +385,10 @@ target. The README that links to it is written in R12, and the link is checked t
   the information to include, the supported versions, and a target response time.
 - **FR-025**: Sample personas, knowledge and screenshots in the repository MUST be synthetic
   and labeled as such (constitution V).
+- **FR-026**: CI MUST audit production dependencies for known vulnerabilities and fail on any
+  high or critical advisory that isn't fixed or accepted in writing.
+- **FR-027**: The test-only mock model MUST live outside the production model code, be loaded
+  only when the mock provider is selected, and be refused on a production deployment.
 
 ### Key Entities
 
@@ -399,6 +425,8 @@ target. The README that links to it is written in R12, and the link is checked t
 - **SC-009**: Write tools can't be enabled in any test until the non-author review is recorded.
   Once it is, the R11 tests pass: approve runs exactly once, decline runs 0 times, and
   concurrent approvals and replays run at most once.
+- **SC-010**: Zero high or critical dependency advisories are open at release, and the session
+  cookie check and sign-out revocation test pass.
 
 ## Assumptions
 

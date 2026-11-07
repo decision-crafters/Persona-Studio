@@ -7,7 +7,7 @@ the owner; R4 debrief F6 resolved. No new spec, decision or open question.
 
 Changes this revision:
   - 009 planned → specced: specs/009-security-hardening/ (spec, plan, research, threat model,
-    data model, contracts, quickstart, 81 tasks). Owner clarifications 2026-11-07: the owner's
+    data model, contracts, quickstart, 88 tasks). Owner clarifications 2026-11-07: the owner's
     recorded PR review counts as the non-author review; key rotation is required before
     release; the history review covers the full history plus the published tree
   - Stage table: R12 spec column reads "009 (specced)"
@@ -500,7 +500,7 @@ first release.
 - **Depends on:** 001 (R3, R4).
 - **Governed by:** C-02, C-06, C-11, C-13.
 - **Spec dir:** [specs/009-security-hardening/](specs/009-security-hardening/spec.md). The
-  release decision is `threat-model.md` (44 rows); there are 81 tasks, test-first, and the
+  release decision is `threat-model.md` (50 rows); there are 88 tasks, test-first, and the
   write-tool review record (T078) comes last.
 - **Notes:** gates R11 and R12; resolves Q8. The author of the code under review is not
   the reviewer (constitution). Owner clarifications 2026-11-07: the owner's recorded PR

@@ -26,8 +26,8 @@ The code review of `main` at `ab6127c` ([research.md](./research.md)) found the 
 - **Deletion:** uploaded files are never deleted (R9).
 - **Release:** no secrets scan, licence check, SECURITY.md or notices file; a deploy URL and real ids appear in tracked docs (R10).
 
-The release decision lives in [threat-model.md](./threat-model.md) (44 rows; 2 proposed for
-acceptance). The review record format is in [data-model.md](./data-model.md).
+The release decision lives in [threat-model.md](./threat-model.md) (50 rows; D4 accepted, I4 accepted
+on condition). The review record format is in [data-model.md](./data-model.md).
 
 ## Technical Context
 
@@ -36,7 +36,7 @@ acceptance). The review record format is in [data-model.md](./data-model.md).
 **Primary Dependencies**:
 
 - Already in the repo: Next.js 16.4.3, `better-auth` ^1.7.12, `ai` ^7.0.149, `@ai-sdk/mcp` ^2.0.82, `drizzle-orm` ^0.45.4, `@vercel/blob` ^2.8.2, `@vercel/queue`.
-- **One proposed addition:** `undici` (pinned to Node's bundled version) for connection pinning (R1). It needs owner approval under the handoff STOP rule. The fallback is `node:https` with a `lookup` option, with no new dependency.
+- **One addition, approved by the owner 2026-11-07:** `undici` at an exact version (no `^`) for connection pinning (R1), with a test that ordinary fetch still works.
 - CI only, not npm dependencies: the TruffleHog GitHub Action and `pnpm licenses` (built into pnpm).
 
 **Storage**:
@@ -69,7 +69,7 @@ acceptance). The review record format is in [data-model.md](./data-model.md).
 **Scale/Scope**:
 
 - One owner per deployment.
-- 44 threat-model rows: 13 already have tests and close with a recorded removal check; the rest need new tests or code.
+- 50 threat-model rows: 13 already have tests and close with a recorded removal check; the rest need new tests or code.
 
 ## Constitution Check
 
@@ -88,8 +88,8 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 | IX. Tested behavior at trust boundaries    | Core of the feature: every closed row needs a test shown to fail with its control removed (FR-003).                                                     | Pass   |
 | Workflow: non-author review                | Owner's recorded PR review counts while the code is agent-written (Q14, clarified 2026-11-07).                                                          | Pass   |
 
-**Post-design re-check (after Phase 1)**: still passes. The only item that needs approval is
-the `undici` dependency, which has a no-dependency fallback. No Complexity Tracking entries.
+**Post-design re-check (after Phase 1)**: still passes. The `undici` dependency was approved by the owner on
+2026-11-07. No Complexity Tracking entries.
 
 ## Project Structure
 
@@ -143,6 +143,12 @@ code it guards in `lib/server/`. Documents stay under `specs/009-security-harden
 the root-level `SECURITY.md`, `THIRD_PARTY_NOTICES.md` and `release/inventory.md`.
 
 ## Implementation decisions
+
+- **Owner review of the spec (PR #20, 2026-11-07):**
+  - `undici` approved, at an exact version, with a fetch regression test.
+  - D4 accepted. I4 accepted once P1–P3 and I2 are closed.
+  - Private vulnerability reporting is turned on when the repo goes public.
+  - Six rows added before work starts: S7 (cookie flags and sign-out revocation), K7 (MCP auth headers in logs), I5 (memory poisoning; the proposal card shows its origin), I6 (safe rendering), P8 (mock model out of production code) and L6 (dependency audit in CI). Tasks T082–T088.
 
 - **Order:** tests come first for every gap (constitution IX). Then come the removal checks for the 13 rows that already have tests, which close quickly. Release work (L1–L5) runs in parallel with code work.
 - **R11 gate:** a code constant, `WRITE_TOOLS_REVIEWED`, changed only by a PR that links the `passed` review record. It is never read from the database or from content.

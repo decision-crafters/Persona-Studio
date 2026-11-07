@@ -38,7 +38,7 @@ row-by-row status is in [threat-model.md](./threat-model.md).
 
 **Dependency:** Node's built-in `fetch` only accepts a custom dispatcher from the `undici` package, which isn't a direct dependency today. Node 24 bundles undici 6.21.0.
 
-- **Preferred:** add `undici` pinned to the version Node bundles. This needs owner approval under the handoff STOP rule (task T001).
+- **Chosen (owner approved 2026-11-07):** add `undici` at an exact version, with no `^`, plus a test that ordinary fetch still works (T001, T038).
 - **Fallback with no new dependency:** implement `pinnedFetch` over `node:https` with a `lookup` option, adapting the response to a web `Response`, including streaming for the MCP transport.
 
 **Alternatives considered:**
@@ -269,7 +269,7 @@ For write tools (R11), the review record is a tracked file, `specs/009-security-
   - Allowed: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, CC0-1.0, BlueOak-1.0.0 and Unlicense. Anything else is flagged.
   - Generate `THIRD_PARTY_NOTICES.md` from the same output.
   - A CI step fails on a licence that isn't allowed or accepted.
-- **SECURITY.md:** use GitHub private vulnerability reporting (enabled in repository settings by the owner), with what to include, supported versions (latest release) and a target first response of 7 days. Link it from the README in R12.
+- **SECURITY.md:** use GitHub private vulnerability reporting (the owner turns it on when the repository goes public, together with SECURITY.md, or on the fresh public repository if Q10 chooses one), with what to include, supported versions (latest release) and a target first response of 7 days. Link it from the README in R12.
 
 ## R11. Review record (owner decision 2026-11-07, Q14)
 

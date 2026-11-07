@@ -71,10 +71,11 @@ research and books come after it (Q9, owner decision 2026-11-06). Work in this o
    free plan's branch limit was full of preview branches from merged PRs). It was fixed in the
    Vercel and Neon settings (ROADMAP.md 1.5.2, R4 F6).
 3. **Spec 009** (`specs/009-security-hardening`): specced 2026-11-07 (spec, plan, threat
-   model, 81 tasks). **Waiting on the owner's review of the spec PR.** Then implement it with
-   `SPECIFY_FEATURE_DIRECTORY=specs/009-security-hardening`, starting with T001 (the owner
-   approves or declines the `undici` dependency) and the US1 removal checks. It gates R11
-   and R12.
+   model, 88 tasks). Reviewed by the owner on 2026-11-07 (PR #20): `undici` approved at an
+   exact version, D4 accepted, I4 accepted once P1–P3 and I2 are closed, and six rows added
+   (T082–T088). Implement it with `SPECIFY_FEATURE_DIRECTORY=specs/009-security-hardening`,
+   starting with Phase 2 (T082 moves the mock model first) and the US1 removal checks. It
+   gates R11 and R12.
 4. **R5** (below), then **R6**, then **R11** once the 009 review has passed, then **R12**.
 
 The public repo gets generic MCP support and docs only; service-specific setups (Notion,
@@ -299,7 +300,8 @@ tool-permission behavior need a review from a maintainer other than the author
   (outside the repo), fixed in settings. Spec 009 is written on `009-security-hardening`:
   spec (owner clarifications: the recorded PR review counts as the non-author review, key
   rotation is required, the history review covers full history plus the published tree),
-  plan, research (code map at `ab6127c`), threat model (44 rows: 13 close with removal checks
-  only, P7 is deferred to R11), data model, contracts, quickstart and 81 tasks. The analyze
+  plan, research (code map at `ab6127c`), threat model (44 rows at first, 50 after the owner's review: 13
+  close with removal checks only, P7 is deferred to R11), data model, contracts, quickstart and
+  81 tasks (88 after the review). The analyze
   pass found 0 critical issues, and F1–F5 are fixed. Preflight at `ab6127c` matched (unit 114,
   integration 76). ROADMAP.md 1.5.2. No code changed.

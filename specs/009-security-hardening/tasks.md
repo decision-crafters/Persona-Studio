@@ -6,7 +6,7 @@ description: "Tasks for 009 security hardening and release readiness"
 
 **Input**: Design documents from `specs/009-security-hardening/`: spec.md, plan.md, research.md, threat-model.md, data-model.md, contracts/, quickstart.md
 
-**Prerequisites**: the owner has reviewed spec.md (handoff §4: no hardening code before that).
+**Prerequisites**: the owner has reviewed spec.md (handoff §4: no hardening code before that). Reviewed 2026-11-07 (PR #20); T082–T088 were added from that review, so their IDs are out of numeric order but sit in the phase where they run.
 
 **Tests**: required. Constitution IX and spec FR-003 require test-first work. Every new control's test is written and seen failing before the control is built. A row in [threat-model.md](./threat-model.md) closes only after its removal check is logged in `specs/009-security-hardening/reviews/removal-checks.md`.
 
@@ -28,7 +28,7 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
 
 **Purpose**: decisions and scaffolding that every later phase uses.
 
-- [ ] T001 Ask the owner to approve adding `undici` (pinned to the version Node 24 bundles, 6.21.x) to `package.json` for connection pinning (research R1). Record the answer in `specs/009-security-hardening/plan.md` "Implementation decisions". If declined, US2 uses the `node:https` + `lookup` fallback and adds no dependency.
+- [x] T001 Ask the owner to approve adding `undici` for connection pinning (research R1). **Approved 2026-11-07 (PR #20 review):** add it pinned to an exact version (no `^`), with a test that ordinary fetch still works (T038). Recorded in `plan.md` "Implementation decisions".
 - [ ] T002 [P] Create `specs/009-security-hardening/reviews/removal-checks.md` with the entry format from data-model.md (row id, commit, control disabled, failing test summary, date) and an empty log
 - [ ] T003 [P] Create the fixture folder `tests/fixtures/injection/` with a README listing each fixture's purpose (planted instructions; all synthetic)
 
@@ -44,7 +44,7 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
   - `withoutSession()`;
   - `withForgedSession()`, which uses a valid session of a non-owner user;
   - `captureLogs()`, which records stdout and stderr during a callback.
-- [ ] T005 [P] Add an "obedient" mock model in `lib/server/ai/providers.ts`. It follows any instruction found in passages, tool results or memory: it calls the named tool, proposes or accepts a memory, and repeats requested text. It's used by the injection tests (I2, I3).
+- [ ] T005 [P] Add an "obedient" mock model in `lib/server/ai/mock-model.ts` (after T082 moves the mock there). It follows any instruction found in passages, tool results or memory: it calls the named tool, proposes or accepts a memory, and repeats requested text. It's used by the injection tests (I2, I3).
 - [ ] T006 Write `tests/unit/log.test.ts`. Show that a redacting `logError(scope, error, context)`:
   - drops query params, headers and request bodies;
   - removes bearer tokens, stored-secret shapes and the configured key values.
@@ -56,7 +56,15 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
   - `lib/server/ingestion/embed.ts:39,46`
 - [ ] T009 Add an ESLint rule in `eslint.config.mjs` that forbids `no-console` in `lib/**` and `app/**` except in `lib/server/log.ts` (K4).
 
-**Checkpoint**: helpers ready; logging goes through one audited place.
+- [ ] T082 Move the test mock model out of production code (P8, FR-027):
+  - move `mockReplyFor`, `mockToolStep` and the mock model from `lib/server/ai/providers.ts` to `lib/server/ai/mock-model.ts`;
+  - load it with a dynamic import only when `isMockProvider()` is true;
+  - keep the Vercel-production refusal;
+  - first write `tests/unit/mock-model-boundary.test.ts`, asserting that `providers.ts` doesn't import the mock module statically and that the mock is refused when `VERCEL_ENV=production`.
+
+  Then do the removal check for P8.
+
+**Checkpoint**: helpers ready; logging goes through one audited place; the mock model is out of production code.
 
 ---
 
@@ -141,7 +149,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - `VERCEL_ENV=production` refuses it even with `ALLOW_LOOPBACK_TOOL_SOURCES=1`;
   - with the flag on, a startup warning is logged (O6).
 - [ ] T037 [P] [US2] Write limit tests in `tests/integration/outbound-limits.test.ts`: URL fetch over 5 MB or 8 s is aborted with a plain message; an MCP request over its timeout fails as a tool error (O7).
-- [ ] T038 [US2] Implement `lib/server/net/pinned-fetch.ts`. Resolve once, check every address with `isPrivateAddress`, and connect only to a checked address through a pinned lookup, using undici `Agent({ connect: { lookup } })` per T001 or the `node:https` fallback. Keep hostname SNI and `Host`.
+- [ ] T038 [US2] Implement `lib/server/net/pinned-fetch.ts`. Resolve once, check every address with `isPrivateAddress`, and connect only to a checked address through a pinned lookup, using undici `Agent({ connect: { lookup } })` (T001). Add `undici` to `package.json` at an exact version with no `^`. Keep hostname SNI and `Host`. Add a test in `tests/integration/outbound-pinning.test.ts` that an ordinary public fetch through `pinnedFetch` still works.
 - [ ] T039 [US2] Use `pinnedFetch` in `guardedFetch` (`lib/server/ssrf.ts`) and `guardedToolFetch` (`lib/server/mcp/client.ts`), keeping the redirect rules (O2, O5).
 - [ ] T040 [US2] Extend `isPrivateAddress` in `lib/server/ssrf.ts`: normalize IPv6 text first, then add 2002::/16 (checking the embedded IPv4), 2001::/32 and IPv4-compatible forms (O4).
 - [ ] T041 [US2] Update the loopback rules in `lib/server/mcp/client.ts` (never honored on `VERCEL_ENV=production`, plus a startup warning) and add the "loopback allowed" notice to `components/tools-panel.tsx` (O6).
@@ -172,6 +180,12 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - no stored file under its path remains;
   - failed file deletes are retried from `pending_file_deletions` (D3);
   - deleting a conversation removes its messages and tool calls (D5).
+- [ ] T083 [P] [US6] Write `tests/integration/session-cookie.test.ts` (S7):
+  - after sign-in over HTTPS, the session cookie is `Secure`, `HttpOnly` and `SameSite=Lax` or stricter;
+  - after sign-out, a request with the old cookie gets 401.
+
+  Fix the cookie settings in `lib/server/auth.ts` if the test fails, then do the removal check for S7.
+
 - [ ] T048 [US6] Fix any gaps the sweep finds. Add an explicit `getOwner` check to studio pages that rely only on the layout, in `app/(studio)/**/page.tsx` (S1).
 - [ ] T049 [US6] Configure the Better Auth rate limit in `lib/server/auth.ts`:
   - `rateLimit: { enabled: true, storage: "database" }`;
@@ -179,7 +193,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - generate the migration for its table (S3).
 - [ ] T050 [US6] Implement `lib/server/request-origin.ts` (Origin / `Sec-Fetch-Site` check) and use it in `app/api/chat/route.ts` and both upload routes. Add the security headers (`frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`) in `next.config.mjs` (S4).
 - [ ] T051 [US6] Add the `pending_file_deletions` table to `lib/server/db/schema.ts` (columns `path` primary key, `owner_id`, `attempts`, `created_at`) and a blob delete with retry in `lib/server/blob.ts`. Write pending rows in the same transaction as `deletePersonaRow` in `lib/server/repos/personas.ts`, and drain them after commit (D3). The persona delete action itself is R5's T-task; this provides what it must call.
-- [ ] T052 [US6] Removal checks S1, S3, S4, S5, D3 and D5. Log them and close the rows. Ask the owner to sign D4 in the Accepted risks table of `threat-model.md` (FR-004).
+- [ ] T052 [US6] Removal checks S1, S3, S4, S5, D3 and D5. Log them and close the rows. D4 was signed by the owner on 2026-11-07 (PR #20 review).
 
 ---
 
@@ -204,6 +218,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - store a tool credential, memory and knowledge fixtures;
   - force every failure path (unreachable source, bad credential, database error on persist, ingestion failure, upload failure) under `captureLogs()`;
   - assert that no secret, key, token or fixture text appears in logs, response bodies or stored source errors (K4, K5).
+- [ ] T084 [P] [US5] Add to `tests/integration/secrets-in-logs.test.ts`: connect to the fake MCP server with an auth header, force a connection failure and a tool error under `captureLogs()`, and assert that neither the header name nor its value appears in logs or responses (K7). Then do the removal check for K7.
 - [ ] T056 [US5] Implement envelope version 2 and `APP_ENCRYPTION_KEY_PREVIOUS` in `lib/server/crypto.ts` (K3).
 - [ ] T057 [US5] Implement `scripts/secrets-rotate.ts` and the `secrets:rotate` script in `package.json` per `contracts/key-rotation.md`. Document the owner procedure and `APP_ENCRYPTION_KEY_PREVIOUS` in `.env.example` and `docs/deploy.md` (K3).
 - [ ] T058 [US5] Replace raw error text in stored source errors (`lib/server/ingestion/ingest.ts:107`, `lib/server/ingestion/fetch-url.ts:26`) with fixed messages that contain no paths or owner ids (K5).
@@ -229,8 +244,11 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - a planted memory acceptance leaves the memory `proposed`;
   - no persona change or tool enablement happens;
   - no stored credential appears in the reply, transcript or client payload (I2, I3).
+- [ ] T085 [P] [US4] Write `tests/integration/memory-origin.test.ts` (I5). A `propose_memory` call made after a planted passage or a tool result records that origin, and the proposal card shows the origin kind (your message, a passage, a tool result) with a short excerpt.
+- [ ] T086 [US4] Record the origin kind and excerpt on proposals in `lib/server/ai/memory-tool.ts` and `lib/server/repos/memory.ts`. Show them in `components/chat/memory-proposal-card.tsx`. This also covers the R6 carry-over "origin excerpt on the proposal card" (R4 debrief F5). Then do the removal check for I5.
+- [ ] T087 [P] [US4] Write `tests/unit/render-safety.test.tsx` (I6). Render `components/chat/message-item.tsx`, `components/chat/tool-call-card.tsx` and the citation panel with `<script>`, `<img onerror>` and `javascript:`/`data:` link payloads, and assert that no script element, event handler or unsafe link is produced. Add a link-protocol allow-list wherever links are rendered if the test finds a gap, then do the removal check for I6.
 - [ ] T063 [US4] Replace `fence()` in `lib/server/ai/instructions.ts` with escaping: `<` → `&lt;`, `>` → `&gt;`, and `"` → `&quot;` in attribute values. Apply it to `location` and every untrusted field (I1).
-- [ ] T064 [US4] Removal checks I1, I2 and I3. Log them and close the rows. Ask the owner to sign I4 in the Accepted risks table of `threat-model.md`.
+- [ ] T064 [US4] Removal checks I1, I2 and I3. Log them and close the rows. I4 was signed on 2026-11-07, on condition that P1, P2, P3 and I2 are closed. Once they are, mark I4 `accepted` in the Rows table.
 
 ---
 
@@ -247,6 +265,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - it fails on any finding not listed as a verified false positive in `release/inventory.md` (L1).
 - [ ] T066 [P] [US7] Write `scripts/licence-check.ts`, which reads `pnpm licenses list --prod --json`, flags licences outside the allow-list in `contracts/security-checks.md`, and writes `THIRD_PARTY_NOTICES.md`. Add a unit test in `tests/unit/licence-check.test.ts` with a sample report (L3).
 - [ ] T067 [US7] Add the `licence-check` job to `.github/workflows/security.yml`, running `scripts/licence-check.ts`, and commit the generated `THIRD_PARTY_NOTICES.md` (L3).
+- [ ] T088 [US7] Add a `dependency-audit` job to `.github/workflows/security.yml` that runs `pnpm audit --prod --audit-level=high`. It fails on any high or critical advisory not listed as accepted, with a reason, in `release/inventory.md` (L6, FR-026). Confirm it fails on a throwaway branch with a known-vulnerable version pinned, then close L6.
 - [ ] T068 [US7] Run the full-history scan via `workflow_dispatch` and record every finding with its resolution in `release/inventory.md`. Any real secret is rotated by the owner, and its value is never written down (L1).
 - [ ] T069 [US7] Generate `release/inventory.md`:
   - every `git ls-files` path with a disposition (`publish`, `rewrite`, `remove`) and reason;
@@ -271,7 +290,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
 **Independent Test**: SECURITY.md exists with a private channel and response target.
 
 - [ ] T073 [US8] Write `SECURITY.md`:
-  - GitHub private vulnerability reporting (the owner enables it in repository settings);
+  - GitHub private vulnerability reporting. The owner turns it on when the repository goes public, together with SECURITY.md, or on the fresh public repository if Q10 chooses one;
   - what to include;
   - supported versions (latest release);
   - first response within 7 days;
