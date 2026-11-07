@@ -10,9 +10,12 @@ Changes this revision:
     (b) a no-signup "Try it" sandbox, mock model by default, one synthetic persona, tool
     step against a free no-auth public MCP server (read tools only, behind approval cards);
     (c) a "Deploy with Vercel" call to action after the demo. Abuse controls recorded
+  - R12 landing demo (owner, 2026-11-07): (d) a labeled "Coming soon: group rooms" preview
+    segment at the end of the video (three synthetic personas, scripted or mocked), linked
+    to R7; it becomes a live sandbox room when R7 ships
   - New Q15: does the sandbox ever use a real model? (default: no, mock only)
 
-Specs affected: R12
+Specs affected: R12 (references R7)
 Open questions added/resolved: Q15 added
 
 Previous revisions: 1.7.0 (2026-11-07) Q12 revised, 010 added. Before that:
@@ -423,6 +426,13 @@ first release.
       `read_wiki_contents`, `ask_wiki_question`). The persona should fit the server (a docs
       guide); recheck both endpoints and their terms when built;
     - (c) a **Deploy with Vercel** call to action after the demo;
+    - (d) a clearly labeled **"Coming soon: group rooms"** segment at the end of the video:
+      three synthetic personas with distinct viewpoints (for example a skeptic, a builder
+      and a user advocate) discuss one topic, take turns with a visible next speaker and a
+      color per persona, each cites its own sources, and they end with a summarized
+      solution. It may be scripted or mocked but must be labeled as a preview. Group rooms
+      are R7, not the first release; when R7 ships, this segment becomes a live sandbox
+      room. Synthetic content only (C-13);
     - abuse controls: the existing 009 rate limits applied to sandbox visitors, no write
       tools in the sandbox, and an allowlist containing only the demo MCP endpoint. Whether
       the sandbox ever uses a real model is Q15.
