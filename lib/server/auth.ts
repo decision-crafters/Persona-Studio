@@ -13,6 +13,7 @@ import {
   verification,
   workspaceSettings,
 } from "./db/schema";
+import { authBaseUrl } from "./mcp/oauth/app-origin";
 
 /** The single owner of this deployment, or null before first-run setup (FR-029). */
 export async function getDeploymentOwnerId(db?: Db): Promise<string | null> {
@@ -50,11 +51,7 @@ function buildAuth(
   const ownerEmail = env.OWNER_EMAIL?.trim().toLowerCase() || undefined;
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
-    baseURL:
-      env.BETTER_AUTH_URL ||
-      (env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : undefined),
+    baseURL: authBaseUrl(env),
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user, session, account, verification, rateLimit },

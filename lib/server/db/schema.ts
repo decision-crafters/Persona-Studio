@@ -131,6 +131,23 @@ export const toolSourceStatus = pgEnum("tool_source_status", [
   "connected",
   "error",
   "drifted",
+  /** 010: the server needs an OAuth sign-in (research R12). */
+  "needs_sign_in",
+]);
+/** 010 FR-001a: each tool source uses exactly one way to authenticate. */
+export const toolAuthMethod = pgEnum("tool_auth_method", [
+  "none",
+  "header",
+  "oauth",
+]);
+export const oauthRegistration = pgEnum("oauth_registration", [
+  "dynamic",
+  "manual",
+]);
+export const oauthStatus = pgEnum("oauth_status", [
+  "not_connected",
+  "connected",
+  "reconnect_needed",
 ]);
 export const toolKind = pgEnum("tool_kind", ["read", "write", "unknown"]);
 export const toolPermission = pgEnum("tool_permission", [
@@ -375,6 +392,13 @@ export const toolSources = pgTable(
     authHeaderName: text("auth_header_name"),
     /** AES-256-GCM ciphertext. Never select into client payloads (FR-025). */
     authHeaderCiphertext: bytea("auth_header_ciphertext"),
+    /** 010 FR-001a: header token or OAuth sign-in, never both. */
+    authMethod: toolAuthMethod("auth_method").notNull().default("none"),
+    /** 010 FR-018: the shared sign-in this source uses (auth_method = 'oauth'). */
+    oauthConnectionId: text("oauth_connection_id").references(
+      () => oauthConnections.id,
+      { onDelete: "set null" },
+    ),
     status: toolSourceStatus("status").notNull().default("untested"),
     lastError: text("last_error"),
     lastCheckedAt: ts("last_checked_at"),
@@ -382,7 +406,16 @@ export const toolSources = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("tool_sources_owner_idx").on(t.ownerId, t.personaId)],
+  (t) => [
+    index("tool_sources_owner_idx").on(t.ownerId, t.personaId),
+    index("tool_sources_oauth_idx").on(t.ownerId, t.oauthConnectionId),
+    check(
+      "tool_sources_one_auth_method",
+      sql`(${t.authMethod} = 'header' and ${t.oauthConnectionId} is null)
+        or (${t.authMethod} = 'oauth' and ${t.authHeaderCiphertext} is null and ${t.authHeaderName} is null)
+        or (${t.authMethod} = 'none' and ${t.authHeaderCiphertext} is null and ${t.oauthConnectionId} is null)`,
+    ),
+  ],
 );
 export const tools = pgTable(
   "tools",
@@ -575,7 +608,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
@@ -595,4 +628,104 @@ export const pendingFileDeletions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("pending_file_deletions_owner_idx").on(t.ownerId)],
+);
+
+// --- 010 OAuth sign-in for tool sources (specs/010-oauth-tool-sources/data-model.md) ---
+// Ciphertext columns use the 009 envelope (encryptSecret) and are never selected into
+// DTOs, exports or logs (010 FR-013, FR-014). `client_id` always means the provider's
+// OAuth client ID string; a reference to an oauth_clients row is `oauth_client_id`.
+
+/** A client registration, one per (owner, authorization server, redirect URI). */
+export const oauthClients = pgTable(
+  "oauth_clients",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    issuer: text("issuer").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    clientId: text("client_id").notNull(),
+    clientSecretCiphertext: bytea("client_secret_ciphertext"),
+    clientSecretExpiresAt: ts("client_secret_expires_at"),
+    registration: oauthRegistration("registration").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("oauth_clients_owner_issuer_redirect_uq").on(
+      t.ownerId,
+      t.issuer,
+      t.redirectUri,
+    ),
+  ],
+);
+
+/** The shared sign-in, one per (owner, MCP server resource) (010 FR-018). */
+export const oauthConnections = pgTable(
+  "oauth_connections",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    resourceUrl: text("resource_url").notNull(),
+    issuer: text("issuer").notNull(),
+    oauthClientId: text("oauth_client_id").references(() => oauthClients.id, {
+      onDelete: "set null",
+    }),
+    providerName: text("provider_name").notNull(),
+    scopes: text("scopes").notNull().default(""),
+    accessTokenCiphertext: bytea("access_token_ciphertext"),
+    refreshTokenCiphertext: bytea("refresh_token_ciphertext"),
+    tokenType: text("token_type"),
+    expiresAt: ts("expires_at"),
+    status: oauthStatus("status").notNull().default("not_connected"),
+    version: integer("version").notNull().default(0),
+    refreshLeaseUntil: ts("refresh_lease_until"),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("oauth_connections_owner_resource_uq").on(
+      t.ownerId,
+      t.resourceUrl,
+    ),
+    check(
+      "oauth_connections_tokens_when_connected",
+      sql`${t.status} <> 'connected' or ${t.accessTokenCiphertext} is not null`,
+    ),
+    check(
+      "oauth_connections_no_tokens_when_not_connected",
+      sql`${t.status} = 'connected' or (${t.accessTokenCiphertext} is null and ${t.refreshTokenCiphertext} is null)`,
+    ),
+  ],
+);
+
+/** A short-lived, single-use sign-in in progress (010 FR-004, FR-005; research R5). */
+export const oauthPendingSignIns = pgTable(
+  "oauth_pending_sign_ins",
+  {
+    /** SHA-256 (hex) of the random state; the plain state is never stored. */
+    stateHash: text("state_hash").primaryKey(),
+    ownerId: ownerId(),
+    /** SHA-256 (hex) of the Better Auth session id that started the sign-in. */
+    sessionHash: text("session_hash").notNull(),
+    resourceUrl: text("resource_url").notNull(),
+    toolSourceId: text("tool_source_id")
+      .notNull()
+      .references(() => toolSources.id, { onDelete: "cascade" }),
+    oauthClientId: text("oauth_client_id")
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: "cascade" }),
+    codeVerifierCiphertext: bytea("code_verifier_ciphertext").notNull(),
+    issuer: text("issuer").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("oauth_pending_owner_resource_idx").on(t.ownerId, t.resourceUrl),
+    check(
+      "oauth_pending_ttl",
+      sql`${t.expiresAt} <= ${t.createdAt} + interval '10 minutes'`,
+    ),
+  ],
 );

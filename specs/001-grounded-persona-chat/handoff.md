@@ -14,7 +14,7 @@ the next agent.
 | Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
 | Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
 | Roadmap stage done     | R4 (US4), verified live 2026-11-06 (`checklists/r4-live-check.md`)                                                  |
-| Next stage             | **Preview-deploy failure first, then spec 009, then R5 (US5)** (see §4 order of work)                               |
+| Next stage             | **Spec 010 (OAuth sign-in), then R5 (US5)** (see §4 order of work)                                                  |
 
 Check the pin before you do anything:
 
@@ -76,7 +76,12 @@ research and books come after it (Q9, owner decision 2026-11-06). Work in this o
    (T082–T088). Implement it with `SPECIFY_FEATURE_DIRECTORY=specs/009-security-hardening`,
    starting with Phase 2 (T082 moves the mock model first) and the US1 removal checks. It
    gates R11 and R12.
-4. **R5** (below), then **R6**, then **R11** once the 009 review has passed, then **R12**.
+4. **Spec 010** (`specs/010-oauth-tool-sources`, OAuth sign-in for tool sources): **next,
+   owner decision 2026-11-07**, so the R12 guide can list OAuth servers as supported at
+   release. Six PRs per `tasks.md` (PR 1 foundation: T001–T013). Every PR needs the
+   owner's recorded comment review (Q14). Implement with
+   `SPECIFY_FEATURE_DIRECTORY=specs/010-oauth-tool-sources`.
+5. **R5** (below), then **R6**, then **R12**. (R11 is done.)
 
 The public repo gets generic MCP support plus **example docs** for connecting popular
 official MCP servers (GitHub, Notion, Google Drive, Tavily) in R12's "Connecting MCP servers"
@@ -495,3 +500,12 @@ tool-permission behavior need a review from a maintainer other than the author
   implements the flow, and its `fetchFn` lets every request use `guardedToolFetch`.
   ROADMAP.md 1.8.1: 010 specced, stage placement left to the owner. **No implementation until
   the owner reviews the spec and plan.**
+- 2026-11-07 · Claude Code (Opus 5.5) · Owner placed 010 next (before R5, R6, R12). 010
+  PR 1 (foundation, T001–T013) on branch `010-part1-foundation`: migration 0004 (three OAuth
+  tables, `tool_sources.auth_method` with a one-method check and a header backfill,
+  `needs_sign_in`, `oauth_sign_in` rate-limit action), `setToolSourceAuthMethod`,
+  connection release on switch and removal, origin and resource checks, the guarded OAuth
+  fetch, and a fake OAuth authorization server in `tests/fake-mcp/server.ts`. Removal checks
+  for T3, T4, T9 and T10 logged. The 009 rotation fixture now sets `auth_method`.
+  - New baseline: unit 204, integration 176.
+  - **Needs the owner's recorded review** (tool behaviour).

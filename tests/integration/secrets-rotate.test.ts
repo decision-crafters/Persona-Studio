@@ -36,6 +36,7 @@ async function seedSecrets(n: number) {
       url: "https://mcp.example/mcp",
       authHeaderName: "Authorization",
       authHeaderCiphertext: encryptSecret(`Bearer secret-${i}`, oldKey),
+      authMethod: "header", // 010 FR-001a: one auth method per source
     });
   }
   return { db, ids };
