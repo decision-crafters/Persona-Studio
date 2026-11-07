@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.0 → 1.8.1
+Bump rationale: PATCH. Status transition for 010 (undecided → specced), filling in the
+outcome and scope that an undecided entry may leave undefined. No new spec, decision or open
+question, and no existing entry changes.
+
+Changes this revision:
+  - 010 undecided → specced: spec dir specs/010-oauth-tool-sources/, outcome and scope
+    defined, owner clarifications recorded (shared sign-in per MCP server, one auth method
+    per source, owner-entered clients in scope). Stage placement left to the owner
+
+Specs affected: 010
+Open questions added/resolved: none
+
+Previous revisions: 1.8.0 (2026-11-07) R12 landing demo, Q15. Before that:
 Version change: 1.7.0 → 1.8.0
 Bump rationale: MINOR. Material scope addition to R12 (a public landing demo) and a new
 Open Question (Q15). No decision reversed; C-13 holds (synthetic content only).
@@ -625,17 +639,32 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 010 — OAuth sign-in for tool sources [status: undecided]
+### 010 — OAuth sign-in for tool sources [status: specced]
 
 - **Description:** connect MCP servers that only offer an OAuth sign-in, not a fixed header
   token, so more official servers work without a bridge.
-- **Outcome:** _to be defined_
-- **Scope (in):** _to be defined_
+- **Outcome:** the owner connects an OAuth-only remote MCP server from the Tools tab, it
+  stays connected through token expiry, and sign-out removes access. Tools and approvals work
+  exactly as for header-token sources, and every new risk (threat-model rows T1–T11) is closed
+  by a test with a removal check.
+- **Scope (in):** MCP authorization flow (protected-resource and authorization-server
+  discovery, automatic registration, PKCE and state, callback, refresh, RFC 7009
+  revocation); one shared sign-in per MCP server across personas, with permissions per
+  persona; one auth method per source; an owner-entered client ID and secret when automatic
+  registration isn't offered; tokens encrypted and covered by `secrets:rotate`; every OAuth
+  request through the 009 guarded outbound path.
+- **Scope (out):** OAuth for model providers; multi-user (005); service presets in code
+  (Q12); stdio servers; separate sign-ins to one server per persona.
 - **Depends on:** 001 US3 (tool sources), 009 (credential storage, key rotation, outbound
-  rules).
-- **Notes:** added 2026-11-07 with the Q12 revision. The R12 guide lists OAuth-only servers
-  as not yet supported. Tokens would be stored encrypted like other tool-source credentials
-  (FR-025), and refresh tokens fall under the 009 threat model.
+  rules), R11 (write tools behind approval).
+- **Spec dir:** `specs/010-oauth-tool-sources/` (spec, plan, research, data model, threat
+  model T1–T11, contract, quickstart, 50 tasks in 6 PRs).
+- **Notes:** added 2026-11-07 with the Q12 revision; specced the same day. Owner
+  clarifications 2026-11-07: shared sign-in per MCP server, one auth method per source,
+  owner-entered clients in scope. No new dependency. Each PR changes tool behaviour, so it
+  needs the owner's recorded comment review (Q14). Its place in the stage order (before or
+  after R12) is the owner's decision; until it ships, the R12 guide lists OAuth-only servers
+  as not yet supported.
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -762,4 +791,4 @@ first release.
 
 ---
 
-**Version**: 1.8.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.8.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

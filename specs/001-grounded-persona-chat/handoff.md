@@ -486,3 +486,12 @@ tool-permission behavior need a review from a maintainer other than the author
   "Connecting MCP servers" guide, which must state honestly that header-token HTTP/SSE
   servers work, stdio servers need a bridge, and OAuth-only servers aren't supported yet. New
   backlog entry 010 (OAuth sign-in for tool sources, undecided). §4 is updated to match.
+- 2026-11-07 · Claude Code (Opus 5.5) · Spec 010 (OAuth sign-in for tool sources) specced,
+  docs only, on branch `010-oauth-tool-sources`. Spec, plan, research (R1–R14), data model,
+  threat-model rows T1–T11, contract, quickstart, and 50 tasks in 6 PRs. The owner answered
+  three clarifications: one shared sign-in per MCP server across personas (permissions stay
+  per persona), one auth method per source, and owner-entered clients in scope. Analyze found
+  no critical issues; the 6 top findings were fixed. No new dependency: `@ai-sdk/mcp` already
+  implements the flow, and its `fetchFn` lets every request use `guardedToolFetch`.
+  ROADMAP.md 1.8.1: 010 specced, stage placement left to the owner. **No implementation until
+  the owner reviews the spec and plan.**
