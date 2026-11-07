@@ -78,8 +78,10 @@ research and books come after it (Q9, owner decision 2026-11-06). Work in this o
    gates R11 and R12.
 4. **R5** (below), then **R6**, then **R11** once the 009 review has passed, then **R12**.
 
-The public repo gets generic MCP support and docs only; service-specific setups (Notion,
-Google Drive, read-only GitHub) belong to the private fork (R13, Q12). Don't add them here.
+The public repo gets generic MCP support plus **example docs** for connecting popular
+official MCP servers (GitHub, Notion, Google Drive, Tavily) in R12's "Connecting MCP servers"
+guide (Q12 revised 2026-11-07). The owner's own setups, accounts, tokens and private prompts
+belong to the private fork (R13); never add those, or service presets in code, here.
 
 **Open owner decisions (don't act on these until ROADMAP.md records an answer):** Q10
 (fresh public repo vs. making this one public), Q11 (private fork model), Q13 (public
@@ -479,3 +481,8 @@ tool-permission behavior need a review from a maintainer other than the author
   - New baseline: unit 187, integration 152, e2e 10 passed / 6 skipped.
   - **Needs the owner's recorded review** (tool permissions).
   - Next: R5 (US5), then R6, then R12.
+- 2026-11-07 · Claude Code (Opus 5.5) · ROADMAP.md 1.7.0 (owner agreed): Q12 revised. The
+  public example guides for GitHub, Notion, Google Drive and Tavily go into R12's
+  "Connecting MCP servers" guide, which must state honestly that header-token HTTP/SSE
+  servers work, stdio servers need a bridge, and OAuth-only servers aren't supported yet. New
+  backlog entry 010 (OAuth sign-in for tool sources, undecided). §4 is updated to match.
