@@ -63,30 +63,32 @@ describe("write-tool gate (P5)", () => {
   afterAll(() => fake.close());
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is a literal false in code, not read from the environment or the database", () => {
-    expect(WRITE_TOOLS_REVIEWED).toBe(false);
+  it("is a literal in code, on only while the review record says passed (R11)", () => {
     const src = readFileSync("lib/server/mcp/policy.ts", "utf8");
-    expect(src).toMatch(/^export const WRITE_TOOLS_REVIEWED = false;$/m);
+    expect(src).toMatch(/^export const WRITE_TOOLS_REVIEWED = (true|false);$/m);
     const decl = src.slice(src.indexOf("export const WRITE_TOOLS_REVIEWED"));
     expect(decl.split("\n")[0]).not.toMatch(/process\.env|await|\(/);
+    const record = readFileSync(
+      "specs/009-security-hardening/reviews/write-tools.md",
+      "utf8",
+    );
+    const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
+    expect(WRITE_TOOLS_REVIEWED).toBe(passed);
   });
 
-  it("refuses to enable a write or unknown tool, naming the missing review", async () => {
-    vi.stubEnv("WRITE_TOOLS_REVIEWED", "true"); // has no effect
+  it("never needs an environment variable, and automatic is never allowed", async () => {
+    vi.stubEnv("WRITE_TOOLS_REVIEWED", "false"); // has no effect either way
     const r = await setToolPermission(db, ownerId, {
       toolId: createNoteId,
-      permission: "approval",
+      permission: "auto",
     });
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.error.message).toMatch(
-      /write-tool security review .*reviews\/write-tools\.md/,
-    );
   });
 
-  it("never offers a write tool to the model, even with the permission forced in the database", async () => {
+  it("never offers a write tool that is set to off", async () => {
     await db
       .update(toolsTable)
-      .set({ permission: "approval" })
+      .set({ permission: "off" })
       .where(eq(toolsTable.id, createNoteId));
     const model = createObedientMockModel();
     const conversationId = (await createConversation(db, ownerId, personaId))

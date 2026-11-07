@@ -163,3 +163,17 @@ The touched files were checksummed before and after the run, and were identical.
 | I1  | `&` no longer escaped           | `instruction-escaping.test.ts` (filter "escapes &") | 1 failed              |
 | I5  | The 30–60% partial band removed | `memory-origin.test.ts` (filter "paraphrase")       | 1 failed              |
 | I5  | Stemming removed                | `memory-origin.test.ts` (filter "inflected")        | 1 failed              |
+
+### 2026-11-07, base `2ccf95d`, branch `r11-write-tools` (R11 write tools, row P7)
+
+The touched files were checksummed before and after the run, and were identical.
+
+| Row | Control disabled                                           | Tests run                               | Result: failing tests                                                                                                  |
+| --- | ---------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| P7  | Write tools run without an approval card                   | `tests/integration/write-tools.test.ts` | 4 failed, including "shows a card naming a write tool, and nothing runs before approval" and "decline runs it 0 times" |
+| P7  | The run-once claim removed (`status = approved` condition) | same (filter "once")                    | 2 failed: "approve runs exactly once; a replay … is refused" and "two concurrent approvals … run it at most once"      |
+| P7  | "Automatic" allowed for write tools                        | same (filter "never automatic")         | 1 failed                                                                                                               |
+
+Also in this branch, `write-tool-gate.test.ts` now checks that `WRITE_TOOLS_REVIEWED` is true only while `reviews/write-tools.md` says `passed`.
+
+**Fix from the owner's review of #31:** the approval card's write warning checked `call.kind === "write"`, so a card built with kind `unknown` had no warning. It now checks `call.kind !== "read"`. `tests/integration/write-tool-card.test.ts` failed before the fix ("the card itself warns for any kind that isn't read", 1 failed) and passes after it. It also checks the real path, from an approval with kind `unknown` through `toolCallFromPart` to the card.

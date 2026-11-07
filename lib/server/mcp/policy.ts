@@ -4,8 +4,9 @@ import type { ToolApprovalStatus } from "ai";
  * Tool classification and approval policy (research R8, T079), with the R3 rules from
  * spec clarification 2026-11-03 (roadmap C-11):
  * - every exposed tool call needs the user's approval (`auto` is not offered);
- * - only `read` tools can be enabled; `write` and `unknown` stay `off` and are never
- *   given to the model until the security review exists (stage R11).
+ * - R3 allowed only `read` tools. Since R11 (2026-11-07, after the 009 write-tool review
+ *   passed), `write` and `unknown` tools can also be enabled, at needs-approval only, via
+ *   `WRITE_TOOLS_REVIEWED` below. Tools set to off are never given to the model.
  */
 export type ToolKind = "read" | "write" | "unknown";
 
@@ -17,8 +18,11 @@ export type ToolKind = "read" | "write" | "unknown";
  * This is a literal in code on purpose: only a reviewed PR that links the passed review
  * record may change it (stage R11). Nothing in the environment, the database or content can
  * switch it on.
+ *
+ * R11 (2026-11-07): switched on after the review passed (owner comment reviews of #27 and
+ * #29). A test ties it to the record: it may be true only while the record says "passed".
  */
-export const WRITE_TOOLS_REVIEWED = false;
+export const WRITE_TOOLS_REVIEWED = true;
 
 const REVIEW_PENDING =
   "Write and unknown tools stay off until the write-tool security review passes (specs/009-security-hardening/reviews/write-tools.md).";

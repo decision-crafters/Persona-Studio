@@ -103,7 +103,7 @@ describe("tool source actions", () => {
     ]);
   });
 
-  it("allows only needs-approval or off for read tools, and only off for others", async () => {
+  it("allows needs-approval or off, never automatic; write tools too once the 009 review passed (R11)", async () => {
     const [source] = await listToolSourcesWithTools(db, ownerId, personaId);
     const lookup = source.tools.find((t) => t.name === "lookup_note")!;
     const create = source.tools.find((t) => t.name === "create_note")!;
@@ -121,10 +121,24 @@ describe("tool source actions", () => {
         permission: "approval",
       }),
     );
-    expect(write).toMatchObject({
+    // R3 refused this; R11 allows it at needs-approval (never automatic).
+    expect(write).toMatchObject({ ok: true, data: { permission: "approval" } });
+    const writeAuto = keep(
+      await setToolPermission(db, ownerId, {
+        toolId: create.id,
+        permission: "auto",
+      }),
+    );
+    expect(writeAuto).toMatchObject({
       ok: false,
-      error: { message: expect.stringMatching(/security review/) },
+      error: { code: "invalid_input" },
     });
+    keep(
+      await setToolPermission(db, ownerId, {
+        toolId: create.id,
+        permission: "off",
+      }),
+    );
     const approval = keep(
       await setToolPermission(db, ownerId, {
         toolId: lookup.id,

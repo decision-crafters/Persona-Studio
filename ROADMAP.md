@@ -1,6 +1,41 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.6.1 → 1.7.0
+Bump rationale: MINOR. A resolved question (Q12) is revised by the owner, with a material
+scope change to R12 and R13, and a new backlog entry (010) is added. No existing entry is
+invalidated: the private/public boundary (C-13) still holds, because only example docs
+become public.
+
+Changes this revision:
+  - Q12 revised (owner, 2026-11-07): the public repo documents how to connect popular
+    official MCP servers (GitHub, Notion, Google Drive, Tavily and others) as worked
+    examples, docs only. The owner's own connector setups, accounts, tokens and private
+    prompts stay in the private fork (R13). No service presets in code
+  - R12 scope (in): a "Connecting MCP servers" guide with the generic steps, a compatibility
+    table (header auth works, stdio needs a bridge, OAuth-only not yet supported) and
+    verified walkthroughs, recommending read-only first
+  - R12 scope (out) and R13 reworded to match
+  - New ledger entry 010: OAuth sign-in for tool sources [undecided]
+
+Specs affected: R12, R13, 010 (new)
+Open questions added/resolved: Q12 revised
+
+Previous revisions: 1.6.1 (2026-11-07) R11 done. Before that:
+Version change: 1.6.0 → 1.6.1
+Bump rationale: PATCH — R11 status transition (planned → done). No new spec, decision or
+open question.
+
+Changes this revision:
+  - R11 planned → done: write and unknown tools can be enabled at needs-approval (never
+    automatic) after the 009 review passed. SC-004 is met for write tools
+    (`write-tools.test.ts`), and 009 row P7 is closed. Tasks T122–T126 are in 001 tasks.md
+  - 009 notes: only L2 (Q10) remains open
+
+Specs affected: 001, 009
+Open questions added/resolved: none
+
+Previous revisions: 1.6.0 (2026-11-07) R12 scope additions, R11 unlocked. Before that:
 Version change: 1.5.3 → 1.6.0
 Bump rationale: MINOR — material scope addition to R12 (README screenshots, a one-click
 "Deploy with Vercel" button, an end-to-end release check) and a new post-release step
@@ -191,7 +226,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified  |
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done      |
 | R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
@@ -319,6 +354,11 @@ first release.
 - **Gate met (2026-11-07):** [`reviews/write-tools.md`](specs/009-security-hardening/reviews/write-tools.md)
   says `passed` (owner comment reviews of #27 and #29). R11 starts with a separate PR that
   sets `WRITE_TOOLS_REVIEWED = true` in `lib/server/mcp/policy.ts` and adds the P7 tests.
+- **Result (2026-11-07):** done. Write and unknown tools can be set to "Needs approval",
+  never automatic; every call shows a card that warns it can change data and runs once only
+  if approved. SC-004 is met for write tools (`tests/integration/write-tools.test.ts`), and
+  009 row P7 is closed with removal checks. The R3-era tests were updated to the R11 rule.
+  Needs the owner's recorded review (tool permissions, Q14).
 - **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
   times, concurrent approvals and retries never double-run; the review's findings are closed.
 
@@ -335,6 +375,12 @@ first release.
   public README, install guide, SECURITY.md (disclosure route), CONTRIBUTING.md and code of
   conduct; synthetic example personas and knowledge only (no real people or private
   documents); a generic tool-source guide showing how to connect any MCP server read-only;
+  a **"Connecting MCP servers" guide** (Q12 revised 2026-11-07): the generic steps, a
+  compatibility table (remote HTTP/SSE servers with a header token work directly; local
+  stdio servers need an HTTP bridge, shown in the guide; OAuth-only servers aren't supported
+  yet, see 010), and walkthroughs for popular official servers (GitHub, Notion, Google
+  Drive, Tavily), each verified against the vendor's current setup when written, starting
+  read-only. Docs only: no presets in code and no credentials;
   a release inventory of every tracked file and of git history (authors, trailers, deploy
   references, secrets scan); a licence and dependency review (MIT, third-party licences,
   notices); an installability check from a clean clone with one model provider key, and a
@@ -347,8 +393,8 @@ first release.
     deploy with the real model (009 quickstart S-V5–S-V11), and the clean-clone install to a
     first cited answer, recorded under `checklists/`.
 - **Scope (out):** changing repository visibility, the licence or publishing a release
-  (Q10); service-specific connector configuration such as Notion, Google Drive or GitHub
-  (R13); rooms, research runs and books (R7, R9, R10).
+  (Q10); the owner's own connector setups, accounts, tokens and private prompts, and any
+  service presets in code (R13); rooms, research runs and books (R7, R9, R10).
 - **After release (owner):** submit the public project to the Vercel templates gallery for
   visibility. This needs the repository public, the deploy button working, and the owner's
   approval of the submission.
@@ -362,9 +408,10 @@ first release.
 
 - **Intent:** after R12, the owner may keep a private fork (for example on Bitbucket) for
   personal projects and several brands. It pulls from the public repo and adds private
-  integrations on top of the public interfaces. It is not tied to a single brand. Notion,
-  Google Drive and read-only GitHub are configured here, on top of the generic MCP support
-  (owner decision 2026-11-06, Q12).
+  integrations on top of the public interfaces. It is not tied to a single brand. The
+  owner's own Notion, Google Drive and GitHub setups (accounts, tokens, private prompts) are
+  configured here, on top of the generic MCP support. How to connect those servers is
+  documented publicly as examples (owner decisions 2026-11-06 and 2026-11-07, Q12).
 - **Boundary:** nothing from the fork flows back except generic, reviewed changes through the
   normal public contribution path (C-13). This roadmap records only that the fork exists as
   an option; its contents are tracked privately.
@@ -534,6 +581,18 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
+### 010 — OAuth sign-in for tool sources [status: undecided]
+
+- **Description:** connect MCP servers that only offer an OAuth sign-in, not a fixed header
+  token, so more official servers work without a bridge.
+- **Outcome:** _to be defined_
+- **Scope (in):** _to be defined_
+- **Depends on:** 001 US3 (tool sources), 009 (credential storage, key rotation, outbound
+  rules).
+- **Notes:** added 2026-11-07 with the Q12 revision. The R12 guide lists OAuth-only servers
+  as not yet supported. Tokens would be stored encrypted like other tool-source credentials
+  (FR-025), and refresh tokens fall under the 009 threat model.
+
 ### 009 — Security hardening and release readiness [status: in-progress]
 
 - **Description:** a written security review and threat model for the first public
@@ -630,9 +689,13 @@ first release.
 - **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
   Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
-- ~~**Q12** — Do Notion, Google Drive or GitHub connectors ship publicly?~~ **Resolved
+- ~~**Q12** — Do Notion, Google Drive or GitHub connectors ship publicly?~~ ~~**Resolved
   2026-11-06 (owner):** no. The public repo gets generic MCP support and docs only; Notion,
-  Drive and read-only GitHub are configured in the private fork (R13).
+  Drive and read-only GitHub are configured in the private fork (R13).~~ **Revised
+  2026-11-07 (owner):** the public repo documents how to connect popular official MCP
+  servers (GitHub, Notion, Google Drive, Tavily and others) as worked examples, docs only,
+  in R12's "Connecting MCP servers" guide. The owner's own setups, accounts, tokens and
+  private prompts stay in the private fork (R13), and no service presets go into the code.
 - **Q13** — Repository home: the repo now lives in an organisation account. Is that the
   public home, or does the public foundation live under a neutral owner?
 - ~~**Q14** — Review rule: does the owner's merge count as the review by someone other than
@@ -652,4 +715,4 @@ first release.
 
 ---
 
-**Version**: 1.6.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.7.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

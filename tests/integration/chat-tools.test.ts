@@ -328,11 +328,12 @@ describe("chat with live tools", () => {
     expect(statuses).toEqual(["completed", "declined"]);
   });
 
-  it("never offers off, write or unknown tools to the model", async () => {
-    // Even if a write tool's permission were set behind the policy's back.
+  it("never offers off tools to the model; a write tool only once enabled (R11)", async () => {
+    // R3 kept write tools locked; R11 (after the 009 review passed) allows them at
+    // needs-approval. A write tool left off is never offered.
     await db
       .update(toolsTable)
-      .set({ permission: "approval" })
+      .set({ permission: "off" })
       .where(eq(toolsTable.id, createId));
     let offered: string[] = [];
     const spy = new MockLanguageModelV4({
