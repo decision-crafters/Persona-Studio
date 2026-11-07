@@ -51,6 +51,14 @@ Exit codes: `0` every secret is on the new key; `1` some rows failed (listed by 
 `2` the keys are missing, invalid or the same. See
 `specs/009-security-hardening/contracts/key-rotation.md`.
 
+## Preview databases (Neon)
+
+With the Neon integration, each Vercel preview gets its own database branch
+(`preview/<git branch>`). The free plan allows 10, so closed PRs must not keep theirs.
+`.github/workflows/neon-preview-cleanup.yml` deletes a PR's preview branch when the PR closes.
+To turn it on, add a Neon API key as the repository secret `NEON_API_KEY` and the Neon project
+id as the repository variable `NEON_PROJECT_ID`. Without them the workflow does nothing.
+
 ## Migrations
 
 `pnpm db:generate` writes SQL to `drizzle/`. `pnpm build` first runs `scripts/migrate.mjs` (also `pnpm db:migrate`), which applies them over the unpooled URL. It is a no-op when no database URL is set, and on Vercel it runs only for production builds unless `MIGRATE_ON_PREVIEW=1`. The app never migrates on boot. Local development and tests apply the same SQL to an embedded PGlite database (`PGLITE_DIR`).

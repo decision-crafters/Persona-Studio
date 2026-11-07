@@ -1,0 +1,48 @@
+name: Neon preview cleanup
+
+# When a pull request closes (merged or not), delete the Neon database branch its Vercel
+# preview created ("preview/<head branch>"). The Neon free plan allows 10 branches, and
+# previews of closed PRs would otherwise fill it and fail later preview deploys.
+#
+# Calls the Neon API directly with curl and jq, so no third-party code ever sees the key.
+# Needs the repository secret NEON_API_KEY and the repository variable NEON_PROJECT_ID;
+# without them (for example on forks) it does nothing. It deletes only a non-default
+# branch whose name is exactly "preview/<head branch>".
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete-preview-branch:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - name: Delete the PR's Neon preview branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NEON_API_KEY:-}" ] || [ -z "${NEON_PROJECT_ID:-}" ]; then
+            echo "NEON_API_KEY or NEON_PROJECT_ID is not set; nothing to do."
+            exit 0
+          fi
+          name="preview/${HEAD_REF}"
+          api="https://console.neon.tech/api/v2/projects/${NEON_PROJECT_ID}/branches"
+          branches=$(curl -fsS --max-time 30 \
+            -H "Authorization: Bearer ${NEON_API_KEY}" \
+            -H "Accept: application/json" "$api")
+          id=$(jq -r --arg n "$name" \
+            '.branches[] | select(.name == $n and (.default | not) and ((.protected // false) | not)) | .id' \
+            <<<"$branches")
+          if [ -z "$id" ]; then
+            echo "No Neon branch named ${name}; nothing to delete."
+            exit 0
+          fi
+          curl -fsS --max-time 30 -X DELETE \
+            -H "Authorization: Bearer ${NEON_API_KEY}" \
+            -H "Accept: application/json" "${api}/${id}" > /dev/null
+          echo "Deleted Neon branch ${name}."
