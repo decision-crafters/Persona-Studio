@@ -228,6 +228,18 @@
 .persona-nav .status-dot {
   margin-left: auto;
 }
+/* 009 L5: synthetic demo personas are labelled. */
+.persona-nav .sample-tag {
+  margin-left: auto;
+  background: #303526;
+  color: #bfcda7;
+  border-radius: 4px;
+  font-size: 10px;
+  padding: 1px 5px;
+}
+.persona-nav .sample-tag + .status-dot {
+  margin-left: 0;
+}
 .persona-nav.active {
   background: #242b20;
 }

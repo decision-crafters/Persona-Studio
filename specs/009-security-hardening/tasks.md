@@ -258,19 +258,19 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: the CI `secrets-scan` and `licence-check` jobs pass, and `release/inventory.md` covers every `git ls-files` path.
 
-- [ ] T065 [P] [US7] Add the `secrets-scan` job in `.github/workflows/security.yml`:
+- [x] T065 (**as built:** the pinned TruffleHog _image_ by digest is run directly, because the action's default pulls `latest`; the PR job also runs on `pull_request` and pushes to `main`) [P] [US7] Add the `secrets-scan` job in `.github/workflows/security.yml`:
   - the TruffleHog GitHub Action, pinned to a release tag, on pull requests (diff);
   - `workflow_dispatch` for full history;
   - `runs-on: blacksmith-4vcpu-ubuntu-2404`;
   - it fails on any finding not listed as a verified false positive in `release/inventory.md` (L1).
-- [ ] T066 [P] [US7] Write `scripts/licence-check.ts`, which reads `pnpm licenses list --prod --json`, flags licences outside the allow-list in `contracts/security-checks.md`, and writes `THIRD_PARTY_NOTICES.md`. Add a unit test in `tests/unit/licence-check.test.ts` with a sample report (L3).
-- [ ] T067 [US7] Add the `licence-check` job to `.github/workflows/security.yml`, running `scripts/licence-check.ts`, and commit the generated `THIRD_PARTY_NOTICES.md` (L3).
-- [ ] T088 [US7] Add a `dependency-audit` job to `.github/workflows/security.yml` that runs `pnpm audit --prod --audit-level=high`. It fails on any high or critical advisory not listed as accepted, with a reason, in `release/inventory.md` (L6, FR-026). Confirm it fails on a throwaway branch with a known-vulnerable version pinned, then close L6.
-- [ ] T068 [US7] Run the full-history scan via `workflow_dispatch` and record every finding with its resolution in `release/inventory.md`. Any real secret is rotated by the owner, and its value is never written down (L1).
-- [ ] T069 [US7] Generate `release/inventory.md`:
+- [x] T066 [P] [US7] Write `scripts/licence-check.ts`, which reads `pnpm licenses list --prod --json`, flags licences outside the allow-list in `contracts/security-checks.md`, and writes `THIRD_PARTY_NOTICES.md`. Add a unit test in `tests/unit/licence-check.test.ts` with a sample report (L3).
+- [x] T067 [US7] Add the `licence-check` job to `.github/workflows/security.yml`, running `scripts/licence-check.ts`, and commit the generated `THIRD_PARTY_NOTICES.md` (L3).
+- [x] T088 [US7] Add a `dependency-audit` job to `.github/workflows/security.yml` that runs `pnpm audit --prod --audit-level=high`. It fails on any high or critical advisory not listed as accepted, with a reason, in `release/inventory.md` (L6, FR-026). Confirm it fails on a throwaway branch with a known-vulnerable version pinned, then close L6.
+- [x] T068 (**as built:** the full-history scan ran locally with the same pinned image and with gitleaks before merge; CI repeats it on every push to `main`) [US7] Run the full-history scan via `workflow_dispatch` and record every finding with its resolution in `release/inventory.md`. Any real secret is rotated by the owner, and its value is never written down (L1).
+- [x] T069 [US7] Generate `release/inventory.md`:
   - every `git ls-files` path with a disposition (`publish`, `rewrite`, `remove`) and reason;
   - history authors (5 identities), subject prefixes, deploy and hosting references.
-- [ ] T070 [US7] Rewrite the items the inventory flags:
+- [x] T070 [US7] Rewrite the items the inventory flags:
   - the deploy URL in `docs/REPO-REVIEW.md:71`;
   - the deploy URL and real record ids in `specs/001-grounded-persona-chat/checklists/r4-live-check.md:41-44`;
   - `generator: "v0.app"` in `app/layout.tsx:9`, if the owner chooses;
@@ -278,8 +278,8 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
   Mark any other personal data for removal (L2).
 
-- [ ] T071 [US7] Label the demo personas in `lib/mock-data.ts` as synthetic sample data in code comments and in the UI where they appear (L5).
-- [ ] T072 [US7] Removal checks L1 and L3: add a fake secret and a disallowed-licence entry on a throwaway branch and confirm both CI jobs fail. Close L1, L2, L3 and L5.
+- [x] T071 [US7] Label the demo personas in `lib/mock-data.ts` as synthetic sample data in code comments and in the UI where they appear (L5).
+- [x] T072 (**as built:** L1 was checked in a throwaway local clone, so no fake secret was pushed; L2 stays open for history pending Q10) [US7] Removal checks L1 and L3: add a fake secret and a disallowed-licence entry on a throwaway branch and confirm both CI jobs fail. Close L1, L2, L3 and L5.
 
 ---
 
@@ -289,7 +289,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: SECURITY.md exists with a private channel and response target.
 
-- [ ] T073 [US8] Write `SECURITY.md`:
+- [x] T073 [US8] Write `SECURITY.md`:
   - GitHub private vulnerability reporting. The owner turns it on when the repository goes public, together with SECURITY.md, or on the fresh public repository if Q10 chooses one;
   - what to include;
   - supported versions (latest release);

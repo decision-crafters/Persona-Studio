@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   title: "Persona Studio — Good company. Better thinking.",
   description:
     "A quiet space to think with AI personas grounded in knowledge. Explore different perspectives, shared conversations, and thoughtful evolution.",
-  generator: "v0.app",
   icons: {
     icon: [
       {
