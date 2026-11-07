@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.5.2 → 1.5.3
+Bump rationale: PATCH — 009 status transition (specced → in-progress) with progress notes.
+No new spec, decision or open question.
+
+Changes this revision:
+  - 009 specced → in-progress: built in PRs #21–#25 and #27–#28, plus the part 8 PR
+    (write-tool gate). The threat model has 46 rows closed, 2 accepted (I4, D4), L2 open
+    and P7 deferred to R11
+  - 009 notes: the remaining steps are the owner's recorded reviews (#27, part 8), the
+    write-tool review record (`reviews/write-tools.md`), and Q10 for L2
+
+Specs affected: 009
+Open questions added/resolved: none
+
+Previous revisions: 1.5.2 (2026-11-07) 009 specced, Q14 answered, R4 F6 resolved. Before that:
 Version change: 1.5.1 → 1.5.2
 Bump rationale: PATCH — 009 status transition (planned → specced) and wording; Q14 answered by
 the owner; R4 debrief F6 resolved. No new spec, decision or open question.
@@ -157,7 +172,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (specced)                         | R4, R6, R11         | Implementer (review: Tosin) | planned   |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
@@ -486,7 +501,7 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 009 — Security hardening and release readiness [status: specced]
+### 009 — Security hardening and release readiness [status: in-progress]
 
 - **Description:** a written security review and threat model for the first public
   release, with a test for every risk, plus the release inventory and review record.
@@ -508,6 +523,15 @@ first release.
   rotation is built before release, not accepted as a risk; the history review covers this
   repo's full history, plus the published tree if Q10 picks a fresh repo. No hardening code
   until the owner reviews the spec (handoff §4).
+- **Progress (2026-11-07):**
+  - Built in PRs #21–#25, #27, #28 and the part 8 PR (write-tool gate). Every closed row has
+    a test shown to fail with its control removed (`reviews/removal-checks.md`).
+  - Threat model: 46 rows closed and 2 accepted (I4, D4). L2 stays open for history: author
+    emails and a deploy URL in 2 commits, pending **Q10**. P7 is deferred to R11.
+  - Release checks run in CI (`.github/workflows/security.yml`): secrets scan, licence
+    check and dependency audit.
+  - **Remaining:** the owner's recorded GitHub reviews of #27 and the part 8 PR (Q14);
+    `reviews/write-tools.md` then set to `passed`, which unlocks R11; and Q10.
 
 ### Research and writing
 
@@ -594,4 +618,4 @@ first release.
 
 ---
 
-**Version**: 1.5.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.5.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

@@ -144,3 +144,14 @@ The touched files were checksummed before and after the run, and were identical.
 **Finding:** TruffleHog found 2 unverified "URI" credentials that gitleaks didn't. Both are the test URL `https://user:<password>@example.com/mcp` in `tests/integration/mcp-client.test.ts`, which checks that such URLs are refused. That file alone is excluded, in `.github/trufflehog-exclude.txt`, and the exclusion is recorded in `release/inventory.md`.
 
 **Finding:** `pnpm audit --prod` showed 1 critical and 32 high advisories, mostly through `shadcn`, a build-time CLI that was listed as a runtime dependency. Fixed as described in the inventory.
+
+### 2026-11-07, base `f01d097`, branch `009-part8-write-tool-gate` (US3 write-tool gate)
+
+The touched files were checksummed before and after the run, and were identical.
+
+| Row | Control disabled                                                                                                                                           | Tests run                                                                    | Result: failing tests                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| P4  | The binding removed: an approval need not match a card in this conversation, the row's conversation isn't checked, and the decide ignores the conversation | `tests/integration/approval-binding.test.ts` (filter "another conversation") | 1 failed: "rejects an approval sent to another conversation, and nothing runs"                                |
+| P5  | Gate switched on in code (`WRITE_TOOLS_REVIEWED = true`)                                                                                                   | `tests/integration/write-tool-gate.test.ts`                                  | 3 failed, including "never offers a write tool to the model, even with the permission forced in the database" |
+
+**Finding (fixed in the test):** the first version of the cross-conversation test was refused by the "answer every pending approval" rule, not by the binding. With all three binding layers removed it still passed. The test now answers the target conversation's own card as well, so only the binding can refuse the foreign approval. The approval replayed after its conversation is deleted is refused by the conversation lookup, and its rows are gone by cascade (D5).

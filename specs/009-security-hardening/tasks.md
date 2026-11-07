@@ -306,15 +306,15 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: with `WRITE_TOOLS_REVIEWED` false, enabling a write tool is refused and none is offered. The review record exists and says `passed`.
 
-- [ ] T074 [P] [US3] Write `tests/integration/approval-binding.test.ts`. Through `/api/chat`, these are rejected with no execution (P4):
+- [x] T074 [P] [US3] Write `tests/integration/approval-binding.test.ts`. Through `/api/chat`, these are rejected with no execution (P4):
   - an approval for another conversation's tool call;
   - an approval replayed after the conversation was deleted.
-- [ ] T075 [P] [US3] Write `tests/integration/write-tool-gate.test.ts`. With `WRITE_TOOLS_REVIEWED = false`:
+- [x] T075 [P] [US3] Write `tests/integration/write-tool-gate.test.ts`. With `WRITE_TOOLS_REVIEWED = false`:
   - `setToolPermission` on a write or unknown tool is refused with a message naming the missing review;
   - no write tool is offered to the model, even with the permission forced in the database (P5).
-- [ ] T076 [US3] Add the `WRITE_TOOLS_REVIEWED` constant (false) in `lib/server/mcp/policy.ts` and use it in `permissionError` and `isExposed`. The refusal message names the review (P5).
-- [ ] T077 [US3] Removal checks P4 and P5. Log them and close the rows.
-- [ ] T078 [US3] Prepare `specs/009-security-hardening/reviews/write-tools.md` in the data-model.md format:
+- [x] T076 [US3] Add the `WRITE_TOOLS_REVIEWED` constant (false) in `lib/server/mcp/policy.ts` and use it in `permissionError` and `isExposed`. The refusal message names the review (P5).
+- [x] T077 [US3] Removal checks P4 and P5. Log them and close the rows.
+- [ ] T078 [US3] (**record prepared 2026-11-07; waits on the owner's recorded reviews of #27 and the part 8 PR**) Prepare `specs/009-security-hardening/reviews/write-tools.md` in the data-model.md format:
   - scope: the PRs for this feature and rows O1–O7, S1, K1–K5, P1–P7, I1–I3;
   - author: the agent;
   - reviewer and outcome left blank.

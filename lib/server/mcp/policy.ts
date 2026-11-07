@@ -8,6 +8,20 @@ import type { ToolApprovalStatus } from "ai";
  *   given to the model until the security review exists (stage R11).
  */
 export type ToolKind = "read" | "write" | "unknown";
+
+/**
+ * The write-tool gate (009 FR-005/FR-006, threat-model P5). Write and unknown tools can be
+ * enabled, always behind an approval card, only after the write-tool security review in
+ * specs/009-security-hardening/reviews/write-tools.md says "passed".
+ *
+ * This is a literal in code on purpose: only a reviewed PR that links the passed review
+ * record may change it (stage R11). Nothing in the environment, the database or content can
+ * switch it on.
+ */
+export const WRITE_TOOLS_REVIEWED = false;
+
+const REVIEW_PENDING =
+  "Write and unknown tools stay off until the write-tool security review passes (specs/009-security-hardening/reviews/write-tools.md).";
 export type ToolPermission = "auto" | "approval" | "off";
 export type ToolAnnotations = {
   readOnlyHint?: boolean;
@@ -28,9 +42,10 @@ export function classifyTool(
   return "unknown";
 }
 
-/** Permissions the owner may choose for a tool of this kind in R3. */
+/** Permissions the owner may choose for a tool of this kind. "Automatic" is never offered. */
 export function allowedPermissions(kind: ToolKind): ToolPermission[] {
-  return kind === "read" ? ["approval", "off"] : ["off"];
+  if (kind === "read") return ["approval", "off"];
+  return WRITE_TOOLS_REVIEWED ? ["approval", "off"] : ["off"];
 }
 
 /** Why a permission is refused, or null when it is allowed. */
@@ -41,7 +56,7 @@ export function permissionError(
   if (allowedPermissions(kind).includes(permission)) return null;
   if (permission === "auto")
     return "Automatic isn't available yet: every tool call needs your approval.";
-  return "Write tools stay off until the security review is done.";
+  return REVIEW_PENDING;
 }
 
 export type PolicyTool = {
@@ -56,7 +71,7 @@ export function isExposed(t: PolicyTool): boolean {
   return (
     t.sourceEnabled &&
     !t.drifted &&
-    t.kind === "read" &&
+    (t.kind === "read" || WRITE_TOOLS_REVIEWED) &&
     (t.permission === "approval" || t.permission === "auto")
   );
 }

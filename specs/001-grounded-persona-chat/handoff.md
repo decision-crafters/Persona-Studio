@@ -439,3 +439,22 @@ tool-permission behavior need a review from a maintainer other than the author
     6 skipped.
   - **PR #27 (US4) still has no recorded owner review (Q14).**
   - Next: US3 (T074–T078), then the review record.
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 8 (US3 write-tool gate) on
+  `009-part8-write-tool-gate` (base `f01d097`). T074–T077 are done; T078's record is
+  prepared, but its outcome is pending.
+  - **Gate:** `WRITE_TOOLS_REVIEWED = false` is a literal in `lib/server/mcp/policy.ts`.
+    The refusal message names `reviews/write-tools.md`.
+  - **Binding test:** `approval-binding.test.ts` proves that an approval works only in its
+    own conversation. The first version was refused by the wrong rule; it was fixed.
+  - **Review record:** `specs/009-security-hardening/reviews/write-tools.md` lists the
+    PRs and rows in scope and what to confirm.
+  - **Roadmap:** ROADMAP.md 1.5.3, with 009 in progress.
+  - Threat model: 46 closed, 2 accepted, L2 open (Q10), P7 deferred to R11.
+  - New baseline: unit 180 (26 files), integration 147 (33 files), e2e 10 passed /
+    6 skipped.
+  - **To finish 009:**
+    1. The owner records GitHub reviews on #27 and this PR.
+    2. Fill in `reviews/write-tools.md` and set it to `passed`.
+    3. Q10 decides L2.
+  - **After that:** R11 (a separate PR flips the constant and adds the P7 tests), then R5
+    and R6.
