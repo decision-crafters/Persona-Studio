@@ -245,3 +245,8 @@ tool-permission behavior need a review from a maintainer other than the author
   have failed since PR #12 (not caused by R4; check before R6). Pins refreshed for R5.
   Baseline at `d8c4f20`: unit 110 (17 files), integration 76 (15 files), e2e 6 passed /
   6 skipped, lint 0 errors / 2 warnings.
+- 2026-11-06 · Claude Code (Opus 5.5) · The repo moved to `decision-crafters/Persona-Studio`
+  (update clones with `git remote set-url origin https://github.com/decision-crafters/Persona-Studio.git`).
+  CI moves from the self-hosted runner (PR #12) to Blacksmith: `runs-on: blacksmith-4vcpu-ubuntu-2404`,
+  `playwright install --with-deps` restored, e2e back on the default ports 3100/4110. The
+  `persona-studio-host` runner is no longer used and can be unregistered by the owner.

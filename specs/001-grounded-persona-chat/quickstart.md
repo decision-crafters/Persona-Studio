@@ -54,7 +54,7 @@ AI_PROVIDER=                    # "mock" for deterministic e2e runs
 ## Setup
 
 ```bash
-git clone https://github.com/tosin2013/Persona-Studio && cd Persona-Studio
+git clone https://github.com/decision-crafters/Persona-Studio && cd Persona-Studio
 pnpm install
 vercel link && vercel env pull .env.local      # brings DATABASE_URL*, BLOB_*, VERCEL_OIDC_TOKEN
 # add OLLAMA_API_KEY, BETTER_AUTH_SECRET, APP_ENCRYPTION_KEY to .env.local (or `vercel env add`)
