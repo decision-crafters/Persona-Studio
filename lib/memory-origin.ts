@@ -11,6 +11,11 @@ export type MemoryOriginKind = "message" | "passage" | "tool" | "model";
 
 export type MemoryOrigin = {
   originKind: MemoryOriginKind;
+  /**
+   * "partial" when a passage or tool result shares between 30% and 60% of the proposal's
+   * words: likely a paraphrase of it (owner review of #27). Absent for a strong match.
+   */
+  originMatch?: "partial";
   /** Passage source title or tool result label. */
   originLabel?: string;
   /** A short quote from the source that matches the proposal. */
@@ -29,13 +34,24 @@ const STOP = new Set(
   ),
 );
 const MIN_SHARE = 0.6;
+const PARTIAL_SHARE = 0.3;
 const EXCERPT_MAX = 160;
+
+/** Light stemming so "deleting"/"deleted" and "nightly"/"night" compare equal. */
+function stem(w: string): string {
+  for (const suffix of ["ing", "edly", "ed", "ly", "es", "s"])
+    if (w.endsWith(suffix) && w.length - suffix.length >= 4) {
+      w = w.slice(0, -suffix.length);
+      break;
+    }
+  return w.slice(0, 5);
+}
 
 function words(text: string): Set<string> {
   return new Set(
-    (text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter(
-      (w) => !STOP.has(w),
-    ),
+    (text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])
+      .filter((w) => !STOP.has(w))
+      .map(stem),
   );
 }
 
@@ -96,7 +112,22 @@ export function memoryOrigin(
   // Highest share wins; the user's message is first, so it wins ties.
   let best = candidates[0];
   for (const c of candidates) if (c.score > best.score) best = c;
-  if (best.score < MIN_SHARE) return { originKind: "model" };
+  if (best.score < MIN_SHARE) {
+    // Below a strong match, a passage or tool result that still shares a good part of the
+    // proposal is flagged softly, so a paraphrased planted memory isn't credited to the
+    // persona (owner review of #27).
+    const near = candidates
+      .filter((c) => c.kind !== "message" && c.score >= PARTIAL_SHARE)
+      .sort((a, b) => b.score - a.score)[0];
+    if (near && candidates[0].score < MIN_SHARE)
+      return {
+        originKind: near.kind,
+        originMatch: "partial",
+        originLabel: near.label,
+        originExcerpt: excerpt(p, near.text),
+      };
+    return { originKind: "model" };
+  }
   if (best.kind === "message")
     return { originKind: "message", originExcerpt: excerpt(p, best.text) };
   return {

@@ -19,9 +19,11 @@ export type SoulInput = {
  * Untrusted text is escaped, never stripped (009 FR-019, threat-model I1): stripping
  * known tags can be undone by nesting ("</pas<passage>sage>") or by spelling a tag
  * differently ("</ passage>"), but an escaped "<" can't open or close anything. The
- * model still reads the text. Attribute values also escape quotes.
+ * model still reads the text. Attribute values also escape quotes. "&" is escaped first,
+ * so source text can't spell an entity such as "&lt;" (owner review of #27).
  */
-const fence = (s: string) => s.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const fence = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const attr = (s: string) => fence(s).replace(/"/g, "&quot;");
 
 function tone(warmth: number, directness: number): string {

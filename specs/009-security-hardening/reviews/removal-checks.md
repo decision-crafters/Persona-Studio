@@ -155,3 +155,11 @@ The touched files were checksummed before and after the run, and were identical.
 | P5  | Gate switched on in code (`WRITE_TOOLS_REVIEWED = true`)                                                                                                   | `tests/integration/write-tool-gate.test.ts`                                  | 3 failed, including "never offers a write tool to the model, even with the permission forced in the database" |
 
 **Finding (fixed in the test):** the first version of the cross-conversation test was refused by the "answer every pending approval" rule, not by the binding. With all three binding layers removed it still passed. The test now answers the target conversation's own card as well, so only the binding can refuse the foreign approval. The approval replayed after its conversation is deleted is refused by the conversation lookup, and its rows are gone by cascade (D5).
+
+**Follow-ups from the owner's review of #27 (fixed in #29):**
+
+| Row | Control disabled                | Tests run                                           | Result: failing tests |
+| --- | ------------------------------- | --------------------------------------------------- | --------------------- |
+| I1  | `&` no longer escaped           | `instruction-escaping.test.ts` (filter "escapes &") | 1 failed              |
+| I5  | The 30–60% partial band removed | `memory-origin.test.ts` (filter "paraphrase")       | 1 failed              |
+| I5  | Stemming removed                | `memory-origin.test.ts` (filter "inflected")        | 1 failed              |

@@ -53,5 +53,5 @@ shows a notice.
 `originKind` (`message` · `passage` · `tool` · `model`), `originLabel` (the passage source
 title or tool result label) and `originExcerpt` (at most 160 characters). The proposal card
 shows "From your message: …" for the user's own message. For a passage or tool result it
-shows a "Not from you … Check it before accepting." note. Older proposals without these
+shows a "Not from you … Check it before accepting." note. A passage or tool match between 30% and 60% (after light stemming) sets `originMatch: "partial"`, and the card says "May not be from you … may have come from …" (owner review of #27). Older proposals without these
 fields keep the previous wording.

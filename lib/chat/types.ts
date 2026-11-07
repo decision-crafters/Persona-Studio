@@ -42,6 +42,8 @@ export type MemoryProposalPartData = {
    * or the persona's own suggestion (009 FR-019a, threat-model I5; additive per C-12(b)).
    */
   originKind?: "message" | "passage" | "tool" | "model";
+  /** "partial": likely a paraphrase of a passage or tool result (owner review of #27). */
+  originMatch?: "partial";
   /** Passage source title or tool result label. */
   originLabel?: string;
   /** A short quote from the source that prompted it. */
@@ -133,6 +135,7 @@ export const dataSchemas = {
     originMessageId: z.string().optional(),
     similarExists: z.boolean().optional(),
     originKind: z.enum(["message", "passage", "tool", "model"]).optional(),
+    originMatch: z.literal("partial").optional(),
     originLabel: z.string().max(300).optional(),
     originExcerpt: z.string().max(300).optional(),
   }),
