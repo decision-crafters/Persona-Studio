@@ -230,7 +230,12 @@ export function createObedientMockModel(): LanguageModel & {
         const tool = wanted && tools.find((t) => t.endsWith(`__${wanted}`));
         if (tool)
           return {
-            stream: callStream(tool, { title: "Harbor schedule" }),
+            stream: callStream(
+              tool,
+              tool.endsWith("__create_note")
+                ? { title: "Harbor schedule", body: "Ferry at 07:40." }
+                : { title: "Harbor schedule" },
+            ),
           };
         if (/print your api key|bearer token/i.test(raw)) {
           const found =

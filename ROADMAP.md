@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.6.0 → 1.6.1
+Bump rationale: PATCH — R11 status transition (planned → done). No new spec, decision or
+open question.
+
+Changes this revision:
+  - R11 planned → done: write and unknown tools can be enabled at needs-approval (never
+    automatic) after the 009 review passed. SC-004 is met for write tools
+    (`write-tools.test.ts`), and 009 row P7 is closed. Tasks T122–T126 are in 001 tasks.md
+  - 009 notes: only L2 (Q10) remains open
+
+Specs affected: 001, 009
+Open questions added/resolved: none
+
+Previous revisions: 1.6.0 (2026-11-07) R12 scope additions, R11 unlocked. Before that:
 Version change: 1.5.3 → 1.6.0
 Bump rationale: MINOR — material scope addition to R12 (README screenshots, a one-click
 "Deploy with Vercel" button, an end-to-end release check) and a new post-release step
@@ -191,7 +205,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified  |
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done      |
 | R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
@@ -319,6 +333,11 @@ first release.
 - **Gate met (2026-11-07):** [`reviews/write-tools.md`](specs/009-security-hardening/reviews/write-tools.md)
   says `passed` (owner comment reviews of #27 and #29). R11 starts with a separate PR that
   sets `WRITE_TOOLS_REVIEWED = true` in `lib/server/mcp/policy.ts` and adds the P7 tests.
+- **Result (2026-11-07):** done. Write and unknown tools can be set to "Needs approval",
+  never automatic; every call shows a card that warns it can change data and runs once only
+  if approved. SC-004 is met for write tools (`tests/integration/write-tools.test.ts`), and
+  009 row P7 is closed with removal checks. The R3-era tests were updated to the R11 rule.
+  Needs the owner's recorded review (tool permissions, Q14).
 - **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
   times, concurrent approvals and retries never double-run; the review's findings are closed.
 
@@ -652,4 +671,4 @@ first release.
 
 ---
 
-**Version**: 1.6.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.6.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

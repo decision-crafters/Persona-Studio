@@ -134,6 +134,12 @@ export function ToolCallCard({
           <ShieldQuestion size={13} aria-hidden />
           Nothing runs until you approve.
         </p>
+        {call.kind === "write" && (
+          <p role="note" data-kind="write">
+            <b>This can change data in {call.sourceName}.</b> Check the details
+            below. If you approve, it runs once.
+          </p>
+        )}
         <ArgsTable args={call.args} />
         <div className="mt-4 flex gap-2">
           <Button size="sm" onClick={() => onDecide(call.id, "approve")}>

@@ -251,6 +251,16 @@ _R3: the read tool is set to "needs approval"; the write tool can't be enabled. 
 
 ---
 
+## Phase R11: Write tools behind approval (roadmap R11; FR-022, FR-023, SC-004)
+
+**Gate**: the 009 write-tool review passed (`specs/009-security-hardening/reviews/write-tools.md`, 2026-11-07).
+
+- [x] T122 [US3] Integration test `tests/integration/write-tools.test.ts` (009 P7). A write or unknown tool can be set to needs-approval, never automatic; every call shows a card; approve runs exactly once; a replay is refused; decline runs 0 times; two concurrent approvals run it at most once.
+- [x] T123 [US3] Set `WRITE_TOOLS_REVIEWED = true` in `lib/server/mcp/policy.ts`. `tests/integration/write-tool-gate.test.ts` now ties the constant to the review record (true only while it says `passed`).
+- [x] T124 [US3] Update the R3-era tests that encoded "write tools stay off" (`mcp-policy.test.ts`, `chat-tools.test.ts`, `tool-actions.test.ts`, `tests/e2e/tools.spec.ts`) to the R11 rule, keeping their checks that automatic is refused and that tools set to off are never offered.
+- [x] T125 [US3] Tools tab: the tool DTO carries `allowedPermissions` from the policy; write and unknown tools offer "Needs approval" with a "Can change data" note (`components/tools-panel.tsx`, `lib/server/repos/tools.ts`).
+- [x] T126 [US3] The approval card for a write call warns "This can change data in {source} … runs once" (`components/chat/tool-call-card.tsx`). Removal checks are logged in `specs/009-security-hardening/reviews/removal-checks.md`.
+
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 **Purpose**: Settings, accessibility, deploy, docs and cleanup across stories.

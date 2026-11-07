@@ -467,3 +467,15 @@ tool-permission behavior need a review from a maintainer other than the author
     templates gallery is listed as an owner step after release.
   - **Order of work:** R11, R5, R6, then R12 (README, deploy button, end-to-end check,
     clean-clone install), then Q10.
+- 2026-11-07 · Claude Code (Opus 5.5) · R11 (write tools) on `r11-write-tools` (base
+  `2ccf95d`). T122–T126 are done.
+  - **Gate on:** `WRITE_TOOLS_REVIEWED = true`, tied by test to the passed review record.
+  - **Tools tab:** write and unknown tools can be set to needs-approval (never automatic),
+    driven by `allowedPermissions` in the tool DTO. The card warns for write calls.
+  - **Tests:** P7 tests in `write-tools.test.ts`; the R3-era tests were updated to the R11
+    rule. The obedient model now passes a `body` for `create_note`.
+  - Threat model: 47 closed, 2 accepted. Only L2 is open (Q10).
+  - ROADMAP.md 1.6.1: R11 done.
+  - New baseline: unit 187, integration 152, e2e 10 passed / 6 skipped.
+  - **Needs the owner's recorded review** (tool permissions).
+  - Next: R5 (US5), then R6, then R12.

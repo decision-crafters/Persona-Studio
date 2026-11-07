@@ -326,7 +326,10 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
             </Button>
           </div>
           {source.tools.map((tool) => {
-            const locked = tool.kind !== "read";
+            // The server says which permissions the policy allows (R11: write and unknown
+            // tools can be enabled at needs-approval after the 009 review passed).
+            const locked = !tool.allowedPermissions.includes("approval");
+            const isWrite = tool.kind !== "read";
             return (
               <div className="tool-setting" key={tool.id}>
                 <span>
@@ -356,11 +359,16 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                       </Button>
                     </small>
                   )}
-                  {locked && (
+                  {locked ? (
                     <small>
                       Write tools stay off until the security review.
                     </small>
-                  )}
+                  ) : isWrite ? (
+                    <small>
+                      Can change data in {source.name}. Every call shows you the
+                      full request and runs once, only if you approve.
+                    </small>
+                  ) : null}
                 </span>
                 <select
                   aria-label={`${source.name} · ${tool.name} permission`}

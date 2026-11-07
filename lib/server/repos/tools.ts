@@ -3,7 +3,11 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/client";
 import { toolSources, tools } from "../db/schema";
-import { classifyTool, type ToolPermission } from "../mcp/policy";
+import {
+  allowedPermissions,
+  classifyTool,
+  type ToolPermission,
+} from "../mcp/policy";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 
 /**
@@ -36,6 +40,8 @@ export type ToolDTO = {
   permission: ToolPermission;
   drifted: boolean;
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean };
+  /** Permissions the owner may choose for this tool, from the policy (R11). */
+  allowedPermissions: ToolPermission[];
 };
 
 export function toToolSourceDTO(row: ToolSourceRow): ToolSourceDTO {
@@ -65,6 +71,7 @@ export function toToolDTO(row: ToolRow): ToolDTO {
     permission: row.permission,
     drifted: row.drifted,
     annotations: row.annotations,
+    allowedPermissions: allowedPermissions(row.kind),
   };
 }
 

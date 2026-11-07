@@ -17,8 +17,11 @@ export type ToolKind = "read" | "write" | "unknown";
  * This is a literal in code on purpose: only a reviewed PR that links the passed review
  * record may change it (stage R11). Nothing in the environment, the database or content can
  * switch it on.
+ *
+ * R11 (2026-11-07): switched on after the review passed (owner comment reviews of #27 and
+ * #29). A test ties it to the record: it may be true only while the record says "passed".
  */
-export const WRITE_TOOLS_REVIEWED = false;
+export const WRITE_TOOLS_REVIEWED = true;
 
 const REVIEW_PENDING =
   "Write and unknown tools stay off until the write-tool security review passes (specs/009-security-hardening/reviews/write-tools.md).";
