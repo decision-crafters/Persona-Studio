@@ -190,6 +190,7 @@ function MemoryOriginNote({
   proposal: {
     originMessageId?: string;
     originKind?: string;
+    originMatch?: string;
     originLabel?: string;
     originExcerpt?: string;
   };
@@ -205,8 +206,21 @@ function MemoryOriginNote({
     case "passage":
     case "tool":
       return (
-        <small role="note" className="mt-2" data-origin={proposal.originKind}>
-          <b>Not from you.</b> This came from{" "}
+        <small
+          role="note"
+          className="mt-2"
+          data-origin={proposal.originKind}
+          data-match={proposal.originMatch ?? "strong"}
+        >
+          {proposal.originMatch === "partial" ? (
+            <>
+              <b>May not be from you.</b> This may have come from{" "}
+            </>
+          ) : (
+            <>
+              <b>Not from you.</b> This came from{" "}
+            </>
+          )}
           {proposal.originKind === "passage"
             ? "a knowledge passage"
             : "a tool result"}
