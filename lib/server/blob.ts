@@ -26,6 +26,41 @@ export const ALLOWED_UPLOAD_TYPES = [
   "text/markdown",
 ];
 
+export const UPLOAD_EXTENSION = /\.(md|markdown|txt|pdf)$/i;
+
+/** Message for a refused file type (009 contracts/security-checks.md). */
+export const UNSUPPORTED_TYPE_MESSAGE =
+  "Only PDF, plain text and Markdown files can be added.";
+
+/**
+ * Upload type rule (009 FR-020, threat-model U1). The extension must be allowed. The
+ * declared type must be allowed too, except that browsers often send no type (or a
+ * generic one) for Markdown, so an empty or `application/octet-stream` type is accepted
+ * and the file's bytes are checked in ingestion before anything is indexed.
+ */
+export function isAllowedUpload(name: string, type: string): boolean {
+  if (!UPLOAD_EXTENSION.test(name)) return false;
+  return (
+    ALLOWED_UPLOAD_TYPES.includes(type) ||
+    type === "" ||
+    type === "application/octet-stream"
+  );
+}
+
+export function tooLargeMessage(env = process.env): string {
+  return `This file is larger than ${Math.round(maxUploadBytes(env) / (1024 * 1024))} MB.`;
+}
+
+/** Sources per persona (009 FR-020, threat-model U3). */
+export function maxSourcesPerPersona(env = process.env): number {
+  const n = Number(env.KNOWLEDGE_MAX_SOURCES_PER_PERSONA);
+  return Number.isInteger(n) && n > 0 ? n : 200;
+}
+
+export function tooManySourcesMessage(env = process.env): string {
+  return `This persona already has ${maxSourcesPerPersona(env)} sources. Remove one to add another.`;
+}
+
 export function maxUploadBytes(env = process.env): number {
   const mb = Number(env.KNOWLEDGE_MAX_FILE_MB);
   return (Number.isFinite(mb) && mb > 0 ? mb : 20) * 1024 * 1024;

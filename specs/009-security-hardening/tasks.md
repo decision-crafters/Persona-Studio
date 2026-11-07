@@ -99,28 +99,28 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 ### Uploads (U1–U3), test first
 
-- [ ] T025 [P] [US1] Write `tests/integration/upload-limits.test.ts`, covering both upload paths:
+- [x] T025 [P] [US1] Write `tests/integration/upload-limits.test.ts`, covering both upload paths:
   - a `.pdf` with non-PDF bytes is refused (415) and nothing is indexed (U1);
   - a text file with NUL bytes is refused (U1);
   - an allowed extension with a disallowed MIME type is refused (U1);
   - an oversized file is refused (413, U2);
   - the 201st source on a persona is refused (409, U3).
-- [ ] T026 [US1] In `app/api/knowledge/upload/route.ts`, require both an allowed MIME type and an allowed extension, and replace the raw `(e as Error).message` responses with the fixed messages from `contracts/security-checks.md` (U1, K5).
-- [ ] T027 [US1] Add a first-bytes check in `lib/server/ingestion/ingest.ts`: PDF starts with `%PDF-`; text and Markdown are valid UTF-8 with no NUL. A mismatch marks the source failed with a fixed message and indexes nothing (U1).
-- [ ] T028 [US1] Add `KNOWLEDGE_MAX_SOURCES_PER_PERSONA` (default 200) in `lib/server/blob.ts`, enforced in `lib/server/knowledge-service.ts` for uploads and URLs (U3). Document it in `.env.example`.
+- [x] T026 [US1] In `app/api/knowledge/upload/route.ts`, require both an allowed MIME type and an allowed extension (**as built:** the extension must be allowed, and the declared type must be allowed or unknown (empty or `application/octet-stream`), because browsers often send no type for Markdown; T027's byte check is what decides), and replace the raw `(e as Error).message` responses with the fixed messages from `contracts/security-checks.md` (U1, K5).
+- [x] T027 [US1] Add a first-bytes check in `lib/server/ingestion/ingest.ts`: PDF starts with `%PDF-`; text and Markdown are valid UTF-8 with no NUL. A mismatch marks the source failed with a fixed message and indexes nothing (U1).
+- [x] T028 [US1] Add `KNOWLEDGE_MAX_SOURCES_PER_PERSONA` (default 200) in `lib/server/blob.ts`, enforced in `lib/server/knowledge-service.ts` for uploads and URLs (U3). Document it in `.env.example`.
 
 ### Abuse limits (U4), test first
 
-- [ ] T029 [P] [US1] Write `tests/integration/rate-limit.test.ts`:
+- [x] T029 [P] [US1] Write `tests/integration/rate-limit.test.ts`:
   - for each action (`chat_reply`, `tool_execution`, `source_ingest`), the request after the limit gets 429 with `Retry-After` and the contract message;
   - the counter resets after the window;
   - limits are per owner.
-- [ ] T030 [US1] Add the `rate_limit_counters` table to `lib/server/db/schema.ts`:
+- [x] T030 [US1] Add the `rate_limit_counters` table to `lib/server/db/schema.ts`:
   - columns: `owner_id`, `action` (one of `chat_reply` · `tool_execution` · `source_ingest`), `window_start`, `count` ("Incremented with a conditional upsert; never negative");
   - primary key `(owner_id, action, window_start)`;
   - generate the migration.
-- [ ] T031 [US1] Implement `lib/server/rate-limit.ts`: a fixed-window conditional upsert that deletes rows older than two windows. Defaults come from the env names in `contracts/security-checks.md`.
-- [ ] T032 [US1] Apply the limits in `app/api/chat/route.ts` (chat replies), `lib/server/chat/tools.ts` (before `claimCall`) and `lib/server/knowledge-service.ts` (ingestion), with the 429 contract (U4).
+- [x] T031 [US1] Implement `lib/server/rate-limit.ts`: a fixed-window conditional upsert that deletes rows older than two windows. Defaults come from the env names in `contracts/security-checks.md`.
+- [x] T032 [US1] Apply the limits in `app/api/chat/route.ts` (chat replies), `lib/server/chat/tools.ts` (before `claimCall`) and `lib/server/knowledge-service.ts` (ingestion), with the 429 contract (U4).
 
 **Checkpoint**: 13 rows closed by removal checks; U1–U4 have tests and controls, and close after their own removal checks.
 

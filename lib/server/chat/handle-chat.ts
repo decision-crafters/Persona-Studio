@@ -1,5 +1,6 @@
 import "server-only";
 import { logError } from "../log";
+import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -169,6 +170,22 @@ export async function handleChat(
       return err(424, "provider_not_configured", e.message);
     throw e;
   }
+
+  // 009 U4: per-owner reply limit, before anything is written or the model is called.
+  const limited = await consumeRateLimit(db, ownerId, "chat_reply");
+  if (!limited.ok)
+    return Response.json(
+      {
+        error: {
+          code: "rate_limited",
+          message: rateLimitMessage("chat_reply", limited.retryAfterSeconds),
+        },
+      },
+      {
+        status: 429,
+        headers: { "retry-after": String(limited.retryAfterSeconds) },
+      },
+    );
 
   // 2. History from the database, validated.
   const rows = await listMessages(db, ownerId, conversation.id);

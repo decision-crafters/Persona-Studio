@@ -340,3 +340,24 @@ tool-permission behavior need a review from a maintainer other than the author
   - New baseline: unit 154 (22 files), integration 89 (19 files), e2e 6 passed /
     6 skipped, lint 0 errors / 2 warnings.
   - Next: US1 uploads and limits (T025–T032) or US6 access (T043–T052, T083).
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 3 (US1 uploads and limits) on
+  `009-part3-uploads-limits` (base `f2b4945`). T025–T032 are done.
+  - **Upload type rule:** the extension must be allowed, and the declared type must be
+    allowed or unknown. This deviates from T026's "both", because browsers often send no
+    type for Markdown.
+  - **Content check:** new `lib/server/ingestion/content-check.ts` checks the bytes before
+    indexing: `%PDF-`, UTF-8 with no NUL, and the stored size.
+  - **Per-persona source limit:** `KNOWLEDGE_MAX_SOURCES_PER_PERSONA`, default 200,
+    checked before storing.
+  - **Rate limits:** new `lib/server/rate-limit.ts` with Postgres counters (table
+    `rate_limit_counters`, migration `drizzle/0002_rate_limits.sql`) on chat replies,
+    tool executions and ingestion. A tool call past the limit is claimed and then
+    recorded as failed, so it never runs.
+  - **Error code:** new `rate_limited` (429).
+  - **Upload errors:** fixed messages in place of raw ones.
+  - **Docs:** `.env.example` documents the new limits.
+  - Removal checks are logged (10, every file verified byte for byte).
+  - Threat model: 22 closed (O1–O7, U1–U4 and the part 1 rows), 25 open.
+  - New baseline: unit 154 (22 files), integration 103 (21 files), e2e 6 passed /
+    6 skipped.
+  - Next: US6 access and deletion (T043–T052, T083), or US5 secrets.

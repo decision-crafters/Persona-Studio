@@ -5,6 +5,8 @@ export type ErrorCode =
   | "invalid_input"
   | "conflict"
   | "limit_exceeded"
+  /** 009 FR-021: a per-owner rate limit was reached (specs/009 contracts/security-checks.md). */
+  | "rate_limited"
   | "provider_unavailable"
   | "provider_not_configured"
   | "tool_source_unreachable"
@@ -35,6 +37,7 @@ export const statusFor: Record<ErrorCode, number> = {
   invalid_input: 400,
   conflict: 409,
   limit_exceeded: 413,
+  rate_limited: 429,
   provider_unavailable: 503,
   provider_not_configured: 424,
   tool_source_unreachable: 502,

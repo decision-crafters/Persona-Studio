@@ -5,9 +5,13 @@ import { fail, ok, type ActionResult } from "./actions/result";
 import {
   ALLOWED_UPLOAD_TYPES,
   getBlobStore,
+  maxSourcesPerPersona,
   maxUploadBytes,
+  tooLargeMessage,
+  tooManySourcesMessage,
   UPLOAD_PATH,
 } from "./blob";
+import { consumeRateLimit, rateLimitMessage } from "./rate-limit";
 import { enqueueIngest } from "./queue";
 import { getPersona } from "./repos/personas";
 import {
@@ -64,6 +68,35 @@ const enqueue = (r: SourceRow, reason: KnowledgeIngestMessage["reason"]) =>
     reason,
   });
 
+/**
+ * 009 U3/U4: a new source must fit the persona's source limit and the owner's ingestion
+ * rate limit. Returns a failed result, or null when the source may be added.
+ */
+async function newSourceRefusal(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<ActionResult<never> | null> {
+  if (
+    (await listSources(db, ownerId, personaId)).length >= maxSourcesPerPersona()
+  )
+    return fail("limit_exceeded", tooManySourcesMessage());
+  return ingestRefusal(db, ownerId);
+}
+
+async function ingestRefusal(
+  db: Db,
+  ownerId: string,
+): Promise<ActionResult<never> | null> {
+  const limited = await consumeRateLimit(db, ownerId, "source_ingest");
+  return limited.ok
+    ? null
+    : fail(
+        "rate_limited",
+        rateLimitMessage("source_ingest", limited.retryAfterSeconds),
+      );
+}
+
 const uploadInput = z.object({
   personaId: z.string().min(1),
   blobPathname: z.string().min(1),
@@ -95,10 +128,12 @@ export async function registerUploadedSource(
   if (!checkUploadPath(ownerId, input.personaId, input.blobPathname))
     return fail("invalid_input", "Upload path does not belong to this persona");
   if (input.size > maxUploadBytes())
-    return fail("limit_exceeded", "File is too large");
+    return fail("limit_exceeded", tooLargeMessage());
   const kind = kindForFile(input.title, input.contentType);
   if (!kind)
     return fail("invalid_input", "Choose a PDF, text or Markdown file");
+  const refused = await newSourceRefusal(db, ownerId, input.personaId);
+  if (refused) return refused;
   const row = await insertSource(db, ownerId, {
     personaId: input.personaId,
     kind,
@@ -129,6 +164,8 @@ export async function addUrlSource(db: Db, ownerId: string, raw: unknown) {
       );
     throw e;
   }
+  const refused = await newSourceRefusal(db, ownerId, p.data.personaId);
+  if (refused) return refused;
   const row = await insertSource(db, ownerId, {
     personaId: p.data.personaId,
     kind: "url",
@@ -152,6 +189,8 @@ async function requeue(
     return fail("not_found", "Source not found");
   const why = allowed(source);
   if (why) return fail("conflict", why);
+  const refused = await ingestRefusal(db, ownerId);
+  if (refused) return refused;
   const row = await requeueSource(db, ownerId, sourceId, patch);
   if (!row) return fail("not_found", "Source not found");
   await enqueue(row, reason);
@@ -188,7 +227,7 @@ export async function replaceSource(db: Db, ownerId: string, raw: unknown) {
   if (!checkUploadPath(ownerId, source.personaId, p.data.blobPathname))
     return fail("invalid_input", "Upload path does not belong to this persona");
   if (p.data.size > maxUploadBytes())
-    return fail("limit_exceeded", "File is too large");
+    return fail("limit_exceeded", tooLargeMessage());
   return requeue(
     db,
     ownerId,
