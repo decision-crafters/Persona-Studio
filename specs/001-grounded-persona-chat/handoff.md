@@ -10,18 +10,18 @@ the next agent.
 | Field                  | Value                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git branch             | start R5 on a new branch from `main`, for example `git switch -c r5-setup-portability origin/main`                  |
-| Base                   | `main` at `49f2485` (PR #16, Blacksmith CI), plus at most this packet's refresh and ROADMAP.md 1.5.0                |
+| Base                   | `main` at `fd35504` (PR #18, R4 refusal fix), plus at most this packet's refresh and ROADMAP.md 1.5.1               |
 | Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
 | Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
-| Roadmap stage done     | R4 (US4; live model check of V12 pending, see Log)                                                                  |
-| Next stage             | **R4 live check and preview-deploy fix first, then spec 009, then R5 (US5)** (see §4 order of work)                 |
+| Roadmap stage done     | R4 (US4), verified live 2026-11-06 (`checklists/r4-live-check.md`)                                                  |
+| Next stage             | **Preview-deploy failure first, then spec 009, then R5 (US5)** (see §4 order of work)                               |
 
 Check the pin before you do anything:
 
 ```bash
 git fetch origin
-git merge-base --is-ancestor 49f2485 origin/main && echo "base ok"
-git diff --stat 49f2485 origin/main         # empty, or only this handoff.md, ROADMAP.md and files under specs/
+git merge-base --is-ancestor fd35504 origin/main && echo "base ok"
+git diff --stat fd35504 origin/main         # empty, or only this handoff.md, ROADMAP.md and files under specs/
 git status --short                          # must be empty
 ```
 
@@ -54,20 +54,19 @@ Run all of these. Each must match, or STOP.
 | `npx -y pnpm@12.3.4 format:check`     | all files pass                                                                                                 |
 | `npx -y pnpm@12.3.4 typecheck`        | no errors                                                                                                      |
 | `npx -y pnpm@12.3.4 lint`             | 0 errors (2 existing warnings in `components/room-chat.tsx`)                                                   |
-| `npx -y pnpm@12.3.4 test:unit`        | 17 files, 110 passed                                                                                           |
+| `npx -y pnpm@12.3.4 test:unit`        | 18 files, 114 passed                                                                                           |
 | `npx -y pnpm@12.3.4 test:integration` | 15 files, 76 passed                                                                                            |
 | `npx -y pnpm@12.3.4 test:e2e`         | 6 passed, 6 skipped (mobile skips by design); needs a pnpm 12 shim on `PATH` and `playwright install chromium` |
 
 Then append one line to the Log below: date, agent, pin, "baseline matches".
 
-## 4. Order of work (ROADMAP.md 1.5.0) and owned work
+## 4. Order of work (ROADMAP.md 1.5.1) and owned work
 
 The first public release is R0–R6 plus R11 (write tools) and R12 (release gate); rooms,
 research and books come after it (Q9, owner decision 2026-11-06). Work in this order:
 
-1. **R4 live check.** Run quickstart V12 with `pnpm dev` and `gpt-oss:120b`; record it as
-   `checklists/r4-live-check.md` (R4 debrief F1). Needs the owner's live keys; if you don't
-   have them, STOP and ask. Then propose R4 `verified` via `/speckit-roadmap-write`.
+1. ~~**R4 live check.**~~ Done 2026-11-06: R4 is verified (rerun after PR #18; three
+   non-blocking follow-ups recorded under R6 in ROADMAP.md).
 2. **Preview deploy failure.** Vercel preview deploys have failed since PR #12 (R4 debrief
    F6). Read the build log, report the cause, and fix only if it is inside the repo.
 3. **Spec 009** (`specs/009-security-hardening`): `/speckit-specify`, then plan and tasks.
@@ -285,3 +284,9 @@ tool-permission behavior need a review from a maintainer other than the author
   `41e210b` ("… and stop") caught statements, not just questions; the mock model hid it.
   Fix on `fix/r4-memory-proposal-refusal` (instructions only, plus a unit test). R4 stays
   done, not verified; re-run the live check after the fix deploys.
+- 2026-11-06 · Grok Bot (Persona Studio agent) · R4 live rerun PASSED after PR #18 (`fd35504`,
+  production deploy from a clean tree): proposal, accept, used in a new chat, delete, not
+  used after delete, and a factual question outside the sources still refused. ROADMAP.md
+  1.5.1: R4 verified; R6 carry-over adds a Memory tab loading state, pending proposals in
+  the Memory tab, and no "Not grounded" tag on personal/memory replies. Pins moved to
+  `fd35504`. Next: preview-deploy failure, then spec 009, then R5.

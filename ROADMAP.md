@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.5.0 → 1.5.1
+Bump rationale: PATCH — R4 status transition (done → verified) after the live rerun;
+R6 carry-over wording. No new spec, decision or open question.
+
+Changes this revision:
+  - R4 done → verified (live rerun 2026-11-06 on gpt-oss:120b after PR #18, all steps pass;
+    checklists/r4-live-check.md)
+  - R6 carry-over from the R4 live check: Memory tab loading state, pending proposals in
+    the Memory tab, "Not grounded" tag on personal/memory replies
+
+Specs affected: 001
+Open questions added/resolved: none
+
+Previous revisions: 1.5.0 (2026-11-06) release gate R11/R12, R13, 009, C-13. Before that:
 Version change: 1.4.1 → 1.5.0
 Bump rationale: MINOR — new stages R12 (open-source release readiness) and R13 (private
 downstream fork), new decision C-13 (public/private boundary), open questions Q9–Q14; Q9 and Q12 resolved by the owner.
@@ -119,7 +133,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done      |
 | R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done      |
 | R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done      |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | done      |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified  |
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
@@ -207,6 +221,10 @@ first release.
   `specs/001-grounded-persona-chat/roadmap-reviews/debrief-2026-11-06T1255.md` (PROCEED
   WITH UPDATES, no must-address finding). `verified` waits on a live run of V12 with
   `gpt-oss:120b`, recorded as `checklists/r4-live-check.md` (debrief F1).
+- **Verified (2026-11-06):** the first live run failed. The grounding refusal caught the
+  preference statement, so no proposal was made. PR #18 fixed the instructions. The rerun
+  on `gpt-oss:120b` passed every V12 step, and a factual question outside the sources was
+  still refused. Evidence: `checklists/r4-live-check.md`.
 
 ### R5 — Setup and portability
 
@@ -221,7 +239,11 @@ first release.
 
 - **Carry-over from R4:** a chat memory card whose memory was later deleted still reads
   "Saved to memory"; show a deleted state (an additive `status` value under C-12(b)). Quote
-  a short excerpt of the origin message on the proposal card (debrief F4, F5).
+  a short excerpt of the origin message on the proposal card (debrief F4, F5). From the
+  R4 live check (non-blocking): (a) a loading state for the Memory tab, which shows blank
+  lists until it loads; (b) list pending proposals in the Memory tab while the chat card
+  is live; (c) don't show "Not grounded" on replies that engage with a personal statement
+  or memory, so it isn't read as a refusal; keep it for ungrounded factual replies.
 
 - **Carry-over from R2:** re-check that closing the source panel keeps the transcript
   position on a narrow window (with T110); the desktop test did not reproduce the original loss.
@@ -387,7 +409,7 @@ first release.
 - **Notes:** ~~US1 and US2 are done (71 of 121 tasks). US3 (R3) is in progress under C-11.~~
   ~~US1–US3 are done (87 of 121 tasks, 2026-11-03); US3 shipped under C-11. R4 (US4) in
   progress under C-12 (2026-11-05).~~ US1–US4 are done (97 of 121 tasks, 2026-11-06); US4
-  shipped under C-12, live model check pending. `components/room-chat.tsx` stays hidden behind
+  shipped under C-12 and was verified live on 2026-11-06. `components/room-chat.tsx` stays hidden behind
   `features.rooms=false` until 002.
 
 ### Phase 2
@@ -535,4 +557,4 @@ first release.
 
 ---
 
-**Version**: 1.5.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-06
+**Version**: 1.5.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-06
