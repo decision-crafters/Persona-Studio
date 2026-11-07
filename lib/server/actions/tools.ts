@@ -2,6 +2,7 @@
 import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as core from "../tool-service";
+import { loopbackOptInActive } from "../mcp/client";
 import { ok } from "./result";
 
 /**
@@ -68,4 +69,9 @@ export async function listToolSources(input: { personaId: string }) {
       ),
     ),
   );
+}
+
+/** Deployment notices for the Tools tab (009 O6): the test-only loopback opt-in. */
+export async function toolSourceNotices() {
+  return withOwner(async () => ok({ loopbackOptIn: loopbackOptInActive() }));
 }

@@ -38,7 +38,7 @@ row-by-row status is in [threat-model.md](./threat-model.md).
 
 **Dependency:** Node's built-in `fetch` only accepts a custom dispatcher from the `undici` package, which isn't a direct dependency today. Node 24 bundles undici 6.21.0.
 
-- **Chosen (owner approved 2026-11-07):** add `undici` at an exact version, with no `^`, plus a test that ordinary fetch still works (T001, T038).
+- **Chosen (owner approved 2026-11-07):** add `undici` at an exact version, with no `^`, plus a test that ordinary fetch still works (T001, T038). Installed as 7.30.1 (MIT, no dependencies, Node ≥ 20.18.1). It uses its own `fetch` and `Agent`, so it doesn't depend on the undici version Node bundles.
 - **Fallback with no new dependency:** implement `pinnedFetch` over `node:https` with a `lookup` option, adapting the response to a web `Response`, including streaming for the MCP transport.
 
 **Alternatives considered:**

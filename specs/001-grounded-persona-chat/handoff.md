@@ -321,3 +321,22 @@ tool-permission behavior need a review from a maintainer other than the author
   - New baseline: unit 126 (21 files), integration 77 (16 files), e2e 6 passed / 6 skipped,
     lint 0 errors / 2 warnings.
   - Next: US2 outbound (T033–T042) or US1 uploads and limits (T025–T032).
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 2 (US2, outbound) on `009-part2-outbound`
+  (base `6345192`). T033–T042 are done.
+  - `undici` 7.30.1 added at an exact version (owner-approved). Node 24 bundles undici 7
+    and Node 22 bundles 6.21, so `pinnedFetch` uses the package's own fetch and Agent.
+  - New `lib/server/net/pinned-fetch.ts`: every outbound connection goes only to the
+    addresses that passed the check. Both guards resolve once per hop or request.
+  - `isPrivateAddress` now normalizes IPv6 and refuses 6to4 wrapping a non-public address,
+    Teredo, IPv4-compatible forms, site-local and expanded spellings.
+  - URL bodies are capped at 5 MB while streaming.
+  - MCP tool calls have a 30 s limit and `maxRetries: 0`.
+  - The loopback opt-in warns once at startup, and the Tools tab shows a notice
+    (`toolSourceNotices` action).
+  - Fake MCP gained `sseEndpoint`, `callHttpStatus`, `callDelayMs` and a `requests` log.
+  - Removal checks are logged. O5 has two layers: our guard and the SDK's same-origin
+    check, each proven by its own test.
+  - Threat model: 18 closed (all of O1–O7), 29 open.
+  - New baseline: unit 154 (22 files), integration 89 (19 files), e2e 6 passed /
+    6 skipped, lint 0 errors / 2 warnings.
+  - Next: US1 uploads and limits (T025–T032) or US6 access (T043–T052, T083).
