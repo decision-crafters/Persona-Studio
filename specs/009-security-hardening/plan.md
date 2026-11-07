@@ -36,7 +36,7 @@ on condition). The review record format is in [data-model.md](./data-model.md).
 **Primary Dependencies**:
 
 - Already in the repo: Next.js 16.4.3, `better-auth` ^1.7.12, `ai` ^7.0.149, `@ai-sdk/mcp` ^2.0.82, `drizzle-orm` ^0.45.4, `@vercel/blob` ^2.8.2, `@vercel/queue`.
-- **One addition, approved by the owner 2026-11-07:** `undici` at an exact version (no `^`) for connection pinning (R1), with a test that ordinary fetch still works.
+- **One addition, approved by the owner 2026-11-07:** `undici` 7.30.1 at an exact version (no `^`) for connection pinning (R1), with a test that ordinary fetch still works. CI and Vercel run Node 24, which bundles undici 7.x, while Node 22 bundles 6.21, so "Node's bundled version" can't match both. `pinnedFetch` therefore uses the package's own `fetch` together with its `Agent`, and never mixes with the global fetch.
 - CI only, not npm dependencies: the TruffleHog GitHub Action and `pnpm licenses` (built into pnpm).
 
 **Storage**:

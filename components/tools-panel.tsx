@@ -20,6 +20,7 @@ import {
   removeToolSource,
   setToolPermission,
   testToolSource,
+  toolSourceNotices,
 } from "@/lib/server/actions/tools";
 import type { ToolSourceWithTools } from "@/lib/server/tool-service";
 
@@ -62,6 +63,7 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [loopbackOptIn, setLoopbackOptIn] = useState(false);
   const [removing, setRemoving] = useState<Source | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -79,6 +81,9 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
   }, [personaId]);
   useEffect(() => {
     let live = true;
+    toolSourceNotices().then((r) => {
+      if (live && r.ok) setLoopbackOptIn(r.data.loopbackOptIn);
+    });
     listToolSources({ personaId }).then((r) => {
       if (!live) return;
       if (r.ok) setSources(r.data);
@@ -262,6 +267,13 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
+      {loopbackOptIn && (
+        <p role="note" data-testid="loopback-notice">
+          <AlertTriangle aria-hidden /> Loopback tool sources are allowed on
+          this server (ALLOW_LOOPBACK_TOOL_SOURCES=1). That setting is for tests
+          only; remove it on a real deployment.
+        </p>
+      )}
 
       {sources.map((source) => (
         <section key={source.id} aria-label={`Tool source ${source.name}`}>

@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { pinnedFetch, type PinnedFetch } from "./net/pinned-fetch";
 
 /**
  * SSRF guard for URL knowledge sources (research R6): https only, public addresses only,
@@ -54,6 +55,38 @@ const V4_BLOCKS: [string, number][] = [
   ["240.0.0.0", 4],
 ];
 
+/**
+ * The 8 hextets of an IPv6 address, or null if it isn't one. Handles "::", an embedded
+ * dotted IPv4 tail and any letter case, so every spelling of an address compares equal.
+ */
+function ipv6Hextets(ip: string): number[] | null {
+  if (isIP(ip) !== 6) return null;
+  let a = ip.toLowerCase().replace(/%.*$/, "");
+  const v4 = a.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4) {
+    const n = ipv4ToInt(v4[1]);
+    a = `${a.slice(0, -v4[1].length)}${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
+  }
+  const [head, tail] = a.includes("::") ? a.split("::") : [a, undefined];
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const fill = tail === undefined ? 0 : 8 - left.length - right.length;
+  const parts = [...left, ...Array(fill).fill("0"), ...right];
+  if (parts.length !== 8) return null;
+  return parts.map((p) => parseInt(p, 16));
+}
+
+function v4FromHextets(hi: number, lo: number): string {
+  return [hi >> 8, hi & 255, lo >> 8, lo & 255].join(".");
+}
+
+/**
+ * True for any address that isn't plainly public (009 FR-009, threat-model O4):
+ * private, loopback, link-local, unique-local, site-local, multicast, reserved,
+ * documentation and unspecified ranges, plus IPv6 forms that carry or tunnel an IPv4
+ * address (IPv4-mapped, IPv4-compatible, 6to4 with a non-public IPv4, Teredo, NAT64).
+ * Anything that isn't an IP address at all counts as not public.
+ */
 export function isPrivateAddress(ip: string): boolean {
   if (isIP(ip) === 4) {
     const n = ipv4ToInt(ip);
@@ -62,28 +95,24 @@ export function isPrivateAddress(ip: string): boolean {
       return (n & mask) === (ipv4ToInt(base) & mask);
     });
   }
-  if (isIP(ip) === 6) {
-    const a = ip.toLowerCase();
-    const mapped = a.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateAddress(mapped[1]);
-    // WHATWG URL serializes IPv4-mapped addresses in hex ("::ffff:a9fe:a9fe").
-    const hex = a.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-    if (hex) {
-      const hi = parseInt(hex[1], 16);
-      const lo = parseInt(hex[2], 16);
-      return isPrivateAddress([hi >> 8, hi & 255, lo >> 8, lo & 255].join("."));
-    }
-    return (
-      a === "::" ||
-      a === "::1" ||
-      /^f[cd]/.test(a) || // unique local fc00::/7
-      /^fe[89ab]/.test(a) || // link-local fe80::/10
-      /^ff/.test(a) || // multicast
-      a.startsWith("64:ff9b:") ||
-      a.startsWith("2001:db8:")
-    );
-  }
-  return true;
+  const h = ipv6Hextets(ip);
+  if (!h) return true;
+  const zeros = (from: number, to: number) =>
+    h.slice(from, to).every((x) => x === 0);
+  if (zeros(0, 8)) return true; // :: unspecified
+  if (zeros(0, 7) && h[7] === 1) return true; // ::1 loopback
+  if (zeros(0, 5) && h[5] === 0xffff)
+    return isPrivateAddress(v4FromHextets(h[6], h[7])); // IPv4-mapped
+  if (zeros(0, 6)) return true; // IPv4-compatible ::a.b.c.d (deprecated)
+  if (h[0] === 0x2002) return isPrivateAddress(v4FromHextets(h[1], h[2])); // 6to4
+  if (h[0] === 0x2001 && h[1] === 0) return true; // Teredo 2001::/32
+  if (h[0] === 0x2001 && h[1] === 0xdb8) return true; // documentation
+  if (h[0] === 0x64 && h[1] === 0xff9b) return true; // NAT64
+  if ((h[0] & 0xfe00) === 0xfc00) return true; // unique local fc00::/7
+  if ((h[0] & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((h[0] & 0xffc0) === 0xfec0) return true; // site-local fec0::/10
+  if ((h[0] & 0xff00) === 0xff00) return true; // multicast
+  return false;
 }
 
 export type Resolver = (host: string) => Promise<string[]>;
@@ -95,6 +124,14 @@ export async function assertPublicHttpsUrl(
   raw: string,
   resolve: Resolver = dnsResolver,
 ): Promise<URL> {
+  return (await checkPublicHttpsUrl(raw, resolve)).url;
+}
+
+/** Like assertPublicHttpsUrl, and also returns the checked addresses to connect to. */
+export async function checkPublicHttpsUrl(
+  raw: string,
+  resolve: Resolver = dnsResolver,
+): Promise<{ url: URL; addresses: string[] }> {
   let url: URL;
   try {
     url = new URL(raw);
@@ -110,8 +147,8 @@ export async function assertPublicHttpsUrl(
       "This looks like a workspace link that needs sign-in. Connect it as a tool source instead.",
       "use_tool_source",
     );
-  await assertPublicHost(url, resolve);
-  return url;
+  const addresses = await assertPublicHost(url, resolve);
+  return { url, addresses };
 }
 
 /**
@@ -122,7 +159,7 @@ export async function assertPublicHttpsUrl(
 export async function assertPublicHost(
   url: URL,
   resolve: Resolver = dnsResolver,
-): Promise<void> {
+): Promise<string[]> {
   const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (
     host === "localhost" ||
@@ -135,20 +172,30 @@ export async function assertPublicHost(
     throw new UrlRefusedError("That host could not be resolved.");
   if (addresses.some(isPrivateAddress))
     throw new UrlRefusedError("That address is not public.");
+  return addresses;
 }
 
 /**
- * fetch() that re-checks every redirect hop through the guard (max 5 hops).
+ * fetch() for knowledge URLs: every hop (max 5 redirects) is checked, and the connection
+ * is pinned to the addresses that passed the check (009 O2). `fetchImpl` is a test seam
+ * that bypasses pinning; `pinnedFetchImpl` replaces the pinned fetch in tests.
  */
 export async function guardedFetch(
   raw: string,
-  init: RequestInit & { resolve?: Resolver; fetchImpl?: typeof fetch } = {},
+  init: RequestInit & {
+    resolve?: Resolver;
+    fetchImpl?: typeof fetch;
+    pinnedFetchImpl?: PinnedFetch;
+  } = {},
 ): Promise<{ response: Response; url: URL }> {
-  const { resolve, fetchImpl = fetch, ...rest } = init;
+  const { resolve, fetchImpl, pinnedFetchImpl = pinnedFetch, ...rest } = init;
   let current = raw;
   for (let hop = 0; hop <= 5; hop++) {
-    const url = await assertPublicHttpsUrl(current, resolve);
-    const response = await fetchImpl(url, { ...rest, redirect: "manual" });
+    const { url, addresses } = await checkPublicHttpsUrl(current, resolve);
+    const hopInit: RequestInit = { ...rest, redirect: "manual" };
+    const response = fetchImpl
+      ? await fetchImpl(url, hopInit)
+      : await pinnedFetchImpl(url, hopInit, addresses);
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       if (!location) return { response, url };

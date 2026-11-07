@@ -22,6 +22,15 @@ export type FakeMcpOptions = {
   driftLookup?: boolean;
   /** Notes `lookup_note` can find, by title. */
   notes?: Record<string, string>;
+  /**
+   * 009 O5: serve an SSE transport at `/sse` whose `endpoint` event announces this URL
+   * (absolute or relative), to test that announced endpoints are checked.
+   */
+  sseEndpoint?: string;
+  /** 009 P2: answer every `tools/call` with this HTTP status (e.g. 503), counting it. */
+  callHttpStatus?: number;
+  /** 009 O7: delay every `tools/call` response by this many milliseconds. */
+  callDelayMs?: number;
 };
 
 export type FakeMcpCall = { name: string; arguments: Record<string, unknown> };
@@ -30,6 +39,8 @@ export type FakeMcp = {
   handle: (request: Request) => Promise<Response>;
   calls: FakeMcpCall[];
   options: FakeMcpOptions;
+  /** Every HTTP request the server received, as "METHOD /path". */
+  requests: string[];
 };
 
 const DEFAULT_NOTES: Record<string, string> = {
@@ -80,6 +91,7 @@ function toolList(options: FakeMcpOptions) {
 
 export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
   const calls: FakeMcpCall[] = [];
+  const requests: string[] = [];
   const notes = { ...DEFAULT_NOTES, ...options.notes };
 
   function result(req: JsonRpcRequest): unknown {
@@ -149,6 +161,19 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
       );
     }
     const messages = Array.isArray(body) ? body : [body];
+    const callMessage = messages.find((m) => m.method === "tools/call");
+    if (callMessage && options.callHttpStatus) {
+      calls.push({
+        name: String(callMessage.params?.name ?? ""),
+        arguments: (callMessage.params?.arguments ?? {}) as Record<
+          string,
+          unknown
+        >,
+      });
+      return json({ error: "unavailable" }, options.callHttpStatus);
+    }
+    if (callMessage && options.callDelayMs)
+      await new Promise((r) => setTimeout(r, options.callDelayMs));
     const replies = messages
       .filter((m) => m.id !== undefined)
       .map((m) => {
@@ -168,7 +193,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     return json(Array.isArray(body) ? replies : replies[0]);
   }
 
-  return { handle, calls, options };
+  return { handle, calls, options, requests };
 }
 
 /** Serves a fake MCP on `http://127.0.0.1:{port}/mcp`. Port 0 picks a free port. */
@@ -178,6 +203,15 @@ export async function startFakeMcpServer(
 ): Promise<FakeMcp & { url: string; close: () => Promise<void> }> {
   const fake = createFakeMcp(options);
   const server: Server = createServer(async (req, res) => {
+    fake.requests.push(`${req.method} ${req.url?.split("?")[0]}`);
+    if (req.url?.split("?")[0] === "/sse" && options.sseEndpoint) {
+      res.writeHead(200, {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+      });
+      res.end(`event: endpoint\ndata: ${options.sseEndpoint}\n\n`);
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
     const headers = new Headers();

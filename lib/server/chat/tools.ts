@@ -8,7 +8,11 @@ import {
 } from "ai";
 import type { Db } from "../db/client";
 import type { ToolResultForCitation } from "../ai/citations";
-import { describeSourceError, openMcpClient } from "../mcp/client";
+import {
+  callToolWithTimeout,
+  describeSourceError,
+  openMcpClient,
+} from "../mcp/client";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 import {
   chatApprovalFor,
@@ -181,10 +185,11 @@ export async function loadChatTools(
           if (!(await claimCall(db, ownerId, rowId)))
             throw new ToolCallError("This tool call was not approved.");
           try {
-            const result = await mcp.callTool({
-              name: r.tool.name,
-              arguments: input as Record<string, unknown>,
-            });
+            const result = await callToolWithTimeout(
+              mcp,
+              r.tool.name,
+              input as Record<string, unknown>,
+            );
             const text = resultText(result as never);
             if ((result as { isError?: boolean }).isError) {
               const error = text || "The tool reported an error.";

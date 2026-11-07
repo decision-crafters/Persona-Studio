@@ -132,28 +132,28 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: `tests/integration/outbound-pinning.test.ts` and `tests/unit/address-classes.test.ts` pass, and fail with pinning or classification removed.
 
-- [ ] T033 [P] [US2] Write `tests/integration/outbound-pinning.test.ts`, with a resolver that answers public on the first lookup and private on the next. Assert for both `guardedFetch` and `guardedToolFetch`:
+- [x] T033 [P] [US2] Write `tests/integration/outbound-pinning.test.ts`, with a resolver that answers public on the first lookup and private on the next. Assert for both `guardedFetch` and `guardedToolFetch`:
   - the connection goes to the checked address, or is refused;
   - nothing ever reaches the private address;
   - TLS SNI and the `Host` header stay the original name (O2).
-- [ ] T034 [P] [US2] Write `tests/unit/address-classes.test.ts`, a table test covering:
+- [x] T034 [P] [US2] Write `tests/unit/address-classes.test.ts`, a table test covering:
   - 6to4 `2002:7f00:1::`, Teredo `2001::`, IPv4-compatible `::127.0.0.1`, expanded `0:0:0:0:0:0:0:1`;
   - decimal `2130706433`, octal `0177.0.0.1`, hex `0x7f.1`;
   - multicast `224.0.0.1`, reserved `240.0.0.1`.
 
   All must be refused (O4).
 
-- [ ] T035 [P] [US2] Add a fake MCP mode in `tests/fake-mcp/server.ts` that announces a private endpoint (SSE `endpoint` event and session URL). Add a test in `tests/integration/mcp-client.test.ts` that the connection is refused and nothing reaches the private host (O5).
-- [ ] T036 [P] [US2] Extend the loopback cases in `tests/integration/mcp-client.test.ts`:
+- [x] T035 [P] [US2] Add a fake MCP mode in `tests/fake-mcp/server.ts` that announces a private endpoint (SSE `endpoint` event and session URL). Add a test in `tests/integration/mcp-client.test.ts` that the connection is refused and nothing reaches the private host (O5).
+- [x] T036 [P] [US2] Extend the loopback cases in `tests/integration/mcp-client.test.ts`:
   - default production refuses loopback;
   - `VERCEL_ENV=production` refuses it even with `ALLOW_LOOPBACK_TOOL_SOURCES=1`;
   - with the flag on, a startup warning is logged (O6).
-- [ ] T037 [P] [US2] Write limit tests in `tests/integration/outbound-limits.test.ts`: URL fetch over 5 MB or 8 s is aborted with a plain message; an MCP request over its timeout fails as a tool error (O7).
-- [ ] T038 [US2] Implement `lib/server/net/pinned-fetch.ts`. Resolve once, check every address with `isPrivateAddress`, and connect only to a checked address through a pinned lookup, using undici `Agent({ connect: { lookup } })` (T001). Add `undici` to `package.json` at an exact version with no `^`. Keep hostname SNI and `Host`. Add a test in `tests/integration/outbound-pinning.test.ts` that an ordinary public fetch through `pinnedFetch` still works.
-- [ ] T039 [US2] Use `pinnedFetch` in `guardedFetch` (`lib/server/ssrf.ts`) and `guardedToolFetch` (`lib/server/mcp/client.ts`), keeping the redirect rules (O2, O5).
-- [ ] T040 [US2] Extend `isPrivateAddress` in `lib/server/ssrf.ts`: normalize IPv6 text first, then add 2002::/16 (checking the embedded IPv4), 2001::/32 and IPv4-compatible forms (O4).
-- [ ] T041 [US2] Update the loopback rules in `lib/server/mcp/client.ts` (never honored on `VERCEL_ENV=production`, plus a startup warning) and add the "loopback allowed" notice to `components/tools-panel.tsx` (O6).
-- [ ] T042 [US2] Removal checks O2, O4, O5, O6 and O7. Log them and close the rows.
+- [x] T037 [P] [US2] Write limit tests in `tests/integration/outbound-limits.test.ts`: URL fetch over 5 MB or 8 s is aborted with a plain message; an MCP request over its timeout fails as a tool error (O7).
+- [x] T038 [US2] Implement `lib/server/net/pinned-fetch.ts`. Resolve once, check every address with `isPrivateAddress`, and connect only to a checked address through a pinned lookup, using undici `Agent({ connect: { lookup } })` (T001). Add `undici` to `package.json` at an exact version with no `^`. Keep hostname SNI and `Host`. Add a test in `tests/integration/outbound-pinning.test.ts` that an ordinary public fetch through `pinnedFetch` still works.
+- [x] T039 [US2] Use `pinnedFetch` in `guardedFetch` (`lib/server/ssrf.ts`) and `guardedToolFetch` (`lib/server/mcp/client.ts`), keeping the redirect rules (O2, O5).
+- [x] T040 [US2] Extend `isPrivateAddress` in `lib/server/ssrf.ts`: normalize IPv6 text first, then add 2002::/16 (checking the embedded IPv4), 2001::/32 and IPv4-compatible forms (O4).
+- [x] T041 [US2] Update the loopback rules in `lib/server/mcp/client.ts` (never honored on `VERCEL_ENV=production`, plus a startup warning) and add the "loopback allowed" notice to `components/tools-panel.tsx` (O6).
+- [x] T042 [US2] Removal checks O2, O4, O5, O6 and O7. Log them and close the rows.
 
 ---
 
