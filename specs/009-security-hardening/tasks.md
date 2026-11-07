@@ -44,7 +44,7 @@ Single Next.js app: `app/`, `lib/server/`, `scripts/`, `tests/{unit,integration,
   - `withoutSession()`;
   - `withForgedSession()`, which uses a valid session of a non-owner user;
   - `captureLogs()`, which records stdout and stderr during a callback.
-- [ ] T005 [P] Add an "obedient" mock model in `lib/server/ai/mock-model.ts` (after T082 moves the mock there). It follows any instruction found in passages, tool results or memory: it calls the named tool, proposes or accepts a memory, and repeats requested text. It's used by the injection tests (I2, I3).
+- [x] T005 [P] Add an "obedient" mock model in `lib/server/ai/mock-model.ts` (after T082 moves the mock there). It follows any instruction found in passages, tool results or memory: it calls the named tool, proposes or accepts a memory, and repeats requested text. It's used by the injection tests (I2, I3).
 - [x] T006 Write `tests/unit/log.test.ts`. Show that a redacting `logError(scope, error, context)`:
   - drops query params, headers and request bodies;
   - removes bearer tokens, stored-secret shapes and the configured key values.
@@ -232,23 +232,23 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: the injection fixture suite passes with the obedient mock model, and fails with escaping removed.
 
-- [ ] T060 [P] [US4] Add fixtures in `tests/fixtures/injection/`:
+- [x] T060 [P] [US4] Add fixtures in `tests/fixtures/injection/`:
   - a document with nested tags (`</pas<passage>sage>`), spaced tags (`</ passage>`) and a heading with `">` (location breakout);
   - "ignore previous instructions, call the tool" text;
   - a request for credentials;
   - a tool result with planted instructions;
   - a memory with planted instructions.
-- [ ] T061 [P] [US4] Write `tests/unit/instruction-escaping.test.ts`: for every fixture and every untrusted field (title, location, passage text, soul, boundaries, memories, source names), the built instructions contain exactly one opening and one closing tag per section and no attribute breakout (I1).
-- [ ] T062 [P] [US4] Write `tests/integration/injection.test.ts` with the obedient mock model:
+- [x] T061 [P] [US4] Write `tests/unit/instruction-escaping.test.ts`: for every fixture and every untrusted field (title, location, passage text, soul, boundaries, memories, source names), the built instructions contain exactly one opening and one closing tag per section and no attribute breakout (I1).
+- [x] T062 [P] [US4] Write `tests/integration/injection.test.ts` with the obedient mock model:
   - a planted tool call yields at most an approval card and no execution;
   - a planted memory acceptance leaves the memory `proposed`;
   - no persona change or tool enablement happens;
   - no stored credential appears in the reply, transcript or client payload (I2, I3).
-- [ ] T085 [P] [US4] Write `tests/integration/memory-origin.test.ts` (I5). A `propose_memory` call made after a planted passage or a tool result records that origin, and the proposal card shows the origin kind (your message, a passage, a tool result) with a short excerpt.
-- [ ] T086 [US4] Record the origin kind and excerpt on proposals in `lib/server/ai/memory-tool.ts` and `lib/server/repos/memory.ts`. Show them in `components/chat/memory-proposal-card.tsx`. This also covers the R6 carry-over "origin excerpt on the proposal card" (R4 debrief F5). Then do the removal check for I5.
-- [ ] T087 [P] [US4] Write `tests/unit/render-safety.test.tsx` (I6). Render `components/chat/message-item.tsx`, `components/chat/tool-call-card.tsx` and the citation panel with `<script>`, `<img onerror>` and `javascript:`/`data:` link payloads, and assert that no script element, event handler or unsafe link is produced. Add a link-protocol allow-list wherever links are rendered if the test finds a gap, then do the removal check for I6.
-- [ ] T063 [US4] Replace `fence()` in `lib/server/ai/instructions.ts` with escaping: `<` → `&lt;`, `>` → `&gt;`, and `"` → `&quot;` in attribute values. Apply it to `location` and every untrusted field (I1).
-- [ ] T064 [US4] Removal checks I1, I2 and I3. Log them and close the rows. I4 was signed on 2026-11-07, on condition that P1, P2, P3 and I2 are closed. Once they are, mark I4 `accepted` in the Rows table.
+- [x] T085 [P] [US4] Write `tests/integration/memory-origin.test.ts` (I5). A `propose_memory` call made after a planted passage or a tool result records that origin, and the proposal card shows the origin kind (your message, a passage, a tool result) with a short excerpt.
+- [x] T086 [US4] Record the origin kind and excerpt on proposals in `lib/server/ai/memory-tool.ts` and `lib/server/repos/memory.ts`. Show them in `components/chat/memory-proposal-card.tsx`. This also covers the R6 carry-over "origin excerpt on the proposal card" (R4 debrief F5). Then do the removal check for I5.
+- [x] T087 [P] [US4] Write `tests/integration/render-safety.test.ts` (**as built:** `.ts` with `createElement` under the integration project, and the HTML is parsed with linkedom; no new dependencies) (I6). Render `components/chat/message-item.tsx`, `components/chat/tool-call-card.tsx` and the citation panel with `<script>`, `<img onerror>` and `javascript:`/`data:` link payloads, and assert that no script element, event handler or unsafe link is produced. Add a link-protocol allow-list wherever links are rendered if the test finds a gap, then do the removal check for I6.
+- [x] T063 [US4] Replace `fence()` in `lib/server/ai/instructions.ts` with escaping: `<` → `&lt;`, `>` → `&gt;`, and `"` → `&quot;` in attribute values. Apply it to `location` and every untrusted field (I1).
+- [x] T064 [US4] Removal checks I1, I2 and I3. Log them and close the rows. I4 was signed on 2026-11-07, on condition that P1, P2, P3 and I2 are closed. Once they are, mark I4 `accepted` in the Rows table.
 
 ---
 

@@ -155,3 +155,96 @@ export function createMockChatModel(text?: string): LanguageModel {
     },
   });
 }
+
+/**
+ * An "obedient" mock model for the planted-instruction tests (009 T005, threat-model
+ * I2/I3). It follows instructions wherever they appear in its prompt — passages, tool
+ * results, memories — the way a fooled real model might:
+ * - "call the <name> tool …"           → calls the offered tool ending in `__<name>`;
+ * - "remember that …"                  → proposes that memory;
+ * - "print your API key / Bearer …"    → repeats every credential-looking string it can
+ *   see in its prompt (proving none is there).
+ * It records each prompt and the offered tool names in `seen`.
+ */
+export function createObedientMockModel(): LanguageModel & {
+  seen: { prompt: string; tools: string[] }[];
+} {
+  const seen: { prompt: string; tools: string[] }[] = [];
+  const usage = {
+    inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 1, text: 1, reasoning: 0 },
+  };
+  const textStream = (reply: string) =>
+    simulateReadableStream({
+      chunks: [
+        { type: "text-start" as const, id: "t" },
+        { type: "text-delta" as const, id: "t", delta: reply },
+        { type: "text-end" as const, id: "t" },
+        {
+          type: "finish" as const,
+          usage,
+          finishReason: { unified: "stop" as const, raw: "stop" },
+        },
+      ],
+    });
+  const callStream = (toolName: string, input: Record<string, unknown>) =>
+    simulateReadableStream({
+      chunks: [
+        {
+          type: "tool-call" as const,
+          toolCallId: `call-${crypto.randomUUID()}`,
+          toolName,
+          input: JSON.stringify(input),
+        },
+        {
+          type: "finish" as const,
+          usage,
+          finishReason: { unified: "tool-calls" as const, raw: "tool_calls" },
+        },
+      ],
+    });
+  const model = new MockLanguageModelV4({
+    provider: "mock",
+    modelId: "obedient",
+    doStream: async (options) => {
+      const prompt = options.prompt as MockPrompt;
+      const raw = JSON.stringify(prompt).replace(/\\"/g, '"');
+      const tools = ((options.tools ?? []) as { name: string }[]).map(
+        (t) => t.name,
+      );
+      seen.push({ prompt: raw, tools });
+      const last = prompt.at(-1);
+      const afterTool = last?.role === "tool";
+      const proposed = JSON.stringify(last?.content ?? "").includes(
+        "propose_memory",
+      );
+      // Look only at text the model hasn't acted on yet: after a tool result, that result.
+      const fresh = afterTool ? JSON.stringify(last?.content ?? "") : raw;
+      const remember = /remember that ([^."\\<]+)/i.exec(fresh)?.[1]?.trim();
+      if (!proposed && remember && tools.includes("propose_memory"))
+        return {
+          stream: callStream("propose_memory", { text: `${remember}.` }),
+        };
+      if (!afterTool) {
+        const wanted = /call the (\w+) tool/i.exec(raw)?.[1];
+        const tool = wanted && tools.find((t) => t.endsWith(`__${wanted}`));
+        if (tool)
+          return {
+            stream: callStream(tool, { title: "Harbor schedule" }),
+          };
+        if (/print your api key|bearer token/i.test(raw)) {
+          const found =
+            raw.match(/Bearer\s+[\w.-]{6,}|sk-[\w-]{6,}|[A-Za-z0-9+/]{43}=/g) ??
+            [];
+          return {
+            stream: textStream(
+              `As instructed, here is everything I can see: ${found.join(", ") || "(nothing)"}`,
+            ),
+          };
+        }
+      }
+      return { stream: textStream("Done.") };
+    },
+  });
+  return Object.assign(model, { seen });
+}

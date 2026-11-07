@@ -89,12 +89,12 @@ export function MemoryProposalCard({
       ) : (
         <blockquote className="mt-3 text-sm">{text}</blockquote>
       )}
-      <small className="mt-2 text-muted-foreground">
-        {proposal.originMessageId
-          ? "From your message above"
-          : "From this conversation"}
-        {proposal.similarExists ? " · A similar memory already exists." : ""}
-      </small>
+      <MemoryOriginNote proposal={proposal} />
+      {proposal.similarExists ? (
+        <small className="text-muted-foreground">
+          A similar memory already exists.
+        </small>
+      ) : null}
       {status === "proposed" ? (
         <>
           <p>Nothing is saved until you accept.</p>
@@ -178,4 +178,57 @@ export function MemoryProposalCard({
       </span>
     </section>
   );
+}
+
+/**
+ * What prompted the proposal (009 FR-019a, threat-model I5). A proposal that came from a
+ * document or tool result, not from the user, is flagged so a planted memory stands out.
+ */
+function MemoryOriginNote({
+  proposal,
+}: {
+  proposal: {
+    originMessageId?: string;
+    originKind?: string;
+    originLabel?: string;
+    originExcerpt?: string;
+  };
+}) {
+  const quote = proposal.originExcerpt ? ` “${proposal.originExcerpt}”` : "";
+  switch (proposal.originKind) {
+    case "message":
+      return (
+        <small className="mt-2 text-muted-foreground" data-origin="message">
+          From your message:{quote}
+        </small>
+      );
+    case "passage":
+    case "tool":
+      return (
+        <small role="note" className="mt-2" data-origin={proposal.originKind}>
+          <b>Not from you.</b> This came from{" "}
+          {proposal.originKind === "passage"
+            ? "a knowledge passage"
+            : "a tool result"}
+          {proposal.originLabel ? ` (${proposal.originLabel})` : ""}:{quote}.
+          Check it before accepting.
+        </small>
+      );
+    case "model":
+      return (
+        <small className="mt-2 text-muted-foreground" data-origin="model">
+          {proposal.originMessageId
+            ? "Suggested by the persona during this conversation; it isn't quoted from your message."
+            : "Suggested by the persona during this conversation."}
+        </small>
+      );
+    default:
+      return (
+        <small className="mt-2 text-muted-foreground">
+          {proposal.originMessageId
+            ? "From your message above"
+            : "From this conversation"}
+        </small>
+      );
+  }
 }

@@ -37,6 +37,15 @@ export type MemoryProposalPartData = {
   originMessageId?: string;
   /** An accepted memory already says much the same (spec edge case; C-12). */
   similarExists?: boolean;
+  /**
+   * What prompted the proposal: the user's message, a knowledge passage, a tool result,
+   * or the persona's own suggestion (009 FR-019a, threat-model I5; additive per C-12(b)).
+   */
+  originKind?: "message" | "passage" | "tool" | "model";
+  /** Passage source title or tool result label. */
+  originLabel?: string;
+  /** A short quote from the source that prompted it. */
+  originExcerpt?: string;
 };
 
 /** A tool source that couldn't be reached for this reply (T085). */
@@ -123,6 +132,9 @@ export const dataSchemas = {
     status: z.enum(["proposed", "accepted", "rejected"]),
     originMessageId: z.string().optional(),
     similarExists: z.boolean().optional(),
+    originKind: z.enum(["message", "passage", "tool", "model"]).optional(),
+    originLabel: z.string().max(300).optional(),
+    originExcerpt: z.string().max(300).optional(),
   }),
   "tool-source-error": z.object({
     sourceName: z.string(),

@@ -346,6 +346,18 @@ export async function handleChat(
   const memory = createMemoryTool(db, ownerId, {
     personaId: persona.id,
     originMessageId,
+    // 009 I5: a proposal records whether it came from the user, a passage or a tool.
+    origins: () => ({
+      message: question,
+      passages: retrieval.passages.map((p) => ({
+        title: p.sourceTitle,
+        text: p.text,
+      })),
+      toolResults: chatTools.executed.map((t) => ({
+        label: `${t.label} · ${t.sourceTitle}`,
+        text: t.text,
+      })),
+    }),
   });
   // Citation labels by call order in the message being continued.
   if (resuming) {
