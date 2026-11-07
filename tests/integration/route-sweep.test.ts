@@ -43,6 +43,15 @@ const PUBLIC_ROUTES: Record<string, string> = {
     "queue consumer; payload fetched from the queue service (queue-forgery.test.ts)",
 };
 
+/**
+ * Browser navigations (not fetches): without the owner's session they redirect to
+ * /sign-in instead of answering 401, and still return no data and do nothing.
+ */
+const SIGN_IN_REDIRECT_ROUTES: Record<string, string> = {
+  "/app/api/tools/oauth/callback/route.ts":
+    "010 OAuth callback: the provider sends the browser here (oauth-callback.test.ts)",
+};
+
 const actionModules = import.meta.glob("/lib/server/actions/*.ts");
 const routeModules = import.meta.glob("/app/**/route.ts");
 const pageFiles = Object.keys(import.meta.glob("/app/(studio)/**/page.tsx"));
@@ -133,6 +142,14 @@ describe("owner-only access sweep (S1)", () => {
               params: Promise.resolve({ sourceId: "s", version: "1" }),
             },
           )) as Response;
+          if (SIGN_IN_REDIRECT_ROUTES[file]) {
+            expect(res.status, `${method} ${file} with ${label}`).toBe(303);
+            expect(new URL(res.headers.get("location")!).pathname).toBe(
+              "/sign-in",
+            );
+            expect(await res.text()).toBe("");
+            continue;
+          }
           expect(res.status, `${method} ${file} with ${label}`).toBe(401);
           expect(await res.text()).not.toMatch(/"(id|text|title)":/);
         }
@@ -143,7 +160,10 @@ describe("owner-only access sweep (S1)", () => {
   });
 
   it("every public route is listed with a reason, and still exists", () => {
-    for (const file of Object.keys(PUBLIC_ROUTES))
+    for (const file of [
+      ...Object.keys(PUBLIC_ROUTES),
+      ...Object.keys(SIGN_IN_REDIRECT_ROUTES),
+    ])
       expect(routeModules[file], file).toBeDefined();
   });
 

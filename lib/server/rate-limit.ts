@@ -9,7 +9,8 @@ import { rateLimitCounters } from "./db/schema";
  * conditional upsert both checks and counts, so concurrent requests can't overshoot:
  * the update only applies while the count is below the limit.
  */
-export type RateAction = "chat_reply" | "tool_execution" | "source_ingest";
+export type RateAction =
+  "chat_reply" | "tool_execution" | "source_ingest" | "oauth_sign_in";
 
 const CONFIG: Record<
   RateAction,
@@ -32,6 +33,13 @@ const CONFIG: Record<
     limit: 50,
     windowMs: 60 * 60_000,
     label: "adding knowledge",
+  },
+  // 010 threat-model T11: sign-in starts, so a provider can't be spammed from here.
+  oauth_sign_in: {
+    env: "RATE_LIMIT_OAUTH_SIGN_IN_PER_HOUR",
+    limit: 10,
+    windowMs: 60 * 60_000,
+    label: "sign-ins",
   },
 };
 

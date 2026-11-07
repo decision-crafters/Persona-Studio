@@ -27,17 +27,18 @@ Enum `tool_source_status` gains `needs_sign_in` (R12).
 
 The client registration, one per (owner, authorization server, redirect URI).
 
-| Column                     | Type                                            | Notes                                                    |
-| -------------------------- | ----------------------------------------------- | -------------------------------------------------------- |
-| `id`                       | text PK                                         |                                                          |
-| `owner_id`                 | text, not null                                  |                                                          |
-| `issuer`                   | text, not null                                  | Authorization server issuer URL                          |
-| `redirect_uri`             | text, not null                                  | From the app origin, never the Host header (research R7) |
-| `client_id`                | text, not null                                  | Not secret; shown to the owner for manual clients        |
-| `client_secret_ciphertext` | bytea, null                                     | Encrypted; rotated by `secrets:rotate`                   |
-| `client_secret_expires_at` | timestamptz, null                               | From dynamic registration, when given                    |
-| `registration`             | enum `oauth_registration` (`dynamic`, `manual`) |                                                          |
-| `created_at`, `updated_at` | timestamptz                                     |                                                          |
+| Column                     | Type                                            | Notes                                                                                                                                                                                               |
+| -------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                       | text PK                                         |                                                                                                                                                                                                     |
+| `owner_id`                 | text, not null                                  |                                                                                                                                                                                                     |
+| `issuer`                   | text, not null                                  | Authorization server issuer URL                                                                                                                                                                     |
+| `redirect_uri`             | text, not null                                  | From the app origin, never the Host header (research R7)                                                                                                                                            |
+| `client_id`                | text, not null                                  | Not secret; shown to the owner for manual clients                                                                                                                                                   |
+| `client_secret_ciphertext` | bytea, null                                     | Encrypted; rotated by `secrets:rotate`                                                                                                                                                              |
+| `client_secret_expires_at` | timestamptz, null                               | From dynamic registration, when given                                                                                                                                                               |
+| `registration`             | enum `oauth_registration` (`dynamic`, `manual`) |                                                                                                                                                                                                     |
+| `server_info`              | jsonb, not null                                 | The authorization server's endpoints (issuer, authorization, token, registration, revocation, auth methods), pinned at registration. No secrets. Added in migration `0005_oauth_server_info` (PR 2) |
+| `created_at`, `updated_at` | timestamptz                                     |                                                                                                                                                                                                     |
 
 Unique `(owner_id, issuer, redirect_uri)`.
 

@@ -87,7 +87,7 @@ _GATE: checked before Phase 0 research, and again after the Phase 1 design._
 | IV. User approves every lasting change | Pass   | Every tool call still needs its card, and write tools stay at needs-approval only (R11 unchanged). Signing in, signing out and switching auth method are explicit owner actions; sign-out names the affected personas first. |
 | V. Public engine, private data         | Pass   | Credentials are encrypted at rest and never reach the client, logs or exports (T5). The fixtures are synthetic. No secrets in env-example beyond the existing key.                                                           |
 | VI. Provider-agnostic models           | N/A    | This concerns tool sources, not model providers.                                                                                                                                                                             |
-| VII. Serverless, durable state         | Pass   | Pending sign-ins, the lease and tokens live in Postgres. The callback is idempotent through the conditional claim. One versioned migration. The Tools tab gets a stable `?tab=tools` URL.                                    |
+| VII. Serverless, durable state         | Pass   | Pending sign-ins, the lease and tokens live in Postgres. The callback is idempotent through the conditional claim. One versioned migration. The callback returns to the editor's existing `?tab=tools` URL.                  |
 | VIII. Accessible                       | Pass   | New buttons, dialog and form are labelled and keyboard operable. The outcome is announced in a polite live region. Status is shown in text, not color alone.                                                                 |
 | IX. Tested trust boundaries            | Pass   | Each user story has an acceptance test, plus T1–T11 tests with removal checks. The approval and allow-list tests are extended to OAuth sources.                                                                              |
 
@@ -138,7 +138,7 @@ lib/server/
 
 app/api/tools/oauth/callback/route.ts
 components/tools-panel.tsx           # sign-in, connected/reconnect states, shared-with, sign-out dialog, client form
-components/persona-context-panel.tsx # open the Tools tab from ?tab=tools; announce the outcome
+components/tools-panel.tsx           # also announces the ?oauth= outcome (the editor already opens ?tab=tools)
 drizzle/0004_oauth_tool_sources.sql
 
 tests/

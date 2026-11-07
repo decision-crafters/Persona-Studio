@@ -1,6 +1,15 @@
 "use client";
 import { useCallback, useEffect, useId, useState } from "react";
-import { AlertTriangle, Plug, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertTriangle,
+  KeyRound,
+  LogIn,
+  Plug,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +28,8 @@ import {
   listToolSources,
   removeToolSource,
   setToolPermission,
+  setToolSourceAuthMethod,
+  startOAuthSignIn,
   testToolSource,
   toolSourceNotices,
 } from "@/lib/server/actions/tools";
@@ -31,6 +42,10 @@ import type { ToolSourceWithTools } from "@/lib/server/tool-service";
  * - only read tools can be enabled ("Needs approval" or "Off");
  * - write and unknown tools are shown but locked off until the security review.
  * The auth header value is sent once, stored encrypted on the server, and never shown.
+ *
+ * 010: a source signs in with a header token or an OAuth sign-in, never both. OAuth
+ * tokens stay on the server; the browser only ever sees the provider, status, granted
+ * scopes and which personas share the sign-in.
  */
 type Source = ToolSourceWithTools;
 type ToolItem = Source["tools"][number];
@@ -42,8 +57,44 @@ const KIND_LABEL: Record<ToolItem["kind"], string> = {
   unknown: "Unknown · treated as write",
 };
 
+/** Fixed text for the callback's `?oauth=` outcome (contracts/oauth-flow.md). */
+const OAUTH_OUTCOME: Record<string, string> = {
+  connected: "Signed in. This server's tools are off until you enable them.",
+  denied: "The sign-in was cancelled at the provider. Nothing was saved.",
+  stale:
+    "That sign-in expired or was already used. Start it again from this page.",
+  refused: "The sign-in came back from an unexpected server and was refused.",
+  failed: "The sign-in didn't complete. Nothing was saved. Try again.",
+};
+
+const REVOKED: Record<string, string> = {
+  yes: "Its sign-in was revoked at the provider.",
+  not_offered:
+    "The provider doesn't offer revocation; tokens were deleted here. Revoke access at the provider if you want it removed there too.",
+  failed:
+    "Tokens were deleted here, but the provider didn't confirm revocation. Revoke access at the provider if you want it removed there too.",
+};
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+
 function statusText(s: Source): string {
+  if (s.authMethod === "oauth") {
+    if (s.oauth?.status === "connected" && s.status !== "error")
+      return s.status === "drifted"
+        ? "A tool changed · review it"
+        : "Connected";
+    if (s.oauth?.status === "reconnect_needed") return "Reconnect needed";
+    return "Not connected · sign in";
+  }
   switch (s.status) {
+    case "needs_sign_in":
+      return "Sign-in needed";
     case "connected":
       return "Connected";
     case "drifted":
@@ -60,11 +111,34 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
   const [sources, setSources] = useState<Source[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  // The OAuth callback's outcome is announced once, from the URL it returned to.
+  const outcome = search.get("oauth");
+  const outcomeText = outcome ? (OAUTH_OUTCOME[outcome] ?? null) : null;
+  const [error, setError] = useState<string | null>(
+    outcome !== "connected" ? outcomeText : null,
+  );
+  const [notice, setNotice] = useState<string | null>(
+    outcome === "connected" ? outcomeText : null,
+  );
   const [adding, setAdding] = useState(false);
   const [loopbackOptIn, setLoopbackOptIn] = useState(false);
   const [removing, setRemoving] = useState<Source | null>(null);
+  const [switching, setSwitching] = useState<{
+    id: string;
+    name: string;
+    value: string;
+  } | null>(null);
+  // Then drop it from the URL, so a reload doesn't announce it again.
+  useEffect(() => {
+    if (!outcome) return;
+    const next = new URLSearchParams(search.toString());
+    next.delete("oauth");
+    next.delete("source");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  }, [outcome, pathname, router, search]);
   const [form, setForm] = useState({
     name: "",
     url: "",
@@ -111,42 +185,46 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
 
   async function add() {
     const withHeader = form.headerValue.length > 0;
-    await run(
-      "add",
-      async () => {
-        const r = await addToolSource({
-          personaId,
-          name: form.name.trim(),
-          url: form.url.trim(),
-          transport: form.transport,
-          ...(withHeader
-            ? {
-                authHeaderName: form.headerName.trim(),
-                authHeaderValue: form.headerValue,
-              }
-            : {}),
-        });
-        // The secret leaves the browser's state as soon as it is sent.
-        setForm((f) => ({ ...f, headerValue: "" }));
-        if (!r.ok) return r;
-        setAdding(false);
-        setForm({
-          name: "",
-          url: "",
-          transport: "http",
-          headerName: "Authorization",
-          headerValue: "",
-        });
-        const t = await testToolSource({ id: r.data.id });
-        if (t.ok && t.data.status === "error")
-          return {
-            ok: false,
-            error: { message: t.data.error ?? "Can't connect" },
-          };
-        return t;
-      },
-      "Server added. Its tools are off until you enable them.",
-    );
+    await run("add", async () => {
+      const r = await addToolSource({
+        personaId,
+        name: form.name.trim(),
+        url: form.url.trim(),
+        transport: form.transport,
+        ...(withHeader
+          ? {
+              authHeaderName: form.headerName.trim(),
+              authHeaderValue: form.headerValue,
+            }
+          : {}),
+      });
+      // The secret leaves the browser's state as soon as it is sent.
+      setForm((f) => ({ ...f, headerValue: "" }));
+      if (!r.ok) return r;
+      setAdding(false);
+      setForm({
+        name: "",
+        url: "",
+        transport: "http",
+        headerName: "Authorization",
+        headerValue: "",
+      });
+      const t = await testToolSource({ id: r.data.id });
+      if (t.ok && t.data.status === "needs_sign_in") {
+        setNotice(
+          `${hostOf(form.url)} needs you to sign in. Use "Sign in" below.`,
+        );
+        return { ok: true };
+      }
+      if (t.ok && t.data.status === "error")
+        return {
+          ok: false,
+          error: { message: t.data.error ?? "Can't connect" },
+        };
+      if (t.ok)
+        setNotice("Server added. Its tools are off until you enable them.");
+      return t;
+    });
   }
 
   return (
@@ -291,6 +369,170 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
               <small> · {source.authHeaderName ?? "Auth"}: ••••••••</small>
             )}
           </p>
+          {source.authMethod === "oauth" && source.oauth && (
+            <p data-testid="oauth-status">
+              <KeyRound size={14} aria-hidden /> Signed in with{" "}
+              {source.oauth.provider}
+              {source.oauth.scopes.length > 0 && (
+                <small> · Access: {source.oauth.scopes.join(", ")}</small>
+              )}
+              {source.oauth.personas.length > 1 && (
+                <small>
+                  {" "}
+                  · Shared with:{" "}
+                  {source.oauth.personas.map((p) => p.name).join(", ")}
+                </small>
+              )}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`${formId}-auth-${source.id}`}>
+              <small>Signs in with</small>
+            </label>
+            <select
+              id={`${formId}-auth-${source.id}`}
+              value={switching?.id === source.id ? "header" : source.authMethod}
+              disabled={busy !== null}
+              onChange={(e) => {
+                const method = e.target.value;
+                if (method === "header") {
+                  setSwitching({
+                    id: source.id,
+                    name: source.authHeaderName ?? "Authorization",
+                    value: "",
+                  });
+                  return;
+                }
+                setSwitching(null);
+                if (method === "oauth" || method === "none")
+                  void run(
+                    `auth-${source.id}`,
+                    () =>
+                      setToolSourceAuthMethod({
+                        toolSourceId: source.id,
+                        method,
+                      }),
+                    method === "oauth"
+                      ? "Switched to OAuth sign-in. The old credential was deleted."
+                      : "Sign-in removed. The old credential was deleted.",
+                  );
+              }}
+            >
+              <option value="none">Nothing</option>
+              <option value="header">A header token</option>
+              <option value="oauth">OAuth sign-in</option>
+            </select>
+            {(source.status === "needs_sign_in" ||
+              (source.authMethod === "oauth" &&
+                source.oauth?.status !== "connected")) && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() =>
+                  void run(`signin-${source.id}`, async () => {
+                    const r = await startOAuthSignIn({
+                      toolSourceId: source.id,
+                    });
+                    if (!r.ok) return r;
+                    if (r.data.kind === "redirect") {
+                      // Top-level navigation to the provider's consent page.
+                      window.location.assign(r.data.url);
+                      return { ok: true };
+                    }
+                    if (r.data.kind === "connected") {
+                      setNotice(
+                        "Connected with your existing sign-in. Its tools are off until you enable them.",
+                      );
+                      return { ok: true };
+                    }
+                    return {
+                      ok: false,
+                      error: {
+                        message: `${r.data.provider} needs a registered app before you can sign in. Register one with the provider using this callback address: ${r.data.redirectUri}`,
+                      },
+                    };
+                  })
+                }
+              >
+                <LogIn />
+                {busy === `signin-${source.id}`
+                  ? "Opening sign-in…"
+                  : source.oauth?.status === "reconnect_needed"
+                    ? "Sign in again"
+                    : `Sign in with ${source.oauth?.provider ?? hostOf(source.url)}`}
+              </Button>
+            )}
+          </div>
+          {switching?.id === source.id && (
+            <div role="group" aria-label={`Header token for ${source.name}`}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-sw-name-${source.id}`}>
+                    Header name
+                  </FieldLabel>
+                  <Input
+                    id={`${formId}-sw-name-${source.id}`}
+                    value={switching.name}
+                    onChange={(e) =>
+                      setSwitching({ ...switching, name: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-sw-value-${source.id}`}>
+                    Header value
+                  </FieldLabel>
+                  <Input
+                    id={`${formId}-sw-value-${source.id}`}
+                    type="password"
+                    autoComplete="off"
+                    value={switching.value}
+                    onChange={(e) =>
+                      setSwitching({ ...switching, value: e.target.value })
+                    }
+                    placeholder="Bearer …"
+                  />
+                  <small>
+                    Switching deletes the current sign-in for this source.
+                  </small>
+                </Field>
+              </FieldGroup>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    busy !== null || !switching.name.trim() || !switching.value
+                  }
+                  onClick={() => {
+                    const sw = switching;
+                    setSwitching(null);
+                    void run(
+                      `auth-${source.id}`,
+                      () =>
+                        setToolSourceAuthMethod({
+                          toolSourceId: source.id,
+                          method: "header",
+                          header: { name: sw.name.trim(), value: sw.value },
+                        }),
+                      "Switched to a header token. Test the connection.",
+                    );
+                  }}
+                >
+                  Save header token
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSwitching(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
           {source.status === "error" && (
             <p role="alert" className="text-destructive">
               <AlertTriangle size={14} /> {statusText(source)}
@@ -405,6 +647,11 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
           <DialogTitle>Remove {removing?.name}?</DialogTitle>
           <DialogDescription>
             The persona loses these tools and the stored credential is deleted.
+            {removing?.oauth && removing.oauth.personas.length <= 1
+              ? ` The sign-in at ${removing.oauth.provider} is revoked and deleted.`
+              : removing?.oauth
+                ? " Other personas keep using the shared sign-in."
+                : ""}{" "}
             Past tool results in conversations stay.
           </DialogDescription>
           <DialogFooter>
@@ -417,11 +664,14 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                 const s = removing;
                 setRemoving(null);
                 if (s)
-                  void run(
-                    `remove-${s.id}`,
-                    () => removeToolSource({ id: s.id }),
-                    `${s.name} removed.`,
-                  );
+                  void run(`remove-${s.id}`, async () => {
+                    const r = await removeToolSource({ id: s.id });
+                    if (r.ok)
+                      setNotice(
+                        `${s.name} removed.${r.data.revoked ? ` ${REVOKED[r.data.revoked]}` : ""}`,
+                      );
+                    return r;
+                  });
               }}
             >
               Remove

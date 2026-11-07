@@ -119,3 +119,14 @@ export function checkAuthorizationUrl(
     throw new OAuthRefusedError("The sign-in request is incomplete");
   return url;
 }
+
+/** A tool source needs the owner to sign in (again) before it can be used (010 FR-010). */
+export class SignInNeededError extends Error {
+  constructor(readonly reconnect: boolean) {
+    super(
+      reconnect
+        ? "Sign in again to use this source"
+        : "Sign in to use this source",
+    );
+  }
+}

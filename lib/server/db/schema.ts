@@ -635,6 +635,18 @@ export const pendingFileDeletions = pgTable(
 // DTOs, exports or logs (010 FR-013, FR-014). `client_id` always means the provider's
 // OAuth client ID string; a reference to an oauth_clients row is `oauth_client_id`.
 
+/** Authorization-server endpoints from its metadata (RFC 8414); no secrets. */
+export type OAuthServerInfo = {
+  issuer: string;
+  authorizationServerUrl: string;
+  tokenEndpoint: string;
+  authorizationEndpoint: string;
+  registrationEndpoint?: string;
+  revocationEndpoint?: string;
+  tokenAuthMethods?: string[];
+  revocationAuthMethods?: string[];
+};
+
 /** A client registration, one per (owner, authorization server, redirect URI). */
 export const oauthClients = pgTable(
   "oauth_clients",
@@ -647,6 +659,8 @@ export const oauthClients = pgTable(
     clientSecretCiphertext: bytea("client_secret_ciphertext"),
     clientSecretExpiresAt: ts("client_secret_expires_at"),
     registration: oauthRegistration("registration").notNull(),
+    /** The authorization server's endpoints, pinned when the client was registered. */
+    serverInfo: jsonb("server_info").$type<OAuthServerInfo>().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

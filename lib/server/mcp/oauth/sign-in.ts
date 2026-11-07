@@ -1,0 +1,442 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { auth, type MCPClient, type OAuthTokens } from "@ai-sdk/mcp";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "../../db/client";
+import { oauthConnections } from "../../db/schema";
+import { decryptSecret, encryptSecret } from "../../crypto";
+import { fail, ok, type ActionResult } from "../../actions/result";
+import { logError } from "../../log";
+import { consumeRateLimit, rateLimitMessage } from "../../rate-limit";
+import {
+  attachSource,
+  claimPending,
+  clearPending,
+  deleteConnectionIfUnreferenced,
+  disconnect,
+  findClient,
+  findConnectionByResource,
+  getClient,
+  getConnection,
+  insertPending,
+  saveClient,
+  saveConnectedTokens,
+  type OAuthClientRow,
+  type OAuthConnectionRow,
+} from "../../repos/oauth";
+import {
+  getToolSource,
+  updateToolSourceRow,
+  type ToolSourceRow,
+} from "../../repos/tools";
+import {
+  loopbackToolSourcesAllowed,
+  openMcpClient,
+  type ToolSourceConnection,
+} from "../client";
+import { redirectUri } from "./app-origin";
+import { DiscoveryError, discoverResource, discoverServer } from "./metadata";
+import {
+  oauthFetchOptions,
+  validateAuthorizationServer,
+  type OAuthOutboundOptions,
+} from "./outbound";
+import { PersonaOAuthProvider, type StoredClient } from "./provider";
+import { revokeTokens, type RevokeOutcome } from "./revoke";
+import {
+  assertIssuerListed,
+  canonicalResource,
+  checkAuthorizationUrl,
+  OAuthRefusedError,
+  SignInNeededError,
+} from "./resource";
+
+/**
+ * The OAuth sign-in flow for tool sources (010 US1; contracts/oauth-flow.md).
+ *
+ * - Start: discover the resource and its listed authorization server (FR-002), register
+ *   or reuse a client, and record a pending sign-in whose state is stored hashed, bound
+ *   to the owner's session, single-use and expiring in 10 minutes (FR-004, research R5).
+ * - Callback: claim the pending row once, check `iss`, exchange the code, and only then
+ *   store the encrypted tokens (FR-005, FR-013). Nothing partial is stored on failure.
+ * - Use: open an MCP client whose transport attaches the access token (never a header,
+ *   never the prompt).
+ *
+ * Every request goes through the 009 guarded outbound fetch (FR-015).
+ */
+export const PENDING_TTL_MS = 10 * 60_000;
+
+export const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+function storedClient(row: OAuthClientRow): StoredClient {
+  return {
+    clientId: row.clientId,
+    ...(row.clientSecretCiphertext
+      ? {
+          clientSecret: decryptSecret(Buffer.from(row.clientSecretCiphertext)),
+        }
+      : {}),
+    serverInfo: row.serverInfo,
+  };
+}
+
+export type StartResult =
+  | { kind: "redirect"; url: string }
+  | { kind: "connected"; connectionId: string }
+  | { kind: "needs_client"; redirectUri: string; provider: string };
+
+function refused(e: unknown): ActionResult<never> | null {
+  if (e instanceof OAuthRefusedError) return fail("invalid_input", e.message);
+  return null;
+}
+
+export async function startSignIn(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  toolSourceId: string,
+  outbound: OAuthOutboundOptions = {},
+): Promise<ActionResult<StartResult>> {
+  const source = await getToolSource(db, ownerId, toolSourceId);
+  if (!source) return fail("not_found", "Tool source not found");
+  if (source.authMethod === "header")
+    return fail(
+      "invalid_input",
+      "This source uses a header token. Switch it to OAuth sign-in first.",
+    );
+  const limit = await consumeRateLimit(db, ownerId, "oauth_sign_in");
+  if (!limit.ok)
+    return fail(
+      "rate_limited",
+      rateLimitMessage("oauth_sign_in", limit.retryAfterSeconds),
+    );
+
+  const { fetchFn, validateAuthorizationServerURL } =
+    oauthFetchOptions(outbound);
+  try {
+    const resource = await discoverResource(source.url, outbound);
+    if (!resource?.authorization_servers?.length)
+      return fail(
+        "tool_source_unreachable",
+        "This server doesn't offer an OAuth sign-in",
+      );
+    const resourceUrl = canonicalResource(source.url, resource);
+
+    // FR-018: one sign-in per MCP server, shared by every persona's source.
+    const existing = await findConnectionByResource(db, ownerId, resourceUrl);
+    if (existing?.status === "connected") {
+      await attachSource(db, ownerId, source.id, existing.id);
+      return ok({ kind: "connected", connectionId: existing.id });
+    }
+
+    const issuer = resource.authorization_servers[0];
+    assertIssuerListed(issuer, resource);
+    await validateAuthorizationServer(issuer, outbound).catch((e) => {
+      throw new OAuthRefusedError(
+        e instanceof Error ? e.message : "That sign-in server is not allowed",
+      );
+    });
+    const serverInfo = await discoverServer(issuer, outbound);
+    const redirect = redirectUri();
+    let client = await findClient(db, ownerId, serverInfo.issuer, redirect);
+    if (!client && !serverInfo.registrationEndpoint)
+      return ok({
+        kind: "needs_client",
+        redirectUri: redirect,
+        provider: new URL(serverInfo.issuer).host,
+      });
+
+    const provider = new PersonaOAuthProvider({
+      redirectUri: redirect,
+      client: client ? storedClient(client) : undefined,
+      serverInfo,
+      hooks: { validateAuthorizationServerURL },
+    });
+    let result: string;
+    try {
+      result = await auth(provider, {
+        serverUrl: source.url,
+        ...(resource.scopes_supported?.length
+          ? { scope: resource.scopes_supported.join(" ") }
+          : {}),
+        fetchFn,
+      });
+    } catch (e) {
+      logError("oauth", e, { step: "start" });
+      // Registration refused or unavailable: the owner can enter a client (US4).
+      if (!client && !provider.savedClient)
+        return ok({
+          kind: "needs_client",
+          redirectUri: redirect,
+          provider: new URL(serverInfo.issuer).host,
+        });
+      return fail(
+        "tool_source_unreachable",
+        "The sign-in server didn't accept the request",
+      );
+    }
+    if (result !== "REDIRECT" || !provider.authorizationUrl)
+      return fail("internal", "The sign-in couldn't start");
+
+    const url = checkAuthorizationUrl(provider.authorizationUrl.href, {
+      issuer: serverInfo.issuer,
+      authorizationEndpoint: serverInfo.authorizationEndpoint,
+      redirectUri: redirect,
+      allowLoopbackHttp: loopbackToolSourcesAllowed(outbound.env),
+    });
+    if (url.searchParams.get("state") !== provider.stateValue)
+      return fail("internal", "The sign-in couldn't start");
+
+    if (!client) {
+      const registered = provider.savedClient;
+      if (!registered?.client_id)
+        return fail("internal", "The sign-in couldn't start");
+      const expires = (registered as { client_secret_expires_at?: number })
+        .client_secret_expires_at;
+      client = await saveClient(db, ownerId, {
+        issuer: serverInfo.issuer,
+        redirectUri: redirect,
+        clientId: registered.client_id,
+        clientSecretCiphertext: registered.client_secret
+          ? encryptSecret(registered.client_secret)
+          : null,
+        clientSecretExpiresAt: expires ? new Date(expires * 1000) : null,
+        registration: "dynamic",
+        serverInfo,
+      });
+    }
+
+    await clearPending(db, ownerId, resourceUrl);
+    await insertPending(db, ownerId, {
+      stateHash: sha256(provider.stateValue),
+      sessionHash: sha256(sessionId),
+      resourceUrl,
+      toolSourceId: source.id,
+      oauthClientId: client.id,
+      codeVerifierCiphertext: encryptSecret(provider.codeVerifier()),
+      issuer: serverInfo.issuer,
+      now: new Date(),
+      ttlMs: PENDING_TTL_MS,
+    });
+    if (source.authMethod === "none")
+      await updateToolSourceRow(db, ownerId, source.id, {
+        authMethod: "oauth",
+        status: "needs_sign_in",
+        lastError: null,
+      });
+    return ok({ kind: "redirect", url: url.href });
+  } catch (e) {
+    const r = refused(e);
+    if (r) return r;
+    if (e instanceof DiscoveryError)
+      return fail("tool_source_unreachable", e.message);
+    throw e;
+  }
+}
+
+export type CallbackOutcome =
+  "connected" | "denied" | "stale" | "refused" | "failed";
+
+export type CallbackResult = {
+  outcome: CallbackOutcome;
+  personaId?: string;
+  sourceId?: string;
+};
+
+export async function completeSignIn(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  query: {
+    code?: string | null;
+    state?: string | null;
+    iss?: string | null;
+    error?: string | null;
+  },
+  outbound: OAuthOutboundOptions = {},
+): Promise<CallbackResult> {
+  if (!query.state) return { outcome: "stale" };
+  const pending = await claimPending(
+    db,
+    ownerId,
+    sha256(query.state),
+    sha256(sessionId),
+  );
+  if (!pending) return { outcome: "stale" };
+  const source = await getToolSource(db, ownerId, pending.toolSourceId);
+  if (!source) return { outcome: "failed" };
+  const where = { personaId: source.personaId, sourceId: source.id };
+  if (query.iss && query.iss !== pending.issuer)
+    return { outcome: "refused", ...where };
+  if (query.error)
+    return {
+      outcome: query.error === "access_denied" ? "denied" : "failed",
+      ...where,
+    };
+  if (!query.code) return { outcome: "failed", ...where };
+  const client = await getClient(db, ownerId, pending.oauthClientId);
+  if (!client) return { outcome: "failed", ...where };
+
+  const { fetchFn, validateAuthorizationServerURL } =
+    oauthFetchOptions(outbound);
+  const provider = new PersonaOAuthProvider({
+    redirectUri: redirectUri(),
+    client: storedClient(client),
+    verifier: decryptSecret(Buffer.from(pending.codeVerifierCiphertext)),
+    state: query.state,
+    hooks: { validateAuthorizationServerURL },
+  });
+  try {
+    await auth(provider, {
+      serverUrl: source.url,
+      authorizationCode: query.code,
+      callbackState: query.state,
+      ...(query.iss ? { callbackIssuer: query.iss } : {}),
+      fetchFn,
+    });
+  } catch (e) {
+    logError("oauth", e, { step: "callback" });
+    return { outcome: "failed", ...where };
+  }
+  const tokens = provider.savedTokens;
+  if (!tokens?.access_token) return { outcome: "failed", ...where };
+  const connection = await saveConnectedTokens(db, ownerId, {
+    resourceUrl: pending.resourceUrl,
+    issuer: client.issuer,
+    oauthClientId: client.id,
+    providerName: new URL(client.issuer).host,
+    ...tokenColumns(tokens),
+  });
+  await attachSource(db, ownerId, source.id, connection.id);
+  return { outcome: "connected", ...where };
+}
+
+function tokenColumns(tokens: OAuthTokens, previousRefresh?: Buffer | null) {
+  const t = tokens as OAuthTokens & { scope?: string; expires_in?: number };
+  return {
+    scopes: (t.scope ?? "").slice(0, 2000),
+    accessTokenCiphertext: encryptSecret(t.access_token),
+    refreshTokenCiphertext: t.refresh_token
+      ? encryptSecret(t.refresh_token)
+      : (previousRefresh ?? null),
+    tokenType: t.token_type ?? null,
+    expiresAt: t.expires_in ? new Date(Date.now() + t.expires_in * 1000) : null,
+  };
+}
+
+/**
+ * The provider for using a connected sign-in. New tokens from the library (a refresh
+ * after a 401) are stored encrypted; invalid credentials, or a need to send the owner
+ * to the provider, move the sign-in to "reconnect needed" and delete its tokens
+ * (FR-010). US2 adds proactive renewal under a lease (research R9).
+ */
+export async function providerForConnection(
+  db: Db,
+  ownerId: string,
+  connection: OAuthConnectionRow,
+  outbound: OAuthOutboundOptions = {},
+): Promise<PersonaOAuthProvider> {
+  if (connection.status !== "connected" || !connection.accessTokenCiphertext)
+    throw new SignInNeededError(connection.status === "reconnect_needed");
+  const client = connection.oauthClientId
+    ? await getClient(db, ownerId, connection.oauthClientId)
+    : null;
+  if (!client) throw new SignInNeededError(true);
+  const { validateAuthorizationServerURL } = oauthFetchOptions(outbound);
+  const reconnect = async () => {
+    await disconnect(
+      db,
+      ownerId,
+      connection.id,
+      "reconnect_needed",
+      "Sign in again to use this source",
+    );
+  };
+  return new PersonaOAuthProvider({
+    redirectUri: redirectUri(),
+    client: storedClient(client),
+    tokens: {
+      accessToken: decryptSecret(Buffer.from(connection.accessTokenCiphertext)),
+      ...(connection.refreshTokenCiphertext
+        ? {
+            refreshToken: decryptSecret(
+              Buffer.from(connection.refreshTokenCiphertext),
+            ),
+          }
+        : {}),
+      tokenType: connection.tokenType ?? undefined,
+      expiresAt: connection.expiresAt ?? undefined,
+      scope: connection.scopes || undefined,
+    },
+    hooks: {
+      validateAuthorizationServerURL,
+      onTokens: async (tokens) => {
+        await db
+          .update(oauthConnections)
+          .set({
+            ...tokenColumns(tokens, connection.refreshTokenCiphertext),
+            status: "connected",
+            version: connection.version + 1,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(oauthConnections.ownerId, ownerId),
+              eq(oauthConnections.id, connection.id),
+            ),
+          );
+      },
+      onInvalidate: async (scope) => {
+        if (scope === "tokens" || scope === "all") await reconnect();
+      },
+      onRedirect: reconnect,
+    },
+  });
+}
+
+/**
+ * Opens an MCP client for any source: header-token sources as before; OAuth sources
+ * with their sign-in's provider, or `SignInNeededError` when there is no usable sign-in.
+ */
+export async function openSourceClient(
+  db: Db,
+  ownerId: string,
+  source: ToolSourceRow,
+  opts: Parameters<typeof openMcpClient>[1] & OAuthOutboundOptions = {},
+): Promise<MCPClient> {
+  if (source.authMethod !== "oauth")
+    return openMcpClient(source as ToolSourceConnection, opts);
+  if (!source.oauthConnectionId) throw new SignInNeededError(false);
+  const connection = await getConnection(db, ownerId, source.oauthConnectionId);
+  if (!connection) throw new SignInNeededError(false);
+  const authProvider = await providerForConnection(
+    db,
+    ownerId,
+    connection,
+    opts,
+  );
+  return openMcpClient(source as ToolSourceConnection, {
+    ...opts,
+    authProvider,
+  });
+}
+
+/**
+ * Deletes a sign-in once no tool source uses it (010 research R8), then asks the
+ * provider to revoke its tokens (FR-012, T036–T037). The delete and the reference check
+ * are one statement; the tokens are gone locally whatever revocation returns.
+ * Returns null when another source still uses the sign-in.
+ */
+export async function releaseConnection(
+  db: Db,
+  ownerId: string,
+  connectionId: string,
+): Promise<RevokeOutcome | null> {
+  const row = await deleteConnectionIfUnreferenced(db, ownerId, connectionId);
+  if (!row) return null;
+  const client = row.oauthClientId
+    ? await getClient(db, ownerId, row.oauthClientId)
+    : null;
+  return revokeTokens(row, client);
+}

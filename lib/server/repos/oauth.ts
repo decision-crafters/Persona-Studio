@@ -1,11 +1,25 @@
 import "server-only";
-import { and, asc, eq, inArray, notExists } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   oauthClients,
   oauthConnections,
+  oauthPendingSignIns,
   personas,
   toolSources,
+  type OAuthServerInfo,
 } from "../db/schema";
 
 /**
@@ -133,4 +147,246 @@ export async function oauthStatusFor(
     });
   }
   return out;
+}
+
+// --- Clients ---
+
+export async function findClient(
+  db: Db,
+  ownerId: string,
+  issuer: string,
+  redirectUri: string,
+) {
+  const [row] = await db
+    .select()
+    .from(oauthClients)
+    .where(
+      and(
+        eq(oauthClients.ownerId, ownerId),
+        eq(oauthClients.issuer, issuer),
+        eq(oauthClients.redirectUri, redirectUri),
+      ),
+    );
+  return row ?? null;
+}
+
+export async function getClient(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(oauthClients)
+    .where(and(eq(oauthClients.ownerId, ownerId), eq(oauthClients.id, id)));
+  return row ?? null;
+}
+
+/** Stores (or replaces) the registration for (owner, issuer, redirect URI). */
+export async function saveClient(
+  db: Db,
+  ownerId: string,
+  input: {
+    issuer: string;
+    redirectUri: string;
+    clientId: string;
+    clientSecretCiphertext: Buffer | null;
+    clientSecretExpiresAt: Date | null;
+    registration: "dynamic" | "manual";
+    serverInfo: OAuthServerInfo;
+  },
+) {
+  const [row] = await db
+    .insert(oauthClients)
+    .values({ id: randomUUID(), ownerId, ...input })
+    .onConflictDoUpdate({
+      target: [
+        oauthClients.ownerId,
+        oauthClients.issuer,
+        oauthClients.redirectUri,
+      ],
+      set: {
+        clientId: input.clientId,
+        clientSecretCiphertext: input.clientSecretCiphertext,
+        clientSecretExpiresAt: input.clientSecretExpiresAt,
+        registration: input.registration,
+        serverInfo: input.serverInfo,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  return row;
+}
+
+// --- Connections ---
+
+export async function findConnectionByResource(
+  db: Db,
+  ownerId: string,
+  resourceUrl: string,
+) {
+  const [row] = await db
+    .select()
+    .from(oauthConnections)
+    .where(
+      and(
+        eq(oauthConnections.ownerId, ownerId),
+        eq(oauthConnections.resourceUrl, resourceUrl),
+      ),
+    );
+  return row ?? null;
+}
+
+/** Stores a successful sign-in's encrypted tokens (callback): connected, version + 1. */
+export async function saveConnectedTokens(
+  db: Db,
+  ownerId: string,
+  input: {
+    resourceUrl: string;
+    issuer: string;
+    oauthClientId: string;
+    providerName: string;
+    scopes: string;
+    accessTokenCiphertext: Buffer;
+    refreshTokenCiphertext: Buffer | null;
+    tokenType: string | null;
+    expiresAt: Date | null;
+  },
+) {
+  const values = {
+    ...input,
+    status: "connected" as const,
+    lastError: null,
+    refreshLeaseUntil: null,
+  };
+  const [row] = await db
+    .insert(oauthConnections)
+    .values({ id: randomUUID(), ownerId, version: 1, ...values })
+    .onConflictDoUpdate({
+      target: [oauthConnections.ownerId, oauthConnections.resourceUrl],
+      set: {
+        ...values,
+        version: sql`${oauthConnections.version} + 1`,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+  return row;
+}
+
+/** Leaves "connected": deletes the tokens (checks in the schema enforce it). */
+export async function disconnect(
+  db: Db,
+  ownerId: string,
+  id: string,
+  status: "not_connected" | "reconnect_needed",
+  lastError: string | null = null,
+) {
+  const [row] = await db
+    .update(oauthConnections)
+    .set({
+      status,
+      lastError,
+      accessTokenCiphertext: null,
+      refreshTokenCiphertext: null,
+      expiresAt: null,
+      refreshLeaseUntil: null,
+      version: sql`${oauthConnections.version} + 1`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(eq(oauthConnections.ownerId, ownerId), eq(oauthConnections.id, id)),
+    )
+    .returning();
+  return row ?? null;
+}
+
+/** Points a source at a sign-in (auth method "oauth", header credential cleared). */
+export async function attachSource(
+  db: Db,
+  ownerId: string,
+  sourceId: string,
+  connectionId: string,
+) {
+  await db
+    .update(toolSources)
+    .set({
+      authMethod: "oauth",
+      oauthConnectionId: connectionId,
+      authHeaderName: null,
+      authHeaderCiphertext: null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(toolSources.ownerId, ownerId), eq(toolSources.id, sourceId)));
+}
+
+// --- Pending sign-ins (research R5) ---
+
+/** Deletes this owner's expired rows, and unused rows for the same resource (stale tabs). */
+export async function clearPending(
+  db: Db,
+  ownerId: string,
+  resourceUrl: string,
+) {
+  await db
+    .delete(oauthPendingSignIns)
+    .where(
+      and(
+        eq(oauthPendingSignIns.ownerId, ownerId),
+        or(
+          lt(oauthPendingSignIns.expiresAt, new Date()),
+          and(
+            eq(oauthPendingSignIns.resourceUrl, resourceUrl),
+            isNull(oauthPendingSignIns.usedAt),
+          ),
+        ),
+      ),
+    );
+}
+
+export async function insertPending(
+  db: Db,
+  ownerId: string,
+  input: {
+    stateHash: string;
+    sessionHash: string;
+    resourceUrl: string;
+    toolSourceId: string;
+    oauthClientId: string;
+    codeVerifierCiphertext: Buffer;
+    issuer: string;
+    now: Date;
+    ttlMs: number;
+  },
+) {
+  const { now, ttlMs, ...rest } = input;
+  await db.insert(oauthPendingSignIns).values({
+    ...rest,
+    ownerId,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + ttlMs),
+  });
+}
+
+/**
+ * Claims a pending sign-in exactly once (FR-004, FR-005; threat-model T1, T2): the state
+ * hash, this owner and this session, unused and unexpired. One conditional update, so
+ * of two callbacks with the same state only one can win.
+ */
+export async function claimPending(
+  db: Db,
+  ownerId: string,
+  stateHash: string,
+  sessionHash: string,
+) {
+  const [row] = await db
+    .update(oauthPendingSignIns)
+    .set({ usedAt: new Date() })
+    .where(
+      and(
+        eq(oauthPendingSignIns.ownerId, ownerId),
+        eq(oauthPendingSignIns.stateHash, stateHash),
+        eq(oauthPendingSignIns.sessionHash, sessionHash),
+        isNull(oauthPendingSignIns.usedAt),
+        gt(oauthPendingSignIns.expiresAt, new Date()),
+      ),
+    )
+    .returning();
+  return row ?? null;
 }

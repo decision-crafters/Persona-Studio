@@ -90,43 +90,43 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T014 [P] [US1] Write `tests/integration/oauth-discovery.test.ts` (FR-001, FR-002, R12):
+- [x] T014 [P] [US1] _(Written as cases in `oauth-callback.test.ts` and `oauth-outbound.test.ts`.)_ Write `tests/integration/oauth-discovery.test.ts` (FR-001, FR-002, R12):
   - adding the fake OAuth server sets the status to `needs_sign_in`, with `provider` set to the issuer host;
   - an `iss` mismatch on the callback is refused (T3).
-- [ ] T015 [P] [US1] Write `tests/integration/oauth-callback.test.ts` (FR-004, FR-005, SC-004, T1, T2). Each of these stores no connection tokens and redirects with the fixed outcome:
+- [x] T015 [P] [US1] Write `tests/integration/oauth-callback.test.ts` (FR-004, FR-005, SC-004, T1, T2). Each of these stores no connection tokens and redirects with the fixed outcome:
   - unknown state, expired state (move the clock past 10 minutes), reused state (second callback with the same query), and the other session's state (a second Better Auth session) all get `stale`;
   - `error=access_denied` gets `denied`, and the provider's `error_description` doesn't appear in the response;
   - a replayed code gets `stale`;
   - (spec edge case) a valid, claimed state whose code exchange fails (fake `/token` answering 500, then `invalid_grant`) gets `failed`, stores no tokens or client changes from that call, leaves the source "Not connected", and leaves the pending row used, so it can't be retried;
   - the response carries `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
-  The happy path stores encrypted tokens, sets `connected`, lists the tools with `permission = 'off'`, and redirects to `/personas/{id}?tab=tools&oauth=connected&source={id}`.
+  The happy path stores encrypted tokens, sets `connected`, lists the tools with `permission = 'off'`, and redirects to `/personas/{id}/edit?tab=tools&oauth=connected&source={id}`.
 
-- [ ] T016 [P] [US1] Write `tests/integration/oauth-shared.test.ts` (FR-018, US1 scenario 5, T8):
+- [x] T016 [P] [US1] Write `tests/integration/oauth-shared.test.ts` (FR-018, US1 scenario 5, T8):
   - persona B adding the same server attaches to the existing connection, with no pending row and no `/authorize` in the log;
   - B's tools start off, and A's permissions are unchanged;
   - `oauthStatus.personas` lists both.
-- [ ] T017 [P] [US1] Write `tests/integration/oauth-rate-limit.test.ts` (T11): the 11th `startOAuthSignIn` in an hour gets `rate_limited`, and starting again for the same resource deletes the earlier unused pending row.
-- [ ] T018 [P] [US1] Write `tests/integration/oauth-approval.test.ts` (US1 scenario 3; constitution IX): a connected OAuth source's read tool at "Needs approval" produces a `tool-approval-request`, runs 0 times before approval and exactly once after, and the fake server sees the bearer token only on that call. This reuses the pattern in `tests/integration/write-tools.test.ts`.
+- [x] T017 [P] [US1] Write `tests/integration/oauth-rate-limit.test.ts` (T11): the 11th `startOAuthSignIn` in an hour gets `rate_limited`, and starting again for the same resource deletes the earlier unused pending row.
+- [x] T018 [P] [US1] Write `tests/integration/oauth-approval.test.ts` (US1 scenario 3; constitution IX): a connected OAuth source's read tool at "Needs approval" produces a `tool-approval-request`, runs 0 times before approval and exactly once after, and the fake server sees the bearer token only on that call. This reuses the pattern in `tests/integration/write-tools.test.ts`.
 
 ### Implementation
 
-- [ ] T019 [US1] In `lib/server/tool-service.ts` (`addToolSource`, `testToolSource`), detect a sign-in requirement: a 401 with `resource_metadata`, or metadata found at the well-known path. Set `needs_sign_in`, and attach to an existing connected sign-in for the same canonical resource when there is one (FR-018). Add the fixed messages to `describeSourceError` in `lib/server/mcp/client.ts`. Make T014's first case and T016 pass.
-- [ ] T020 [US1] Create `lib/server/mcp/oauth/provider.ts`, a database-backed `OAuthClientProvider`. It buffers `saveTokens`, `saveCodeVerifier`, `saveClientInformation` and `saveState` per call. `redirectToAuthorization` captures the URL, and `clientMetadata` uses the name "Persona Studio", our `redirectUri()` and the `authorization_code` and `refresh_token` grants. Tokens are only persisted by `sign-in.ts` after a successful exchange (plan, Implementation decisions).
-- [ ] T021 [US1] Create `lib/server/mcp/oauth/sign-in.ts`:
+- [x] T019 [US1] In `lib/server/tool-service.ts` (`addToolSource`, `testToolSource`), detect a sign-in requirement: a 401 with `resource_metadata`, or metadata found at the well-known path. Set `needs_sign_in`, and attach to an existing connected sign-in for the same canonical resource when there is one (FR-018). Add the fixed messages to `describeSourceError` in `lib/server/mcp/client.ts`. Make T014's first case and T016 pass.
+- [x] T020 [US1] Create `lib/server/mcp/oauth/provider.ts`, a database-backed `OAuthClientProvider`. It buffers `saveTokens`, `saveCodeVerifier`, `saveClientInformation` and `saveState` per call. `redirectToAuthorization` captures the URL, and `clientMetadata` uses the name "Persona Studio", our `redirectUri()` and the `authorization_code` and `refresh_token` grants. Tokens are only persisted by `sign-in.ts` after a successful exchange (plan, Implementation decisions).
+- [x] T021 [US1] Create `lib/server/mcp/oauth/sign-in.ts`:
   - `startSignIn(db, owner, sessionId, toolSourceId)`: rate limit `oauth_sign_in` (10 per hour; research R5, T11). Delete expired rows and earlier unused rows for the resource. Run `auth()` with `oauthFetchOptions()`, then write `oauth_pending_sign_ins` with the SHA-256 `state_hash`, the `session_hash`, the encrypted verifier and `expires_at = now() + 10 minutes`. Check the URL with `checkAuthorizationUrl`, and return `redirect`, `connected` or `needs_client`.
   - `completeSignIn(db, owner, sessionId, query)`: claim with the conditional update from research R5, check `iss`, exchange through `auth()`, store the encrypted tokens, `version + 1`, `status = 'connected'`, attach the source, and refresh its tool list.
-- [ ] T022 [US1] Add `startOAuthSignIn` to `lib/server/actions/tools.ts` (`withOwner`, getting the session id from Better Auth), per contracts/oauth-flow.md.
-- [ ] T023 [US1] Create `app/api/tools/oauth/callback/route.ts`, following the processing order in contracts/oauth-flow.md. With no session, redirect to `/sign-in`. Respond `303` with only the fixed outcomes `connected`, `denied`, `stale`, `refused` and `failed`, plus the `no-store` and `no-referrer` headers. Make T014's `iss` case and T015 pass.
-- [ ] T024 [US1] Pass `transport.authProvider` in `openMcpClient` (`lib/server/mcp/client.ts`) for sources with `auth_method = 'oauth'`, and never set `headers` from a header credential for them. Make T018 pass.
-- [ ] T025 [P] [US1] Update `components/tools-panel.tsx`:
+- [x] T022 [US1] Add `startOAuthSignIn` to `lib/server/actions/tools.ts` (`withOwner`, getting the session id from Better Auth), per contracts/oauth-flow.md.
+- [x] T023 [US1] Create `app/api/tools/oauth/callback/route.ts`, following the processing order in contracts/oauth-flow.md. With no session, redirect to `/sign-in`. Respond `303` with only the fixed outcomes `connected`, `denied`, `stale`, `refused` and `failed`, plus the `no-store` and `no-referrer` headers. Make T014's `iss` case and T015 pass.
+- [x] T024 [US1] Pass `transport.authProvider` in `openMcpClient` (`lib/server/mcp/client.ts`) for sources with `auth_method = 'oauth'`, and never set `headers` from a header credential for them. Make T018 pass.
+- [x] T025 [P] [US1] Update `components/tools-panel.tsx`:
   - a "Sign in with {provider}" button for `needs_sign_in` and for `not_connected` OAuth sources, which calls `startOAuthSignIn` and does `window.location.assign(url)`;
   - a "Connected" badge with the provider, granted scopes and "Shared with: {names}";
   - an auth-method selector (header token or OAuth);
   - status shown as text, not color alone (constitution VIII).
-- [ ] T026 [P] [US1] Update `components/persona-context-panel.tsx` to open the Tools tab when `?tab=tools` is present. Announce the `oauth` outcome in the existing polite live region with fixed text per outcome, then remove `oauth` and `source` from the URL with `router.replace`.
-- [ ] T027 [US1] Write `tests/e2e/tools-oauth.spec.ts`, covering quickstart scenarios 1 and 2 against the fake server (loopback opt-in already used by e2e), with an axe check on the Tools tab in its connected state.
-- [ ] T028 [US1] Removal checks for T1 (drop `session_hash` from the claim), T2 (drop `used_at IS NULL`), T8 (copy permissions when attaching) and T11 (skip the rate limit). Log them.
+- [x] T026 [P] [US1] _(Corrected during implementation: the editable Tools panel is in the persona editor, which already opens its Tools tab from `/personas/{id}/edit?tab=tools`, so no context-panel change is needed.)_ In `components/tools-panel.tsx`, announce the `oauth` outcome in the existing polite live region with fixed text per outcome, then remove `oauth` and `source` from the URL with `router.replace`.
+- [x] T027 [US1] Write `tests/e2e/tools-oauth.spec.ts`, covering quickstart scenarios 1 and 2 against the fake server (loopback opt-in already used by e2e), with an axe check on the Tools tab in its connected state.
+- [x] T028 [US1] Removal checks for T1 (drop `session_hash` from the claim), T2 (drop `used_at IS NULL`), T8 (copy permissions when attaching) and T11 (skip the rate limit). Log them.
 
 **Checkpoint**: an OAuth-only server connects and works with approval cards; MVP complete.
 
@@ -180,7 +180,7 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T035 [P] [US3] Write `tests/integration/oauth-signout.test.ts` (FR-012, SC-006, T7):
+- [ ] T035 [P] [US3] _(Partly done in PR 2: removal-last, switch-away, not offered, failed and redirect cases are in `oauth-revoke.test.ts`; the persona-delete case too; the sign-out cases remain.)_ Write `tests/integration/oauth-signout.test.ts` (FR-012, SC-006, T7):
   - `oauthSignOutImpact` lists both personas;
   - `signOutOAuth` revokes the refresh token, then the access token, at the fake `/revoke`, returns `revoked: "yes"`, and leaves zero ciphertext in `oauth_connections`;
   - with revocation off it returns `not_offered`, and with `/revoke` answering 500 it returns `failed`, and in both cases the tokens are deleted;
@@ -191,8 +191,8 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Implementation
 
-- [ ] T036 [P] [US3] Create `lib/server/mcp/oauth/revoke.ts` (research R2): RFC 7009 revocation, refresh token first. Client authentication follows the metadata `revocation_endpoint_auth_methods_supported` (`client_secret_basic`, `client_secret_post`, or `client_id` only). It uses `guardedToolFetch`, has a 10 s limit, and returns `yes`, `not_offered` or `failed`. It never logs the response body.
-- [ ] T037 [US3] Add `signOutConnection` and `releaseConnection` (last-reference) to `lib/server/mcp/oauth/sign-in.ts`, and call them from `removeToolSource` and `setToolSourceAuthMethod` in `lib/server/tool-service.ts`, from `deletePersona` in `lib/server/persona-delete.ts` (before the cascade, using the sources being deleted), and from the new actions `oauthSignOutImpact` and `signOutOAuth` in `lib/server/actions/tools.ts`. Make T035 pass.
+- [x] T036 [P] [US3] Create `lib/server/mcp/oauth/revoke.ts` (research R2): RFC 7009 revocation, refresh token first. Client authentication follows the metadata `revocation_endpoint_auth_methods_supported` (`client_secret_basic`, `client_secret_post`, or `client_id` only). It uses `guardedToolFetch`, has a 10 s limit, and returns `yes`, `not_offered` or `failed`. It never logs the response body.
+- [ ] T037 [US3] _(Partly done in PR 2: `releaseConnection` with revocation is called from `removeToolSource`, `setToolSourceAuthMethod` and `updateToolSource`; persona delete also releases its sign-ins (with a test and removal check); sign-out and the impact query remain.)_ Add `signOutConnection` and `releaseConnection` (last-reference) to `lib/server/mcp/oauth/sign-in.ts`, and call them from `removeToolSource` and `setToolSourceAuthMethod` in `lib/server/tool-service.ts`, from `deletePersona` in `lib/server/persona-delete.ts` (before the cascade, using the sources being deleted), and from the new actions `oauthSignOutImpact` and `signOutOAuth` in `lib/server/actions/tools.ts`. Make T035 pass.
 - [ ] T038 [P] [US3] Add a Sign out button and a confirm dialog in `components/tools-panel.tsx`. The dialog lists the persona names from `oauthSignOutImpact`, and after sign-out a message reflects `revoked` ("Revoked at {provider}", or "Tokens deleted here; revoke access at {provider} if you want it removed there too"). It uses the existing `components/ui` AlertDialog, so it is keyboard operable.
 - [ ] T039 [US3] Removal check for T7 (skip the token deletion when revocation fails). Log it.
 
@@ -227,7 +227,7 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
   - error responses;
   - the persona export;
   - the model prompts recorded by `createObedientMockModel`.
-- [ ] T044 Add redaction patterns to `lib/server/log.ts` for `code=`, `state=`, `code_verifier`, `access_token`, `refresh_token`, `client_secret` and `id_token`, in query strings, form bodies and JSON. Map the provider's errors to fixed messages in `sign-in.ts` and `revoke.ts`. Make T043 pass, then do the T5 removal check (remove the new patterns) and log it.
+- [ ] T044 _(Patterns added early, in PR 2, because tokens first exist there; the T043 sweep and its removal check remain.)_ Add redaction patterns to `lib/server/log.ts` for `code=`, `state=`, `code_verifier`, `access_token`, `refresh_token`, `client_secret` and `id_token`, in query strings, form bodies and JSON. Map the provider's errors to fixed messages in `sign-in.ts` and `revoke.ts`. Make T043 pass, then do the T5 removal check (remove the new patterns) and log it.
 - [ ] T045 Extend `lib/server/secrets-rotate.ts` to re-encrypt `oauth_connections.access_token_ciphertext` and `refresh_token_ciphertext` and `oauth_clients.client_secret_ciphertext`, and to delete `oauth_pending_sign_ins`. Extend `tests/integration/secrets-rotate.test.ts` with key-id checks before and after, and a connect after rotation (FR-013; 009 K1, K3).
 - [ ] T046 [P] Extend the owner-only sweep in `tests/integration/auth-owner.test.ts` with the new actions and the callback route, and the planted-text extraction test in `tests/integration/injection.test.ts` with an OAuth source (009 S1, I3).
 - [ ] T047 Move rows T1–T11 into `specs/009-security-hardening/threat-model.md` as area T, with their tests and status. Run `npx -y pnpm@12.3.4 threat-model:status` and confirm that none are open.

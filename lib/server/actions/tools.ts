@@ -1,9 +1,9 @@
 "use server";
 import { getDb } from "../db/client";
-import { withOwner } from "../require-owner";
+import { getOwnerSession, withOwner } from "../require-owner";
 import * as core from "../tool-service";
 import { loopbackOptInActive } from "../mcp/client";
-import { ok } from "./result";
+import { fail, ok } from "./result";
 
 /**
  * Tool source Server Actions (T081). Each one re-checks the owner (FR-029). Inputs
@@ -66,6 +66,21 @@ export async function setToolSourceAuthMethod(
 ) {
   return withOwner(async (o) =>
     core.setToolSourceAuthMethod(await getDb(), o.ownerId, input),
+  );
+}
+/**
+ * 010 US1: starts an OAuth sign-in. Returns the provider's sign-in address (checked
+ * server-side) for a top-level navigation, or "connected" when a sign-in for the same
+ * server already exists, or "needs_client" when the owner must enter a client (US4).
+ */
+export async function startOAuthSignIn(input: { toolSourceId: string }) {
+  const s = await getOwnerSession();
+  if (!s) return fail("unauthorized", "Sign in as the owner to continue");
+  return core.startOAuthSignIn(
+    await getDb(),
+    s.owner.ownerId,
+    s.sessionId,
+    input,
   );
 }
 export async function removeToolSource(input: { id: string }) {

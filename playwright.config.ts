@@ -4,6 +4,9 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 // The fake MCP server for tool specs (tests/fake-mcp/server.ts). helpers.ts reads the same var.
 const fakeMcpPort = Number(process.env.E2E_FAKE_MCP_PORT ?? 4110);
 process.env.E2E_FAKE_MCP_PORT = String(fakeMcpPort);
+// 010: a second fake MCP server that requires an OAuth sign-in (tools-oauth.spec.ts).
+const fakeOAuthPort = Number(process.env.E2E_FAKE_OAUTH_PORT ?? 4111);
+process.env.E2E_FAKE_OAUTH_PORT = String(fakeOAuthPort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -33,6 +36,13 @@ export default defineConfig({
       timeout: 30_000,
       reuseExistingServer: false,
       env: { FAKE_MCP_AUTH: "Bearer e2e-tool-token" },
+    },
+    {
+      command: `pnpm mcp:fake ${fakeOAuthPort}`,
+      port: fakeOAuthPort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: { FAKE_MCP_OAUTH: "1" },
     },
     {
       command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
