@@ -314,7 +314,7 @@ These close rows with no new code. Each one updates the row's status in threat-m
   - no write tool is offered to the model, even with the permission forced in the database (P5).
 - [x] T076 [US3] Add the `WRITE_TOOLS_REVIEWED` constant (false) in `lib/server/mcp/policy.ts` and use it in `permissionError` and `isExposed`. The refusal message names the review (P5).
 - [x] T077 [US3] Removal checks P4 and P5. Log them and close the rows.
-- [ ] T078 [US3] (**record prepared 2026-11-07; waits on the owner's recorded reviews of #27 and the part 8 PR**) Prepare `specs/009-security-hardening/reviews/write-tools.md` in the data-model.md format:
+- [x] T078 [US3] (**passed 2026-11-07:** owner comment reviews of #27 and #29 recorded; R11 unlocked) Prepare `specs/009-security-hardening/reviews/write-tools.md` in the data-model.md format:
   - scope: the PRs for this feature and rows O1–O7, S1, K1–K5, P1–P7, I1–I3;
   - author: the agent;
   - reviewer and outcome left blank.

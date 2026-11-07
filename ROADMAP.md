@@ -1,6 +1,26 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.5.3 → 1.6.0
+Bump rationale: MINOR — material scope addition to R12 (README screenshots, a one-click
+"Deploy with Vercel" button, an end-to-end release check) and a new post-release step
+(submitting to the Vercel templates gallery); R11's gate is met. No decision reversed.
+
+Changes this revision:
+  - R11: gate met. The 009 write-tool review passed on 2026-11-07 (owner comment reviews of
+    #27 and #29, `specs/009-security-hardening/reviews/write-tools.md`); R11 may start
+  - R12 scope (in): a public README with screenshots (synthetic data only); a one-click
+    "Deploy with Vercel" button with the required environment variables; an end-to-end
+    release check on a preview deploy (the live security scenarios and the clean-clone
+    install) before Q10
+  - R12 scope (out) / after release: submit the public project to the Vercel templates
+    gallery, after the repo is public and the owner approves the submission
+  - 009 notes: review passed; only L2 (Q10) remains
+
+Specs affected: 009, R11, R12
+Open questions added/resolved: none (Q10 still open; it decides L2)
+
+Previous revisions: 1.5.3 (2026-11-07) 009 in progress. Before that:
 Version change: 1.5.2 → 1.5.3
 Bump rationale: PATCH — 009 status transition (specced → in-progress) with progress notes.
 No new spec, decision or open question.
@@ -296,6 +316,9 @@ first release.
 
 - **Gate:** the spec 009 security review of write-tool execution has passed and is linked
   here (Q8). R11 is part of the first public release (Q9) and sits inside the R12 gate.
+- **Gate met (2026-11-07):** [`reviews/write-tools.md`](specs/009-security-hardening/reviews/write-tools.md)
+  says `passed` (owner comment reviews of #27 and #29). R11 starts with a separate PR that
+  sets `WRITE_TOOLS_REVIEWED = true` in `lib/server/mcp/policy.ts` and adds the P7 tests.
 - **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
   times, concurrent approvals and retries never double-run; the review's findings are closed.
 
@@ -315,10 +338,20 @@ first release.
   a release inventory of every tracked file and of git history (authors, trailers, deploy
   references, secrets scan); a licence and dependency review (MIT, third-party licences,
   notices); an installability check from a clean clone with one model provider key, and a
-  passing preview deploy (SC-011; R4 debrief F6).
+  passing preview deploy (SC-011; R4 debrief F6). Added 2026-11-07 (owner):
+  - the public README with screenshots of the studio, a cited answer, an approval card and a
+    memory card, all taken with synthetic sample data;
+  - a one-click **Deploy with Vercel** button in the README that sets up the project, its
+    database and storage and asks for the required environment variables;
+  - an **end-to-end release check** before Q10: the live security scenarios on a preview
+    deploy with the real model (009 quickstart S-V5–S-V11), and the clean-clone install to a
+    first cited answer, recorded under `checklists/`.
 - **Scope (out):** changing repository visibility, the licence or publishing a release
   (Q10); service-specific connector configuration such as Notion, Google Drive or GitHub
   (R13); rooms, research runs and books (R7, R9, R10).
+- **After release (owner):** submit the public project to the Vercel templates gallery for
+  visibility. This needs the repository public, the deploy button working, and the owner's
+  approval of the submission.
 - **Governed by:** C-02, C-06, C-11, C-13. Resolves Q8.
 - **Exit evidence:** R11 exit evidence met after the 009 review passed; 009 tasks done with each threat-model row linked to a passing test; a
   non-author review recorded; R3 and R4 `verified`; a clean-clone install reaches a first
@@ -530,8 +563,9 @@ first release.
     emails and a deploy URL in 2 commits, pending **Q10**. P7 is deferred to R11.
   - Release checks run in CI (`.github/workflows/security.yml`): secrets scan, licence
     check and dependency audit.
-  - **Remaining:** the owner's recorded GitHub reviews of #27 and the part 8 PR (Q14);
-    `reviews/write-tools.md` then set to `passed`, which unlocks R11; and Q10.
+  - **Review passed (2026-11-07):** the owner's comment reviews of #27 and #29 are recorded
+    in `reviews/write-tools.md`; R11 is unlocked.
+  - **Remaining:** Q10, which decides L2 (history).
 
 ### Research and writing
 
@@ -618,4 +652,4 @@ first release.
 
 ---
 
-**Version**: 1.5.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.6.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

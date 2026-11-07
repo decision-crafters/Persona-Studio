@@ -458,3 +458,12 @@ tool-permission behavior need a review from a maintainer other than the author
     3. Q10 decides L2.
   - **After that:** R11 (a separate PR flips the constant and adds the P7 tests), then R5
     and R6.
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 write-tool review **passed**. The owner's
+  comment reviews of #27 and #29 are recorded in
+  `specs/009-security-hardening/reviews/write-tools.md`, with 4 findings: 2 fixed in #29,
+  2 accepted to watch. T078 is done. **R11 is unlocked.**
+  - **ROADMAP.md 1.6.0:** R12 gains a public README with screenshots, a "Deploy with
+    Vercel" button and an end-to-end release check before Q10. Submitting to the Vercel
+    templates gallery is listed as an owner step after release.
+  - **Order of work:** R11, R5, R6, then R12 (README, deploy button, end-to-end check,
+    clean-clone install), then Q10.
