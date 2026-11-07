@@ -20,6 +20,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "mcp:fake": "tsx tests/fake-mcp/server.ts",
     "threat-model:status": "tsx scripts/threat-model-status.ts",
+    "secrets:rotate": "tsx --conditions=react-server scripts/secrets-rotate.ts",
     "format": "prettier --write app components lib tests specs \"*.{ts,mjs,json,md}\"",
     "format:check": "prettier --check app components lib tests specs \"*.{ts,mjs,json,md}\""
   },

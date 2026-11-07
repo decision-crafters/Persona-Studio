@@ -33,6 +33,11 @@ export function redact(text: string): string {
     /\b(authorization|proxy-authorization|x-api-key|api-key|cookie|set-cookie)\s*[:=]\s*(?!Bearer \[redacted\])[^\s,;"']+/gi,
     "$1: [redacted]",
   );
+  // Storage paths carry owner and persona ids and the original file name.
+  out = out.replace(
+    /\b(?:knowledge|snapshots|avatars)\/[^\s)"'\],]+/g,
+    "[storage path]",
+  );
   for (const v of secretValues()) out = out.split(v).join("[redacted]");
   return out.length > MAX_MESSAGE ? `${out.slice(0, MAX_MESSAGE)}…` : out;
 }

@@ -203,26 +203,26 @@ These close rows with no new code. Each one updates the row's status in threat-m
 
 **Independent Test**: the rotation tests and the log-capture test pass, and fail with rotation or redaction removed.
 
-- [ ] T053 [P] [US5] Write `tests/unit/crypto-v2.test.ts`:
+- [x] T053 [P] [US5] Write `tests/unit/crypto-v2.test.ts`:
   - encrypt writes `0x02 · keyId(4) · iv(12) · tag(16) · ciphertext`;
   - decrypt reads version 1 and version 2 with the current or previous key;
   - an unknown key id fails closed with a plain error.
-- [ ] T054 [P] [US5] Write `tests/integration/secrets-rotate.test.ts`, following `contracts/key-rotation.md`:
+- [x] T054 [P] [US5] Write `tests/integration/secrets-rotate.test.ts`, following `contracts/key-rotation.md`:
   - rotation moves every row to the current key id;
   - a run interrupted after N rows and rerun finishes with nothing lost;
   - a second run rotates nothing;
   - the old key alone can't read any row;
   - `--dry-run` changes nothing;
   - exit codes are 0, 1 and 2 per the contract.
-- [ ] T055 [P] [US5] Write `tests/integration/secrets-in-logs.test.ts`:
+- [x] T055 (**as built:** the database-error path is covered by `log.test.ts`, which drops query params; the integration test covers sources, chat and ingestion, using a fake server that echoes headers) [P] [US5] Write `tests/integration/secrets-in-logs.test.ts`:
   - store a tool credential, memory and knowledge fixtures;
   - force every failure path (unreachable source, bad credential, database error on persist, ingestion failure, upload failure) under `captureLogs()`;
   - assert that no secret, key, token or fixture text appears in logs, response bodies or stored source errors (K4, K5).
-- [ ] T084 [P] [US5] Add to `tests/integration/secrets-in-logs.test.ts`: connect to the fake MCP server with an auth header, force a connection failure and a tool error under `captureLogs()`, and assert that neither the header name nor its value appears in logs or responses (K7). Then do the removal check for K7.
-- [ ] T056 [US5] Implement envelope version 2 and `APP_ENCRYPTION_KEY_PREVIOUS` in `lib/server/crypto.ts` (K3).
-- [ ] T057 [US5] Implement `scripts/secrets-rotate.ts` and the `secrets:rotate` script in `package.json` per `contracts/key-rotation.md`. Document the owner procedure and `APP_ENCRYPTION_KEY_PREVIOUS` in `.env.example` and `docs/deploy.md` (K3).
-- [ ] T058 [US5] Replace raw error text in stored source errors (`lib/server/ingestion/ingest.ts:107`, `lib/server/ingestion/fetch-url.ts:26`) with fixed messages that contain no paths or owner ids (K5).
-- [ ] T059 [US5] Removal checks K3, K4 and K5. Log them and close the rows.
+- [x] T084 [P] [US5] Add to `tests/integration/secrets-in-logs.test.ts`: connect to the fake MCP server with an auth header, force a connection failure and a tool error under `captureLogs()`, and assert that neither the header name nor its value appears in logs or responses (K7). Then do the removal check for K7.
+- [x] T056 [US5] Implement envelope version 2 and `APP_ENCRYPTION_KEY_PREVIOUS` in `lib/server/crypto.ts` (K3).
+- [x] T057 [US5] Implement `scripts/secrets-rotate.ts` and the `secrets:rotate` script in `package.json` per `contracts/key-rotation.md`. Document the owner procedure and `APP_ENCRYPTION_KEY_PREVIOUS` in `.env.example` and `docs/deploy.md` (K3).
+- [x] T058 [US5] Replace raw error text in stored source errors (`lib/server/ingestion/ingest.ts:107`, `lib/server/ingestion/fetch-url.ts:26`) with fixed messages that contain no paths or owner ids (K5).
+- [x] T059 [US5] Removal checks K3, K4 and K5. Log them and close the rows.
 
 ---
 

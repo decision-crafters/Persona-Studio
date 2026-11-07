@@ -88,3 +88,21 @@ After the run, files the checks touched that this branch doesn't change were con
 | D5  | Messages and tool calls no longer cascade from conversations (migration SQL) | `deletion.test.ts` (filter "conversation")                       | 1 failed                                                                                                                                         |
 
 Server-action origin (S4) is also proven against the real server in `tests/e2e/security.spec.ts`. A same-origin request reaches the action lookup ("Failed to find Server Action"); a request from another site is refused first ("Invalid Server Actions request").
+
+### 2026-11-07, base `1109e55`, branch `009-part5-secrets` (US5 secrets)
+
+The touched files were checksummed before and after the run, and were identical.
+
+| Row | Control disabled                                                                  | Tests run                                                                  | Result: failing tests                                                                                  |
+| --- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| K3  | Encrypt writes version 1 again (no key id)                                        | `tests/unit/crypto-v2.test.ts`, `tests/integration/secrets-rotate.test.ts` | 3 failed, including "writes 0x02 · keyId(4) · …" and "fails closed … key that is no longer configured" |
+| K3  | Decrypt ignores the previous key                                                  | same                                                                       | 3 failed, including "reads v2 with the current or the previous key"                                    |
+| K3  | Rotation writes the row back unchanged                                            | `secrets-rotate.test.ts`                                                   | 1 failed: "rotates every secret, resumes after an interruption, and is idempotent"                     |
+| K4  | Log redaction of storage paths removed                                            | `tests/unit/log.test.ts` (filter "storage paths")                          | 1 failed                                                                                               |
+| K4  | Both layers: the ingest error names the path again, and logs don't redact paths   | `tests/integration/secrets-in-logs.test.ts` (filter "ingestion")           | 1 failed                                                                                               |
+| K5  | Stored ingestion error carries the raw cause again                                | `secrets-in-logs.test.ts` (filter "ingestion")                             | 1 failed                                                                                               |
+| K7  | Source errors pass the server's raw error text (which echoed the headers) through | `secrets-in-logs.test.ts` (filter "fails to connect")                      | 1 failed: "a source with a credential that fails to connect or is rejected leaks nothing"              |
+
+**Finding (fixed in this branch):** before this change, a failed inline ingestion stored "Processing failed: Uploaded file not found yet (knowledge/{ownerId}/{personaId}/…-{file name})". That message is shown to the owner and was also logged. It exposed the owner id and the original file name.
+
+**Finding (fixed in this branch):** `pnpm secrets:rotate` couldn't start, because the database client imports `server-only`. It now runs with `--conditions=react-server`, checks the keys before opening the database, and always closes the database. A local PGlite directory left open by an exiting process hung the next run. A real run against a throwaway database confirmed exit codes 2 (one key), 2 (same key), 0 (dry run) and 0 (run), and that reruns don't hang.

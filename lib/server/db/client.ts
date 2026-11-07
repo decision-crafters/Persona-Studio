@@ -43,6 +43,24 @@ async function open(): Promise<Db> {
   return openPglite(process.env.PGLITE_DIR ?? ".pglite");
 }
 
+/**
+ * Closes the shared connection (PGlite or the Neon pool). For one-off scripts such as
+ * `pnpm secrets:rotate`: an embedded PGlite directory left open by an exiting process
+ * can't be reopened cleanly.
+ */
+export async function closeDb(): Promise<void> {
+  const db = state.current;
+  state.current = null;
+  state.pending = null;
+  const client = (
+    db as unknown as {
+      $client?: { close?: () => Promise<void>; end?: () => Promise<void> };
+    } | null
+  )?.$client;
+  if (client?.close) await client.close();
+  else if (client?.end) await client.end();
+}
+
 /** Tests inject an isolated database. */
 export function setDbForTests(db: Db | null) {
   state.current = db;

@@ -55,15 +55,15 @@ Attackers:
 
 ### Secrets (FR-014–FR-016)
 
-| ID  | Risk                                                   | Attacker | Control                                                          | Test                                                                 | Status |
-| --- | ------------------------------------------------------ | -------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- | ------ |
-| K1  | Stored credential read or changed at rest              | A5, A6   | AES-256-GCM, authenticated                                       | `tests/unit/crypto.test.ts` "detects tampering and a wrong key"      | closed |
-| K2  | Credential reaches the browser, an export or the model | A1, A4   | DTOs expose only `hasAuthHeader`; decrypted only when connecting | `tool-actions.test.ts` "never returned a credential from any action" | closed |
-| K3  | Leaked encryption key can't be replaced                | A5, A6   | Envelope v2 with key id and a resumable rotation command (R3)    | new: rotation, resume and old-key tests                              | open   |
-| K4  | Secret, token or private text written to logs          | A6       | One redacting log helper; lint ban on direct `console` (R4)      | new: log-capture test                                                | open   |
-| K5  | Internal detail in error responses or source errors    | A1, A6   | Fixed user-facing messages (R4)                                  | new                                                                  | open   |
-| K6  | Missing or malformed key falls back to plaintext       | A6       | Startup refusal                                                  | `crypto.test.ts` "validates APP_ENCRYPTION_KEY…"                     | closed |
-| K7  | MCP auth header name or value written to logs          | A6       | `logError` redaction; header never passed to log context         | new: connect and fail with a header under `captureLogs()`            | open   |
+| ID  | Risk                                                   | Attacker | Control                                                                                                              | Test                                                                 | Status |
+| --- | ------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------ |
+| K1  | Stored credential read or changed at rest              | A5, A6   | AES-256-GCM, authenticated                                                                                           | `tests/unit/crypto.test.ts` "detects tampering and a wrong key"      | closed |
+| K2  | Credential reaches the browser, an export or the model | A1, A4   | DTOs expose only `hasAuthHeader`; decrypted only when connecting                                                     | `tool-actions.test.ts` "never returned a credential from any action" | closed |
+| K3  | Leaked encryption key can't be replaced                | A5, A6   | Envelope v2 with key id; previous key readable during rotation; `pnpm secrets:rotate` (per row, resumable, verified) | `crypto-v2.test.ts`, `secrets-rotate.test.ts`                        | closed |
+| K4  | Secret, token or private text written to logs          | A6       | `logError` redaction (params, tokens, auth headers, secret values, storage paths); `no-console` lint rule            | `log.test.ts`, `secrets-in-logs.test.ts`                             | closed |
+| K5  | Internal detail in error responses or source errors    | A1, A6   | Fixed user-facing messages for upload, ingestion, URL and tool-source errors                                         | `secrets-in-logs.test.ts`                                            | closed |
+| K6  | Missing or malformed key falls back to plaintext       | A6       | Startup refusal                                                                                                      | `crypto.test.ts` "validates APP_ENCRYPTION_KEY…"                     | closed |
+| K7  | MCP auth header name or value written to logs          | A6       | Fixed source-error text (`describeSourceError`), even when a server echoes headers; redacting logger                 | `secrets-in-logs.test.ts` (header-echoing fake server)               | closed |
 
 ### Approvals and execution (FR-017, FR-018, FR-006)
 

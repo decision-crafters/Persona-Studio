@@ -9,6 +9,10 @@ APP_ENCRYPTION_KEY=<new> APP_ENCRYPTION_KEY_PREVIOUS=<old> pnpm secrets:rotate [
 Runs on the server with the deployment's database environment. Never prints key values or
 secrets.
 
+As built: the npm script runs `tsx --conditions=react-server` (the database client is
+server-only). It checks the keys before opening the database and closes the database when it
+finishes.
+
 ## Behavior
 
 1. Refuses to start unless both keys are set, valid (32 bytes, base64) and different.

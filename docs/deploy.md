@@ -33,6 +33,24 @@ To move it to Vercel Queues, set `INGESTION_MODE=queue` and add the consumer tri
 
 The consumer (`app/api/queues/knowledge-ingest/route.ts`) is already in the app and is idempotent (stale versions are dropped, chunks are replaced in one transaction).
 
+## Replacing the encryption key
+
+`APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace
+it without re-entering any credential:
+
+1. Generate a new key: `openssl rand -base64 32`.
+2. Set `APP_ENCRYPTION_KEY_PREVIOUS` to the old value and `APP_ENCRYPTION_KEY` to the new
+   one, then redeploy. The app keeps working: it reads secrets written with either key.
+3. Run `pnpm secrets:rotate` with the deployment's database environment
+   (`pnpm secrets:rotate --dry-run` first shows what would change). It re-encrypts one row at
+   a time, so it is safe to stop and run again. It never prints keys or secrets.
+4. When it reports `remaining_on_previous=0`, remove `APP_ENCRYPTION_KEY_PREVIOUS` and
+   redeploy. The old key can no longer read anything.
+
+Exit codes: `0` every secret is on the new key; `1` some rows failed (listed by id) or remain;
+`2` the keys are missing, invalid or the same. See
+`specs/009-security-hardening/contracts/key-rotation.md`.
+
 ## Migrations
 
 `pnpm db:generate` writes SQL to `drizzle/`. `pnpm build` first runs `scripts/migrate.mjs` (also `pnpm db:migrate`), which applies them over the unpooled URL. It is a no-op when no database URL is set, and on Vercel it runs only for production builds unless `MIGRATE_ON_PREVIEW=1`. The app never migrates on boot. Local development and tests apply the same SQL to an embedded PGlite database (`PGLITE_DIR`).
