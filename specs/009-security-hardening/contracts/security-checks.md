@@ -1,0 +1,42 @@
+# Contract: security checks, limits and user-facing refusals
+
+## CI jobs (added to `.github/workflows/ci.yml` or a sibling workflow)
+
+| Job           | Runs on                                     | Command                                                    | Fails when                                                                    |
+| ------------- | ------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| secrets-scan  | pull requests (diff); manual (full history) | TruffleHog GitHub Action, verified and unverified findings | any finding not listed as a verified false positive in `release/inventory.md` |
+| licence-check | pull requests, `main`                       | `pnpm licenses list --prod --json` → allow-list script     | a licence outside the allow-list and not accepted                             |
+| test suites   | as today                                    | unit, integration, e2e                                     | any security test fails                                                       |
+
+Allowed licences: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, CC0-1.0,
+BlueOak-1.0.0, Unlicense.
+
+## Refusals (HTTP and UI)
+
+| Case                     | Status | `error.code`       | Message shown to the user                                            |
+| ------------------------ | ------ | ------------------ | -------------------------------------------------------------------- |
+| No owner session         | 401    | `unauthorized`     | "Sign in to continue."                                               |
+| Cross-site request       | 403    | `forbidden_origin` | "This request came from another site and was blocked."               |
+| Rate limit reached       | 429    | `rate_limited`     | "You've hit the limit for {action}. Try again in {minutes} min."     |
+| Upload type or content   | 415    | `unsupported_type` | "Only PDF, plain text and Markdown files can be added."              |
+| Upload too large         | 413    | `limit_exceeded`   | "This file is larger than {n} MB."                                   |
+| Too many sources         | 409    | `limit_exceeded`   | "This persona already has {n} sources. Remove one to add another."   |
+| Outbound address refused | 400    | `url_refused`      | "That address points inside a private network, so it can't be used." |
+| Internal error           | 500    | `internal`         | "Something went wrong on the server. Try again."                     |
+
+`Retry-After` is set on 429. No response body includes stack traces, query parameters, storage
+paths or provider messages.
+
+## Configuration (env, all optional with defaults)
+
+| Variable                              | Default | Meaning                       |
+| ------------------------------------- | ------- | ----------------------------- |
+| `RATE_LIMIT_CHAT_PER_10_MIN`          | 60      | Model replies per owner       |
+| `RATE_LIMIT_TOOL_EXECUTIONS_PER_HOUR` | 120     | Tool executions per owner     |
+| `RATE_LIMIT_INGEST_PER_HOUR`          | 50      | Source ingestions per owner   |
+| `KNOWLEDGE_MAX_SOURCES_PER_PERSONA`   | 200     | Sources per persona           |
+| `APP_ENCRYPTION_KEY_PREVIOUS`         | unset   | Old key, only during rotation |
+
+`ALLOW_LOOPBACK_TOOL_SOURCES=1` stays test-only. It is never honored when
+`VERCEL_ENV=production`, and while it's on the server logs a startup warning and the Tools tab
+shows a notice.

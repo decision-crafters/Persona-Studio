@@ -1,6 +1,26 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.5.1 → 1.5.2
+Bump rationale: PATCH — 009 status transition (planned → specced) and wording; Q14 answered by
+the owner; R4 debrief F6 resolved. No new spec, decision or open question.
+
+Changes this revision:
+  - 009 planned → specced: specs/009-security-hardening/ (spec, plan, research, threat model,
+    data model, contracts, quickstart, 88 tasks). Owner clarifications 2026-11-07: the owner's
+    recorded PR review counts as the non-author review; key rotation is required before
+    release; the history review covers the full history plus the published tree
+  - Stage table: R12 spec column reads "009 (specced)"
+  - Q8: the review record now has a concrete home (still resolves when the review passes)
+  - Q14 answered (owner, 2026-11-07)
+  - R4 debrief F6 resolved: preview deploys failed on the Neon free-plan branch limit, outside
+    the repo; fixed in the Vercel and Neon settings
+  - Cross-cutting: the repo moved to decision-crafters; CI runs on Blacksmith (PR #16)
+
+Specs affected: 001 (R4 note), 009
+Open questions added/resolved: Q14 resolved; Q8 still open until the review passes
+
+Previous revisions: 1.5.1 (2026-11-06) R4 verified. Before that:
 Version change: 1.5.0 → 1.5.1
 Bump rationale: PATCH — R4 status transition (done → verified) after the live rerun;
 R6 carry-over wording. No new spec, decision or open question.
@@ -137,7 +157,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | planned   |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned   |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (tasks TBD)    | R3, 009 review      | Implementer (review: Tosin) | planned   |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (not yet specced)                 | R4, R6, R11         | Implementer (review: Tosin) | planned   |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (specced)                         | R4, R6, R11         | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
@@ -225,6 +245,11 @@ first release.
   preference statement, so no proposal was made. PR #18 fixed the instructions. The rerun
   on `gpt-oss:120b` passed every V12 step, and a factual question outside the sources was
   still refused. Evidence: `checklists/r4-live-check.md`.
+- **Debrief F6 resolved (2026-11-07):** preview deploys had failed since PR #12 because the
+  Neon free plan's 10-branch limit was full of preview branches from merged PRs. The cause
+  was outside the repo. 9 stale branches were deleted, preview deployment retention was set
+  to 1 day (Neon removes a preview branch with its deployment), and GitHub now deletes merged
+  head branches. The PR #16 preview passed.
 
 ### R5 — Setup and portability
 
@@ -461,7 +486,7 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 009 — Security hardening and release readiness [status: planned]
+### 009 — Security hardening and release readiness [status: specced]
 
 - **Description:** a written security review and threat model for the first public
   release, with a test for every risk, plus the release inventory and review record.
@@ -474,9 +499,15 @@ first release.
 - **Scope (out):** service-specific connector configuration (R13); multi-user (005).
 - **Depends on:** 001 (R3, R4).
 - **Governed by:** C-02, C-06, C-11, C-13.
-- **Spec dir:** specs/009-security-hardening/ (not yet created)
+- **Spec dir:** [specs/009-security-hardening/](specs/009-security-hardening/spec.md). The
+  release decision is `threat-model.md` (50 rows); there are 88 tasks, test-first, and the
+  write-tool review record (T078) comes last.
 - **Notes:** gates R11 and R12; resolves Q8. The author of the code under review is not
-  the reviewer (constitution).
+  the reviewer (constitution). Owner clarifications 2026-11-07: the owner's recorded PR
+  review counts as the non-author review while the code is agent-written (Q14); encryption-key
+  rotation is built before release, not accepted as a risk; the history review covers this
+  repo's full history, plus the published tree if Q10 picks a fresh repo. No hardening code
+  until the owner reviews the spec (handoff §4).
 
 ### Research and writing
 
@@ -529,6 +560,8 @@ first release.
   tool read-only after review? Decide before 007 tasks are generated.
 - **Q8** — Where does the security review that gates R11 live, and who writes it?
   **Proposed:** in `specs/009-security-hardening` (R12); the author is not its reviewer.
+  **Update 2026-11-07:** the record's home is `specs/009-security-hardening/reviews/write-tools.md`
+  (009 task T078). Q8 resolves when that record says `passed`.
 - ~~**Q9** — What is in the first public release?~~ **Resolved 2026-11-06 (owner):** grounded
   single-persona chat with citations, saved chats, memory, MCP tools with approval cards
   including write tools (R11, gated on the 009 review), docs and synthetic examples. Rooms,
@@ -544,9 +577,10 @@ first release.
   Drive and read-only GitHub are configured in the private fork (R13).
 - **Q13** — Repository home: the repo now lives in an organisation account. Is that the
   public home, or does the public foundation live under a neutral owner?
-- **Q14** — Review rule: does the owner's merge count as the review by someone other than
-  the author for approval, memory and tool-execution changes? **Recommended, awaiting
-  owner:** record an explicit owner review on the PR (not just a merge) before merging.
+- ~~**Q14** — Review rule: does the owner's merge count as the review by someone other than
+  the author for approval, memory and tool-execution changes?~~ **Answered 2026-11-07
+  (owner, 009 clarification):** a merge alone doesn't count. While the code is agent-written,
+  the owner's recorded GitHub PR review with written comments counts as the non-author review.
 
 ## Cross-Cutting Notes
 
@@ -554,7 +588,10 @@ first release.
   fails on `pnpm-workspace.yaml`; use `npx -y pnpm@12.3.4 <script>` or corepack.
 - `.specify/feature.json` is machine-local. Agents set `SPECIFY_FEATURE_DIRECTORY` and
   `SPECIFY_FEATURE_NO_PERSIST=1` instead.
+- The repo lives at `decision-crafters/Persona-Studio` (moved 2026-11-06). Since PR #16, CI runs
+  on Blacksmith runners (`blacksmith-4vcpu-ubuntu-2404`); the self-hosted runner from PR #12
+  is retired.
 
 ---
 
-**Version**: 1.5.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-06
+**Version**: 1.5.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
