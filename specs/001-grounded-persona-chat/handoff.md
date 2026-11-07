@@ -402,3 +402,21 @@ tool-permission behavior need a review from a maintainer other than the author
     6 skipped.
   - Next: US4 planted instructions (T005, T060–T064, T085–T087). It touches approval and
     memory behavior, so it needs the owner's recorded PR review.
+- 2026-11-07 · Claude Code (Opus 5.5) · 009 part 6 (US4 planted instructions) on
+  `009-part6-planted-instructions` (base `2d787fe`). T005, T060–T064 and T085–T087 are
+  done, and P8's removal check (missed in part 1) has been run.
+  - **Escaping:** untrusted text in the instructions is escaped, not stripped. The persona
+    name is now escaped too; it was unescaped in the rules section. The prompt wording is
+    unchanged.
+  - **Obedient mock model:** `createObedientMockModel` in `mock-model.ts`, plus planted
+    fixtures in `tests/fixtures/injection/`.
+  - **Memory origin:** proposals record `originKind`, `originLabel` and `originExcerpt`
+    (`lib/memory-origin.ts`), and the card flags "Not from you" for a passage or tool
+    result.
+  - **Render safety:** `render-safety.test.ts` parses rendered HTML. No new dependencies.
+  - Threat model: 39 closed, 2 accepted (I4 now in effect), 8 open (P4, P5, L1–L6),
+    P7 deferred.
+  - New baseline: unit 176 (25 files), integration 142 (31 files), e2e 10 passed /
+    6 skipped.
+  - **Needs the owner's recorded GitHub review** (approval and memory behavior; Q14).
+  - Next: US7 and US8 release work (T065–T073, T088), then US3 (T074–T078).

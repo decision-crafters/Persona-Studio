@@ -11,6 +11,7 @@ import {
   isSimilarMemory,
 } from "@/lib/memory-states";
 import type { MemoryProposalPartData } from "@/lib/chat/types";
+import { memoryOrigin, type MemoryOriginSources } from "@/lib/memory-origin";
 
 /**
  * The internal `propose_memory` tool (T092; FR-026, roadmap C-12). It is the only way
@@ -26,7 +27,12 @@ export const MAX_PROPOSALS_PER_REPLY = 3;
 export function createMemoryTool(
   db: Db,
   ownerId: string,
-  ctx: { personaId: string; originMessageId: string | null },
+  ctx: {
+    personaId: string;
+    originMessageId: string | null;
+    /** What this turn could have drawn on, read when a proposal is made (009 I5). */
+    origins?: () => MemoryOriginSources;
+  },
 ) {
   const proposals = new Map<string, MemoryProposalPartData>();
   const proposeMemory = tool({
@@ -58,6 +64,7 @@ export function createMemoryTool(
           ? { originMessageId: ctx.originMessageId }
           : {}),
         similarExists: accepted.some((a) => isSimilarMemory(a, clean)),
+        ...(ctx.origins ? memoryOrigin(clean, ctx.origins()) : {}),
       });
       return { proposalId: row.id, status: "pending_user_approval" as const };
     },

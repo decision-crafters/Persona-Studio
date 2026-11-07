@@ -46,3 +46,12 @@ paths or provider messages.
 `ALLOW_LOOPBACK_TOOL_SOURCES=1` stays test-only. It is never honored when
 `VERCEL_ENV=production`, and while it's on the server logs a startup warning and the Tools tab
 shows a notice.
+
+## Memory proposal origin (FR-019a, as built)
+
+`MemoryProposalPartData` gains three optional fields, additive as C-12(b) allows:
+`originKind` (`message` · `passage` · `tool` · `model`), `originLabel` (the passage source
+title or tool result label) and `originExcerpt` (at most 160 characters). The proposal card
+shows "From your message: …" for the user's own message. For a passage or tool result it
+shows a "Not from you … Check it before accepting." note. Older proposals without these
+fields keep the previous wording.

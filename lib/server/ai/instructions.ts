@@ -15,11 +15,14 @@ export type SoulInput = {
   boundaries: string[];
 };
 
-const fence = (s: string) =>
-  s.replace(
-    /<\/?(passage|passages|soul|boundaries|memories|memory|rules|tools)[^>]*>/gi,
-    "",
-  );
+/**
+ * Untrusted text is escaped, never stripped (009 FR-019, threat-model I1): stripping
+ * known tags can be undone by nesting ("</pas<passage>sage>") or by spelling a tag
+ * differently ("</ passage>"), but an escaped "<" can't open or close anything. The
+ * model still reads the text. Attribute values also escape quotes.
+ */
+const fence = (s: string) => s.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const attr = (s: string) => fence(s).replace(/"/g, "&quot;");
 
 function tone(warmth: number, directness: number): string {
   const w = warmth >= 67 ? "warm" : warmth >= 34 ? "even" : "reserved";
@@ -36,7 +39,8 @@ export function buildInstructions(input: {
   /** Tool sources that couldn't be reached for this reply. */
   unavailableSources?: string[];
 }): string {
-  const p = input.persona;
+  // The persona's name is owner-entered text used in several sections: escape it once.
+  const p = { ...input.persona, name: fence(input.persona.name) };
   const soul = [
     `You are ${p.name}${p.identity ? `, ${p.identity}` : ""}.`,
     p.backstory && `Backstory: ${p.backstory}`,
@@ -51,7 +55,7 @@ export function buildInstructions(input: {
     ? input.passages
         .map(
           (x) =>
-            `<passage n="${x.n}" source="${fence(x.sourceTitle).replace(/"/g, "'")}" location="${x.location}">\n${fence(x.text)}\n</passage>`,
+            `<passage n="${x.n}" source="${attr(x.sourceTitle)}" location="${attr(x.location)}">\n${fence(x.text)}\n</passage>`,
         )
         .join("\n")
     : "(no passages matched this message)";
