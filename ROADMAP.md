@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.11.2 → 1.12.0
+Bump rationale: MINOR. Material scope change: SC-011 (timed deploy under 15 minutes)
+moves from R6's exit evidence to R12 (owner decision 2026-11-08 on the R6 debrief). R6
+in-progress → done. No decision reversed.
+
+Changes this revision:
+  - R6 in-progress → done (#43, #45–#51; debrief 2026-11-08T1756)
+  - SC-011 moved from R6 to R12; owner accepted CI evidence for quickstart V7–V15
+
+Specs affected: 001 (R6), R12
+Open questions added/resolved: none
+
+Previous revisions: 1.11.2 (2026-11-08) 010 note corrected. Before that:
 Version change: 1.11.1 → 1.11.2
 Bump rationale: PATCH. Wording only: 010's follow-up note corrected (one UI fix; the
 suspected consent-redirect issue was not a bug, per production logs).
@@ -348,22 +361,22 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grou
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status      |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | ----------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done        |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done        |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done        |
-| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done        |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified    |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | done        |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | in-progress |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done        |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned     |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned     |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided   |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned     |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned     |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | R12, owner decision | Tosin                       | undecided   |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status    |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | --------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done      |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done      |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done      |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done      |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified  |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | done      |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | done      |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done      |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned   |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned   |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | R12, owner decision | Tosin                       | undecided |
 
 R9 builds the durable run engine that 003 later reuses (C-10).
 
@@ -521,6 +534,13 @@ first release.
 - **Exit evidence:** quickstart V1–V16 recorded in `specs/001-grounded-persona-chat/checklists/`;
   axe with zero serious/critical violations (SC-010); deploy to first cited answer under
   15 minutes (SC-011); secrets never leave the server (FR-025).
+- **Done 2026-11-08** in #43, #45–#51. Live release check in
+  `checklists/r6-release-check.md`: V2–V6 and V16 pass live with the real model, V1
+  partial; the owner accepted CI evidence for V7–V15. SC-010 met (axe, desktop and 360 px);
+  FR-025 covered by the secrets sweeps. **SC-011 moved to R12** (owner, 2026-11-08): the
+  CLI-made test project hit two setup problems (framework preset; Blob webhook key), both
+  fixed in #50, so the run wasn't a fair timing. Debrief:
+  `roadmap-reviews/debrief-2026-11-08T1756.md`.
 
 ### R11 — Write tools
 
@@ -559,7 +579,9 @@ first release.
   a release inventory of every tracked file and of git history (authors, trailers, deploy
   references, secrets scan); a licence and dependency review (MIT, third-party licences,
   notices); an installability check from a clean clone with one model provider key, and a
-  passing preview deploy (SC-011; R4 debrief F6). Added 2026-11-07 (owner):
+  passing preview deploy (SC-011; R4 debrief F6); **the timed deploy (SC-011, under 15 minutes
+  from import to the first cited answer) moved here from R6** (owner, 2026-11-08), timed
+  through the dashboard import or the Deploy button once Q10 is decided. Added 2026-11-07 (owner):
   - the public README with screenshots of the studio, a cited answer, an approval card and a
     memory card, all taken with synthetic sample data;
   - a one-click **Deploy with Vercel** button in the README that sets up the project, its
@@ -974,4 +996,4 @@ first release.
 
 ---
 
-**Version**: 1.11.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.12.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
