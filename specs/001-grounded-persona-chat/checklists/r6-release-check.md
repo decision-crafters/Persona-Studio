@@ -84,10 +84,12 @@ automatic registration:
 
 Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
 
-1. After the Notion consent, the browser landed on the persona's chat, not the Tools tab
-   (spec flow says Tools tab).
+1. ~~After the Notion consent, the browser landed on the persona's chat.~~ Not a bug: the
+   production logs show the callback (303 at 16:51:36 UTC) followed by the Tools tab
+   (16:51:38); the chat was opened separately at 16:53:21.
 2. After approving the card, the user message's time changed from 11:56 to 11:59, so it
-   reads as later than the reply.
+   read as later than the reply. Fixed in the 010 follow-up PR: a sent message carries its
+   own time (unit test, plus an e2e check that the time doesn't move on approval).
 3. Row 3: whether Notion keeps the connection entry after a successful revocation (the app
    only learns that the revocation request was accepted) needs a check against Notion's
    docs or a second session that tries the old refresh token. Notion's admin docs treat tokens and the connection record separately, and its revocation endpoint is its token endpoint (RFC 7009 answers 200 either way), so it can't be observed. Owner decision 2026-11-08: accept; 010 moves to `verified` (ROADMAP 1.11.1).

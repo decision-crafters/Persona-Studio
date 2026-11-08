@@ -46,6 +46,28 @@ export function toViewMessage(
   return { id: m.id, role: m.role, metadata, parts };
 }
 
+/**
+ * What the browser sends for a new message. It carries the time it was sent, so the
+ * transcript shows that time until a reload brings the server's own, instead of
+ * "now" each time the list changes (an approval answer used to move it). The server
+ * ignores client metadata and stores its own time.
+ */
+export function newUserMessage(
+  text: string,
+  now: string,
+): { text: string; metadata: PersonaMessageMetadata } {
+  return {
+    text,
+    metadata: {
+      grounded: false,
+      invalidMarkers: [],
+      model: "",
+      status: "complete",
+      createdAt: now,
+    },
+  };
+}
+
 const MARKER = /\[((?:T?\d{1,3})(?:\s*,\s*T?\d{1,3})*)\]/g;
 
 /** Splits text into prose and citation-marker segments (unknown labels stay as text). */
