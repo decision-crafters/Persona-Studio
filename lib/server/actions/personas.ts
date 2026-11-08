@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { getDb } from "../db/client";
 import * as repo from "../repos/personas";
+import * as svc from "../persona-service";
 import { withOwner } from "../require-owner";
 import { fail, ok } from "./result";
 
@@ -56,4 +57,43 @@ export async function updatePersona(input: {
     if (!row) return fail("not_found", "Persona not found");
     return ok({ id: row.id, version: row.currentVersion });
   });
+}
+
+/** 001 US5 (R5): export as a persona file (memories only when opted in). */
+export async function exportPersona(input: {
+  id: string;
+  includeMemory?: boolean;
+}) {
+  return withOwner(async (o) =>
+    svc.exportPersona(await getDb(), o.ownerId, input),
+  );
+}
+
+/** 001 US5: parse a persona file for review; nothing is stored. */
+export async function previewPersonaImport(input: { text: string }) {
+  return withOwner(async () => svc.previewImport(input));
+}
+
+/** 001 US5: create a persona from a reviewed file (parsed again on the server). */
+export async function importPersona(input: { text: string }) {
+  return withOwner(async (o) =>
+    svc.importPersona(await getDb(), o.ownerId, input),
+  );
+}
+
+/** 001 FR-002: permanent delete, after the owner types the persona's name. */
+export async function deletePersona(input: {
+  id: string;
+  confirmName: string;
+}) {
+  return withOwner(async (o) =>
+    svc.deletePersonaConfirmed(await getDb(), o.ownerId, input),
+  );
+}
+
+/** 001 FR-005: saved versions, newest first, with what changed. */
+export async function listPersonaVersions(input: { personaId: string }) {
+  return withOwner(async (o) =>
+    svc.listPersonaVersions(await getDb(), o.ownerId, input),
+  );
 }

@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { QuickCreateDialog } from "@/components/library/quick-create-dialog";
 import type { PersonaData, Room, ToolSource } from "@/lib/types";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
@@ -101,6 +102,7 @@ export default function PersonaStudio({
               <Users data-icon="inline-start" />
               New room
             </Link>
+            <QuickCreateDialog />
             <Link className={buttonVariants()} href="/personas/new">
               <Plus data-icon="inline-start" />
               New persona

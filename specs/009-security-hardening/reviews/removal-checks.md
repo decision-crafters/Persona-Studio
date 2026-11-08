@@ -240,3 +240,12 @@ The touched files were checksummed before and after the run, and were identical.
 | T3  | The callback no longer requires `iss` when the metadata advertises it (`lib/server/mcp/oauth/sign-in.ts`)        | same (filter "says it sends it")                                 | 1 failed: "a callback without `iss` is refused when the server says it sends it"                                                       |
 | T6  | The renewal's deadline is not applied to its requests                                                            | same (filter "slower than its time limit")                       | 1 failed (timed out after 90 s waiting for the slow provider)                                                                          |
 | —   | Metadata read in full, then size-checked (`lib/server/mcp/oauth/metadata.ts`)                                    | same (filter "endless")                                          | 1 failed: "an endless metadata response is cut off at the size cap, not read in full" (16 s)                                           |
+
+### 2026-11-08, base `6f7ef32`, branch `r5-setup-portability` (001 R5: hard delete and export)
+
+Not threat-model rows; controls R5 added at trust boundaries (FR-002, C-12). The touched file was checksummed before and after, and was identical.
+
+| Control                                    | Control disabled                                                                | Tests run                                                                        | Result: failing tests |
+| ------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------- |
+| Typed-name confirmation (FR-002)           | `deletePersonaConfirmed` skips the name check (`lib/server/persona-service.ts`) | `tests/integration/persona-portability.test.ts` (filter "doesn't match exactly") | 1 failed              |
+| Accepted memories only in an export (C-12) | Export reads every memory row instead of `acceptedMemoryTexts`                  | same (filter "accepted memories only")                                           | 1 failed              |

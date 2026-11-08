@@ -109,3 +109,36 @@ export async function completeConsent(authorizationUrl: string | URL) {
     error: back.searchParams.get("error"),
   };
 }
+
+/**
+ * 001 R5: ingests a text document for a persona (in-memory blob store) and returns the
+ * source id. For isolation tests that need several personas with their own knowledge.
+ */
+export async function ingestText(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  personaId: string,
+  title: string,
+  text: string,
+) {
+  process.env.EMBEDDING_MODEL = "none";
+  const blob = memoryBlobStore();
+  setBlobStoreForTests(blob);
+  const blobPath = `knowledge/${ownerId}/${personaId}/${randomUUID()}-${title}.txt`;
+  await blob.put(blobPath, new TextEncoder().encode(text), "text/plain");
+  const source = await insertSource(db, ownerId, {
+    personaId,
+    kind: "text",
+    title,
+    blobPath,
+  });
+  await ingestSource(db, {
+    v: 1,
+    ownerId,
+    personaId,
+    sourceId: source.id,
+    sourceVersion: 1,
+    reason: "upload",
+  });
+  return source.id;
+}
