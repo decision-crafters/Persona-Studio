@@ -7,6 +7,9 @@ process.env.E2E_FAKE_MCP_PORT = String(fakeMcpPort);
 // 010: a second fake MCP server that requires an OAuth sign-in (tools-oauth.spec.ts).
 const fakeOAuthPort = Number(process.env.E2E_FAKE_OAUTH_PORT ?? 4111);
 process.env.E2E_FAKE_OAUTH_PORT = String(fakeOAuthPort);
+// 010 US4: a third one whose provider doesn't allow app registration.
+const fakeManualPort = Number(process.env.E2E_FAKE_MANUAL_PORT ?? 4112);
+process.env.E2E_FAKE_MANUAL_PORT = String(fakeManualPort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -43,6 +46,17 @@ export default defineConfig({
       timeout: 30_000,
       reuseExistingServer: false,
       env: { FAKE_MCP_OAUTH: "1" },
+    },
+    {
+      command: `pnpm mcp:fake ${fakeManualPort}`,
+      port: fakeManualPort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: {
+        FAKE_MCP_OAUTH: "1",
+        FAKE_MCP_OAUTH_NO_REGISTRATION: "1",
+        FAKE_MCP_OAUTH_CLIENT: `e2e-manual-client|e2e-manual-secret|http://localhost:${port}/api/tools/oauth/callback`,
+      },
     },
     {
       command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,

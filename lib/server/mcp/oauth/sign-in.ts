@@ -237,6 +237,62 @@ export async function startSignIn(
   }
 }
 
+/**
+ * 010 US4, FR-003: stores a client the owner registered with the provider themselves
+ * (client ID and optional secret, encrypted), for this deployment's callback address,
+ * then starts the sign-in with it. The sign-in server is discovered again from the
+ * MCP server's own metadata, so the client is pinned to a listed issuer only.
+ */
+export async function saveManualClient(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  input: { toolSourceId: string; clientId: string; clientSecret?: string },
+  outbound: OAuthOutboundOptions = {},
+): Promise<ActionResult<StartResult>> {
+  const source = await getToolSource(db, ownerId, input.toolSourceId);
+  if (!source) return fail("not_found", "Tool source not found");
+  if (source.authMethod === "header")
+    return fail(
+      "invalid_input",
+      "This source uses a header token. Switch it to OAuth sign-in first.",
+    );
+  try {
+    const resource = await discoverResource(source.url, outbound);
+    if (!resource?.authorization_servers?.length)
+      return fail(
+        "tool_source_unreachable",
+        "This server doesn't offer an OAuth sign-in",
+      );
+    const issuer = resource.authorization_servers[0];
+    assertIssuerListed(issuer, resource);
+    await validateAuthorizationServer(issuer, outbound).catch((e) => {
+      throw new OAuthRefusedError(
+        e instanceof Error ? e.message : "That sign-in server is not allowed",
+      );
+    });
+    const serverInfo = await discoverServer(issuer, outbound);
+    await saveClient(db, ownerId, {
+      issuer: serverInfo.issuer,
+      redirectUri: redirectUri(),
+      clientId: input.clientId,
+      clientSecretCiphertext: input.clientSecret
+        ? encryptSecret(input.clientSecret)
+        : null,
+      clientSecretExpiresAt: null,
+      registration: "manual",
+      serverInfo,
+    });
+  } catch (e) {
+    const r = refused(e);
+    if (r) return r;
+    if (e instanceof DiscoveryError)
+      return fail("tool_source_unreachable", e.message);
+    throw e;
+  }
+  return startSignIn(db, ownerId, sessionId, source.id, outbound);
+}
+
 export type CallbackOutcome =
   "connected" | "denied" | "stale" | "refused" | "failed";
 

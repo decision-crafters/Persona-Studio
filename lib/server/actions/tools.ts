@@ -83,6 +83,24 @@ export async function startOAuthSignIn(input: { toolSourceId: string }) {
     input,
   );
 }
+/**
+ * 010 US4: saves a client the owner registered with the provider (secret encrypted,
+ * never returned), then starts the sign-in with it.
+ */
+export async function saveOAuthClient(input: {
+  toolSourceId: string;
+  clientId: string;
+  clientSecret?: string;
+}) {
+  const s = await getOwnerSession();
+  if (!s) return fail("unauthorized", "Sign in as the owner to continue");
+  return core.saveOAuthClient(
+    await getDb(),
+    s.owner.ownerId,
+    s.sessionId,
+    input,
+  );
+}
 /** 010 US3: who shares a sign-in, shown before signing out. */
 export async function oauthSignOutImpact(input: { connectionId: string }) {
   return withOwner(async (o) =>

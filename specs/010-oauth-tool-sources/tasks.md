@@ -206,7 +206,7 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T040 [P] [US4] Write `tests/integration/oauth-manual-client.test.ts` (FR-003, US4):
+- [x] T040 [P] [US4] Write `tests/integration/oauth-manual-client.test.ts` (FR-003, US4):
   - with registration off on the fake server, `startOAuthSignIn` returns `needs_client` with the exact `redirectUri()`;
   - `saveOAuthClient` stores `registration = 'manual'` and an encrypted secret, then returns a redirect, and the sign-in completes using `client_secret_basic`;
   - the source DTO shows `hasClientSecret: true` and never the secret;
@@ -214,8 +214,8 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Implementation
 
-- [ ] T041 [US4] Return `needs_client` from `startSignIn` in `lib/server/mcp/oauth/sign-in.ts` when the metadata has no `registration_endpoint` or registration fails. Add `saveOAuthClient` to `lib/server/actions/tools.ts`, validating that `clientId` is 1–255 characters and `clientSecret` is optional and at most 1024 characters. Make T040 pass.
-- [ ] T042 [P] [US4] Add the client form to `components/tools-panel.tsx`: a labelled client ID field, a password-type secret field, and the redirect URI as read-only text with a Copy button. Add a note that preview deployments change this address, so a registered app works reliably only on a stable URL (spec Assumptions).
+- [x] T041 [US4] Return `needs_client` from `startSignIn` in `lib/server/mcp/oauth/sign-in.ts` when the metadata has no `registration_endpoint` or registration fails. Add `saveOAuthClient` to `lib/server/actions/tools.ts`, validating that `clientId` is 1–255 characters and `clientSecret` is optional and at most 1024 characters. Make T040 pass.
+- [x] T042 [P] [US4] _(Also covered by a browser test: a third fake server with registration off, in `tests/e2e/tools-oauth.spec.ts`.)_ Add the client form to `components/tools-panel.tsx`: a labelled client ID field, a password-type secret field, and the redirect URI as read-only text with a Copy button. Add a note that preview deployments change this address, so a registered app works reliably only on a stable URL (spec Assumptions).
 
 ---
 

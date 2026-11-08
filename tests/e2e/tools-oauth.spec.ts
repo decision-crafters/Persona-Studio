@@ -88,3 +88,49 @@ test("OAuth tool source: sign in, come back connected, reuse in a second persona
   ).toBeVisible();
   await expect(shared.getByText("Not connected · sign in")).toBeVisible();
 });
+
+test("OAuth tool source: a provider that needs a registered app (US4)", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  const manualUrl = `http://127.0.0.1:${process.env.E2E_FAKE_MANUAL_PORT ?? 4112}/mcp`;
+  await signIn(page);
+  const editor = await createPersona(page, "Manual Keeper");
+  await page.goto(editor.replace("tab=knowledge", "tab=tools"));
+  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Manual notes");
+  await page.getByLabel("Server URL").fill(manualUrl);
+  await page.getByRole("button", { name: "Add and test" }).click();
+  const source = page.getByRole("region", { name: "Tool source Manual notes" });
+  await source
+    .getByRole("button", { name: /^Sign in with/ })
+    .click({ timeout: 20_000 });
+
+  const form = source.getByRole("group", { name: /^Registered app for/ });
+  await expect(form.getByTestId("oauth-callback-address")).toHaveText(
+    new RegExp(`/api/tools/oauth/callback$`),
+  );
+  await form.getByLabel("Client ID").fill("e2e-manual-client");
+  await form
+    .getByLabel("Client secret (if the provider gave you one)")
+    .fill("e2e-manual-secret");
+  await form.getByRole("button", { name: "Save and sign in" }).click();
+
+  await page.waitForURL(/\/personas\/[^/]+\/edit\?tab=tools/, {
+    timeout: 20_000,
+  });
+  await expect(
+    page.getByText(
+      "Signed in. This server's tools are off until you enable them.",
+    ),
+  ).toBeVisible();
+  const connected = page.getByRole("region", {
+    name: "Tool source Manual notes",
+  });
+  await expect(connected.getByText("Connected", { exact: true })).toBeVisible();
+  // The secret never reaches the page again.
+  expect(await page.content()).not.toContain("e2e-manual-secret");
+});
