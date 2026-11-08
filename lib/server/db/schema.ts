@@ -204,9 +204,11 @@ export const workspaceSettings = pgTable("workspace_settings", {
   ownerId: text("owner_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  defaultChatModel: text("default_chat_model")
-    .notNull()
-    .default("ollama:gpt-oss:120b"),
+  /**
+   * The owner's chosen default chat model ("provider:model"), or null to use the
+   * deployment's default (OLLAMA_MODEL). R6 T105.
+   */
+  defaultChatModel: text("default_chat_model"),
   features: jsonb("features")
     .$type<{ rooms: boolean; evolution: boolean }>()
     .notNull()

@@ -19,7 +19,6 @@ import { toUsageMetadata } from "@/lib/chat/usage";
 import { buildCitations } from "../ai/citations";
 import { buildInstructions } from "../ai/instructions";
 import {
-  defaultChatModelId,
   getChatModel,
   ProviderNotConfiguredError,
   providerStatus,
@@ -49,6 +48,7 @@ import {
   type PersonaMessageMetadata,
   type PersonaUIMessage,
 } from "@/lib/chat/types";
+import { resolveChatModelId, workspaceRow } from "../settings-service";
 
 /**
  * POST /api/chat pipeline (T057, T083; contracts/chat-stream.md steps 1–10).
@@ -159,7 +159,13 @@ export async function handleChat(
   if (!persona) return err(404, "not_found");
 
   // 3. Provider check before anything is written.
-  const modelId = deps.modelId ?? persona.chatModel ?? defaultChatModelId();
+  // Persona → workspace (Settings) → deployment default (001 T105, FR-030).
+  const modelId =
+    deps.modelId ??
+    resolveChatModelId(
+      persona.chatModel,
+      (await workspaceRow(db, ownerId))?.defaultChatModel,
+    );
   let model: LanguageModel;
   try {
     if (!deps.model && providerStatus().chatProvider === "missing")

@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.9.0 → 1.10.0
+Bump rationale: MINOR. R6's outcome and scope are recorded with three owner decisions,
+and T115 (Deploy to Vercel button) moves from R6 to R12. R5 done, R6 in progress. No
+decision reversed.
+
+Changes this revision:
+  - R5 in-progress → done (#42)
+  - R6 planned → in-progress; outcome, scope, governed-by, owner decisions (R6 brief)
+  - T115 moved to R12 (R12 already lists the button)
+
+Specs affected: 001 (R5, R6), R12
+Open questions added/resolved: none
+
+Previous revisions: 1.9.0 (2026-11-08) R5 scope. Before that:
 Version change: 1.8.4 → 1.9.0
 Bump rationale: MINOR. R5's outcome and scope are recorded for the first time, with two
 owner decisions (imported memories not imported; tool sources not exported), and R5 moves
@@ -307,8 +321,8 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done        |
 | R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done        |
 | R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified    |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | in-progress |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | planned     |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | done        |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | in-progress |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done        |
 | R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned     |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned     |
@@ -425,9 +439,34 @@ first release.
   starts with no tools. Export is built from an allow-list of fields and must never contain
   credentials or any `*_ciphertext` value, with a test (010 debrief F6, FR-025).
 - **Brief:** `specs/001-grounded-persona-chat/roadmap-reviews/brief-2026-11-08T0140.md`.
+- **Done 2026-11-08** (#42): quick create, versioned persona file with allow-list export
+  and parse-then-review import, Versions tab, typed-name hard delete, retrieval isolation
+  test, e2e for V2/V13.
 - **Exit evidence:** quickstart V2, V8, V13; retrieval isolation and hard-delete tests green (SC-005).
 
 ### R6 — Polish and release check
+
+- **Outcome:** the first-release build has no placeholder UI, a working Settings page,
+  accessible primary screens (zero serious or critical axe violations, keyboard-only pass),
+  times in the viewer's zone, the carried-over card and panel fixes, and a recorded
+  quickstart (V1–V16) and deploy check under 15 minutes.
+- **Scope (in):** T105–T107 (settings, default and per-persona model, never showing key
+  values); T108 (real or hidden viewer, status and counts); T109–T111 (sliders,
+  live regions, reduced motion, 360 px, axe and keyboard e2e); T112 closed out against the
+  existing secrets sweeps plus settings; T113 (local times); T114 trimmed (below); T116
+  (AGENTS.md); T117 (quickstart and deploy check, with 010's real-provider check); the R2,
+  R3 and R4 carry-overs below.
+- **Scope (out):** T115, the README Deploy to Vercel button (moved to R12, owner
+  2026-11-08); rooms (R7); restoring versions; the R12 sandbox and its exception to 009 P8.
+- **Governed by:** C-04, C-05, C-06, C-11, C-12, C-13; 009 P8 and L5; constitution VIII.
+- **Owner decisions (2026-11-08, on the R6 brief):** (a) T114 trims the mock layer
+  (`lib/mock-chat.ts` and demo-only browser paths) but keeps the mock model
+  (`lib/server/ai/mock-model.ts`) for tests and `AI_PROVIDER=mock`; the sandbox exception
+  to P8 is decided in R12. (b) The synthetic "Sample" personas stay behind
+  `STUDIO_DEMO_DATA=1` (never in production) as fixtures. (c) T115 moves to R12.
+- **Brief:** `specs/001-grounded-persona-chat/roadmap-reviews/brief-2026-11-08T0200.md`.
+  Delivered in five PRs: settings and placeholders; accessibility and local times; card
+  carry-overs; mock trim and T112; release check and AGENTS.md.
 
 - **Carry-over from R3:** T087 (remove the mock tool timers once demo personas no longer
   use the mock approval flow); tool-card polish from the live check: the reply text renders
@@ -872,4 +911,4 @@ first release.
 
 ---
 
-**Version**: 1.9.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.10.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08

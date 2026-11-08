@@ -17,6 +17,9 @@ import { Portrait } from "@/lib/personas";
 import { cn } from "@/lib/utils";
 import { SAMPLE_PERSONA_IDS } from "@/lib/mock-data";
 import { QuickCreateDialog } from "./library/quick-create-dialog";
+import { useStudio } from "./studio-provider";
+const NO_FEATURES = { rooms: false, evolution: false };
+
 export function StudioSidebar({
   viewer,
   personas,
@@ -34,6 +37,7 @@ export function StudioSidebar({
   onNavigate: () => void;
   onDialog: (name: string) => void;
 }) {
+  const features = useStudio().data.features ?? NO_FEATURES;
   const active = (href: string) =>
     href === "/studio"
       ? pathname === "/studio" || pathname.startsWith("/personas")
@@ -86,19 +90,26 @@ export function StudioSidebar({
             Icon: Sparkles,
             count: personas.reduce((sum, p) => sum + p.pendingUpdates, 0),
           },
-        ].map(({ href, label, Icon, count }) => (
-          <Link
-            key={href}
-            href={href}
-            className={cn("nav-item", active(href) && "active")}
-            aria-current={active(href) ? "page" : undefined}
-            onClick={onNavigate}
-          >
-            <Icon />
-            {label}
-            <small>{count}</small>
-          </Link>
-        ))}
+        ]
+          // Rooms and Soul evolution are later phases: hidden until enabled (T108).
+          .filter(
+            ({ href }) =>
+              (href !== "/rooms" || features.rooms) &&
+              (href !== "/evolution" || features.evolution),
+          )
+          .map(({ href, label, Icon, count }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn("nav-item", active(href) && "active")}
+              aria-current={active(href) ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <Icon />
+              {label}
+              <small>{count}</small>
+            </Link>
+          ))}
       </nav>
       <div className="nav-section-label recent-label">
         YOUR PERSONAS

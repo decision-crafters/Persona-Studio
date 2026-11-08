@@ -8,6 +8,7 @@ import { blobMode } from "./blob";
 import type { Owner } from "./require-owner";
 import { emptyMockReply, mockData } from "@/lib/mock-data";
 import type { PersonaData, StudioData } from "@/lib/types";
+import { workspaceRow } from "./settings-service";
 
 /** Maps a persona row to the client DTO the existing UI renders. */
 export function toPersonaData(
@@ -115,5 +116,9 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
     rooms: demo ? mockData.rooms : [],
     roomTurns: demo ? mockData.roomTurns : {},
     uploadMode: blobMode() === "vercel" ? "blob" : "local",
+    features: (await workspaceRow(db, owner.ownerId))?.features ?? {
+      rooms: false,
+      evolution: false,
+    },
   };
 }
