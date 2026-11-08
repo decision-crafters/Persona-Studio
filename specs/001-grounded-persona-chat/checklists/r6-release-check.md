@@ -76,11 +76,11 @@ automatic registration:
 2. Set one read tool to Needs approval; ask a question that uses it; approve the card.
 3. **Sign out**; confirm in the provider's settings that the app's access is gone.
 
-| Step                             | Result        | Notes                                                                                                                                                                                                                     |
-| -------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign in and tools listed         | pass          | Notion (`https://mcp.notion.com/mcp`): the app detected the sign-in, registered itself, owner approved at Notion; Connected, every tool Off and classified Read or Write                                                  |
-| Approved call ran once           | pass          | `notion-search` set to Needs approval; one card with the full request; owner approved; "completed"; answer cited the tool result                                                                                          |
-| Sign-out revoked at the provider | not confirmed | App showed "Access was revoked at mcp.notion.com" and deleted its tokens, but Notion's developers page (Connections) still listed "Persona Studio" (first connected and last used 2026-11-08); the owner removes it there |
+| Step                             | Result           | Notes                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign in and tools listed         | pass             | Notion (`https://mcp.notion.com/mcp`): the app detected the sign-in, registered itself, owner approved at Notion; Connected, every tool Off and classified Read or Write                                                                                                                                              |
+| Approved call ran once           | pass             | `notion-search` set to Needs approval; one card with the full request; owner approved; "completed"; answer cited the tool result                                                                                                                                                                                      |
+| Sign-out revoked at the provider | accepted (owner) | App showed "Access was revoked at mcp.notion.com" and deleted its tokens, but Notion's developers page (Connections) still listed "Persona Studio" (first connected and last used 2026-11-08); the owner removed it there. Accepted by the owner 2026-11-08 as "app side verified; provider behaviour not observable" |
 
 Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
 
@@ -90,15 +90,14 @@ Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
    reads as later than the reply.
 3. Row 3: whether Notion keeps the connection entry after a successful revocation (the app
    only learns that the revocation request was accepted) needs a check against Notion's
-   docs or a second session that tries the old refresh token. Until then 010 stays
-   `implemented`, not `verified`.
+   docs or a second session that tries the old refresh token. Notion's admin docs treat tokens and the connection record separately, and its revocation endpoint is its token endpoint (RFC 7009 answers 200 either way), so it can't be observed. Owner decision 2026-11-08: accept; 010 moves to `verified` (ROADMAP 1.11.1).
 
 ## Sign-off
 
 | Field             | Value                                                                                                                      |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Live session date | 2026-11-08 (deploy check); 010 check still pending                                                                         |
-| Result            | Core flow passes live (V2–V6, V16; V1 partial); SC-011 not met as run; 010 rows 1–2 pass, row 3 not confirmed              |
+| Result            | Core flow passes live (V2–V6, V16; V1 partial); SC-011 not met as run; 010 verified (rows 1–2 pass, row 3 accepted)        |
 | Follow-ups        | `framework` in `vercel.json`; Blob setup docs; re-time in R12; 010 row 3 (provider revocation) and the two 010 UI findings |
 
 When every row has a result, R6 can be debriefed (`/speckit-roadmap-debrief`), and 010 can
