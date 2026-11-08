@@ -3,7 +3,7 @@ import { getDb } from "@/lib/server/db/client";
 import { ownerOr401 } from "@/lib/server/require-owner";
 import { crossSiteRefusal } from "@/lib/server/request-origin";
 import { getPersona } from "@/lib/server/repos/personas";
-import { safeName } from "@/lib/server/blob";
+import { blobUploadSetupError, safeName } from "@/lib/server/blob";
 
 export const runtime = "nodejs";
 
@@ -13,6 +13,12 @@ export async function POST(request: Request) {
   if (crossSite) return crossSite;
   const owner = await ownerOr401(request);
   if (owner instanceof Response) return owner;
+  const setup = blobUploadSetupError();
+  if (setup)
+    return Response.json(
+      { error: { code: "storage_not_configured", message: setup } },
+      { status: 503 },
+    );
   const body = (await request.json().catch(() => ({}))) as {
     personaId?: string;
     name?: string;

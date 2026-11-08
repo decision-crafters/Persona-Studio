@@ -77,6 +77,11 @@ For production on Vercel (Neon Postgres, private Blob store, queues), follow
 > This button works once the repository is public. Until then, import the repo from your
 > Vercel dashboard.
 
+Create the Blob store from the project's **Storage** tab (Create Database → Blob →
+Private) so it connects `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`. A store made with
+`vercel blob create-store` may connect only a read-write token, and uploads then stop with
+a setup message until the webhook key is present.
+
 ## Environment variables
 
 All variables are listed with comments in [.env.example](.env.example). The main ones:
