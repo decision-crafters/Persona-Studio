@@ -16,6 +16,9 @@ export default defineConfig({
   fullyParallel: false,
   // Every spec shares one embedded database, and a deployment has a single owner.
   workers: 1,
+  // Specs sign in back to back, and Better Auth's sign-in limit can make signIn wait
+  // out a 10 s window more than once; give each test room for that.
+  timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },

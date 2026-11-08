@@ -43,11 +43,13 @@ test("settings: provider status, default model, persona model, hidden later phas
     personas.getByText("Model: workspace default").first(),
   ).toBeVisible();
 
-  // Critical only for now, like the other specs: the sidebar's section labels fail
-  // colour contrast (serious) on every page; T110/T111 (R6 PR 2) fix that app-wide and
-  // raise every spec to serious + critical.
+  // Serious and critical (T111): the contrast issues found in PR 1 are fixed.
   const a11y = await new AxeBuilder({ page }).analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 
   // A persona's own model (T107).
   await page.goto(`/personas/${personaId}/edit?tab=soul`);

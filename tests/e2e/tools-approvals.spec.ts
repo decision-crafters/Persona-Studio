@@ -98,5 +98,9 @@ test("approve, decline and a tool error", async ({ page }, testInfo) => {
   await expect(page.getByRole("textbox", { name: "Message" })).toBeEnabled();
 
   const a11y = await new AxeBuilder({ page }).analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 });

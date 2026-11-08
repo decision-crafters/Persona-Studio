@@ -60,7 +60,11 @@ test("OAuth tool source: sign in, come back connected, reuse in a second persona
   expect(await page.content()).not.toMatch(/\b(at|rt)-[A-Za-z0-9_-]{20,}/);
 
   const a11y = await new AxeBuilder({ page }).analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 
   // A second persona connects with the shared sign-in, without a consent page.
   const second = await createPersona(page, "OAuth Second");

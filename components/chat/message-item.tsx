@@ -11,6 +11,7 @@ import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
 import { splitMarkers } from "@/lib/chat/to-view";
 import { formatUsage } from "@/lib/chat/usage";
+import { LocalTime } from "@/components/local-time";
 export function MessageItem({
   message,
   persona,
@@ -74,7 +75,7 @@ export function MessageItem({
             aria-label={`View ${persona.name} context`}
             onClick={onContext}
           >
-            <Portrait persona={persona} size={34} />
+            <Portrait persona={persona} size={34} decorative />
           </button>
         )}
       </span>
@@ -82,10 +83,7 @@ export function MessageItem({
         <div className="message-name">
           {human ? "You" : persona.name}
           <span>
-            {human ? "You" : persona.identity} ·{" "}
-            <time dateTime={createdAt}>
-              {new Date(createdAt).toISOString().slice(11, 16)} UTC
-            </time>
+            {human ? "You" : persona.identity} · <LocalTime iso={createdAt} />
           </span>
         </div>
         {message.parts.map((part) =>

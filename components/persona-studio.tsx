@@ -148,12 +148,13 @@ export default function PersonaStudio({
         </div>
         <button
           className="sort-button"
-          aria-label="Toggle alphabetical sorting"
+          aria-label={`Sort: ${sort ? "Name" : "Recent"}`}
+          title="Toggle alphabetical sorting"
           aria-pressed={sort}
           onClick={() => setSort(!sort)}
         >
           <ArrowDownUp size={15} />
-          <span>{sort ? "Name" : "Recent"}</span>
+          <span>Sort: {sort ? "Name" : "Recent"}</span>
         </button>
       </section>
       <div className="persona-grid">
@@ -175,7 +176,7 @@ export default function PersonaStudio({
                   href={`/personas/${p.id}`}
                   aria-label={`Chat with ${p.name}`}
                 >
-                  <Portrait persona={p} size={58} />
+                  <Portrait persona={p} size={58} decorative />
                 </Link>
                 {features.evolution && pendingUpdates > 0 && (
                   <Link href="/evolution" className="evolution-badge">

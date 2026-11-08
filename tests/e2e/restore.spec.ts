@@ -142,61 +142,70 @@ test("conversations restore by address", async ({
   await expect(page.getByText("When was the lamp relit?")).toHaveCount(0);
 });
 
-test("closing the source panel keeps the transcript position (T070)", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop",
-    "one owner per database; desktop only",
-  );
-  await signIn(page);
-  await page.goto("/personas/new");
-  await page.getByLabel("Name", { exact: true }).fill("Scroll Keeper");
-  await page.getByRole("button", { name: "Save persona" }).click();
-  await expect(page).toHaveURL(/\/edit\?tab=knowledge$/);
-  const personaUrl = page.url().replace(/\/edit\?tab=knowledge$/, "");
-  await page
-    .getByLabel("Upload knowledge files")
-    .setInputFiles("tests/fixtures/lighthouse.txt");
-  await expect(page.getByText(/Ready · \d+ passages?/)).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.goto(personaUrl);
-  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
-
-  // Enough cited answers that the transcript scrolls.
-  const chips = page.getByRole("button", { name: /^Citation 1:/ });
-  for (let i = 1; i <= 6; i++) {
+// R6 (R2 carry-over): also on a narrow window, where the panel covers the transcript.
+for (const size of [
+  { name: "", width: 0 },
+  { name: " on a narrow window", width: 400 },
+])
+  test(`closing the source panel keeps the transcript position (T070)${size.name}`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "one owner per database; desktop only",
+    );
+    if (size.width)
+      await page.setViewportSize({ width: size.width, height: 820 });
+    await signIn(page);
+    await page.goto("/personas/new");
     await page
-      .getByRole("textbox", { name: "Message" })
-      .fill(`When was the lamp relit? (${i})`);
-    await page.getByRole("button", { name: "Send message" }).click();
-    await expect(chips).toHaveCount(i, { timeout: 30_000 });
-  }
-  const viewport = page.locator('[data-slot="message-scroller-viewport"]');
-  await expect
-    .poll(() =>
-      viewport.evaluate((el) => el.scrollHeight > el.clientHeight + 200),
-    )
-    .toBe(true);
-
-  // Put an earlier chip mid-screen, open its passage, then close the panel.
-  const chip = chips.nth(2);
-  await chip.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  const offset = () =>
-    chip.evaluate((el) => {
-      const vp = el.closest('[data-slot="message-scroller-viewport"]')!;
-      return el.getBoundingClientRect().top - vp.getBoundingClientRect().top;
+      .getByLabel("Name", { exact: true })
+      .fill(`Scroll Keeper${size.width ? " narrow" : ""}`);
+    await page.getByRole("button", { name: "Save persona" }).click();
+    await expect(page).toHaveURL(/\/edit\?tab=knowledge$/);
+    const personaUrl = page.url().replace(/\/edit\?tab=knowledge$/, "");
+    await page
+      .getByLabel("Upload knowledge files")
+      .setInputFiles("tests/fixtures/lighthouse.txt");
+    await expect(page.getByText(/Ready · \d+ passages?/)).toBeVisible({
+      timeout: 30_000,
     });
-  const before = await offset();
-  await chip.click();
-  await expect(
-    page.getByRole("complementary", { name: "Source passage" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("complementary", { name: "Source passage" }),
-  ).toBeHidden();
-  await expect.poll(offset).toBeCloseTo(before, 0);
-  await expect(chip).toBeFocused();
-});
+    await page.goto(personaUrl);
+    await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+
+    // Enough cited answers that the transcript scrolls.
+    const chips = page.getByRole("button", { name: /^Citation 1:/ });
+    for (let i = 1; i <= 6; i++) {
+      await page
+        .getByRole("textbox", { name: "Message" })
+        .fill(`When was the lamp relit? (${i})`);
+      await page.getByRole("button", { name: "Send message" }).click();
+      await expect(chips).toHaveCount(i, { timeout: 30_000 });
+    }
+    const viewport = page.locator('[data-slot="message-scroller-viewport"]');
+    await expect
+      .poll(() =>
+        viewport.evaluate((el) => el.scrollHeight > el.clientHeight + 200),
+      )
+      .toBe(true);
+
+    // Put an earlier chip mid-screen, open its passage, then close the panel.
+    const chip = chips.nth(2);
+    await chip.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const offset = () =>
+      chip.evaluate((el) => {
+        const vp = el.closest('[data-slot="message-scroller-viewport"]')!;
+        return el.getBoundingClientRect().top - vp.getBoundingClientRect().top;
+      });
+    const before = await offset();
+    await chip.click();
+    await expect(
+      page.getByRole("complementary", { name: "Source passage" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("complementary", { name: "Source passage" }),
+    ).toBeHidden();
+    await expect.poll(offset).toBeCloseTo(before, 0);
+    await expect(chip).toBeFocused();
+  });

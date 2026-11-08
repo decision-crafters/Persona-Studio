@@ -1,4 +1,13 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+
+/**
+ * The owner's session, shared between specs in one run. Better Auth allows 10 sign-ins
+ * per 5 minutes per address (009 S3), and the suite has more specs than that, so specs
+ * reuse the session instead of signing in each time. Playwright clears `test-results/`
+ * at the start of every run, so a session never outlives its run's database.
+ */
+const SESSION_FILE = "test-results/.e2e-owner-session.json";
 
 /** Shared e2e helpers. Every spec shares one database and one owner (playwright.config.ts). */
 export const owner = {
@@ -15,6 +24,14 @@ export const fakeMcp = {
 
 /** Works whether or not another spec already created the owner on this database. */
 export async function signIn(page: Page) {
+  if (existsSync(SESSION_FILE)) {
+    try {
+      const { cookies } = JSON.parse(readFileSync(SESSION_FILE, "utf8"));
+      await page.context().addCookies(cookies);
+    } catch {
+      // A stale or broken file just means signing in again below.
+    }
+  }
   await page.goto("/studio");
   await page.waitForURL(/\/(setup|sign-in|studio)/);
   if (page.url().endsWith("/setup")) {
@@ -40,6 +57,11 @@ export async function signIn(page: Page) {
     }
   }
   await expect(page).toHaveURL(/\/studio$/);
+  mkdirSync("test-results", { recursive: true });
+  writeFileSync(
+    SESSION_FILE,
+    JSON.stringify({ cookies: await page.context().cookies() }),
+  );
 }
 
 /** Creates a saved persona and returns its editor URL (ending in `?tab=knowledge`). */

@@ -164,7 +164,8 @@
   font-size: 18px;
 }
 .nav-section-label {
-  color: #6e756b;
+  /* 001 T110: 4.5:1 on the sidebar (#101211) for this small text (SC-010). */
+  color: #969d93;
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 1.5px;
@@ -866,7 +867,8 @@
   align-items: center;
   gap: 7px;
   font-size: 9px;
-  color: #68765c;
+  /* 001 T110: 4.5:1 on the page background. */
+  color: #96a38a;
   margin: 30px 0 23px;
 }
 .footer-demo {
@@ -964,7 +966,7 @@
 .chat-date {
   text-align: center;
   font-size: 9px;
-  color: #75816c;
+  color: #8f9b86; /* 001 T110: 4.5:1 */
   letter-spacing: 1.5px;
   margin: 8px 0 20px;
 }
@@ -1105,7 +1107,7 @@
 }
 .composer-footnote {
   font-size: 9px;
-  color: #75806b;
+  color: #8f9a85; /* 001 T110: 4.5:1 */
   text-align: center;
   margin-top: 12px;
 }
@@ -2116,4 +2118,9 @@
 .memory-card blockquote {
   border-left: 2px solid var(--persona-accent);
   padding-left: 10px;
+}
+
+/* 001 T110: portrait initials as generated content (see Portrait in lib/personas.tsx). */
+.portrait[data-initials]::before {
+  content: attr(data-initials);
 }
