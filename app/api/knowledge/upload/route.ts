@@ -7,6 +7,7 @@ import { getPersona } from "@/lib/server/repos/personas";
 import {
   ALLOWED_UPLOAD_TYPES,
   blobMode,
+  blobUploadSetupError,
   getBlobStore,
   isAllowedUpload,
   maxSourcesPerPersona,
@@ -113,6 +114,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ pathname });
   }
 
+  const setup = blobUploadSetupError();
+  if (setup)
+    return NextResponse.json(
+      { error: { code: "storage_not_configured", message: setup } },
+      { status: 503 },
+    );
   const { handleUploadPresigned } = await import("@vercel/blob/client");
   const { issueSignedToken } = await import("@vercel/blob");
   try {

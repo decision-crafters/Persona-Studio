@@ -76,6 +76,22 @@ export function blobMode(env = process.env): "vercel" | "local" {
   return "local";
 }
 
+/**
+ * Presigned uploads are signed with the store's webhook public key, which a private store
+ * connected from the Vercel dashboard adds as BLOB_WEBHOOK_PUBLIC_KEY. A store connected
+ * another way (for example `vercel blob create-store`) may lack it. Null when uploads
+ * are set up, or when Blob isn't used (local files).
+ */
+export function blobUploadSetupError(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const usesBlob = !!(
+    env.BLOB_STORE_ID?.trim() || env.BLOB_READ_WRITE_TOKEN?.trim()
+  );
+  if (!usesBlob || env.BLOB_WEBHOOK_PUBLIC_KEY?.trim()) return null;
+  return "File uploads aren't set up: BLOB_WEBHOOK_PUBLIC_KEY is missing. Connect a private Blob store from the project's Storage tab in Vercel, then redeploy.";
+}
+
 export function safeName(name: string): string {
   return (
     name
