@@ -1,0 +1,114 @@
+# Persona Studio
+
+Persona Studio lets you build AI personas that answer from their own knowledge, cite the
+passages they used, and ask before they do anything. You own the deployment: one owner,
+your database, your model provider.
+
+> **Status: pre-release.** The repository is private and under active development toward a
+> first release (v0.1.0). It is MIT-licensed, but it has not been published as open source
+> yet. Expect breaking changes.
+
+## What it does today
+
+- **Grounded, cited answers.** Add documents or URLs to a persona's knowledge; answers cite
+  the passages they came from, and the persona says so honestly when its knowledge doesn't
+  cover a question.
+- **Saved conversations.** Return to a chat by its address; citations survive source changes.
+- **An approval card for every tool call.** Personas can use tools from MCP servers you add
+  in the Tools tab. Each call — read or write — waits for your approval on a card, and runs at
+  most once. Write and unknown tools are flagged on the card.
+- **MCP tool sources, including OAuth.** Connect a remote MCP server with a header token or
+  with "Sign in with {provider}" (OAuth with PKCE), with sign-out and revocation. See
+  [Connecting MCP servers](docs/connecting-mcp-servers.md).
+- **Private memory you control.** Personas propose memories; nothing is saved until you
+  accept it, and you can edit or delete any memory.
+- **Setup and portability.** Quick create, persona import and export
+  ([persona file format](docs/persona-format.md)), a read-only Versions tab and permanent
+  delete.
+- **Model choice.** Ollama (Cloud or self-hosted) by default, or any OpenAI-compatible chat
+  endpoint, chosen in Settings.
+- **Security hardening.** Outbound requests pinned to checked addresses, encrypted secrets
+  with key rotation, rate limits, redacted logs. See [SECURITY.md](SECURITY.md).
+
+The studio lives under `/studio`.
+
+## Coming soon
+
+- **Group rooms** (R7): several personas — for example a skeptic, a builder and a user
+  advocate — discuss a topic from their own points of view and reach a solution together.
+- **Research runs** (spec 007): a persona researches a question with web tools and returns a
+  cited brief.
+- **Book writing** (spec 008): chapters drafted from research or a story bible, every change
+  approved.
+- **Artifacts** (spec 011, backlog): one place for the files personas produce.
+
+See [ROADMAP.md](ROADMAP.md) for the full plan.
+
+## Screenshots
+
+<!-- TODO: add screenshots taken with synthetic sample data only (R12). -->
+
+- TODO: the studio
+- TODO: a cited answer with the highlighted passage
+- TODO: an approval card
+- TODO: a memory proposal
+
+## Quickstart
+
+Requirements: Node.js 24 and pnpm.
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill in the required values
+pnpm dev
+```
+
+With `DATABASE_URL` empty, the app uses an embedded PGlite database, and uploads go to a
+local folder, so you only need a model key to try it locally. Open
+http://localhost:3000 and complete first-run setup to create the owner account.
+
+For production on Vercel (Neon Postgres, private Blob store, queues), follow
+[docs/deploy.md](docs/deploy.md).
+
+### Deploy with Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio)
+
+> This button works once the repository is public. Until then, import the repo from your
+> Vercel dashboard.
+
+## Environment variables
+
+All variables are listed with comments in [.env.example](.env.example). The main ones:
+
+| Variable                                                                            | Required                | Purpose                                      |
+| ----------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------- |
+| `OLLAMA_API_KEY`                                                                    | yes (with Ollama Cloud) | Model provider key (server only)             |
+| `BETTER_AUTH_SECRET`                                                                | yes                     | Session signing (`openssl rand -base64 32`)  |
+| `APP_ENCRYPTION_KEY`                                                                | yes                     | Encrypts stored tool-source credentials      |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | production              | Neon Postgres (empty = local PGlite)         |
+| `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY`                                          | production              | Private Vercel Blob store                    |
+| `OWNER_EMAIL`                                                                       | recommended             | Only this email may complete first-run setup |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                                                   | optional                | Model endpoint and default model             |
+| `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_NAME` | optional                | An OpenAI-compatible chat endpoint           |
+| `EMBEDDING_MODEL`, `AI_GATEWAY_API_KEY`, `EMBEDDING_BASE_URL`                       | optional                | Embeddings (`none` = full-text only)         |
+| `INGESTION_MODE`, `KNOWLEDGE_MAX_*`, `RATE_LIMIT_*`                                 | optional                | Ingestion mode and limits                    |
+
+Never commit real values.
+
+## Tech stack
+
+Next.js 16, the AI SDK, Ollama and OpenAI-compatible endpoints, Neon Postgres with Drizzle
+(PGlite locally), Better Auth (single owner), Vercel Blob, Vitest and Playwright.
+
+## Contributing and security
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — how changes are specced, reviewed and merged.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- [SECURITY.md](SECURITY.md) — report vulnerabilities privately, never in a public issue.
+- [CHANGELOG.md](CHANGELOG.md)
+- [examples/](examples/) — synthetic personas to import.
+
+## License
+
+[MIT](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

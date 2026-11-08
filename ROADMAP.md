@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.10.0 → 1.11.0
+Bump rationale: MINOR. New planned spec 011 (Artifacts) added to the backlog. No decision
+reversed; no stage status changed.
+
+Changes this revision:
+  - Added 011 — Artifacts [status: planned] (owner request 2026-11-07); 007 and 008 note
+    that they build on it
+
+Specs affected: 011 (new), 007, 008 (notes only)
+Open questions added/resolved: none
+
+Previous revisions: 1.10.0 (2026-11-08) R6 scope. Before that:
 Version change: 1.9.0 → 1.10.0
 Bump rationale: MINOR. R6's outcome and scope are recorded with three owner decisions,
 and T115 (Deploy to Vercel button) moves from R6 to R12. R5 done, R6 in progress. No
@@ -833,6 +845,7 @@ first release.
 - **Depends on:** 001 (US3 live tools). Builds the durable run engine itself (C-10).
 - **Governed by:** C-01, C-02, C-06, C-08, C-10.
 - **Spec dir:** specs/007-research-runs/
+- **Artifacts:** research briefs are stored as artifacts (011, added 2026-11-07).
 - **Notes:** Defaults chosen while the owner was undecided are listed in the spec's
   Clarifications and can be revisited with `/speckit-clarify`.
   Plan (2026-10-24): `plan.md` starts with the one-day spike (research R1); tasks wait for
@@ -853,6 +866,25 @@ first release.
 - **Governed by:** C-01, C-02, C-04, C-09.
 - **Spec dir:** specs/008-book-writing/
 - **Notes:** Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
+  Chapters are stored as artifacts (011, added 2026-11-07).
+
+### 011 — Artifacts [status: planned]
+
+- **Description:** An Artifacts page where personas save the outputs they generate —
+  Markdown, PDF, files produced by write tools, research reports (007) and book chapters
+  (008) — listed by persona and type.
+- **Outcome:** an owner can find, open, download and delete everything a persona produced,
+  see the sources and citations behind each item, and compare its versions.
+- **Scope (in):** artifact list by persona and type; open an artifact with its sources and
+  citations; version history; download; delete (real deletion, as in 009); saving or
+  changing an artifact through a tool is a write and stays behind an approval card (C-11,
+  R11); a data model that 007 reports and 008 chapters can store into.
+- **Scope (out):** sharing with other people (005); publishing; editing artifacts in place
+  beyond creating a new version (_to be defined_ when specced).
+- **Depends on:** 001 (R11 write tools, storage).
+- **Notes:** Added 2026-11-07 (owner). 007 and 008 depend on it, so their data models
+  should leave room for artifacts. Not part of the first release unless the owner decides
+  otherwise. Spec dir to be created when specced.
 
 ## Open Questions
 
@@ -911,4 +943,4 @@ first release.
 
 ---
 
-**Version**: 1.10.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.11.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
