@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.11.1 → 1.11.2
+Bump rationale: PATCH. Wording only: 010's follow-up note corrected (one UI fix; the
+suspected consent-redirect issue was not a bug, per production logs).
+
+Changes this revision:
+  - 010 notes: follow-ups corrected
+
+Specs affected: 010
+Open questions added/resolved: none
+
+Previous revisions: 1.11.1 (2026-11-08) 010 verified. Before that:
 Version change: 1.11.0 → 1.11.1
 Bump rationale: PATCH. Status transition only: 010 implemented → verified after the live
 check against a real provider (owner decision 2026-11-08 on the revocation row).
@@ -813,9 +824,10 @@ first release.
   revocation and deleted the app's tokens; Notion still listed the connection afterwards,
   and its revocation can't be observed from outside (its admin docs treat tokens and the
   connection record separately). The owner accepted that row as "app side verified;
-  provider behaviour not observable" and removed the Notion connection by hand. Two UI
-  follow-ups: return to the Tools tab after consent; a user message's time changes when a
-  card is approved.
+  provider behaviour not observable" and removed the Notion connection by hand. One UI
+  follow-up, fixed after the check: a user message's time changed when a card was
+  approved. (A second suspected one, landing on the chat after consent, was not a bug: the
+  logs show the callback returned to the Tools tab.)
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -962,4 +974,4 @@ first release.
 
 ---
 
-**Version**: 1.11.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.11.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08

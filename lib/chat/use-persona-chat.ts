@@ -6,7 +6,7 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import type { ChatController } from "../types";
-import { toViewMessage } from "./to-view";
+import { newUserMessage, toViewMessage } from "./to-view";
 import {
   pendingApprovalResponses,
   toolCallViewId,
@@ -111,7 +111,9 @@ export function usePersonaChat({
     onSend: (text) => {
       if (streaming || !text.trim()) return;
       chat.clearError();
-      void chat.sendMessage({ text: text.trim() });
+      void chat.sendMessage(
+        newUserMessage(text.trim(), new Date().toISOString()),
+      );
     },
     onStop: () => void chat.stop(),
     onRetry: () => {
@@ -123,7 +125,7 @@ export function usePersonaChat({
       // Drop the failed turn locally; the server keeps its record and gets a fresh message id.
       chat.setMessages((all) => all.slice(0, all.lastIndexOf(lastUser)));
       chat.clearError();
-      void chat.sendMessage({ text });
+      void chat.sendMessage(newUserMessage(text, new Date().toISOString()));
     },
   };
 }

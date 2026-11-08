@@ -65,10 +65,17 @@ test("approve, decline and a tool error", async ({ page }, testInfo) => {
   // 3. Approve: runs once, the result is cited as [T1] and opens in the panel.
   await ask(page, 'What does the note titled "Harbor schedule" say?');
   await expect(card(page)).toBeVisible({ timeout: 20_000 });
+  // The question's time doesn't move when the card is approved (010 live check).
+  const askedAt = page
+    .locator("span", { hasText: /^You ·/ })
+    .last()
+    .locator("time");
+  const before = await askedAt.getAttribute("datetime");
   await card(page).getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText(/Approved by you .* completed/)).toBeVisible({
     timeout: 20_000,
   });
+  expect(await askedAt.getAttribute("datetime")).toBe(before);
   const chip = page.getByRole("button", {
     name: "Citation T1: lookup_note · Fake notes, Tool result",
   });
