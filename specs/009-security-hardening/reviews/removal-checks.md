@@ -249,3 +249,11 @@ Not threat-model rows; controls R5 added at trust boundaries (FR-002, C-12). The
 | ------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------- |
 | Typed-name confirmation (FR-002)           | `deletePersonaConfirmed` skips the name check (`lib/server/persona-service.ts`) | `tests/integration/persona-portability.test.ts` (filter "doesn't match exactly") | 1 failed              |
 | Accepted memories only in an export (C-12) | Export reads every memory row instead of `acceptedMemoryTexts`                  | same (filter "accepted memories only")                                           | 1 failed              |
+
+### 2026-11-08, base `bff8687`, branch `r6-part4-mock-trim` (001 T112, FR-025)
+
+The touched file was checksummed before and after, and was identical.
+
+| Control                                                    | Control disabled                                                                 | Tests run                                 | Result: failing tests                                                        |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| Provider error text redacted before it reaches the browser | `testChatModel` returns the raw provider message (`lib/server/ai/test-model.ts`) | `tests/integration/secrets-sweep.test.ts` | 1 failed: a provider that echoes the key leaked it through "Test this model" |

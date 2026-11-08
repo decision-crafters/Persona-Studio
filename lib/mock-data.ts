@@ -37,9 +37,6 @@ export const presetAccents = [
   "#94ceaf",
   "#cfad91",
 ];
-export const mockErrorCommand = "/error";
-export const mockErrorMessage =
-  "The demo response was interrupted. Your message is safe. Retry to try again.";
 export const emptyMockReply =
   "I don’t have any knowledge sources yet, so this is an ungrounded demo response. Add sources in the Knowledge tab to give this perspective something to build on.";
 const boundaries = [
