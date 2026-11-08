@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.3 → 1.8.4
+Bump rationale: PATCH. Wording on 010 from its debrief and the owner's review: a
+Governed-by line, the review result, and the recorded behaviour change from #37. No status
+change, new spec, decision or open question.
+
+Changes this revision:
+  - 010: Governed by C-02, C-06, C-11 (debrief F5)
+  - 010: owner's review passed 2026-11-08 after four fixes in #41; #37's behaviour change
+    recorded (debrief F3); still implemented until the real-provider check (F2)
+
+Specs affected: 010
+Open questions added/resolved: none
+
+Previous revisions: 1.8.3 (2026-11-07) 010 implemented. Before that:
 Version change: 1.8.2 → 1.8.3
 Bump rationale: PATCH. Status transition for 010 (in-progress → implemented) and the
 matching wording in R12's guide scope (OAuth-only servers now supported). No new spec,
@@ -681,6 +695,7 @@ first release.
   (Q12); stdio servers; separate sign-ins to one server per persona.
 - **Depends on:** 001 US3 (tool sources), 009 (credential storage, key rotation, outbound
   rules), R11 (write tools behind approval).
+- **Governed by:** C-02, C-06, C-11.
 - **Spec dir:** `specs/010-oauth-tool-sources/` (spec, plan, research, data model, threat
   model T1–T11, contract, quickstart, 50 tasks in 6 PRs).
 - **Notes:** added 2026-11-07 with the Q12 revision; specced the same day. Owner
@@ -691,8 +706,14 @@ first release.
   **Implemented 2026-11-07** in PRs #35–#40 (foundation, US1 sign-in with revocation, US2
   renewal and reconnect, US3 sign-out, US4 owner-entered client, polish). Threat-model rows
   T1–T11 moved into 009's threat model, all closed with removal checks. The "Connecting MCP
-  servers" guide's OAuth section is in `docs/connecting-mcp-servers.md`. Becomes `verified`
-  after the roadmap debrief and a manual check against one real provider (quickstart).
+  servers" guide's OAuth section is in `docs/connecting-mcp-servers.md`. Debrief
+  2026-11-07 (`roadmap-reviews/`): outcome and scope met. **Owner's review passed
+  2026-11-08** (`reviews/implementation.md`, #41), after one Medium and three Low fixes in
+  #41 (sign-out during a refresh, required `iss`, a refresh time limit below the lease,
+  capped metadata reads). Behaviour change beyond 010, accepted by the owner: an approved
+  call whose source can't open (any source, header tokens included) is recorded as failed
+  instead of staying "approved" (#37). Becomes `verified` after a manual check against one
+  real provider (quickstart; debrief F2).
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -819,4 +840,4 @@ first release.
 
 ---
 
-**Version**: 1.8.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.8.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

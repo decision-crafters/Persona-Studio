@@ -555,3 +555,10 @@ tool-permission behavior need a review from a maintainer other than the author
   - Open for later: R5's persona export must leave out every `*_ciphertext` column; a
     manual check against one real OAuth provider before 010 becomes `verified`.
   - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-08 · Claude Code (Opus 5.5) · 010 debrief (PROCEED WITH UPDATES; F1 no recorded
+  review on #35–#40). The owner reviewed #35–#40 on #41 (comment review 01:03 UTC) and
+  asked for four fixes, made in #41 with tests (`oauth-review-fixes.test.ts`) and removal
+  checks: Medium T7 (a sign-out during a refresh brought tokens back), Low T3 (`iss`
+  required when advertised), Low T6 (refresh time limit below the lease), Low (metadata
+  read capped while streaming). Review record `specs/010-oauth-tool-sources/reviews/implementation.md`:
+  Outcome passed. ROADMAP.md 1.8.4. 010 stays `implemented` until the real-provider check.

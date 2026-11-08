@@ -645,6 +645,8 @@ export type OAuthServerInfo = {
   revocationEndpoint?: string;
   tokenAuthMethods?: string[];
   revocationAuthMethods?: string[];
+  /** RFC 9207: the server sends `iss` on authorization responses. */
+  issParameterSupported?: boolean;
 };
 
 /** A client registration, one per (owner, authorization server, redirect URI). */

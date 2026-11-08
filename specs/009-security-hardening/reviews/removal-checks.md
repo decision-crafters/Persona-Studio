@@ -229,3 +229,14 @@ The touched file was checksummed before and after the run, and was identical.
 | T5  | The OAuth redaction patterns removed from `redact()` (`lib/server/log.ts`) | `tests/unit/log.test.ts` | 1 failed: "010 T5: removes OAuth values from JSON, form bodies, URLs and Basic auth" |
 
 Note: `tests/integration/oauth-secrets.test.ts` (the end-to-end sweep) still passed with the patterns removed, because `@ai-sdk/mcp` 2.0.82 replaces a provider's error body with "[object Response]", so echoed secrets never reach our logger. The unit test is the control's evidence; the sweep would catch a future library version that surfaces the body.
+
+### 2026-11-08, branch `010-review-record` (fixes from the owner's review of #41: T7, T3, T6, metadata cap)
+
+The touched files were checksummed before and after the run, and were identical.
+
+| Row | Control disabled                                                                                                 | Tests run                                                        | Result: failing tests                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| T7  | `saveRenewedTokens` drops the `status = 'connected'` and leased-version conditions (`lib/server/repos/oauth.ts`) | `tests/integration/oauth-review-fixes.test.ts` (filter "Medium") | 1 failed: "signing out during a refresh keeps the tokens deleted and revokes the new ones" (the renewal resolved instead of rejecting) |
+| T3  | The callback no longer requires `iss` when the metadata advertises it (`lib/server/mcp/oauth/sign-in.ts`)        | same (filter "says it sends it")                                 | 1 failed: "a callback without `iss` is refused when the server says it sends it"                                                       |
+| T6  | The renewal's deadline is not applied to its requests                                                            | same (filter "slower than its time limit")                       | 1 failed (timed out after 90 s waiting for the slow provider)                                                                          |
+| —   | Metadata read in full, then size-checked (`lib/server/mcp/oauth/metadata.ts`)                                    | same (filter "endless")                                          | 1 failed: "an endless metadata response is cut off at the size cap, not read in full" (16 s)                                           |

@@ -33,8 +33,8 @@ async function getJson(
     await res.body?.cancel().catch(() => {});
     return null;
   }
-  const text = await res.text();
-  if (text.length > MAX_METADATA_BYTES) return null;
+  const text = await readCapped(res, MAX_METADATA_BYTES);
+  if (text === null) return null;
   try {
     const body = JSON.parse(text) as unknown;
     return body && typeof body === "object" && !Array.isArray(body)
@@ -43,6 +43,32 @@ async function getJson(
   } catch {
     return null;
   }
+}
+
+/**
+ * Reads at most `max` bytes, then stops and cancels the rest (owner review of #41): an
+ * oversized or endless response is never read in full. Null when it's too large.
+ */
+async function readCapped(res: Response, max: number): Promise<string | null> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function wellKnown(base: URL, name: string): string[] {
@@ -142,6 +168,8 @@ export async function discoverServer(
       revocationAuthMethods: strings(
         body.revocation_endpoint_auth_methods_supported,
       ),
+      issParameterSupported:
+        body.authorization_response_iss_parameter_supported === true,
     };
   }
   throw new DiscoveryError("The sign-in server publishes no metadata");
