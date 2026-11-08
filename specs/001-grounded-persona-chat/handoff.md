@@ -527,3 +527,9 @@ tool-permission behavior need a review from a maintainer other than the author
   open are now recorded as failed (never left "approved"). Removal checks for T6 and the
   lapsed-card rule logged.
   - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-07 · Claude Code (Opus 5.5) · 010 PR 4 (US3, sign out) on branch
+  `010-part4-sign-out`: T035–T039. `signOutConnection` deletes the tokens first, then asks
+  the provider to revoke; the `oauthSignOutImpact` and `signOutOAuth` actions; the Sign out
+  button and a confirm dialog listing the personas it disconnects; e2e extended. Removal
+  check for T7 (sign-out) logged.
+  - **Needs the owner's recorded review** (tool behaviour).

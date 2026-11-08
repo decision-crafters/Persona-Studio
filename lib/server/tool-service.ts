@@ -12,6 +12,7 @@ import {
   completeSignIn,
   openSourceClient,
   releaseConnection,
+  signOutConnection,
   startSignIn,
   type CallbackResult,
   type StartResult,
@@ -42,7 +43,9 @@ import {
 import {
   attachSource,
   findConnectionByResource,
+  getConnection,
   oauthStatusFor,
+  sourcesUsingConnection,
 } from "./repos/oauth";
 
 /**
@@ -472,4 +475,47 @@ export async function completeOAuthSignIn(
   if (result.outcome === "connected" && result.sourceId)
     await testToolSource(db, ownerId, { id: result.sourceId });
   return result;
+}
+
+const connectionSchema = z.object({ connectionId: z.string().min(1) });
+
+/** 010 US3: the personas a sign-out will disconnect, for the confirm dialog (FR-018). */
+export async function oauthSignOutImpact(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ personas: { id: string; name: string }[] }>> {
+  const parsed = connectionSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a sign-in");
+  if (!(await getConnection(db, ownerId, parsed.data.connectionId)))
+    return fail("not_found", "Sign-in not found");
+  const users = await sourcesUsingConnection(
+    db,
+    ownerId,
+    parsed.data.connectionId,
+  );
+  const personas = new Map(users.map((u) => [u.personaId, u.personaName]));
+  return ok({
+    personas: [...personas].map(([id, name]) => ({ id, name })),
+  });
+}
+
+/**
+ * 010 US3, FR-012: signs out. Tokens are deleted in every case; `revoked` says whether
+ * the provider confirmed revocation ("yes"), doesn't offer it, or didn't answer.
+ */
+export async function signOutOAuth(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ revoked: RevokeOutcome }>> {
+  const parsed = connectionSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a sign-in");
+  const revoked = await signOutConnection(
+    db,
+    ownerId,
+    parsed.data.connectionId,
+  );
+  if (!revoked) return fail("not_found", "Sign-in not found");
+  return ok({ revoked });
 }

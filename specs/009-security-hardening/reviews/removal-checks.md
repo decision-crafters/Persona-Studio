@@ -211,3 +211,11 @@ The touched files were checksummed before and after the run, and were identical.
 | ------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | T6           | `takeRenewalLease` drops the "no live lease" condition, so every caller refreshes (`lib/server/repos/oauth.ts`) | `tests/integration/oauth-refresh.test.ts`                     | 4 failed, including "five concurrent uses cause exactly one refresh, and all of them work" and "the rotated refresh token is the one used next time (no reuse)" |
 | P2 (010 US2) | Approved calls on a source that can't open are left "approved" (`lib/server/chat/tools.ts`)                     | `tests/integration/oauth-reconnect.test.ts` (filter "lapsed") | 1 failed: "approving a card whose sign-in lapsed records the call as failed, and nothing runs"                                                                  |
+
+### 2026-11-07, base `b463cd9`, branch `010-part4-sign-out` (010 OAuth, row T7: sign-out)
+
+The touched file was checksummed before and after the run, and was identical.
+
+| Row | Control disabled                                                                                     | Tests run                                 | Result: failing tests                                                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| T7  | `signOutConnection` revokes but doesn't delete the stored tokens (`lib/server/mcp/oauth/sign-in.ts`) | `tests/integration/oauth-signout.test.ts` | 3 failed, including "revocation fails: tokens are still deleted (failed)" and "no revocation offered: tokens are still deleted (not_offered)" |

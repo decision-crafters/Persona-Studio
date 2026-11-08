@@ -83,6 +83,18 @@ export async function startOAuthSignIn(input: { toolSourceId: string }) {
     input,
   );
 }
+/** 010 US3: who shares a sign-in, shown before signing out. */
+export async function oauthSignOutImpact(input: { connectionId: string }) {
+  return withOwner(async (o) =>
+    core.oauthSignOutImpact(await getDb(), o.ownerId, input),
+  );
+}
+/** 010 US3: signs out (revoke when offered; tokens deleted either way). */
+export async function signOutOAuth(input: { connectionId: string }) {
+  return withOwner(async (o) =>
+    core.signOutOAuth(await getDb(), o.ownerId, input),
+  );
+}
 export async function removeToolSource(input: { id: string }) {
   return withOwner(async (o) =>
     core.removeToolSource(await getDb(), o.ownerId, input),

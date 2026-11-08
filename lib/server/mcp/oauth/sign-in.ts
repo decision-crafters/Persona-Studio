@@ -448,6 +448,26 @@ export async function releaseConnection(
   return revokeTokens(row, client);
 }
 
+/**
+ * Signs out of a sign-in (010 US3, FR-012, threat-model T7): every source that shares it
+ * becomes "not connected". The tokens are deleted first (so they're gone locally even if
+ * the provider never answers), then the provider is asked to revoke the old values.
+ * Returns null when the sign-in doesn't belong to this owner.
+ */
+export async function signOutConnection(
+  db: Db,
+  ownerId: string,
+  connectionId: string,
+): Promise<RevokeOutcome | null> {
+  const row = await getConnection(db, ownerId, connectionId);
+  if (!row) return null;
+  await disconnect(db, ownerId, row.id, "not_connected");
+  const client = row.oauthClientId
+    ? await getClient(db, ownerId, row.oauthClientId)
+    : null;
+  return revokeTokens(row, client);
+}
+
 /** Renew when the access token expires within this window (FR-009). */
 export const RENEW_BEFORE_MS = 60_000;
 const LEASE_MS = 30_000;
