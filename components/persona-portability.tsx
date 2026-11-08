@@ -22,6 +22,7 @@ import {
 } from "@/lib/server/actions/personas";
 import type { ImportReview } from "@/lib/persona-format";
 import type { PersonaVersionDTO } from "@/lib/server/persona-service";
+import { LocalTime } from "@/components/local-time";
 
 /**
  * G9 / 001 T103–T104 (US5, FR-002, FR-005, FR-006): import with a review step, export,
@@ -301,14 +302,7 @@ export function VersionsList({ personaId }: { personaId: string }) {
           {versions.map((v) => (
             <li key={v.version}>
               <b>Version {v.version}</b> ·{" "}
-              <time dateTime={v.createdAt}>
-                {new Date(v.createdAt)
-                  .toISOString()
-                  .slice(0, 16)
-                  .replace("T", " ")}{" "}
-                UTC
-              </time>{" "}
-              · {ORIGIN[v.origin]}
+              <LocalTime iso={v.createdAt} withDate /> · {ORIGIN[v.origin]}
               <small> · {v.changes.join(", ")}</small>
             </li>
           ))}

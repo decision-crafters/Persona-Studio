@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { signIn } from "./helpers";
 
 /**
  * T038 (quickstart V2–V5): setup → quick create → upload → Ready → ask → chip → passage.
@@ -12,13 +13,9 @@ test("grounded chat end to end", async ({ page }, testInfo) => {
     testInfo.project.name !== "desktop",
     "one owner per database; desktop only",
   );
-  // Setup (first run) creates the owner.
-  await page.goto("/studio");
-  await expect(page).toHaveURL(/\/setup$/);
-  await page.getByLabel("Your name").fill("E2E Owner");
-  await page.getByLabel("Email").fill("owner@example.test");
-  await page.getByLabel("Password").fill("correct-horse-battery-staple");
-  await page.getByRole("button", { name: /create|set up|continue/i }).click();
+  // First-run setup creates the owner when this spec runs first; otherwise sign in
+  // (signIn handles both, and asserts we land in the studio).
+  await signIn(page);
   await expect(page).toHaveURL(/\/studio$/);
 
   // Quick create.
@@ -70,5 +67,9 @@ test("grounded chat end to end", async ({ page }, testInfo) => {
   const a11y = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 });

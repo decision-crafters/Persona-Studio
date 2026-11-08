@@ -49,5 +49,9 @@ test("tool sources: connect, classify, lock write tools, mask the credential", a
   expect(await page.content()).not.toContain(fakeMcp.auth.split(" ")[1]);
 
   const a11y = await new AxeBuilder({ page }).analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
 });

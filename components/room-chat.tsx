@@ -229,7 +229,7 @@ export function RoomChat({
                 onClick={() => showPersona(p)}
                 aria-label={`View ${p.name} context`}
               >
-                <Portrait persona={p} size={26} />
+                <Portrait persona={p} size={26} decorative />
                 <span>{p.name}</span>
                 <small>{p.identity}</small>
               </button>
@@ -311,7 +311,7 @@ export function RoomChat({
                             aria-label={`View ${m.name} context`}
                             onClick={() => showPersona(speaker)}
                           >
-                            <Portrait persona={speaker} size={34} />
+                            <Portrait persona={speaker} size={34} decorative />
                           </button>
                         )}
                       </span>

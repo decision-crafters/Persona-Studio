@@ -42,6 +42,16 @@ export const editorTabs: EditorTab[] = [
   "boundaries",
   "versions",
 ];
+/** 001 T109: what a tone value means, for screen readers ("80 of 100, warm"). */
+export function toneText(key: "warmth" | "directness", value: number): string {
+  const [low, mid, high] =
+    key === "warmth"
+      ? ["reserved", "balanced", "warm"]
+      : ["exploratory", "balanced", "direct"];
+  const word = value < 34 ? low : value < 67 ? mid : high;
+  return `${value} of 100, ${word}`;
+}
+
 export function PersonaEditor({
   data,
   tab,
@@ -224,7 +234,7 @@ export function PersonaEditor({
                     })
                   }
                 >
-                  <Portrait persona={persona} size={72} />
+                  <Portrait persona={persona} size={72} decorative />
                 </button>
                 <div>
                   <h3>Every persona starts with a point of view.</h3>
@@ -287,6 +297,7 @@ export function PersonaEditor({
                         min="0"
                         max="100"
                         value={persona[key]}
+                        aria-valuetext={toneText(key, persona[key])}
                         onChange={(e) =>
                           change({ [key]: Number(e.target.value) })
                         }

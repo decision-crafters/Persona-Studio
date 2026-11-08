@@ -99,7 +99,11 @@ test("quick create, export, versions, delete and re-import", async ({
     review.getByRole("list", { name: "Unsupported fields" }),
   ).toContainText("memories");
   const a11y = await new AxeBuilder({ page }).analyze();
-  expect(a11y.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  expect(
+    a11y.violations.filter((v) =>
+      ["serious", "critical"].includes(v.impact ?? ""),
+    ),
+  ).toEqual([]);
   await review
     .getByRole("button", { name: "Create persona from this file" })
     .click();

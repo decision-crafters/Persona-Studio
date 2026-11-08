@@ -589,3 +589,11 @@ tool-permission behavior need a review from a maintainer other than the author
     links hidden, mock footer removed.
   - Found for PR 2: the sidebar's section labels fail colour contrast (axe "serious") on
     every page; T110/T111 fix it and raise all specs to serious + critical.
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 PR 2 (accessibility and local times) on branch
+  `r6-part2-accessibility`: T109–T111, T113 and the R2 carry-over. New `a11y.spec.ts`
+  (axe serious + critical on all primary screens at desktop and 360 px, no sideways
+  scroll, keyboard-only run, local times in Asia/Tokyo); every spec raised to serious.
+  Contrast fixes, portrait initials via CSS, decorative portraits in labelled controls,
+  `aria-valuetext` on tone sliders, `LocalTime`. e2e infrastructure: specs reuse the
+  owner session (009's 10-per-5-minutes sign-in limit), 60 s test timeout, grounded-chat
+  no longer assumes it runs first.

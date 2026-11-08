@@ -14,15 +14,19 @@ import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import type { ToolDecision } from "@/lib/tool-calls";
 import type { Persona, ToolCall } from "@/lib/types";
+import { LocalTime } from "@/components/local-time";
 
 function formatValue(value: unknown) {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
-function formatTime(iso?: string) {
-  return iso ? new Date(iso).toISOString().slice(11, 16) + " UTC" : "";
-}
-/** " · 10:15 UTC", or nothing while the server's decision time isn't loaded yet. */
-const at = (iso?: string) => (iso ? ` · ${formatTime(iso)}` : "");
+/** " · 10:15" in the viewer's time, or nothing while the decision time isn't loaded. */
+const at = (iso?: string) =>
+  iso ? (
+    <>
+      {" · "}
+      <LocalTime iso={iso} />
+    </>
+  ) : null;
 
 function ArgsTable({ args }: { args: Record<string, unknown> }) {
   const entries = Object.entries(args);
@@ -182,13 +186,15 @@ export function ToolCallCard({
     ) : call.status === "failed" ? (
       <>
         <CircleAlert size={13} aria-hidden />
-        {call.approvalId
-          ? `Approved by you${at(call.decidedAt)} · failed`
-          : "Failed"}
+        {call.approvalId ? (
+          <>Approved by you{at(call.decidedAt)} · failed</>
+        ) : (
+          "Failed"
+        )}
         {call.error ? `: ${call.error}` : " · no changes confirmed"}
       </>
     ) : (
-      <>Approved · {formatTime(call.decidedAt)}</>
+      <>Approved{at(call.decidedAt)}</>
     );
 
   return (

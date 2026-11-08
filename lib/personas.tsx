@@ -5,9 +5,15 @@ export type { Persona } from "./types";
 export function Portrait({
   persona,
   size = 48,
+  decorative = false,
 }: {
   persona: Pick<Persona, "name" | "avatar" | "accent">;
   size?: number;
+  /**
+   * Inside a link or button that already names its action, the portrait adds no
+   * information and its label would clash with the control's name (WCAG 2.5.3).
+   */
+  decorative?: boolean;
 }) {
   const position =
     persona.avatar.kind === "preset"
@@ -17,8 +23,12 @@ export function Portrait({
     persona.avatar.kind === "image" ? persona.avatar.blobPath : undefined;
   return (
     <span
-      role="img"
-      aria-label={`${persona.name || "New persona"} portrait`}
+      {...(decorative
+        ? { "aria-hidden": true }
+        : {
+            role: "img",
+            "aria-label": `${persona.name || "New persona"} portrait`,
+          })}
       className="portrait"
       style={{
         width: size,
@@ -43,10 +53,13 @@ export function Portrait({
               }
             : {}),
       }}
-    >
-      {!image && !position
-        ? persona.name.slice(0, 2).toUpperCase() || "+"
-        : null}
-    </span>
+      // Initials are drawn by CSS (::before), not as text: inside a labelled link or
+      // button, text would have to appear in the control's name (WCAG 2.5.3).
+      data-initials={
+        !image && !position
+          ? persona.name.slice(0, 2).toUpperCase() || "+"
+          : undefined
+      }
+    />
   );
 }
