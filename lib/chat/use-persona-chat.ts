@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -64,14 +64,21 @@ export function usePersonaChat({
     [chat.messages, conversationId],
   );
   const streaming = chat.status === "submitted" || chat.status === "streaming";
+  // R6 (R3 carry-over): the decision time shows right away. The server stores its own
+  // time in the message; until a reload brings it, use the time the owner decided.
+  const [decidedAt, setDecidedAt] = useState<Record<string, string>>({});
   const toolCalls = useMemo(
     () =>
       toolCallsFromMessages(chat.messages, {
         conversationId,
         personaId,
         streaming,
-      }),
-    [chat.messages, conversationId, personaId, streaming],
+      }).map((c) =>
+        !c.decidedAt && c.approvalId && decidedAt[c.approvalId]
+          ? { ...c, decidedAt: decidedAt[c.approvalId] }
+          : c,
+      ),
+    [chat.messages, conversationId, personaId, streaming, decidedAt],
   );
   const lastFailed = messages.at(-1)?.metadata.status === "failed";
   const error = chat.error
@@ -92,6 +99,8 @@ export function usePersonaChat({
         (c) => c.id === id || c.id === toolCallViewId(conversationId, id),
       );
       if (!call?.approvalId || call.status !== "pending") return;
+      const approvalId = call.approvalId;
+      setDecidedAt((d) => ({ ...d, [approvalId]: new Date().toISOString() }));
       void addToolApprovalResponse({
         id: call.approvalId,
         approved: decision === "approve",

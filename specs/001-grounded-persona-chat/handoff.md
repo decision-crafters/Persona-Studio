@@ -597,3 +597,12 @@ tool-permission behavior need a review from a maintainer other than the author
   `aria-valuetext` on tone sliders, `LocalTime`. e2e infrastructure: specs reuse the
   owner session (009's 10-per-5-minutes sign-in limit), 60 s test timeout, grounded-chat
   no longer assumes it runs first.
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 PR 3 (card carry-overs) on branch `r6-part3-cards`.
+  R3: message parts render in order (text before a tool call above its card, the answer
+  below), no empty bubble while a card waits, and the decision time shows right away
+  (client-side until a reload brings the server's). R4: memory cards show a deleted state
+  (`deleted` added to the card status, C-12(b) additive); the origin excerpt was already
+  quoted since 009 (F5 closed); a loading state in the Memory tab; pending proposals in the
+  context panel; a reply that proposed a memory is labelled "From your conversation, not
+  from this persona's knowledge" instead of "Not grounded" (still marked, constitution
+  III). T087 (mock tool timers) moves to PR 4 with the mock trim.
