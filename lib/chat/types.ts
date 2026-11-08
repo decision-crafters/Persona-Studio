@@ -54,6 +54,8 @@ export type MemoryProposalPartData = {
 export type ToolSourceErrorPartData = {
   sourceName: string;
   message: string;
+  /** 010 FR-010: the source's OAuth sign-in needs the owner again. */
+  signIn?: boolean;
 };
 
 export type PersonaDataParts = {
@@ -142,6 +144,7 @@ export const dataSchemas = {
   "tool-source-error": z.object({
     sourceName: z.string(),
     message: z.string(),
+    signIn: z.boolean().optional(),
   }),
 };
 export const metadataSchema = z.object({

@@ -95,8 +95,17 @@ export function MessageItem({
               role="alert"
               className="text-sm text-destructive"
             >
-              {part.data.sourceName} is unavailable ({part.data.message}). This
-              reply uses {persona.name}&rsquo;s knowledge only.
+              {part.data.signIn ? (
+                <>
+                  {part.data.sourceName} needs you to sign in again. Open the
+                  Tools tab and choose &ldquo;Sign in again&rdquo;.
+                </>
+              ) : (
+                <>
+                  {part.data.sourceName} is unavailable ({part.data.message}).
+                </>
+              )}{" "}
+              This reply uses {persona.name}&rsquo;s knowledge only.
             </p>
           ) : null,
         )}

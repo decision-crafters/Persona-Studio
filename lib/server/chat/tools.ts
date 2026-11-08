@@ -9,7 +9,7 @@ import {
 import type { Db } from "../db/client";
 import type { ToolResultForCitation } from "../ai/citations";
 import { callToolWithTimeout, describeSourceError } from "../mcp/client";
-import { openSourceClient } from "../mcp/oauth/sign-in";
+import { openSourceClient, sourceSignInError } from "../mcp/oauth/sign-in";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import { fingerprintDefinition, type ToolDefinition } from "../mcp/fingerprint";
 import {
@@ -25,6 +25,7 @@ import {
   finishCall,
   getCall,
   hashArgs,
+  listCalls,
   toolCallRowId,
 } from "../repos/tool-calls";
 import { listPersonaTools, syncTools } from "../repos/tools";
@@ -53,7 +54,12 @@ export type ChatToolEntry = {
   policy: PolicyTool;
 };
 
-export type SourceError = { sourceName: string; message: string };
+export type SourceError = {
+  sourceName: string;
+  message: string;
+  /** 010 FR-010: the source's OAuth sign-in needs the owner again. */
+  signIn?: boolean;
+};
 
 export type ChatTools = {
   tools: ToolSet;
@@ -121,10 +127,25 @@ export async function loadChatTools(
       clients.push(client);
       defs = (await client.listTools()).tools as ToolDefinition[];
     } catch (e) {
+      const signIn = await sourceSignInError(db, ownerId, source, e);
+      const message = signIn
+        ? `${source.name} needs you to sign in again`
+        : describeSourceError(e);
       sourceErrors.push({
         sourceName: source.name,
-        message: describeSourceError(e),
+        message,
+        ...(signIn ? { signIn: true } : {}),
       });
+      // An approved call on a source that can't open would otherwise stay "approved"
+      // and could run later by surprise. Claim it and record the reason: it never runs
+      // (009 P2 at-most-once; 010 US2 lapsed sign-in).
+      const toolIds = new Set(
+        rows.filter((r) => r.source.id === source.id).map((r) => r.tool.id),
+      );
+      for (const call of await listCalls(db, ownerId, ctx.conversationId))
+        if (call.status === "approved" && toolIds.has(call.toolId))
+          if (await claimCall(db, ownerId, call.id))
+            await finishCall(db, ownerId, call.id, { error: message });
       continue;
     }
     const byName = new Map(defs.map((d) => [d.name, d]));
@@ -222,8 +243,11 @@ export async function loadChatTools(
             return output;
           } catch (e) {
             if (e instanceof ToolCallError) throw e;
-            // Connection or protocol failure: record a credential-free reason.
-            const error = describeSourceError(e);
+            // Connection or protocol failure: record a credential-free reason. A
+            // sign-in that lapsed mid-call is named as such (010 FR-010).
+            const error = (await sourceSignInError(db, ownerId, source, e))
+              ? `${source.name} needs you to sign in again`
+              : describeSourceError(e);
             const current = await getCall(db, ownerId, rowId);
             if (current?.status === "running")
               await finishCall(db, ownerId, rowId, { error });

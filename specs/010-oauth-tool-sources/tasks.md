@@ -140,13 +140,13 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T029 [P] [US2] Write `tests/integration/oauth-refresh.test.ts` (FR-009, FR-011, SC-002, T6):
+- [x] T029 [P] [US2] Write `tests/integration/oauth-refresh.test.ts` (FR-009, FR-011, SC-002, T6):
   - after expiry (fake `expires_in: 1`), the next call succeeds with one refresh;
   - five concurrent `tokens()` calls produce exactly 1 `/token refresh_token` request, and all five get the new token;
   - the fake server's reuse detection never fires;
   - a lease that expires without a write leaves the waiting caller with no token, and the reply reports the source;
   - (spec edge case) an approval card shown before expiry and approved after it: exactly one refresh happens at execution time, then the call runs once.
-- [ ] T030 [P] [US2] Write `tests/integration/oauth-reconnect.test.ts` (FR-010, US2 scenarios 2–3):
+- [x] T030 [P] [US2] Write `tests/integration/oauth-reconnect.test.ts` (FR-010, US2 scenarios 2–3):
   - revoking the refresh token on the fake server sets `reconnect_needed` and deletes the tokens;
   - a chat reply continues and emits `data-tool-source-error` with "{source} needs you to sign in again";
   - both personas' sources show `reconnect_needed`;
@@ -155,7 +155,7 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Implementation
 
-- [ ] T031 [US2] Implement `tokens()` and `invalidateCredentials()` in `lib/server/mcp/oauth/provider.ts` with the renewal lease from research R9:
+- [x] T031 [US2] Implement `tokens()` and `invalidateCredentials()` in `lib/server/mcp/oauth/provider.ts` with the renewal lease from research R9:
   - renew when `expires_at` is within 60 s;
   - take the lease with a conditional `UPDATE … refresh_lease_until = now() + interval '30 seconds'`;
   - the winner refreshes through `auth()` with `oauthFetchOptions()`, writes `version + 1` and clears the lease;
@@ -164,9 +164,9 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
   Make T029 pass.
 
-- [ ] T032 [US2] In `lib/server/chat/tools.ts`, report `reconnect_needed` and renewal failures as a `SourceError` with the reconnect message. In the approval execute path (`lib/server/chat/handle-chat.ts` / `lib/server/repos/tool-calls.ts`), fail a call whose sign-in isn't connected, with the fixed message and no outbound request. Make T030 pass.
-- [ ] T033 [P] [US2] Show "Reconnect needed" with a "Sign in again" button in `components/tools-panel.tsx`, and use the chat banner text from the `data-tool-source-error` part in `components/chat/` (existing banner component).
-- [ ] T034 [US2] Removal check for T6 (remove the lease condition). Log it.
+- [x] T032 [US2] In `lib/server/chat/tools.ts`, report `reconnect_needed` and renewal failures as a `SourceError` with the reconnect message. In the approval execute path (`lib/server/chat/handle-chat.ts` / `lib/server/repos/tool-calls.ts`), fail a call whose sign-in isn't connected, with the fixed message and no outbound request. Make T030 pass.
+- [x] T033 [P] [US2] _(The Tools tab state and button shipped in PR 2; PR 3 adds the sign-in banner variant in `components/chat/message-item.tsx`.)_ Show "Reconnect needed" with a "Sign in again" button in `components/tools-panel.tsx`, and use the chat banner text from the `data-tool-source-error` part in `components/chat/` (existing banner component).
+- [x] T034 [US2] Removal check for T6 (remove the lease condition). Log it.
 
 **Checkpoint**: US1 and US2 together are a usable release candidate for servers with automatic registration.
 

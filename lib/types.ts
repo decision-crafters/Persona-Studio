@@ -88,7 +88,7 @@ export type MessagePart =
   | { type: "source-document"; sourceId: string; title: string }
   | {
       type: "data-tool-source-error";
-      data: { sourceName: string; message: string };
+      data: { sourceName: string; message: string; signIn?: boolean };
     }
   | { type: "data-memory-proposal"; data: MemoryProposalPartData };
 export type Message = {
