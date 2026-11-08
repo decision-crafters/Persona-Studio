@@ -1,9 +1,22 @@
 "use server";
+import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
-import { testChatModel as runTest } from "../ai/test-model";
-import { ok } from "./result";
+import * as svc from "../settings-service";
 
-/** Settings › testChatModel. Reports reachability only, never key values. */
+/** Settings Server Actions (001 T105). Report key presence only, never values. */
+export async function getSettings() {
+  return withOwner(async (o) => svc.getSettings(await getDb(), o.ownerId));
+}
+export async function listChatModels() {
+  return withOwner(async (o) => svc.listChatModels(await getDb(), o.ownerId));
+}
+export async function setDefaultChatModel(input: { model: string | null }) {
+  return withOwner(async (o) =>
+    svc.setDefaultChatModel(await getDb(), o.ownerId, input),
+  );
+}
 export async function testChatModel(input: { model?: string } = {}) {
-  return withOwner(async () => ok(await runTest(input.model)));
+  return withOwner(async (o) =>
+    svc.testChatModel(await getDb(), o.ownerId, input),
+  );
 }

@@ -35,9 +35,40 @@ export type ProviderStatus = {
   providers: {
     ollama: "configured" | "missing";
     gateway: "oidc" | "key" | "missing";
+    openaiCompatible: "configured" | "missing";
   };
   embeddings: "gateway" | "openai-compatible" | "none";
 };
+
+/** Model ids for the OpenAI-compatible endpoint use this provider prefix. */
+export const OPENAI_COMPATIBLE = "openai-compatible";
+
+/**
+ * Any OpenAI-compatible chat endpoint (owner request 2026-11-08), for example OpenRouter,
+ * Together, Groq, vLLM, LM Studio or a self-hosted Ollama. Configured by the deployer in
+ * the environment (trusted like OLLAMA_BASE_URL, so a local address is allowed); the key
+ * is optional and never returned.
+ */
+export function openAICompatibleConfig(
+  env: Env = process.env,
+): { baseURL: string; apiKey?: string; name: string } | null {
+  const baseURL = clean(env.OPENAI_COMPATIBLE_BASE_URL);
+  if (!baseURL) return null;
+  try {
+    const url = new URL(baseURL);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  } catch {
+    return null;
+  }
+  return {
+    baseURL: baseURL.replace(/\/+$/, ""),
+    apiKey: clean(env.OPENAI_COMPATIBLE_API_KEY),
+    name: (clean(env.OPENAI_COMPATIBLE_NAME) ?? "OpenAI-compatible").slice(
+      0,
+      40,
+    ),
+  };
+}
 
 export function gatewayAuth(
   env: Env = process.env,
@@ -60,11 +91,17 @@ export function embeddingMode(
 export function providerStatus(env: Env = process.env): ProviderStatus {
   const ollama = ollamaApiKey(env) ? "configured" : "missing";
   const gateway = gatewayAuth(env);
+  const openaiCompatible = openAICompatibleConfig(env)
+    ? "configured"
+    : "missing";
   const configured =
-    isMockProvider(env) || ollama === "configured" || gateway !== "missing";
+    isMockProvider(env) ||
+    ollama === "configured" ||
+    gateway !== "missing" ||
+    openaiCompatible === "configured";
   return {
     chatProvider: configured ? "configured" : "missing",
-    providers: { ollama, gateway },
+    providers: { ollama, gateway, openaiCompatible },
     embeddings: embeddingMode(env),
   };
 }
@@ -123,6 +160,19 @@ export async function getChatModel(
       apiKey,
       baseURL: clean(env.OLLAMA_BASE_URL) ?? "https://ollama.com/v1",
     });
+  }
+  if (provider === OPENAI_COMPATIBLE) {
+    const config = openAICompatibleConfig(env);
+    if (!config)
+      throw new ProviderNotConfiguredError(
+        "Set OPENAI_COMPATIBLE_BASE_URL to use this model",
+      );
+    return createOpenAICompatible({
+      name: "openai-compatible",
+      baseURL: config.baseURL,
+      ...(config.apiKey ? { apiKey: config.apiKey } : {}),
+      includeUsage: true,
+    }).chatModel(model);
   }
   // Other providers (openai, anthropic, …) go through the Vercel AI Gateway.
   const auth = gatewayAuth(env);

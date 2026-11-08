@@ -23,6 +23,7 @@ import type { PersonaData, Room, ToolSource } from "@/lib/types";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import { cn } from "@/lib/utils";
+import { useStudio } from "./studio-provider";
 export function ToolIcons({ sources }: { sources: ToolSource[] }) {
   return (
     <div className="tool-icons">
@@ -52,6 +53,10 @@ export default function PersonaStudio({
   personas: PersonaData[];
   rooms: Room[];
 }) {
+  const features = useStudio().data.features ?? {
+    rooms: false,
+    evolution: false,
+  };
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState(false);
@@ -95,13 +100,15 @@ export default function PersonaStudio({
             </p>
           </div>
           <div className="heading-actions">
-            <Link
-              className={buttonVariants({ variant: "outline" })}
-              href="/rooms"
-            >
-              <Users data-icon="inline-start" />
-              New room
-            </Link>
+            {features.rooms && (
+              <Link
+                className={buttonVariants({ variant: "outline" })}
+                href="/rooms"
+              >
+                <Users data-icon="inline-start" />
+                New room
+              </Link>
+            )}
             <QuickCreateDialog />
             <Link className={buttonVariants()} href="/personas/new">
               <Plus data-icon="inline-start" />
@@ -170,7 +177,7 @@ export default function PersonaStudio({
                 >
                   <Portrait persona={p} size={58} />
                 </Link>
-                {pendingUpdates > 0 && (
+                {features.evolution && pendingUpdates > 0 && (
                   <Link href="/evolution" className="evolution-badge">
                     <Sparkles size={11} />
                     {`${pendingUpdates} ${pendingUpdates === 1 ? "update" : "updates"}`}
@@ -241,64 +248,65 @@ export default function PersonaStudio({
           Create your own <ArrowRight size={14} />
         </b>
       </Link>
-      <section className="rooms-section">
-        <div className="section-heading">
-          <div>
-            <h2>
-              Your rooms <span>{rooms.length}</span>
-            </h2>
-            <p>A few minds are better than one.</p>
-          </div>
-          <Link href="/rooms" className="flex items-center gap-2">
-            View all rooms
-            <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="rooms-grid">
-          {rooms.map((room) => (
-            <Link
-              className="room-card"
-              key={room.id}
-              href={`/rooms/${room.id}`}
-            >
-              <div className="room-card-main">
-                <span className="room-symbol">
-                  <Users size={20} />
-                </span>
-                <div>
-                  <h3>
-                    {room.name}
-                    <ArrowUpRight size={14} />
-                  </h3>
-                  <p>{room.description}</p>
-                </div>
-              </div>
-              <div className="room-footer">
-                <div className="avatar-stack">
-                  {room.members.map((id) => {
-                    const p = personas.find(
-                      (entry) => entry.persona.id === id,
-                    )?.persona;
-                    return p ? (
-                      <Portrait persona={p} key={p.id} size={25} />
-                    ) : null;
-                  })}
-                  <span>+ you</span>
-                </div>
-                <span className="room-mode">
-                  <span />
-                  {room.mode}
-                </span>
-                <small>{room.time}</small>
-              </div>
+      {features.rooms && (
+        <section className="rooms-section">
+          <div className="section-heading">
+            <div>
+              <h2>
+                Your rooms <span>{rooms.length}</span>
+              </h2>
+              <p>A few minds are better than one.</p>
+            </div>
+            <Link href="/rooms" className="flex items-center gap-2">
+              View all rooms
+              <ArrowRight size={14} />
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div className="rooms-grid">
+            {rooms.map((room) => (
+              <Link
+                className="room-card"
+                key={room.id}
+                href={`/rooms/${room.id}`}
+              >
+                <div className="room-card-main">
+                  <span className="room-symbol">
+                    <Users size={20} />
+                  </span>
+                  <div>
+                    <h3>
+                      {room.name}
+                      <ArrowUpRight size={14} />
+                    </h3>
+                    <p>{room.description}</p>
+                  </div>
+                </div>
+                <div className="room-footer">
+                  <div className="avatar-stack">
+                    {room.members.map((id) => {
+                      const p = personas.find(
+                        (entry) => entry.persona.id === id,
+                      )?.persona;
+                      return p ? (
+                        <Portrait persona={p} key={p.id} size={25} />
+                      ) : null;
+                    })}
+                    <span>+ you</span>
+                  </div>
+                  <span className="room-mode">
+                    <span />
+                    {room.mode}
+                  </span>
+                  <small>{room.time}</small>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <footer className="library-footer">
         <ShieldCheck size={13} />
         <span>Your personas, your knowledge, your space.</span>
-        <span className="footer-demo">Interactive preview · Mock data</span>
       </footer>
     </main>
   );

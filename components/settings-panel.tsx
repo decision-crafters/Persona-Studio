@@ -1,0 +1,234 @@
+"use client";
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useStudio } from "@/components/studio-provider";
+import {
+  getSettings,
+  listChatModels,
+  setDefaultChatModel,
+  testChatModel,
+} from "@/lib/server/actions/settings";
+import type {
+  ChatModelOption,
+  SettingsDTO,
+} from "@/lib/server/settings-service";
+import { ModelOptions } from "@/components/model-picker";
+
+/**
+ * G10 / 001 T106 (FR-030, FR-031, FR-025): provider status (configured or missing, never
+ * values), the default chat model with a test, per-persona overrides, and storage notes.
+ */
+const STATUS: Record<string, string> = {
+  configured: "Configured",
+  missing: "Not set",
+  key: "Configured (key)",
+  oidc: "Configured (Vercel)",
+};
+
+export function SettingsPanel() {
+  const id = useId();
+  const { data } = useStudio();
+  const [settings, setSettings] = useState<SettingsDTO | null>(null);
+  const [models, setModels] = useState<ChatModelOption[]>([]);
+  const [choice, setChoice] = useState<string>("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all([getSettings(), listChatModels()]).then(([s, m]) => {
+      if (!live) return;
+      if (s.ok) {
+        setSettings(s.data);
+        setChoice(s.data.defaultChosen ? s.data.defaultChatModel : "");
+      } else setError(s.error.message);
+      if (m.ok) setModels(m.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function save() {
+    setBusy("save");
+    setNotice(null);
+    setError(null);
+    const r = await setDefaultChatModel({ model: choice || null });
+    setBusy(null);
+    if (!r.ok) return setError(r.error.message);
+    const s = await getSettings();
+    if (s.ok) setSettings(s.data);
+    setNotice("Default model saved.");
+  }
+
+  async function test() {
+    setBusy("test");
+    setNotice(null);
+    setError(null);
+    const r = await testChatModel(choice ? { model: choice } : {});
+    setBusy(null);
+    if (!r.ok) return setError(r.error.message);
+    if (r.data.ok)
+      setNotice(`The model answered in ${r.data.latencyMs ?? "?"} ms.`);
+    else setError(r.data.error ?? "The model didn't answer.");
+  }
+
+  const personas = Object.values(data.personas)
+    .filter((p) => p.live)
+    .map((p) => p.persona);
+  const label = (modelId: string) =>
+    models.find((m) => m.id === modelId)?.label ?? modelId;
+
+  return (
+    <main className="editor-page">
+      <div className="editor-heading">
+        <div>
+          <span className="eyebrow">YOUR WORKSPACE</span>
+          <h1>Studio settings</h1>
+          <p>Your personas, your knowledge, your control.</p>
+        </div>
+        <Settings2 />
+      </div>
+
+      <section className="editor-surface" aria-labelledby={`${id}-providers`}>
+        <h3 id={`${id}-providers`}>Model providers</h3>
+        <p>
+          Keys live in your deployment&rsquo;s environment variables. This page
+          shows whether they&rsquo;re set, never their values.
+        </p>
+        {!settings && !error && <p>Loading…</p>}
+        {settings && (
+          <dl className="settings-status">
+            <div className="tool-setting">
+              <dt>Ollama Cloud (OLLAMA_API_KEY)</dt>
+              <dd>
+                <Badge variant="outline">
+                  {STATUS[settings.providers.ollama]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="tool-setting">
+              <dt>Vercel AI Gateway (other providers)</dt>
+              <dd>
+                <Badge variant="outline">
+                  {STATUS[settings.providers.gateway]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="tool-setting">
+              <dt>OpenAI-compatible endpoint (OPENAI_COMPATIBLE_BASE_URL)</dt>
+              <dd>
+                <Badge variant="outline">
+                  {STATUS[settings.providers.openaiCompatible]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="tool-setting">
+              <dt>Embeddings</dt>
+              <dd>
+                {settings.embeddings === "none"
+                  ? "Off (keyword search only)"
+                  : settings.embeddings === "gateway"
+                    ? "Through the AI Gateway"
+                    : "OpenAI-compatible endpoint"}
+              </dd>
+            </div>
+            <div className="tool-setting">
+              <dt>Knowledge processing</dt>
+              <dd>
+                {settings.ingestion === "queue"
+                  ? "Background queue"
+                  : "Inline (while you wait)"}
+              </dd>
+            </div>
+          </dl>
+        )}
+        {settings?.chatProvider === "missing" && (
+          <p role="alert" className="text-destructive">
+            No chat model provider is set. Add OLLAMA_API_KEY, connect the
+            Vercel AI Gateway, or set OPENAI_COMPATIBLE_BASE_URL, then redeploy.
+          </p>
+        )}
+      </section>
+
+      <section className="editor-surface" aria-labelledby={`${id}-model`}>
+        <h3 id={`${id}-model`}>Default chat model</h3>
+        <p>
+          Used by every persona that doesn&rsquo;t choose its own model in its
+          Soul tab.
+        </p>
+        <label htmlFor={`${id}-default`}>Model</label>
+        <select
+          id={`${id}-default`}
+          value={choice}
+          onChange={(e) => setChoice(e.target.value)}
+          disabled={!settings}
+        >
+          <option value="">
+            Deployment default
+            {settings ? ` (${label(settings.deploymentDefault)})` : ""}
+          </option>
+          <ModelOptions models={models} />
+        </select>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            disabled={!settings || busy !== null}
+            onClick={() => void save()}
+          >
+            {busy === "save" ? "Saving…" : "Save"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!settings || busy !== null}
+            onClick={() => void test()}
+          >
+            {busy === "test" ? "Testing…" : "Test this model"}
+          </Button>
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+      </section>
+
+      <section className="editor-surface" aria-labelledby={`${id}-personas`}>
+        <h3 id={`${id}-personas`}>Personas</h3>
+        {personas.length === 0 && <p>No personas yet.</p>}
+        {personas.map((persona) => (
+          <div className="tool-setting" key={persona.id}>
+            <span>
+              {persona.name}
+              <small>
+                {persona.chatModel
+                  ? `Model: ${label(persona.chatModel)}`
+                  : "Model: workspace default"}
+              </small>
+            </span>
+            <span className="flex gap-3">
+              <Link href={`/personas/${persona.id}/edit?tab=soul`}>
+                Model &amp; soul
+              </Link>
+              <Link href={`/personas/${persona.id}/edit?tab=tools`}>
+                Tools &amp; permissions
+              </Link>
+            </span>
+          </div>
+        ))}
+        <h3>Storage</h3>
+        <p>
+          Personas you create, their knowledge and their conversations are saved
+          to your deployment&rsquo;s database. Sample personas, when shown in
+          development, are synthetic and never saved.
+        </p>
+      </section>
+    </main>
+  );
+}

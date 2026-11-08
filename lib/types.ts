@@ -159,6 +159,8 @@ export type StudioData = {
   roomTurns: Record<string, RoomTurn[]>;
   /** How knowledge files are uploaded: presigned Vercel Blob or the local dev store. */
   uploadMode?: "blob" | "local";
+  /** Later-phase areas, off until built (001 T108, `workspace_settings.features`). */
+  features?: { rooms: boolean; evolution: boolean };
 };
 export type ChatStatus = "idle" | "streaming" | "error";
 export type ChatController = {

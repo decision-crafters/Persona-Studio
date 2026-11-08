@@ -33,6 +33,7 @@ import {
   ImportPersona,
   VersionsList,
 } from "./persona-portability";
+import { ModelPicker } from "./model-picker";
 export const editorTabs: EditorTab[] = [
   "soul",
   "knowledge",
@@ -307,6 +308,16 @@ export function PersonaEditor({
                     onChange={(e) => change({ voiceGuide: e.target.value })}
                   />
                 </Field>
+                {(data.live || createMode) && (
+                  <Field>
+                    <FieldLabel htmlFor="chat-model">Chat model</FieldLabel>
+                    <ModelPicker
+                      id="chat-model"
+                      value={persona.chatModel}
+                      onChange={(chatModel) => change({ chatModel })}
+                    />
+                  </Field>
+                )}
               </FieldGroup>
             </div>
           </TabsContent>

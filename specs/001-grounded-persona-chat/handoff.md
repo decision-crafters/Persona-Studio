@@ -577,3 +577,15 @@ tool-permission behavior need a review from a maintainer other than the author
     persona-portability (10, incl. a credential check against real stored secrets) and
     retrieval-isolation (V8); e2e `persona-portability.spec.ts` (V2, V13).
   - **Needs the owner's review** (persona delete and export touch FR-002 and C-12).
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 brief (`roadmap-reviews/brief-2026-11-08T0200.md`,
+  PROCEED WITH UPDATES); the owner chose: trim the mock layer but keep the mock model, keep
+  the Sample personas behind the dev flag, move T115 (Deploy button) to R12. ROADMAP.md
+  1.10.0: R5 done, R6 scope and decisions, R6 in progress. R6 PR 1 on branch
+  `r6-part1-settings`: T105–T108.
+  - Settings service and actions; a reply uses persona → workspace → deployment model;
+    migration 0006 makes the workspace default optional; the model list includes Ollama
+    Cloud and, when configured, Vercel AI Gateway models (owner request); `testChatModel`
+    counts against the reply limit. Settings page, Soul-tab model picker, later-phase
+    links hidden, mock footer removed.
+  - Found for PR 2: the sidebar's section labels fail colour contrast (axe "serious") on
+    every page; T110/T111 fix it and raise all specs to serious + critical.

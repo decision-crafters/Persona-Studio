@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Menu, Sparkles } from "lucide-react";
 import type { PersonaData, Room, StudioViewer } from "@/lib/types";
+import { useStudio } from "./studio-provider";
 export function StudioTopbar({
   viewer,
   pathname,
@@ -52,9 +53,11 @@ export function StudioTopbar({
         <span>{title}</span>
       </div>
       <div className="topbar-right">
-        <Link href="/evolution" aria-label="View updates">
-          <Sparkles size={16} />
-        </Link>
+        {useStudio().data.features?.evolution && (
+          <Link href="/evolution" aria-label="View updates">
+            <Sparkles size={16} />
+          </Link>
+        )}
         <span className="profile-avatar small">{viewer.initials}</span>
       </div>
     </header>
