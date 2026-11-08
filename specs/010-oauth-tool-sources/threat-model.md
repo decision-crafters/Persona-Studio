@@ -4,7 +4,7 @@ These rows extend [009's threat model](../009-security-hardening/threat-model.md
 attacker ids (A1–A6). When 010 ships, they move into that file under a new area **T
 (tokens and sign-in)**. Each row closes the way 009 rows do: a test that fails with its control
 removed (a removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`),
-or the owner's written acceptance. Status at planning time: every row is **open**.
+or the owner's written acceptance. Status at planning time: every row was **open**. **Moved into [009's threat model](../009-security-hardening/threat-model.md) as area T on 2026-11-07, all closed** (PRs #35–#40); that file is the source of truth.
 
 | Id  | Risk                                                                                                               | Attacker   | Control                                                                                                                                                    | Test (planned)                                                                                            |
 | --- | ------------------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |

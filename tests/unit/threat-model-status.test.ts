@@ -59,8 +59,9 @@ describe("threat-model status (US1)", () => {
       "utf8",
     );
     const r = evaluateThreatModel(md);
-    expect(r.rows.length).toBe(50);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(50);
+    // 50 rows from 009, plus T1–T11 from 010 (OAuth sign-in).
+    expect(r.rows.length).toBe(61);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(61);
     expect(r.rows.every((x) => x.state !== "unknown")).toBe(true);
   });
 });

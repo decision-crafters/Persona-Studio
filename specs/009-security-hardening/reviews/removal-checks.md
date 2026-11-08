@@ -219,3 +219,13 @@ The touched file was checksummed before and after the run, and was identical.
 | Row | Control disabled                                                                                     | Tests run                                 | Result: failing tests                                                                                                                         |
 | --- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | T7  | `signOutConnection` revokes but doesn't delete the stored tokens (`lib/server/mcp/oauth/sign-in.ts`) | `tests/integration/oauth-signout.test.ts` | 3 failed, including "revocation fails: tokens are still deleted (failed)" and "no revocation offered: tokens are still deleted (not_offered)" |
+
+### 2026-11-07, base `ba8ba1a`+PR #39, branch `010-part6-polish` (010 OAuth, row T5)
+
+The touched file was checksummed before and after the run, and was identical.
+
+| Row | Control disabled                                                           | Tests run                | Result: failing tests                                                                |
+| --- | -------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| T5  | The OAuth redaction patterns removed from `redact()` (`lib/server/log.ts`) | `tests/unit/log.test.ts` | 1 failed: "010 T5: removes OAuth values from JSON, form bodies, URLs and Basic auth" |
+
+Note: `tests/integration/oauth-secrets.test.ts` (the end-to-end sweep) still passed with the patterns removed, because `@ai-sdk/mcp` 2.0.82 replaces a provider's error body with "[object Response]", so echoed secrets never reach our logger. The unit test is the control's evidence; the sweep would catch a future library version that surfaces the body.

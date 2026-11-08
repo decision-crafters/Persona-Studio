@@ -7,8 +7,14 @@ import {
   secretKeyId,
   type Keyring,
 } from "./crypto";
+import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import type { Db } from "./db/client";
-import { toolSources } from "./db/schema";
+import {
+  oauthClients,
+  oauthConnections,
+  oauthPendingSignIns,
+  toolSources,
+} from "./db/schema";
 
 /**
  * Moves every stored secret to the current encryption key (009 FR-015, threat-model K3,
@@ -44,6 +50,57 @@ export function checkRotationKeys(
   return { current: ring.current, previous: ring.previous };
 }
 
+type SecretColumn = {
+  label: string;
+  /** The column's property name in the Drizzle table (for `.set()`). */
+  key: string;
+  table: AnyPgTable;
+  id: AnyPgColumn;
+  column: AnyPgColumn;
+};
+
+/**
+ * Every encrypted column (009 K1–K3, 010 FR-013). A new secret column must be added
+ * here; `secrets-rotate.test.ts` checks each one.
+ */
+export const SECRET_COLUMNS: SecretColumn[] = [
+  {
+    label: "tool_sources.auth_header_ciphertext",
+    key: "authHeaderCiphertext",
+    table: toolSources,
+    id: toolSources.id,
+    column: toolSources.authHeaderCiphertext,
+  },
+  {
+    label: "oauth_connections.access_token_ciphertext",
+    key: "accessTokenCiphertext",
+    table: oauthConnections,
+    id: oauthConnections.id,
+    column: oauthConnections.accessTokenCiphertext,
+  },
+  {
+    label: "oauth_connections.refresh_token_ciphertext",
+    key: "refreshTokenCiphertext",
+    table: oauthConnections,
+    id: oauthConnections.id,
+    column: oauthConnections.refreshTokenCiphertext,
+  },
+  {
+    label: "oauth_clients.client_secret_ciphertext",
+    key: "clientSecretCiphertext",
+    table: oauthClients,
+    id: oauthClients.id,
+    column: oauthClients.clientSecretCiphertext,
+  },
+];
+
+async function readColumn(db: Db, c: SecretColumn) {
+  return (await db
+    .select({ id: c.id, ciphertext: c.column })
+    .from(c.table)
+    .where(isNotNull(c.column))) as { id: string; ciphertext: Buffer }[];
+}
+
 export async function rotateSecrets(
   db: Db,
   opts: {
@@ -55,17 +112,8 @@ export async function rotateSecrets(
 ): Promise<RotateResult> {
   const ring = checkRotationKeys(opts.env ?? process.env);
   const currentId = keyIdOf(ring.current).toString("hex");
-
-  const rows = await db
-    .select({
-      id: toolSources.id,
-      ciphertext: toolSources.authHeaderCiphertext,
-    })
-    .from(toolSources)
-    .where(isNotNull(toolSources.authHeaderCiphertext));
-
   const result: RotateResult = {
-    checked: rows.length,
+    checked: 0,
     rotated: 0,
     wouldRotate: 0,
     skipped: 0,
@@ -73,59 +121,60 @@ export async function rotateSecrets(
     failedIds: [],
     remainingOnPrevious: 0,
   };
-  for (const row of rows) {
-    const payload = Buffer.from(row.ciphertext!);
-    let id: string;
-    try {
-      id = secretKeyId(payload);
-    } catch {
-      result.failed++;
-      result.failedIds.push(row.id);
-      continue;
+
+  for (const c of SECRET_COLUMNS) {
+    const rows = await readColumn(db, c);
+    result.checked += rows.length;
+    for (const row of rows) {
+      const payload = Buffer.from(row.ciphertext);
+      let id: string;
+      try {
+        id = secretKeyId(payload);
+      } catch {
+        result.failed++;
+        result.failedIds.push(row.id);
+        continue;
+      }
+      if (id === currentId) {
+        result.skipped++;
+        continue;
+      }
+      let plaintext: string;
+      try {
+        plaintext = decryptSecret(payload, ring);
+      } catch {
+        result.failed++;
+        result.failedIds.push(row.id);
+        continue;
+      }
+      if (opts.dryRun) {
+        result.wouldRotate++;
+        continue;
+      }
+      if (opts.limit !== undefined && result.rotated >= opts.limit) continue;
+      // Compare-and-set: only if the row still holds the value we read.
+      await db
+        .update(c.table)
+        .set({ [c.key]: encryptSecret(plaintext, ring.current) } as never)
+        .where(and(eq(c.id, row.id), eq(c.column, payload)));
+      result.rotated++;
     }
-    if (id === currentId) {
-      result.skipped++;
-      continue;
-    }
-    let plaintext: string;
-    try {
-      plaintext = decryptSecret(payload, ring);
-    } catch {
-      result.failed++;
-      result.failedIds.push(row.id);
-      continue;
-    }
-    if (opts.dryRun) {
-      result.wouldRotate++;
-      continue;
-    }
-    if (opts.limit !== undefined && result.rotated >= opts.limit) continue;
-    await db
-      .update(toolSources)
-      .set({ authHeaderCiphertext: encryptSecret(plaintext, ring.current) })
-      .where(
-        and(
-          eq(toolSources.id, row.id),
-          eq(toolSources.authHeaderCiphertext, payload),
-        ),
-      );
-    result.rotated++;
   }
 
-  // Final check: nothing readable only with the previous key may remain.
   if (!opts.dryRun) {
-    const after = await db
-      .select({ ciphertext: toolSources.authHeaderCiphertext })
-      .from(toolSources)
-      .where(isNotNull(toolSources.authHeaderCiphertext));
-    for (const r of after) {
-      try {
-        if (secretKeyId(r.ciphertext!) !== currentId)
+    // 010: sign-ins in progress last 10 minutes at most; they are deleted, not rotated,
+    // and an in-flight sign-in simply starts again.
+    await db.delete(oauthPendingSignIns);
+    // Final check: nothing readable only with the previous key may remain.
+    for (const c of SECRET_COLUMNS)
+      for (const r of await readColumn(db, c)) {
+        try {
+          if (secretKeyId(r.ciphertext) !== currentId)
+            result.remainingOnPrevious++;
+        } catch {
           result.remainingOnPrevious++;
-      } catch {
-        result.remainingOnPrevious++;
+        }
       }
-    }
     result.remainingOnPrevious -= result.failed;
   }
   return result;

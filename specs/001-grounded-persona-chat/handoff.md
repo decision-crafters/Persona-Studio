@@ -14,7 +14,7 @@ the next agent.
 | Packet commit's parent | see `git log -1 --format=%H -- specs/001-grounded-persona-chat/handoff.md`                                          |
 | Feature directory      | `specs/001-grounded-persona-chat` (this is a folder, not a git branch, even though `spec.md` says "Feature Branch") |
 | Roadmap stage done     | R4 (US4), verified live 2026-11-06 (`checklists/r4-live-check.md`)                                                  |
-| Next stage             | **Spec 010 (OAuth sign-in), then R5 (US5)** (see §4 order of work)                                                  |
+| Next stage             | **R5 (US5)**, then R6, then R12 (see §4 order of work); 010 is implemented                                          |
 
 Check the pin before you do anything:
 
@@ -76,7 +76,8 @@ research and books come after it (Q9, owner decision 2026-11-06). Work in this o
    (T082–T088). Implement it with `SPECIFY_FEATURE_DIRECTORY=specs/009-security-hardening`,
    starting with Phase 2 (T082 moves the mock model first) and the US1 removal checks. It
    gates R11 and R12.
-4. **Spec 010** (`specs/010-oauth-tool-sources`, OAuth sign-in for tool sources): **next,
+4. ~~**Spec 010**~~ **implemented 2026-11-07** (PRs #35–#40; ROADMAP.md 1.8.3). Was:
+   (`specs/010-oauth-tool-sources`, OAuth sign-in for tool sources): **next,
    owner decision 2026-11-07**, so the R12 guide can list OAuth servers as supported at
    release. Six PRs per `tasks.md` (PR 1 foundation: T001–T013). Every PR needs the
    owner's recorded comment review (Q14). Implement with
@@ -540,4 +541,17 @@ tool-permission behavior need a review from a maintainer other than the author
   sign-in. The Tools tab shows the client form with the exact callback address and a Copy
   button. A third e2e fake server (registration off, client registered by hand) covers it
   in the browser.
+  - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-07 · Claude Code (Opus 5.5) · 010 PR 6 (polish) on branch `010-part6-polish`:
+  T043–T050. Key rotation now walks every encrypted column (`SECRET_COLUMNS`: header token,
+  OAuth access and refresh tokens, client secret; pending sign-ins deleted), with a guard
+  test that every `*_ciphertext` column is listed. Secrets sweep (`oauth-secrets.test.ts`)
+  and an OAuth redaction unit test with a removal check (T5). Rows T1–T11 moved into 009's
+  threat model, all closed (61 rows: 58 closed, 2 accepted, only L2 open, Q10). Guide
+  section `docs/connecting-mcp-servers.md` (OAuth). ROADMAP.md 1.8.3: 010 implemented.
+  - Quickstart run (T049): typecheck, lint, format clean; unit 205, integration 229; full
+    e2e 12 passed / 8 skipped (mobile duplicates), with `E2E_PORT=3197` locally.
+  - New baseline: unit 205, integration 229, e2e 12 passed / 8 skipped.
+  - Open for later: R5's persona export must leave out every `*_ciphertext` column; a
+    manual check against one real OAuth provider before 010 becomes `verified`.
   - **Needs the owner's recorded review** (tool behaviour).
