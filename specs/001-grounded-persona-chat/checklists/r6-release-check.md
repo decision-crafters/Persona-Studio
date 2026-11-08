@@ -76,19 +76,30 @@ automatic registration:
 2. Set one read tool to Needs approval; ask a question that uses it; approve the card.
 3. **Sign out**; confirm in the provider's settings that the app's access is gone.
 
-| Step                             | Result  | Notes |
-| -------------------------------- | ------- | ----- |
-| Sign in and tools listed         | pending |       |
-| Approved call ran once           | pending |       |
-| Sign-out revoked at the provider | pending |       |
+| Step                             | Result        | Notes                                                                                                                                                                                                                     |
+| -------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign in and tools listed         | pass          | Notion (`https://mcp.notion.com/mcp`): the app detected the sign-in, registered itself, owner approved at Notion; Connected, every tool Off and classified Read or Write                                                  |
+| Approved call ran once           | pass          | `notion-search` set to Needs approval; one card with the full request; owner approved; "completed"; answer cited the tool result                                                                                          |
+| Sign-out revoked at the provider | not confirmed | App showed "Access was revoked at mcp.notion.com" and deleted its tokens, but Notion's developers page (Connections) still listed "Persona Studio" (first connected and last used 2026-11-08); the owner removes it there |
+
+Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
+
+1. After the Notion consent, the browser landed on the persona's chat, not the Tools tab
+   (spec flow says Tools tab).
+2. After approving the card, the user message's time changed from 11:56 to 11:59, so it
+   reads as later than the reply.
+3. Row 3: whether Notion keeps the connection entry after a successful revocation (the app
+   only learns that the revocation request was accepted) needs a check against Notion's
+   docs or a second session that tries the old refresh token. Until then 010 stays
+   `implemented`, not `verified`.
 
 ## Sign-off
 
-| Field             | Value                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| Live session date | 2026-11-08 (deploy check); 010 check still pending                                 |
-| Result            | Core flow passes live (V1–V6, V16); SC-011 not met as run                          |
-| Follow-ups        | `framework` in `vercel.json`; Blob setup docs; re-time in R12; 010 check on lumina |
+| Field             | Value                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Live session date | 2026-11-08 (deploy check); 010 check still pending                                                                         |
+| Result            | Core flow passes live (V2–V6, V16; V1 partial); SC-011 not met as run; 010 rows 1–2 pass, row 3 not confirmed              |
+| Follow-ups        | `framework` in `vercel.json`; Blob setup docs; re-time in R12; 010 row 3 (provider revocation) and the two 010 UI findings |
 
 When every row has a result, R6 can be debriefed (`/speckit-roadmap-debrief`), and 010 can
 move to `verified` if its three rows pass.
