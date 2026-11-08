@@ -74,4 +74,17 @@ test("OAuth tool source: sign in, come back connected, reuse in a second persona
   await expect(shared.getByTestId("oauth-status")).toContainText(
     "Shared with: OAuth Keeper, OAuth Second",
   );
+
+  // US3: signing out names both personas, revokes, and disconnects both.
+  await shared.getByRole("button", { name: /^Sign out of/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("list", { name: "Personas that will be disconnected" }),
+  ).toContainText("OAuth Keeper");
+  await expect(dialog).toContainText("OAuth Second");
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByText(/^Signed out\. Access was revoked at/),
+  ).toBeVisible();
+  await expect(shared.getByText("Not connected · sign in")).toBeVisible();
 });

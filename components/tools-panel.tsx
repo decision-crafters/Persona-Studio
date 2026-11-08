@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   KeyRound,
   LogIn,
+  LogOut,
   Plug,
   Plus,
   RefreshCw,
@@ -26,9 +27,11 @@ import {
   acceptToolDrift,
   addToolSource,
   listToolSources,
+  oauthSignOutImpact,
   removeToolSource,
   setToolPermission,
   setToolSourceAuthMethod,
+  signOutOAuth,
   startOAuthSignIn,
   testToolSource,
   toolSourceNotices,
@@ -73,6 +76,14 @@ const REVOKED: Record<string, string> = {
     "The provider doesn't offer revocation; tokens were deleted here. Revoke access at the provider if you want it removed there too.",
   failed:
     "Tokens were deleted here, but the provider didn't confirm revocation. Revoke access at the provider if you want it removed there too.",
+};
+
+const SIGNED_OUT: Record<string, (provider: string) => string> = {
+  yes: (p) => `Signed out. Access was revoked at ${p}.`,
+  not_offered: (p) =>
+    `Signed out and tokens deleted here. ${p} doesn't offer revocation, so revoke access there if you want it removed too.`,
+  failed: (p) =>
+    `Signed out and tokens deleted here, but ${p} didn't confirm revocation. Revoke access there if you want it removed too.`,
 };
 
 const hostOf = (url: string) => {
@@ -126,6 +137,11 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
   const [adding, setAdding] = useState(false);
   const [loopbackOptIn, setLoopbackOptIn] = useState(false);
   const [removing, setRemoving] = useState<Source | null>(null);
+  const [signingOut, setSigningOut] = useState<{
+    connectionId: string;
+    provider: string;
+    personas: { id: string; name: string }[];
+  } | null>(null);
   const [switching, setSwitching] = useState<{
     id: string;
     name: string;
@@ -463,6 +479,34 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                     : `Sign in with ${source.oauth?.provider ?? hostOf(source.url)}`}
               </Button>
             )}
+            {source.authMethod === "oauth" &&
+              source.oauth?.status === "connected" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={`Sign out of ${source.oauth.provider} for ${source.name}`}
+                  disabled={busy !== null}
+                  onClick={() => {
+                    const oauth = source.oauth!;
+                    void run(`signout-${source.id}`, async () => {
+                      const r = await oauthSignOutImpact({
+                        connectionId: oauth.connectionId,
+                      });
+                      if (r.ok)
+                        setSigningOut({
+                          connectionId: oauth.connectionId,
+                          provider: oauth.provider,
+                          personas: r.data.personas,
+                        });
+                      return r;
+                    });
+                  }}
+                >
+                  <LogOut />
+                  Sign out
+                </Button>
+              )}
           </div>
           {switching?.id === source.id && (
             <div role="group" aria-label={`Header token for ${source.name}`}>
@@ -638,6 +682,52 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
         </section>
       ))}
       {loaded && !sources.length && !adding && <p>No tool sources yet.</p>}
+
+      <Dialog
+        open={signingOut !== null}
+        onOpenChange={(open) => !open && setSigningOut(null)}
+      >
+        <DialogContent>
+          <DialogTitle>Sign out of {signingOut?.provider}?</DialogTitle>
+          <DialogDescription>
+            This disconnects the server for{" "}
+            {signingOut?.personas.length === 1
+              ? "this persona"
+              : "every persona that shares the sign-in"}
+            . The provider is asked to revoke access, and the tokens are deleted
+            here either way.
+          </DialogDescription>
+          {signingOut && (
+            <ul aria-label="Personas that will be disconnected">
+              {signingOut.personas.map((p) => (
+                <li key={p.id}>{p.name}</li>
+              ))}
+            </ul>
+          )}
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                const s = signingOut;
+                setSigningOut(null);
+                if (s)
+                  void run(`signout-${s.connectionId}`, async () => {
+                    const r = await signOutOAuth({
+                      connectionId: s.connectionId,
+                    });
+                    if (r.ok) setNotice(SIGNED_OUT[r.data.revoked](s.provider));
+                    return r;
+                  });
+              }}
+            >
+              Sign out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={removing !== null}

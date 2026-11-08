@@ -180,7 +180,7 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ### Tests first
 
-- [ ] T035 [P] [US3] _(Partly done in PR 2: removal-last, switch-away, not offered, failed and redirect cases are in `oauth-revoke.test.ts`; the persona-delete case too; the sign-out cases remain.)_ Write `tests/integration/oauth-signout.test.ts` (FR-012, SC-006, T7):
+- [x] T035 [P] [US3] _(Partly done in PR 2: removal-last, switch-away, not offered, failed and redirect cases are in `oauth-revoke.test.ts`; the persona-delete case too; the sign-out cases remain.)_ Write `tests/integration/oauth-signout.test.ts` (FR-012, SC-006, T7):
   - `oauthSignOutImpact` lists both personas;
   - `signOutOAuth` revokes the refresh token, then the access token, at the fake `/revoke`, returns `revoked: "yes"`, and leaves zero ciphertext in `oauth_connections`;
   - with revocation off it returns `not_offered`, and with `/revoke` answering 500 it returns `failed`, and in both cases the tokens are deleted;
@@ -192,9 +192,9 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 ### Implementation
 
 - [x] T036 [P] [US3] Create `lib/server/mcp/oauth/revoke.ts` (research R2): RFC 7009 revocation, refresh token first. Client authentication follows the metadata `revocation_endpoint_auth_methods_supported` (`client_secret_basic`, `client_secret_post`, or `client_id` only). It uses `guardedToolFetch`, has a 10 s limit, and returns `yes`, `not_offered` or `failed`. It never logs the response body.
-- [ ] T037 [US3] _(Partly done in PR 2: `releaseConnection` with revocation is called from `removeToolSource`, `setToolSourceAuthMethod` and `updateToolSource`; persona delete also releases its sign-ins (with a test and removal check); sign-out and the impact query remain.)_ Add `signOutConnection` and `releaseConnection` (last-reference) to `lib/server/mcp/oauth/sign-in.ts`, and call them from `removeToolSource` and `setToolSourceAuthMethod` in `lib/server/tool-service.ts`, from `deletePersona` in `lib/server/persona-delete.ts` (before the cascade, using the sources being deleted), and from the new actions `oauthSignOutImpact` and `signOutOAuth` in `lib/server/actions/tools.ts`. Make T035 pass.
-- [ ] T038 [P] [US3] Add a Sign out button and a confirm dialog in `components/tools-panel.tsx`. The dialog lists the persona names from `oauthSignOutImpact`, and after sign-out a message reflects `revoked` ("Revoked at {provider}", or "Tokens deleted here; revoke access at {provider} if you want it removed there too"). It uses the existing `components/ui` AlertDialog, so it is keyboard operable.
-- [ ] T039 [US3] Removal check for T7 (skip the token deletion when revocation fails). Log it.
+- [x] T037 [US3] _(Partly done in PR 2: `releaseConnection` with revocation is called from `removeToolSource`, `setToolSourceAuthMethod` and `updateToolSource`; persona delete also releases its sign-ins (with a test and removal check); sign-out and the impact query remain.)_ Add `signOutConnection` and `releaseConnection` (last-reference) to `lib/server/mcp/oauth/sign-in.ts`, and call them from `removeToolSource` and `setToolSourceAuthMethod` in `lib/server/tool-service.ts`, from `deletePersona` in `lib/server/persona-delete.ts` (before the cascade, using the sources being deleted), and from the new actions `oauthSignOutImpact` and `signOutOAuth` in `lib/server/actions/tools.ts`. Make T035 pass.
+- [x] T038 [P] [US3] Add a Sign out button and a confirm dialog in `components/tools-panel.tsx`. The dialog lists the persona names from `oauthSignOutImpact`, and after sign-out a message reflects `revoked` ("Revoked at {provider}", or "Tokens deleted here; revoke access at {provider} if you want it removed there too"). It uses the existing `components/ui` AlertDialog, so it is keyboard operable.
+- [x] T039 [US3] Removal check for T7 (skip the token deletion when revocation fails). Log it.
 
 ---
 
