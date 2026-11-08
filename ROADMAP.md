@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.11.0 → 1.11.1
+Bump rationale: PATCH. Status transition only: 010 implemented → verified after the live
+check against a real provider (owner decision 2026-11-08 on the revocation row).
+
+Changes this revision:
+  - 010 implemented → verified (debrief F2 closed; notes record the Notion check)
+
+Specs affected: 010
+Open questions added/resolved: none
+
+Previous revisions: 1.11.0 (2026-11-08) 011 added. Before that:
 Version change: 1.10.0 → 1.11.0
 Bump rationale: MINOR. New planned spec 011 (Artifacts) added to the backlog. No decision
 reversed; no stage status changed.
@@ -760,7 +771,7 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 010 — OAuth sign-in for tool sources [status: implemented]
+### 010 — OAuth sign-in for tool sources [status: verified]
 
 - **Description:** connect MCP servers that only offer an OAuth sign-in, not a fixed header
   token, so more official servers work without a bridge.
@@ -796,7 +807,15 @@ first release.
   capped metadata reads). Behaviour change beyond 010, accepted by the owner: an approved
   call whose source can't open (any source, header tokens included) is recorded as failed
   instead of staying "approved" (#37). Becomes `verified` after a manual check against one
-  real provider (quickstart; debrief F2).
+  real provider (quickstart; debrief F2). **Verified 2026-11-08** against Notion's MCP
+  server on lumina (`specs/001-grounded-persona-chat/checklists/r6-release-check.md`):
+  sign-in with automatic registration and an approved read call pass. Sign-out sent the
+  revocation and deleted the app's tokens; Notion still listed the connection afterwards,
+  and its revocation can't be observed from outside (its admin docs treat tokens and the
+  connection record separately). The owner accepted that row as "app side verified;
+  provider behaviour not observable" and removed the Notion connection by hand. Two UI
+  follow-ups: return to the Tools tab after consent; a user message's time changes when a
+  card is approved.
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -943,4 +962,4 @@ first release.
 
 ---
 
-**Version**: 1.11.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.11.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
