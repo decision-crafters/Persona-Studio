@@ -600,8 +600,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       requireAuth: process.env.FAKE_MCP_AUTH,
       failLookup: process.env.FAKE_MCP_FAIL === "1",
       // 010: FAKE_MCP_OAUTH=1 serves an OAuth-protected MCP and a fake sign-in server.
-      ...(process.env.FAKE_MCP_OAUTH === "1" ? { oauth: {} } : {}),
+      ...(process.env.FAKE_MCP_OAUTH === "1"
+        ? {
+            oauth: {
+              // FAKE_MCP_OAUTH_NO_REGISTRATION=1: the owner must enter a client (US4).
+              registration: process.env.FAKE_MCP_OAUTH_NO_REGISTRATION !== "1",
+            },
+          }
+        : {}),
     },
     port,
-  ).then((fake) => console.log(`Fake MCP server on ${fake.url}`));
+  ).then((fake) => {
+    // FAKE_MCP_OAUTH_CLIENT="id|secret|redirectUri": a client registered by hand.
+    const [id, secret, redirect] = (
+      process.env.FAKE_MCP_OAUTH_CLIENT ?? ""
+    ).split("|");
+    if (id && redirect)
+      fake.oauth.clients.set(id, {
+        secret: secret || undefined,
+        redirectUris: [redirect],
+      });
+    console.log(`Fake MCP server on ${fake.url}`);
+  });
 }

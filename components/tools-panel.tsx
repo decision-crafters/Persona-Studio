@@ -29,6 +29,7 @@ import {
   listToolSources,
   oauthSignOutImpact,
   removeToolSource,
+  saveOAuthClient,
   setToolPermission,
   setToolSourceAuthMethod,
   signOutOAuth,
@@ -137,6 +138,14 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
   const [adding, setAdding] = useState(false);
   const [loopbackOptIn, setLoopbackOptIn] = useState(false);
   const [removing, setRemoving] = useState<Source | null>(null);
+  const [clientForm, setClientForm] = useState<{
+    sourceId: string;
+    provider: string;
+    redirectUri: string;
+    clientId: string;
+    clientSecret: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [signingOut, setSigningOut] = useState<{
     connectionId: string;
     provider: string;
@@ -462,12 +471,14 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                       );
                       return { ok: true };
                     }
-                    return {
-                      ok: false,
-                      error: {
-                        message: `${r.data.provider} needs a registered app before you can sign in. Register one with the provider using this callback address: ${r.data.redirectUri}`,
-                      },
-                    };
+                    setClientForm({
+                      sourceId: source.id,
+                      provider: r.data.provider,
+                      redirectUri: r.data.redirectUri,
+                      clientId: "",
+                      clientSecret: "",
+                    });
+                    return { ok: true };
                   })
                 }
               >
@@ -508,6 +519,126 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                 </Button>
               )}
           </div>
+          {clientForm?.sourceId === source.id && (
+            <div
+              role="group"
+              aria-label={`Registered app for ${clientForm.provider}`}
+            >
+              <p>
+                {clientForm.provider} doesn&rsquo;t let apps register
+                themselves. Register &ldquo;Persona Studio&rdquo; with the
+                provider, using this exact callback address, then enter the
+                client ID it gives you.
+              </p>
+              <p>
+                <code data-testid="oauth-callback-address">
+                  {clientForm.redirectUri}
+                </code>{" "}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(clientForm.redirectUri)
+                      .then(() => setCopied(true))
+                      .catch(() => {});
+                  }}
+                >
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </p>
+              <small>
+                A preview deployment has a different address, so a registered
+                app works reliably only on a stable URL.
+              </small>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-client-id-${source.id}`}>
+                    Client ID
+                  </FieldLabel>
+                  <Input
+                    id={`${formId}-client-id-${source.id}`}
+                    maxLength={255}
+                    autoComplete="off"
+                    value={clientForm.clientId}
+                    onChange={(e) =>
+                      setClientForm({ ...clientForm, clientId: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`${formId}-client-secret-${source.id}`}>
+                    Client secret (if the provider gave you one)
+                  </FieldLabel>
+                  <Input
+                    id={`${formId}-client-secret-${source.id}`}
+                    type="password"
+                    maxLength={1024}
+                    autoComplete="off"
+                    value={clientForm.clientSecret}
+                    onChange={(e) =>
+                      setClientForm({
+                        ...clientForm,
+                        clientSecret: e.target.value,
+                      })
+                    }
+                  />
+                  <small>
+                    Stored encrypted on the server and never shown again.
+                  </small>
+                </Field>
+              </FieldGroup>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy !== null || !clientForm.clientId.trim()}
+                  onClick={() => {
+                    const f = clientForm;
+                    // The secret leaves the browser's state as soon as it is sent.
+                    setClientForm(null);
+                    setCopied(false);
+                    void run(`client-${source.id}`, async () => {
+                      const r = await saveOAuthClient({
+                        toolSourceId: f.sourceId,
+                        clientId: f.clientId.trim(),
+                        ...(f.clientSecret
+                          ? { clientSecret: f.clientSecret }
+                          : {}),
+                      });
+                      if (r.ok && r.data.kind === "redirect") {
+                        window.location.assign(r.data.url);
+                        return { ok: true };
+                      }
+                      return r.ok
+                        ? {
+                            ok: false,
+                            error: {
+                              message:
+                                "The provider didn't accept that client. Check the client ID and the callback address.",
+                            },
+                          }
+                        : r;
+                    });
+                  }}
+                >
+                  Save and sign in
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setClientForm(null);
+                    setCopied(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
           {switching?.id === source.id && (
             <div role="group" aria-label={`Header token for ${source.name}`}>
               <FieldGroup>

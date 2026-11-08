@@ -533,3 +533,11 @@ tool-permission behavior need a review from a maintainer other than the author
   button and a confirm dialog listing the personas it disconnects; e2e extended. Removal
   check for T7 (sign-out) logged.
   - **Needs the owner's recorded review** (tool behaviour).
+- 2026-11-07 · Claude Code (Opus 5.5) · 010 PR 5 (US4, owner-entered client) on branch
+  `010-part5-manual-client`: T040–T042. `saveOAuthClient` (client ID 1–255 characters,
+  optional secret up to 1024, encrypted, never returned) re-discovers the listed sign-in
+  server, stores a `manual` client for this deployment's callback address, and starts the
+  sign-in. The Tools tab shows the client form with the exact callback address and a Copy
+  button. A third e2e fake server (registration off, client registered by hand) covers it
+  in the browser.
+  - **Needs the owner's recorded review** (tool behaviour).

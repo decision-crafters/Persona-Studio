@@ -12,6 +12,7 @@ import {
   completeSignIn,
   openSourceClient,
   releaseConnection,
+  saveManualClient,
   signOutConnection,
   startSignIn,
   type CallbackResult,
@@ -518,4 +519,34 @@ export async function signOutOAuth(
   );
   if (!revoked) return fail("not_found", "Sign-in not found");
   return ok({ revoked });
+}
+
+const manualClientSchema = z.object({
+  toolSourceId: z.string().min(1),
+  clientId: z.string().trim().min(1).max(255),
+  clientSecret: z
+    .string()
+    .max(1024)
+    .refine((v) => !/[\r\n]/.test(v), "The secret can't contain line breaks")
+    .optional(),
+});
+
+/** 010 US4: an owner-entered client, then the sign-in. The secret never comes back. */
+export async function saveOAuthClient(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+  input: unknown,
+): Promise<ActionResult<StartResult>> {
+  const parsed = manualClientSchema.safeParse(input);
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      "Enter the client ID (and the secret, if the provider gave you one)",
+    );
+  const { clientSecret, ...rest } = parsed.data;
+  return saveManualClient(db, ownerId, sessionId, {
+    ...rest,
+    ...(clientSecret ? { clientSecret } : {}),
+  });
 }
