@@ -611,3 +611,7 @@ tool-permission behavior need a review from a maintainer other than the author
   model and the Sample personas kept; Sample chats are read-only), T087 (mock tool timers
   and helpers removed), T112 (deployment-key sweep; fixed a real leak where "Test this
   model" returned raw provider error text, now redacted, removal check logged).
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 PR 5 (release check, part 1) on branch
+  `r6-part5-release`: AGENTS.md rewritten (T116); `checklists/r6-release-check.md` maps
+  V1–V16 to CI tests and holds the live-session tables (deploy timing, 010 real-provider
+  check). T117's live session is pending with the owner.
