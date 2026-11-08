@@ -22,7 +22,7 @@ async function loadMessages(personaId: string, conversationId: string) {
     owner.ownerId,
     rows.map((r) => r.id),
   );
-  // Proposal cards show the decision made since the reply (deleted reads as accepted).
+  // Proposal cards show the decision made since the reply, including a later delete (R6).
   const memoryIds = rows.flatMap((r) =>
     (r.parts as PersonaUIMessage["parts"]).flatMap((p) =>
       p.type === "data-memory-proposal" ? [p.data.memoryId] : [],
@@ -53,10 +53,7 @@ async function loadMessages(personaId: string, conversationId: string) {
               ...p,
               data: {
                 ...p.data,
-                status: ((s) =>
-                  s === "deleted" ? "accepted" : (s ?? p.data.status))(
-                  memory.get(p.data.memoryId),
-                ),
+                status: memory.get(p.data.memoryId) ?? p.data.status,
               },
             }
           : p,

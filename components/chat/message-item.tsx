@@ -5,7 +5,13 @@ import {
 } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Portrait } from "@/lib/personas";
-import type { CitationPartData, Message, Persona, ToolCall } from "@/lib/types";
+import type {
+  CitationPartData,
+  Message,
+  MessagePart,
+  Persona,
+  ToolCall,
+} from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
@@ -121,63 +127,137 @@ export function MessageItem({
             </ul>
           </details>
         )}
-        <Bubble variant="ghost">
-          <BubbleContent>
-            <div className="whitespace-pre-wrap">
-              {message.parts.map((part, i) => {
-                if (part.type !== "text") return null;
-                return splitMarkers(part.text, known).map((seg, j) =>
-                  seg.kind === "text" ? (
-                    <span key={`${i}-${j}`}>{seg.text}</span>
+        {/*
+          R6 (R3 carry-over): parts render in the order they happened, so text written
+          before a tool call sits above its card and the answer after it sits below. A
+          bubble appears only when it has text or a status to show (no empty bubble
+          while a card waits).
+        */}
+        {(() => {
+          type Block =
+            | {
+                kind: "text";
+                key: string;
+                parts: { i: number; text: string }[];
+              }
+            | { kind: "tool"; key: string; toolCallId: string }
+            | {
+                kind: "memory";
+                key: string;
+                part: Extract<MessagePart, { type: "data-memory-proposal" }>;
+              };
+          const blocks: Block[] = [];
+          message.parts.forEach((part, i) => {
+            if (part.type === "text") {
+              if (!part.text) return;
+              const last = blocks.at(-1);
+              if (last?.kind === "text")
+                last.parts.push({ i, text: part.text });
+              else
+                blocks.push({
+                  kind: "text",
+                  key: `text-${i}`,
+                  parts: [{ i, text: part.text }],
+                });
+            } else if (part.type === "tool-call")
+              blocks.push({
+                kind: "tool",
+                key: part.toolCallId,
+                toolCallId: part.toolCallId,
+              });
+            else if (part.type === "data-memory-proposal")
+              blocks.push({ kind: "memory", key: part.data.memoryId, part });
+          });
+          const statusNode =
+            streaming || status === "stopped" || status === "failed" ? (
+              <>
+                {streaming && (
+                  <span role="status" aria-label="Generating response">
+                    <span className="stream-cursor" />
+                    Thinking…
+                  </span>
+                )}
+                {status === "stopped" && (
+                  <span role="status"> Response stopped.</span>
+                )}
+                {status === "failed" && <span> Response failed.</span>}
+              </>
+            ) : null;
+          const lastText = blocks.findLastIndex((b) => b.kind === "text");
+          const extras = unplaced.length > 0 || statusNode;
+          const bubble = (
+            key: string,
+            parts: { i: number; text: string }[],
+            withExtras: boolean,
+          ) => (
+            <Bubble variant="ghost" key={key}>
+              <BubbleContent>
+                <div className="whitespace-pre-wrap">
+                  {parts.map(({ i, text }) =>
+                    splitMarkers(text, known).map((seg, j) =>
+                      seg.kind === "text" ? (
+                        <span key={`${i}-${j}`}>{seg.text}</span>
+                      ) : (
+                        chip(byLabel.get(seg.label)!, `${i}-${j}`)
+                      ),
+                    ),
+                  )}
+                  {withExtras && unplaced.map((c) => chip(c, c.citationId))}
+                  {withExtras && statusNode}
+                </div>
+              </BubbleContent>
+            </Bubble>
+          );
+          // Streaming with no text after the last card: the status goes in its own bubble.
+          const statusAtEnd =
+            extras &&
+            (lastText === -1 || (streaming && lastText < blocks.length - 1));
+          return (
+            <>
+              {blocks.map((b, idx) => {
+                if (b.kind === "text")
+                  return bubble(
+                    b.key,
+                    b.parts,
+                    !!extras && !statusAtEnd && idx === lastText,
+                  );
+                if (b.kind === "tool") {
+                  const call = toolCalls.find((c) => c.id === b.toolCallId);
+                  return call ? (
+                    <ToolCallCard
+                      key={b.key}
+                      call={call}
+                      persona={persona}
+                      onDecide={onDecide}
+                    />
                   ) : (
-                    chip(byLabel.get(seg.label)!, `${i}-${j}`)
-                  ),
+                    <p key={b.key} className="tool-call">
+                      Tool call unavailable.
+                    </p>
+                  );
+                }
+                return (
+                  <MemoryProposalCard
+                    key={b.key}
+                    proposal={b.part.data}
+                    persona={persona}
+                  />
                 );
               })}
-              {unplaced.map((c) => chip(c, c.citationId))}
-              {streaming && (
-                <span role="status" aria-label="Generating response">
-                  <span className="stream-cursor" />
-                  Thinking…
-                </span>
-              )}
-              {status === "stopped" && (
-                <span role="status"> Response stopped.</span>
-              )}
-              {status === "failed" && <span> Response failed.</span>}
-            </div>
-          </BubbleContent>
-        </Bubble>
-        {message.parts.map((part) => {
-          if (part.type !== "tool-call") return null;
-          const call = toolCalls.find((c) => c.id === part.toolCallId);
-          return call ? (
-            <ToolCallCard
-              key={part.toolCallId}
-              call={call}
-              persona={persona}
-              onDecide={onDecide}
-            />
-          ) : (
-            <p key={part.toolCallId} className="tool-call">
-              Tool call unavailable.
-            </p>
+              {statusAtEnd && bubble("status", [], true)}
+            </>
           );
-        })}
-        {message.parts.map((part) =>
-          part.type === "data-memory-proposal" ? (
-            <MemoryProposalCard
-              key={part.data.memoryId}
-              proposal={part.data}
-              persona={persona}
-            />
-          ) : null,
-        )}
+        })()}
         {!human && !streaming && status === "complete" && (
           <small className="text-muted-foreground">
             {grounded
               ? `Grounded in ${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size === 1 ? "1 source" : `${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size} sources`}`
-              : "Not grounded in this persona’s knowledge"}
+              : // R6 (R4 live check): a reply about something personal (it proposed a
+                // memory) isn't a refusal. It is still marked as not from the persona's
+                // knowledge (constitution III), in words that don't read as one.
+                message.parts.some((p) => p.type === "data-memory-proposal")
+                ? "From your conversation, not from this persona’s knowledge"
+                : "Not grounded in this persona’s knowledge"}
           </small>
         )}
         {!human && !streaming && usageText && (

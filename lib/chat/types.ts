@@ -32,7 +32,8 @@ export type RetrievalPartData = {
 export type MemoryProposalPartData = {
   memoryId: string;
   text: string;
-  status: "proposed" | "accepted" | "rejected";
+  /** "deleted": accepted, later deleted in the Memory tab (C-12(b), additive; R6). */
+  status: "proposed" | "accepted" | "rejected" | "deleted";
   /** The user message the proposal came from (spec US4 AS1; roadmap C-12, 2026-11-05). */
   originMessageId?: string;
   /** An accepted memory already says much the same (spec edge case; C-12). */
@@ -133,7 +134,7 @@ export const dataSchemas = {
   "memory-proposal": z.object({
     memoryId: z.string(),
     text: z.string(),
-    status: z.enum(["proposed", "accepted", "rejected"]),
+    status: z.enum(["proposed", "accepted", "rejected", "deleted"]),
     originMessageId: z.string().optional(),
     similarExists: z.boolean().optional(),
     originKind: z.enum(["message", "passage", "tool", "model"]).optional(),

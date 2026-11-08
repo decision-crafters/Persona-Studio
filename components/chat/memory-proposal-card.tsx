@@ -160,6 +160,12 @@ export function MemoryProposalCard({
               <Check size={13} aria-hidden />
               Saved to memory. Edit or delete it in the Memory tab.
             </>
+          ) : status === "deleted" ? (
+            <>
+              <X size={13} aria-hidden />
+              Saved, then deleted in the Memory tab. It no longer reaches
+              replies.
+            </>
           ) : (
             <>
               <X size={13} aria-hidden />

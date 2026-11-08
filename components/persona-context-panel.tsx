@@ -237,6 +237,20 @@ export function PersonaContextPanel({
                   : "No private memories yet."}
               </p>
             )}
+            {/* R6 (R4 live check): proposals still waiting for a decision. */}
+            {data.live && !!live.memory?.proposed.length && (
+              <>
+                <h4>WAITING FOR YOU</h4>
+                <ul className="memory-list" aria-label="Pending proposals">
+                  {live.memory.proposed.map((m) => (
+                    <li key={m.id}>
+                      {m.text}
+                      <small> · decide on its card in the chat</small>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <small>Only you and {persona.name}. Not shared in rooms.</small>
           </TabsContent>
           <TabsContent value="tools" className="context-body">

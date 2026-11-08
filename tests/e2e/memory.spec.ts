@@ -108,4 +108,8 @@ test("accept a memory, see it applied, then delete it", async ({
     timeout: 20_000,
   });
   await expect(lastReply(page)).not.toContainText(MEMORY);
+
+  // 6. R6 (R4 carry-over): the original conversation's card shows it was deleted.
+  await page.goto(chatUrl);
+  await expect(card).toContainText("Saved, then deleted in the Memory tab");
 });

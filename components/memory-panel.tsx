@@ -109,6 +109,10 @@ export function MemoryPanel({
           {loadError ?? error}
         </p>
       )}
+      {/* R6 (R4 live check): say it's loading instead of showing empty lists. */}
+      {!memory && !loadError && !error && (
+        <p role="status">Loading memories…</p>
+      )}
 
       <h4>Accepted memories</h4>
       <ul aria-label="Accepted memories" className="memory-list">
