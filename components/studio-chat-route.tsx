@@ -1,10 +1,9 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStudio } from "./studio-provider";
 import { StudioChat } from "./studio-chat";
 import { MissingStudioItem } from "./studio-placeholder";
-import { MockChatProvider, useMockChat } from "@/lib/mock-chat";
 import { usePersonaChat } from "@/lib/chat/use-persona-chat";
 import {
   deleteConversationIn,
@@ -12,14 +11,8 @@ import {
   startConversation,
 } from "@/lib/start-conversation";
 import type { PersonaUIMessage } from "@/lib/chat/types";
-import type { Message, PersonaData } from "@/lib/types";
-import {
-  decideToolCall,
-  finishToolCall,
-  mockToolResult,
-  mockToolRunMs,
-  type ToolDecision,
-} from "@/lib/tool-calls";
+import type { ChatController, PersonaData } from "@/lib/types";
+import type { ToolDecision } from "@/lib/tool-calls";
 
 type ChatProps = {
   data: PersonaData;
@@ -30,8 +23,27 @@ type ChatProps = {
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
 };
 
-function MockChat(props: ChatProps) {
-  const chat = useMockChat(props.conversationId);
+/**
+ * R6 (T114, owner decision 2026-11-08): the synthetic Sample personas
+ * (STUDIO_DEMO_DATA=1, never in production) show their stored sample conversation,
+ * read-only. The browser-side mock replies and tool timers are gone; chatting needs a
+ * real persona.
+ */
+function SampleChat(props: ChatProps) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const chat: ChatController = {
+    messages: props.data.messages[props.conversationId] ?? [],
+    status: notice ? "error" : "idle",
+    error: notice,
+    onSend: () =>
+      setNotice(
+        "This is a sample persona, shown only in development. Create your own persona to chat.",
+      ),
+    onStop: () => {},
+    onRetry: () => setNotice(null),
+    onDecide: () =>
+      setNotice("Sample conversations are read-only; their tools don't run."),
+  };
   return <StudioChat {...props} chat={chat} />;
 }
 
@@ -59,41 +71,11 @@ export function StudioChatRoute({
   initialMessages?: PersonaUIMessage[];
 }) {
   const store = useStudio();
-  const { data, updateMessages, updateToolCalls } = store;
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { data } = store;
   const [error, setError] = useState<string | null>(null);
-  // Timers are not cleared on unmount: the studio store outlives this route,
-  // so an approved call still completes if the user navigates away.
-  const decide = useCallback(
-    (id: string, decision: ToolDecision) => {
-      updateToolCalls(personaId, (calls) =>
-        decideToolCall(calls, id, decision, new Date().toISOString()),
-      );
-      if (decision !== "approve") return;
-      timers.current.push(
-        setTimeout(
-          () =>
-            updateToolCalls(personaId, (calls) => {
-              const call = calls.find((c) => c.id === id);
-              return call
-                ? finishToolCall(calls, id, {
-                    ok: true,
-                    result: mockToolResult(call),
-                  })
-                : calls;
-            }),
-          mockToolRunMs,
-        ),
-      );
-    },
-    [personaId, updateToolCalls],
-  );
+  // Live chats answer approval cards through usePersonaChat (chat.onDecide).
+  const decide = () => {};
   const router = useRouter();
-  const update = useCallback(
-    (id: string, fn: (messages: Message[]) => Message[]) =>
-      updateMessages(personaId, id, fn),
-    [personaId, updateMessages],
-  );
   const entry = data.personas[personaId];
   if (!entry) return <MissingStudioItem />;
   const onNew = () =>
@@ -131,16 +113,14 @@ export function StudioChatRoute({
   if (!entry.conversations.some((c) => c.id === conversationId))
     return <MissingStudioItem />;
   return (
-    <MockChatProvider data={entry} updateMessages={update}>
-      <MockChat
-        key={conversationId}
-        data={entry}
-        conversationId={conversationId}
-        onDecide={decide}
-        onNew={onNew}
-        onRename={onRename}
-        onDelete={onDelete}
-      />
-    </MockChatProvider>
+    <SampleChat
+      key={conversationId}
+      data={entry}
+      conversationId={conversationId}
+      onDecide={decide}
+      onNew={onNew}
+      onRename={onRename}
+      onDelete={onDelete}
+    />
   );
 }

@@ -606,3 +606,8 @@ tool-permission behavior need a review from a maintainer other than the author
   context panel; a reply that proposed a memory is labelled "From your conversation, not
   from this persona's knowledge" instead of "Not grounded" (still marked, constitution
   III). T087 (mock tool timers) moves to PR 4 with the mock trim.
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 PR 4 (mock trim and credentials) on branch
+  `r6-part4-mock-trim`: T114 (trimmed per the owner: `lib/mock-chat.ts` removed, the mock
+  model and the Sample personas kept; Sample chats are read-only), T087 (mock tool timers
+  and helpers removed), T112 (deployment-key sweep; fixed a real leak where "Test this
+  model" returned raw provider error text, now redacted, removal check logged).

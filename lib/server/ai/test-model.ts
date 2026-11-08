@@ -1,4 +1,5 @@
 import { generateText, type LanguageModel } from "ai";
+import { redact } from "../log";
 import {
   defaultChatModelId,
   getChatModel,
@@ -37,11 +38,13 @@ export async function testChatModel(
     if (e instanceof ProviderNotConfiguredError)
       return { ok: false, error: e.message };
     const msg = (e as Error).message ?? "Request failed";
+    // 001 T112 / FR-025: provider errors can echo part of a key ("Incorrect API key
+    // provided: sk-…"); this text goes to the browser, so it's redacted first.
     return {
       ok: false,
       error: /401|unauthor|api key/i.test(msg)
         ? "The provider rejected the key"
-        : msg.slice(0, 200),
+        : redact(msg).slice(0, 200),
     };
   }
 }
