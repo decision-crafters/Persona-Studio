@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.8.2 → 1.8.3
+Bump rationale: PATCH. Status transition for 010 (in-progress → implemented) and the
+matching wording in R12's guide scope (OAuth-only servers now supported). No new spec,
+decision or open question.
+
+Changes this revision:
+  - 010 in-progress → implemented (PRs #35–#40); rows T1–T11 closed in 009's threat model
+  - R12 scope: the guide's compatibility table lists OAuth-only servers as supported
+
+Specs affected: 010, R12
+Open questions added/resolved: none
+
+Previous revisions: 1.8.2 (2026-11-07) 010 in progress, placed next. Before that:
 Version change: 1.8.1 → 1.8.2
 Bump rationale: PATCH. Status transition for 010 (specced → in-progress) and the owner's
 ordering decision for it. No new spec, decision or open question.
@@ -420,8 +433,8 @@ first release.
   documents); a generic tool-source guide showing how to connect any MCP server read-only;
   a **"Connecting MCP servers" guide** (Q12 revised 2026-11-07): the generic steps, a
   compatibility table (remote HTTP/SSE servers with a header token work directly; local
-  stdio servers need an HTTP bridge, shown in the guide; OAuth-only servers aren't supported
-  yet, see 010), and walkthroughs for popular official servers (GitHub, Notion, Google
+  stdio servers need an HTTP bridge, shown in the guide; OAuth-only servers are supported
+  through 010's sign-in, whose section is already in `docs/connecting-mcp-servers.md`), and walkthroughs for popular official servers (GitHub, Notion, Google
   Drive, Tavily), each verified against the vendor's current setup when written, starting
   read-only. Docs only: no presets in code and no credentials;
   a release inventory of every tracked file and of git history (authors, trailers, deploy
@@ -650,7 +663,7 @@ first release.
 - **Depends on:** 001 US3.
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
-### 010 — OAuth sign-in for tool sources [status: in-progress]
+### 010 — OAuth sign-in for tool sources [status: implemented]
 
 - **Description:** connect MCP servers that only offer an OAuth sign-in, not a fixed header
   token, so more official servers work without a bridge.
@@ -675,7 +688,11 @@ first release.
   owner-entered clients in scope. No new dependency. Each PR changes tool behaviour, so it
   needs the owner's recorded comment review (Q14). **Order (owner, 2026-11-07): next,
   before R5, R6 and R12**, so the R12 guide can list OAuth servers as supported at release.
-  PR 1 (foundation) in progress.
+  **Implemented 2026-11-07** in PRs #35–#40 (foundation, US1 sign-in with revocation, US2
+  renewal and reconnect, US3 sign-out, US4 owner-entered client, polish). Threat-model rows
+  T1–T11 moved into 009's threat model, all closed with removal checks. The "Connecting MCP
+  servers" guide's OAuth section is in `docs/connecting-mcp-servers.md`. Becomes `verified`
+  after the roadmap debrief and a manual check against one real provider (quickstart).
 
 ### 009 — Security hardening and release readiness [status: in-progress]
 
@@ -802,4 +819,4 @@ first release.
 
 ---
 
-**Version**: 1.8.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07
+**Version**: 1.8.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-07

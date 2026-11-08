@@ -71,6 +71,11 @@ export type FakeOAuthOptions = {
   tokenStatus?: number;
   /** `/revoke` answers with this HTTP status instead. */
   revokeStatus?: number;
+  /**
+   * A careless provider (010 T5 tests): error responses from `/token` and `/revoke`
+   * echo the whole request form (codes, verifiers, tokens, client secrets).
+   */
+  echoSecretsOnError?: boolean;
 };
 
 /** What the fake authorization server has done, for assertions. */
@@ -86,6 +91,8 @@ export type FakeOAuthState = {
   presented: (string | null)[];
   /** The `resource` parameter of every token request. */
   tokenResources: (string | null)[];
+  /** Every secret value this server issued or received (010 T5 canaries). */
+  secrets: Set<string>;
 };
 
 export type FakeMcpCall = { name: string; arguments: Record<string, unknown> };
@@ -166,6 +173,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     reuseDetected: 0,
     presented: [],
     tokenResources: [],
+    secrets: new Set(),
   };
   const access = new Map<string, { expiresAt: number }>();
   type Refresh = { family: string; used: boolean; revoked: boolean };
@@ -249,6 +257,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     });
     refresh.set(rt, { family, used: false, revoked: false });
     oauthState.issued++;
+    oauthState.secrets.add(at).add(rt);
     return json({
       access_token: at,
       token_type: "Bearer",
@@ -334,6 +343,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         secret,
         redirectUris: meta.redirect_uris ?? [],
       });
+      if (secret) oauthState.secrets.add(secret);
       return json(
         {
           ...meta,
@@ -363,6 +373,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         back.searchParams.set("error", "access_denied");
       else {
         const code = random("code");
+        oauthState.secrets.add(code);
         codes.set(code, {
           clientId: q.get("client_id")!,
           challenge: q.get("code_challenge")!,
@@ -378,8 +389,25 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     }
     if (path === "/as/token" && request.method === "POST") {
       if (redirects("token")) return redirectAway();
-      if (o.tokenStatus) return json({ error: "server_error" }, o.tokenStatus);
       const form = new URLSearchParams(await request.text());
+      for (const k of [
+        "code",
+        "code_verifier",
+        "refresh_token",
+        "client_secret",
+      ])
+        if (form.get(k)) oauthState.secrets.add(form.get(k)!);
+      const echo = (body: Record<string, string>, status: number) =>
+        json(
+          o.echoSecretsOnError
+            ? {
+                ...body,
+                error_description: `bad request: ${form.toString()} auth=${request.headers.get("authorization") ?? ""}`,
+              }
+            : body,
+          status,
+        );
+      if (o.tokenStatus) return echo({ error: "server_error" }, o.tokenStatus);
       oauthState.tokenResources.push(form.get("resource"));
       const clientId = clientFrom(request, form);
       if (!clientId) return json({ error: "invalid_client" }, 401);
@@ -394,14 +422,14 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
           b64url(createHash("sha256").update(verifier).digest()) !==
             code.challenge
         )
-          return json({ error: "invalid_grant" }, 400);
+          return echo({ error: "invalid_grant" }, 400);
         return issueTokens(random("family"));
       }
       if (form.get("grant_type") === "refresh_token") {
         const token = form.get("refresh_token") ?? "";
         const r = refresh.get(token);
         if (!r || r.revoked || revokedFamilies.has(r.family))
-          return json({ error: "invalid_grant" }, 400);
+          return echo({ error: "invalid_grant" }, 400);
         if (r.used) {
           // OAuth 2.1 reuse detection: revoke the whole family.
           revokedFamilies.add(r.family);
@@ -417,9 +445,14 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     if (path === "/as/revoke" && request.method === "POST") {
       if (redirects("revoke")) return redirectAway();
       if (o.revocation === false) return new Response(null, { status: 404 });
-      if (o.revokeStatus)
-        return json({ error: "server_error" }, o.revokeStatus);
       const form = new URLSearchParams(await request.text());
+      if (o.revokeStatus)
+        return json(
+          o.echoSecretsOnError
+            ? { error: "server_error", error_description: form.toString() }
+            : { error: "server_error" },
+          o.revokeStatus,
+        );
       if (!clientFrom(request, form))
         return json({ error: "invalid_client" }, 401);
       const token = form.get("token") ?? "";

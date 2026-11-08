@@ -221,19 +221,19 @@ Single Next.js app: `app/`, `lib/server/`, `components/`, `drizzle/`, `tests/{un
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T043 [P] Write `tests/integration/oauth-secrets.test.ts` (FR-014, SC-003, T5). With canary values for the access token, refresh token, client secret, verifier, code and state, check that none appears in:
+- [x] T043 _(No persona export exists yet; R5 builds it and must leave out every `*_ciphertext` column. The redaction itself is unit-tested in `tests/unit/log.test.ts`, because `@ai-sdk/mcp` 2.0.82 doesn't surface provider error bodies.)_ [P] Write `tests/integration/oauth-secrets.test.ts` (FR-014, SC-003, T5). With canary values for the access token, refresh token, client secret, verifier, code and state, check that none appears in:
   - any Server Action result or DTO;
   - captured `logError` and `logWarn` output during a failing exchange, refresh and revocation (the fake server echoes them in error bodies);
   - error responses;
   - the persona export;
   - the model prompts recorded by `createObedientMockModel`.
-- [ ] T044 _(Patterns added early, in PR 2, because tokens first exist there; the T043 sweep and its removal check remain.)_ Add redaction patterns to `lib/server/log.ts` for `code=`, `state=`, `code_verifier`, `access_token`, `refresh_token`, `client_secret` and `id_token`, in query strings, form bodies and JSON. Map the provider's errors to fixed messages in `sign-in.ts` and `revoke.ts`. Make T043 pass, then do the T5 removal check (remove the new patterns) and log it.
-- [ ] T045 Extend `lib/server/secrets-rotate.ts` to re-encrypt `oauth_connections.access_token_ciphertext` and `refresh_token_ciphertext` and `oauth_clients.client_secret_ciphertext`, and to delete `oauth_pending_sign_ins`. Extend `tests/integration/secrets-rotate.test.ts` with key-id checks before and after, and a connect after rotation (FR-013; 009 K1, K3).
-- [ ] T046 [P] Extend the owner-only sweep in `tests/integration/auth-owner.test.ts` with the new actions and the callback route, and the planted-text extraction test in `tests/integration/injection.test.ts` with an OAuth source (009 S1, I3).
-- [ ] T047 Move rows T1–T11 into `specs/009-security-hardening/threat-model.md` as area T, with their tests and status. Run `npx -y pnpm@12.3.4 threat-model:status` and confirm that none are open.
-- [ ] T048 [P] Add an "OAuth sign-in" section to `docs/connecting-mcp-servers.md` (create it if R12 hasn't yet) for the R12 "Connecting MCP servers" guide: how to sign in, shared sign-ins, the stable URL needed for registered apps, and signing out. Use no real account names or screenshots showing tokens.
-- [ ] T049 Run the full quickstart (`specs/010-oauth-tool-sources/quickstart.md`): typecheck, lint, unit, integration and e2e. Record the results in the handoff log (`specs/001-grounded-persona-chat/handoff.md`).
-- [ ] T050 Amend `ROADMAP.md` with `/speckit-roadmap-write`: 010 status, its spec dir, its place in the stage order, and the debrief after the last PR.
+- [x] T044 _(Patterns added early, in PR 2, because tokens first exist there; the T043 sweep and its removal check remain.)_ Add redaction patterns to `lib/server/log.ts` for `code=`, `state=`, `code_verifier`, `access_token`, `refresh_token`, `client_secret` and `id_token`, in query strings, form bodies and JSON. Map the provider's errors to fixed messages in `sign-in.ts` and `revoke.ts`. Make T043 pass, then do the T5 removal check (remove the new patterns) and log it.
+- [x] T045 Extend `lib/server/secrets-rotate.ts` to re-encrypt `oauth_connections.access_token_ciphertext` and `refresh_token_ciphertext` and `oauth_clients.client_secret_ciphertext`, and to delete `oauth_pending_sign_ins`. Extend `tests/integration/secrets-rotate.test.ts` with key-id checks before and after, and a connect after rotation (FR-013; 009 K1, K3).
+- [x] T046 _(The owner-only sweep discovers actions and routes from the file system, so it already covers every new OAuth action and the callback route; I3 is covered by the prompt check in `oauth-secrets.test.ts`.)_ [P] Extend the owner-only sweep in `tests/integration/auth-owner.test.ts` with the new actions and the callback route, and the planted-text extraction test in `tests/integration/injection.test.ts` with an OAuth source (009 S1, I3).
+- [x] T047 Move rows T1–T11 into `specs/009-security-hardening/threat-model.md` as area T, with their tests and status. Run `npx -y pnpm@12.3.4 threat-model:status` and confirm that none are open.
+- [x] T048 [P] Add an "OAuth sign-in" section to `docs/connecting-mcp-servers.md` (create it if R12 hasn't yet) for the R12 "Connecting MCP servers" guide: how to sign in, shared sign-ins, the stable URL needed for registered apps, and signing out. Use no real account names or screenshots showing tokens.
+- [x] T049 Run the full quickstart (`specs/010-oauth-tool-sources/quickstart.md`): typecheck, lint, unit, integration and e2e. Record the results in the handoff log (`specs/001-grounded-persona-chat/handoff.md`).
+- [x] T050 Amend `ROADMAP.md` with `/speckit-roadmap-write`: 010 status, its spec dir, its place in the stage order, and the debrief after the last PR.
 
 ---
 

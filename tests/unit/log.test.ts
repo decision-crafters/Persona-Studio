@@ -86,4 +86,29 @@ describe("redacting logger (K4)", () => {
     );
     expect(redact(redact("Bearer abc"))).toBe(redact("Bearer abc"));
   });
+
+  test("010 T5: removes OAuth values from JSON, form bodies, URLs and Basic auth", () => {
+    const secrets = [
+      "at-abcdefghijklmnopqrstuvwx",
+      "rt-abcdefghijklmnopqrstuvwx",
+      "client-secret-0123456789",
+      "verifier-0123456789abcdef",
+      "code-0123456789abcdef",
+      "state-0123456789abcdef",
+      "Y2xpZW50OnNlY3JldA==",
+    ];
+    const out = [
+      'Raw body: {"access_token":"at-abcdefghijklmnopqrstuvwx","refresh_token":"rt-abcdefghijklmnopqrstuvwx"}',
+      "grant_type=authorization_code&code=code-0123456789abcdef&code_verifier=verifier-0123456789abcdef&client_secret=client-secret-0123456789",
+      "https://studio.example.com/api/tools/oauth/callback?code=code-0123456789abcdef&state=state-0123456789abcdef&iss=https://a.example",
+      'callback {"code":"code-0123456789abcdef","state":"state-0123456789abcdef"}',
+      "auth=Basic Y2xpZW50OnNlY3JldA==",
+    ].map(redact);
+    for (const line of out)
+      for (const secret of secrets) expect(line).not.toContain(secret);
+    // Ordinary words and error codes stay readable.
+    expect(redact("error code: 500, status 401")).toBe(
+      "error code: 500, status 401",
+    );
+  });
 });
