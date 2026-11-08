@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   MessageCircle,
   MoreHorizontal,
-  Plus,
   Settings2,
   ShieldCheck,
   Sparkles,
@@ -17,6 +16,7 @@ import type { PersonaData, Room, StudioViewer } from "@/lib/types";
 import { Portrait } from "@/lib/personas";
 import { cn } from "@/lib/utils";
 import { SAMPLE_PERSONA_IDS } from "@/lib/mock-data";
+import { QuickCreateDialog } from "./library/quick-create-dialog";
 export function StudioSidebar({
   viewer,
   personas,
@@ -102,13 +102,7 @@ export function StudioSidebar({
       </nav>
       <div className="nav-section-label recent-label">
         YOUR PERSONAS
-        <Link
-          href="/personas/new"
-          aria-label="New persona"
-          onClick={onNavigate}
-        >
-          <Plus size={14} />
-        </Link>
+        <QuickCreateDialog trigger="icon" onCreated={onNavigate} />
       </div>
       <div className="sidebar-personas">
         {personas.map(({ persona: p, pendingUpdates }) => (

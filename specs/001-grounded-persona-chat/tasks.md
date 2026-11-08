@@ -233,19 +233,19 @@ _R3: the read tool is set to "needs approval"; the write tool can't be enabled. 
 
 ### Tests for User Story 5 (write first, must fail)
 
-- [ ] T098 [P] [US5] Unit test: persona.json import mapping reports imported and unsupported fields; export excludes memory unless opted in and never includes credentials in `tests/unit/persona-import.test.ts`
-- [ ] T099 [P] [US5] Integration test: retrieval for persona A never returns persona B's chunks (V8, SC-005) in `tests/integration/retrieval-isolation.test.ts`
-- [ ] T118 [P] [US5] Integration test: `deletePersona` refuses a wrong confirm name, and on success leaves no rows for that persona in any table and deletes every Blob under its prefixes, without touching another persona (FR-002) in `tests/integration/persona-delete.test.ts`
-- [ ] T120 [P] [US5] Unit test: version change summary (changed fields between a snapshot and its parent, `create` origin) in `tests/unit/version-summary.test.ts`
-- [ ] T121 [US5] Implement `listPersonaVersions` with the read-time change summary in `lib/server/actions/personas.ts` and `lib/server/repos/personas.ts`
+- [x] T098 _(Done: `tests/unit/persona-import.test.ts`, plus the credential check against real stored secrets in `tests/integration/persona-portability.test.ts`, per the R5 brief.)_ [P] [US5] Unit test: persona.json import mapping reports imported and unsupported fields; export excludes memory unless opted in and never includes credentials in `tests/unit/persona-import.test.ts`
+- [x] T099 [P] [US5] Integration test: retrieval for persona A never returns persona B's chunks (V8, SC-005) in `tests/integration/retrieval-isolation.test.ts`
+- [x] T118 _(Done in `tests/integration/persona-portability.test.ts`; the no-rows and file-deletion checks already exist in `tests/integration/deletion.test.ts` from 009.)_ [P] [US5] Integration test: `deletePersona` refuses a wrong confirm name, and on success leaves no rows for that persona in any table and deletes every Blob under its prefixes, without touching another persona (FR-002) in `tests/integration/persona-delete.test.ts`
+- [x] T120 [P] [US5] Unit test: version change summary (changed fields between a snapshot and its parent, `create` origin) in `tests/unit/version-summary.test.ts`
+- [x] T121 [US5] Implement `listPersonaVersions` with the read-time change summary in `lib/server/actions/personas.ts` and `lib/server/repos/personas.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T100 [P] [US5] Document the persona definition file format (identity, voice, values, boundaries, version) in `docs/persona-format.md`
-- [ ] T101 [US5] Implement `importPersona` (parse only), `exportPersona`, and `deletePersona` as a hard delete (confirm name must match exactly; collect Blob paths under `knowledge/` and `snapshots/` for the persona, delete the persona row so conversations, messages, citations, sources, chunks, source versions, memory, tool sources and tools cascade, then delete the Blobs after commit) in `lib/server/actions/personas.ts`
-- [ ] T102 [US5] G9: add a name-only Quick create dialog reachable from the library and sidebar in `components/library/quick-create-dialog.tsx` and `components/persona-studio.tsx`
-- [ ] T103 [US5] G9: import review screen (imported vs unsupported fields), Export action, and a danger-zone section at the bottom of the editor with a Delete persona button that opens a confirmation dialog requiring the persona name to be typed, then calls `deletePersona` and returns to `/`, in `components/studio-editor.tsx`
-- [ ] T104 [US5] Add a read-only Versions tab (`?tab=versions`, added to `EditorTab` in `lib/types.ts`) that lists each saved version newest first with date, origin and a change summary from `listPersonaVersions`; no restore in phase 1 (FR-005), in `components/studio-editor.tsx`
+- [x] T100 [P] [US5] Document the persona definition file format (identity, voice, values, boundaries, version) in `docs/persona-format.md`
+- [x] T101 _(Built on 009's `deletePersona` (rows in one transaction, files queued and deleted after the commit) and 010's sign-in release; the new part is the typed-name check, in `lib/server/persona-service.ts`. Import is parse-then-review: memories and tool sources are listed as not imported, R5 owner decisions 2026-11-08.)_ [US5] Implement `importPersona` (parse only), `exportPersona`, and `deletePersona` as a hard delete (confirm name must match exactly; collect Blob paths under `knowledge/` and `snapshots/` for the persona, delete the persona row so conversations, messages, citations, sources, chunks, source versions, memory, tool sources and tools cascade, then delete the Blobs after commit) in `lib/server/actions/personas.ts`
+- [x] T102 [US5] G9: add a name-only Quick create dialog reachable from the library and sidebar in `components/library/quick-create-dialog.tsx` and `components/persona-studio.tsx`
+- [x] T103 [US5] G9: import review screen (imported vs unsupported fields), Export action, and a danger-zone section at the bottom of the editor with a Delete persona button that opens a confirmation dialog requiring the persona name to be typed, then calls `deletePersona` and returns to `/`, in `components/studio-editor.tsx`
+- [x] T104 [US5] Add a read-only Versions tab (`?tab=versions`, added to `EditorTab` in `lib/types.ts`) that lists each saved version newest first with date, origin and a change summary from `listPersonaVersions`; no restore in phase 1 (FR-005), in `components/studio-editor.tsx`
 
 **Checkpoint**: All user stories independently functional.
 

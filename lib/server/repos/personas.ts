@@ -165,6 +165,7 @@ export async function createPersona(
   db: Db,
   ownerId: string,
   input: PersonaCreateInput,
+  opts: { origin?: "create" | "import" } = {},
 ): Promise<PersonaRow> {
   const name = input.name.trim();
   if (!name || name.length > 80)
@@ -198,7 +199,7 @@ export async function createPersona(
       personaId: id,
       version: 1,
       snapshot: identitySnapshot(row),
-      origin: "create",
+      origin: opts.origin ?? "create",
     });
     return row;
   });

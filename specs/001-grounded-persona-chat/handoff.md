@@ -562,3 +562,18 @@ tool-permission behavior need a review from a maintainer other than the author
   required when advertised), Low T6 (refresh time limit below the lease), Low (metadata
   read capped while streaming). Review record `specs/010-oauth-tool-sources/reviews/implementation.md`:
   Outcome passed. ROADMAP.md 1.8.4. 010 stays `implemented` until the real-provider check.
+- 2026-11-08 · Claude Code (Opus 5.5) · R5 brief (`roadmap-reviews/brief-2026-11-08T0140.md`,
+  PROCEED WITH UPDATES); the owner answered its two questions: memories in an imported file
+  are listed as not imported, and tool sources are left out of the export format.
+  ROADMAP.md 1.9.0 records R5's outcome, scope and decisions (R5 in-progress). R5 built on
+  branch `r5-setup-portability`: T098–T104, T118, T120, T121.
+  - `lib/persona-format.ts` (pure): the versioned persona file, export from an allow-list,
+    import parse-then-review, version change summaries. `lib/server/persona-service.ts`
+    and actions: export (accepted memories only when opted in), import preview and import
+    (version 1 origin `import`), typed-name hard delete on 009's `deletePersona`, versions.
+  - UI: Quick create dialog (library and sidebar), import review in New persona, Export
+    and a danger zone in the editor, read-only Versions tab. `docs/persona-format.md`.
+  - Tests: unit 205 → 220 (persona-import, version-summary); integration adds
+    persona-portability (10, incl. a credential check against real stored secrets) and
+    retrieval-isolation (V8); e2e `persona-portability.spec.ts` (V2, V13).
+  - **Needs the owner's review** (persona delete and export touch FR-002 and C-12).

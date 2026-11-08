@@ -27,12 +27,19 @@ import type {
   PersonaData,
   Tool,
 } from "@/lib/types";
+import {
+  DangerZone,
+  ExportPersona,
+  ImportPersona,
+  VersionsList,
+} from "./persona-portability";
 export const editorTabs: EditorTab[] = [
   "soul",
   "knowledge",
   "memory",
   "tools",
   "boundaries",
+  "versions",
 ];
 export function PersonaEditor({
   data,
@@ -56,7 +63,6 @@ export function PersonaEditor({
   const [url, setUrl] = useState("");
   const [showUrl, setShowUrl] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const importRef = useRef<HTMLInputElement>(null);
   const persona = draft.persona;
   function change(update: Partial<Persona>) {
     setDraft((prev) => ({ ...prev, persona: { ...prev.persona, ...update } }));
@@ -147,45 +153,11 @@ export function PersonaEditor({
           </h1>
           <p>A point of view, grounded in what matters.</p>
         </div>
-        <Button variant="outline" onClick={() => importRef.current?.click()}>
-          <Upload />
-          Import persona.json
-        </Button>
-        <input
-          ref={importRef}
-          className="hidden"
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              const parsed: unknown = JSON.parse(await file.text());
-              if (
-                !parsed ||
-                typeof parsed !== "object" ||
-                !("name" in parsed) ||
-                typeof parsed.name !== "string" ||
-                !parsed.name.trim()
-              )
-                throw new Error("Invalid persona");
-              change({
-                name: parsed.name,
-                identity:
-                  "identity" in parsed && typeof parsed.identity === "string"
-                    ? parsed.identity
-                    : persona.identity,
-                backstory:
-                  "backstory" in parsed && typeof parsed.backstory === "string"
-                    ? parsed.backstory
-                    : persona.backstory,
-              });
-              setError("Persona imported. Review and save your changes.");
-            } catch {
-              setError("Please choose valid persona JSON with a name.");
-            }
-          }}
-        />
+        {createMode ? (
+          <ImportPersona />
+        ) : data.live ? (
+          <ExportPersona personaId={persona.id} />
+        ) : null}
       </div>
       <form
         onSubmit={(event) => {
@@ -223,11 +195,13 @@ export function PersonaEditor({
           }}
         >
           <TabsList variant="line">
-            {editorTabs.map((t) => (
-              <TabsTrigger value={t} key={t}>
-                {t[0].toUpperCase() + t.slice(1)}
-              </TabsTrigger>
-            ))}
+            {editorTabs
+              .filter((t) => t !== "versions" || (!createMode && data.live))
+              .map((t) => (
+                <TabsTrigger value={t} key={t}>
+                  {t[0].toUpperCase() + t.slice(1)}
+                </TabsTrigger>
+              ))}
           </TabsList>
           <TabsContent value="soul">
             <div className="editor-surface">
@@ -621,6 +595,11 @@ export function PersonaEditor({
               </Button>
             </div>
           </TabsContent>
+          {!createMode && data.live && (
+            <TabsContent value="versions">
+              <VersionsList personaId={persona.id} />
+            </TabsContent>
+          )}
         </Tabs>
         {error && (
           <p className="form-feedback" role="status">
@@ -641,6 +620,9 @@ export function PersonaEditor({
           </Button>
         </div>
       </form>
+      {!createMode && data.live && (
+        <DangerZone personaId={persona.id} personaName={data.persona.name} />
+      )}
     </main>
   );
 }
