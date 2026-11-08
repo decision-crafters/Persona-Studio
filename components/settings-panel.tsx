@@ -15,6 +15,7 @@ import type {
   ChatModelOption,
   SettingsDTO,
 } from "@/lib/server/settings-service";
+import { ModelOptions } from "@/components/model-picker";
 
 /**
  * G10 / 001 T106 (FR-030, FR-031, FR-025): provider status (configured or missing, never
@@ -119,6 +120,14 @@ export function SettingsPanel() {
               </dd>
             </div>
             <div className="tool-setting">
+              <dt>OpenAI-compatible endpoint (OPENAI_COMPATIBLE_BASE_URL)</dt>
+              <dd>
+                <Badge variant="outline">
+                  {STATUS[settings.providers.openaiCompatible]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="tool-setting">
               <dt>Embeddings</dt>
               <dd>
                 {settings.embeddings === "none"
@@ -140,8 +149,8 @@ export function SettingsPanel() {
         )}
         {settings?.chatProvider === "missing" && (
           <p role="alert" className="text-destructive">
-            No chat model provider is set. Add OLLAMA_API_KEY, or connect the
-            Vercel AI Gateway, then redeploy.
+            No chat model provider is set. Add OLLAMA_API_KEY, connect the
+            Vercel AI Gateway, or set OPENAI_COMPATIBLE_BASE_URL, then redeploy.
           </p>
         )}
       </section>
@@ -163,28 +172,7 @@ export function SettingsPanel() {
             Deployment default
             {settings ? ` (${label(settings.deploymentDefault)})` : ""}
           </option>
-          {models.some((m) => m.via === "ollama") && (
-            <optgroup label="Ollama Cloud">
-              {models
-                .filter((m) => m.via === "ollama")
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-            </optgroup>
-          )}
-          {models.some((m) => m.via === "gateway") && (
-            <optgroup label="Vercel AI Gateway">
-              {models
-                .filter((m) => m.via === "gateway")
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-            </optgroup>
-          )}
+          <ModelOptions models={models} />
         </select>
         <div className="flex gap-2">
           <Button

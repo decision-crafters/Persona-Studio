@@ -38,6 +38,7 @@ describe("settings (T105)", () => {
     expect(r.ok && r.data.providers).toEqual({
       ollama: "configured",
       gateway: "key",
+      openaiCompatible: "missing",
     });
     expect(JSON.stringify(r)).not.toContain(KEY);
     expect(JSON.stringify(r)).not.toContain("gw-secret");
@@ -141,6 +142,50 @@ describe("settings (T105)", () => {
     // "provider:model" ids, which getChatModel routes through the Gateway.
     expect(gateway).toEqual(["openai:gpt-5", "anthropic:claude-sonnet-5.5"]);
     expect(JSON.stringify(r)).not.toContain("gw-secret");
+  });
+
+  it("lists an OpenAI-compatible endpoint's models, sending its key only there", async () => {
+    vi.stubEnv("OPENAI_COMPATIBLE_BASE_URL", "http://localhost:1234/v1/");
+    vi.stubEnv("OPENAI_COMPATIBLE_API_KEY", "compat-secret-0123456789");
+    vi.stubEnv("OPENAI_COMPATIBLE_NAME", "LM Studio");
+    const seen: { url: string; auth: string | null }[] = [];
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input instanceof Request ? input.url : input);
+        seen.push({
+          url,
+          auth: new Headers(init?.headers).get("authorization"),
+        });
+        return url.startsWith("http://localhost:1234")
+          ? Response.json({
+              data: [{ id: "qwen2.5-7b-instruct" }, { id: "llama-3.1-8b" }],
+            })
+          : Response.json({ models: [] });
+      },
+    ) as unknown as typeof fetch;
+    const r = await listChatModels(db, ownerId, {
+      fetchImpl,
+      resolve: publicDns,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const compat = r.data.filter((m) => m.via === "openai-compatible");
+    expect(compat.map((m) => m.id)).toEqual([
+      "openai-compatible:qwen2.5-7b-instruct",
+      "openai-compatible:llama-3.1-8b",
+    ]);
+    expect(compat.every((m) => m.group === "LM Studio")).toBe(true);
+    // The key went only to the endpoint's /models, never to another host or the result.
+    const withKey = seen.filter((s) => s.auth?.includes("compat-secret"));
+    expect(withKey.map((s) => s.url)).toEqual([
+      "http://localhost:1234/v1/models",
+    ]);
+    expect(JSON.stringify(r)).not.toContain("compat-secret");
+    const status = await getSettings(db, ownerId);
+    expect(status.ok && status.data.providers.openaiCompatible).toBe(
+      "configured",
+    );
+    expect(JSON.stringify(status)).not.toContain("compat-secret");
   });
 
   it("testing a model counts against the reply rate limit", async () => {

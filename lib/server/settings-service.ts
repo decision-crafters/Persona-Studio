@@ -7,6 +7,8 @@ import { fail, ok, type ActionResult } from "./actions/result";
 import {
   defaultChatModelId,
   gatewayAuth,
+  OPENAI_COMPATIBLE,
+  openAICompatibleConfig,
   parseModelId,
   providerStatus,
   type ProviderStatus,
@@ -75,8 +77,10 @@ export async function getSettings(
 export type ChatModelOption = {
   id: string;
   label: string;
-  /** Which provider runs it: Ollama Cloud, or the Vercel AI Gateway. */
-  via: "ollama" | "gateway";
+  /** Which provider runs it. */
+  via: "ollama" | "gateway" | "openai-compatible";
+  /** Display name of the group (the configured endpoint's name, for openai-compatible). */
+  group?: string;
 };
 
 const OLLAMA_TAGS = "https://ollama.com/api/tags";
@@ -86,11 +90,13 @@ const CACHE_MS = 60 * 60_000;
 // Best-effort caches of public lists, not durable state (constitution VII).
 let cache: { at: number; models: ChatModelOption[] } | null = null;
 let gatewayCache: { at: number; models: ChatModelOption[] } | null = null;
+let compatibleCache: { at: number; models: ChatModelOption[] } | null = null;
 
 /** Test hook. */
 export function resetChatModelCacheForTests() {
   cache = null;
   gatewayCache = null;
+  compatibleCache = null;
 }
 
 type ListOpts = {
@@ -115,6 +121,48 @@ async function fetchJson(url: string, opts: ListOpts): Promise<unknown> {
  * deploy usually has the Gateway, not an Ollama key). Ids become "provider:model", which
  * `getChatModel` routes through the Gateway. Listed only when the Gateway is configured.
  */
+/**
+ * The OpenAI-compatible endpoint's models (`GET {base}/models`, the OpenAI standard).
+ * The endpoint is deployer configuration, trusted like OLLAMA_BASE_URL, so a local
+ * address is allowed; redirects are still refused and the key is sent only there.
+ */
+async function compatibleModels(now: number, opts: ListOpts) {
+  const config = openAICompatibleConfig();
+  if (!config) return [];
+  if (compatibleCache && now - compatibleCache.at <= CACHE_MS)
+    return compatibleCache.models;
+  try {
+    const res = await (opts.fetchImpl ?? fetch)(`${config.baseURL}/models`, {
+      headers: {
+        accept: "application/json",
+        ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = (await res.json()) as { data?: { id?: unknown }[] };
+    const models = (body.data ?? [])
+      .map((m) => m.id)
+      .filter(
+        (id): id is string =>
+          typeof id === "string" && id.length > 0 && id.length <= 160,
+      )
+      .slice(0, 300)
+      .map((id) => ({
+        id: `${OPENAI_COMPATIBLE}:${id}`,
+        label: id,
+        via: "openai-compatible" as const,
+        group: config.name,
+      }));
+    compatibleCache = { at: now, models };
+    return models;
+  } catch (e) {
+    logError("settings", e, { step: "list-compatible-models" });
+    return [];
+  }
+}
+
 async function gatewayModels(now: number, opts: ListOpts) {
   if (gatewayAuth() === "missing") return [];
   if (gatewayCache && now - gatewayCache.at <= CACHE_MS)
@@ -186,6 +234,7 @@ export async function listChatModels(
   const list: ChatModelOption[] = [
     ...(cache?.models ?? []),
     ...(await gatewayModels(now, opts)),
+    ...(await compatibleModels(now, opts)),
   ];
   // The current defaults are always offered, even when a list can't be reached.
   const always = [
@@ -193,11 +242,18 @@ export async function listChatModels(
   ] as string[];
   for (const id of always)
     if (!list.some((m) => m.id === id))
-      list.unshift({
-        id,
-        label: id.startsWith("ollama:") ? id.slice(7) : id.replace(":", "/"),
-        via: id.startsWith("ollama:") ? "ollama" : "gateway",
-      });
+      list.unshift(
+        id.startsWith("ollama:")
+          ? { id, label: id.slice(7), via: "ollama" }
+          : id.startsWith(`${OPENAI_COMPATIBLE}:`)
+            ? {
+                id,
+                label: id.slice(OPENAI_COMPATIBLE.length + 1),
+                via: "openai-compatible",
+                group: openAICompatibleConfig()?.name,
+              }
+            : { id, label: id.replace(":", "/"), via: "gateway" },
+      );
   return ok(list);
 }
 

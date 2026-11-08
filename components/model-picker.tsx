@@ -26,10 +26,6 @@ export function ModelPicker({
       live = false;
     };
   }, []);
-  const groups = [
-    ["ollama", "Ollama Cloud"],
-    ["gateway", "Vercel AI Gateway"],
-  ] as const;
   return (
     <select
       id={id}
@@ -40,19 +36,35 @@ export function ModelPicker({
       {value && !models.some((m) => m.id === value) && (
         <option value={value}>{value}</option>
       )}
-      {groups.map(([via, label]) =>
-        models.some((m) => m.via === via) ? (
-          <optgroup key={via} label={label}>
-            {models
-              .filter((m) => m.via === via)
-              .map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-          </optgroup>
-        ) : null,
-      )}
+      <ModelOptions models={models} />
     </select>
+  );
+}
+
+const VIA_LABEL: Record<ChatModelOption["via"], string> = {
+  ollama: "Ollama Cloud",
+  gateway: "Vercel AI Gateway",
+  "openai-compatible": "OpenAI-compatible endpoint",
+};
+
+/** The model options, grouped by provider (and by the endpoint's configured name). */
+export function ModelOptions({ models }: { models: ChatModelOption[] }) {
+  const groups = new Map<string, ChatModelOption[]>();
+  for (const m of models) {
+    const label = m.group ?? VIA_LABEL[m.via];
+    groups.set(label, [...(groups.get(label) ?? []), m]);
+  }
+  return (
+    <>
+      {[...groups].map(([label, items]) => (
+        <optgroup key={label} label={label}>
+          {items.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </>
   );
 }

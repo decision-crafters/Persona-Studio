@@ -25,7 +25,11 @@ describe("provider factory (T013)", () => {
     const status = providerStatus({ EMBEDDING_MODEL: "none" });
     expect(status).toEqual({
       chatProvider: "missing",
-      providers: { ollama: "missing", gateway: "missing" },
+      providers: {
+        ollama: "missing",
+        gateway: "missing",
+        openaiCompatible: "missing",
+      },
       embeddings: "none",
     });
     const configured = providerStatus({ OLLAMA_CLOUD_API_KEY: "secret-value" });
