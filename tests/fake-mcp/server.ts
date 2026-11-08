@@ -76,6 +76,15 @@ export type FakeOAuthOptions = {
    * echo the whole request form (codes, verifiers, tokens, client secrets).
    */
   echoSecretsOnError?: boolean;
+  /** Delays every `/token` answer by this many milliseconds (renewal races, timeouts). */
+  tokenDelayMs?: number;
+  /**
+   * "before": the delay happens before the request is processed (a slow network; nothing
+   * issued yet). "after" (default): tokens are issued first, then the answer is delayed.
+   */
+  tokenDelayPhase?: "before" | "after";
+  /** The protected-resource metadata response never ends (read-cap tests). */
+  endlessMetadata?: boolean;
 };
 
 /** What the fake authorization server has done, for assertions. */
@@ -93,6 +102,8 @@ export type FakeOAuthState = {
   tokenResources: (string | null)[];
   /** Every secret value this server issued or received (010 T5 canaries). */
   secrets: Set<string>;
+  /** Bytes written by the endless metadata response before the client hung up. */
+  endlessBytes: number;
 };
 
 export type FakeMcpCall = { name: string; arguments: Record<string, unknown> };
@@ -174,6 +185,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     presented: [],
     tokenResources: [],
     secrets: new Set(),
+    endlessBytes: 0,
   };
   const access = new Map<string, { expiresAt: number }>();
   type Refresh = { family: string; used: boolean; revoked: boolean };
@@ -581,6 +593,22 @@ export async function startFakeMcpServer(
   };
   const server: Server = createServer(async (req, res) => {
     fake.requests.push(`${req.method} ${req.url?.split("?")[0]}`);
+    if (
+      options.oauth?.endlessMetadata &&
+      req.url?.startsWith("/.well-known/oauth-protected-resource")
+    ) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write('{"resource":"');
+      const chunk = "x".repeat(16 * 1024);
+      const timer = setInterval(() => {
+        if (res.destroyed) return clearInterval(timer);
+        res.write(chunk);
+        fake.oauth.endlessBytes += chunk.length;
+      }, 5);
+      req.on("close", () => clearInterval(timer));
+      res.on("close", () => clearInterval(timer));
+      return;
+    }
     if (req.url?.split("?")[0] === "/sse" && options.sseEndpoint) {
       res.writeHead(200, {
         "content-type": "text/event-stream",
@@ -602,11 +630,28 @@ export async function startFakeMcpServer(
           ? undefined
           : Buffer.concat(chunks),
     });
+    // "before" delay: a slow network. If the client gives up meanwhile, the request
+    // never reaches the provider (nothing is issued or rotated).
+    if (
+      options.oauth?.tokenDelayMs &&
+      options.oauth.tokenDelayPhase === "before" &&
+      req.url?.split("?")[0] === "/as/token"
+    ) {
+      await new Promise((r) => setTimeout(r, options.oauth!.tokenDelayMs));
+      if (res.destroyed || req.destroyed || res.socket?.destroyed) return;
+    }
     const response =
       req.url?.split("?")[0] === "/mcp"
         ? await fake.handle(request)
         : ((await fake.handleOAuth?.(request)) ??
           new Response("Not found", { status: 404 }));
+    const o = options.oauth;
+    if (
+      o?.tokenDelayMs &&
+      o.tokenDelayPhase !== "before" &&
+      req.url?.split("?")[0] === "/as/token"
+    )
+      await new Promise((r) => setTimeout(r, o.tokenDelayMs));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   });

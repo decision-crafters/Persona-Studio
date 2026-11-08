@@ -270,13 +270,18 @@ export async function saveConnectedTokens(
   return row;
 }
 
-/** Leaves "connected": deletes the tokens (checks in the schema enforce it). */
+/**
+ * Leaves "connected": deletes the tokens (checks in the schema enforce it). With
+ * `expectVersion`, only if nothing else (a sign-out, another renewal) changed the row
+ * since that version was read.
+ */
 export async function disconnect(
   db: Db,
   ownerId: string,
   id: string,
   status: "not_connected" | "reconnect_needed",
   lastError: string | null = null,
+  expectVersion?: number,
 ) {
   const [row] = await db
     .update(oauthConnections)
@@ -291,7 +296,13 @@ export async function disconnect(
       updatedAt: new Date(),
     })
     .where(
-      and(eq(oauthConnections.ownerId, ownerId), eq(oauthConnections.id, id)),
+      and(
+        eq(oauthConnections.ownerId, ownerId),
+        eq(oauthConnections.id, id),
+        ...(expectVersion === undefined
+          ? []
+          : [eq(oauthConnections.version, expectVersion)]),
+      ),
     )
     .returning();
   return row ?? null;
@@ -423,11 +434,17 @@ export async function takeRenewalLease(
   return row ?? null;
 }
 
-/** Stores renewed tokens and clears the lease (version + 1). */
+/**
+ * Stores renewed tokens and clears the lease (version + 1), only while the sign-in is
+ * still connected at the version the lease was taken on (owner review of #41, T7): a
+ * sign-out during the refresh must not bring tokens back. Returns null when nothing
+ * matched; the caller then revokes the new tokens.
+ */
 export async function saveRenewedTokens(
   db: Db,
   ownerId: string,
   id: string,
+  expectVersion: number,
   columns: {
     scopes?: string;
     accessTokenCiphertext: Buffer;
@@ -447,8 +464,32 @@ export async function saveRenewedTokens(
       updatedAt: new Date(),
     })
     .where(
-      and(eq(oauthConnections.ownerId, ownerId), eq(oauthConnections.id, id)),
+      and(
+        eq(oauthConnections.ownerId, ownerId),
+        eq(oauthConnections.id, id),
+        eq(oauthConnections.status, "connected"),
+        eq(oauthConnections.version, expectVersion),
+      ),
     )
     .returning();
   return row ?? null;
+}
+
+/** Gives up a renewal lease without changing the tokens (a transient failure). */
+export async function releaseRenewalLease(
+  db: Db,
+  ownerId: string,
+  id: string,
+  expectVersion: number,
+) {
+  await db
+    .update(oauthConnections)
+    .set({ refreshLeaseUntil: null })
+    .where(
+      and(
+        eq(oauthConnections.ownerId, ownerId),
+        eq(oauthConnections.id, id),
+        eq(oauthConnections.version, expectVersion),
+      ),
+    );
 }

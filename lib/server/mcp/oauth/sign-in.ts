@@ -21,6 +21,7 @@ import {
   insertPending,
   saveClient,
   saveConnectedTokens,
+  releaseRenewalLease,
   saveRenewedTokens,
   takeRenewalLease,
   type OAuthClientRow,
@@ -335,6 +336,10 @@ export async function completeSignIn(
   if (!query.code) return { outcome: "failed", ...where };
   const client = await getClient(db, ownerId, pending.oauthClientId);
   if (!client) return { outcome: "failed", ...where };
+  // RFC 9207 (owner review of #41, T3): a server that says it sends `iss` must send it,
+  // so a response without one can't come from a different server (mix-up).
+  if (client.serverInfo.issParameterSupported && !query.iss)
+    return { outcome: "refused", ...where };
 
   const { fetchFn, validateAuthorizationServerURL } =
     oauthFetchOptions(outbound);
@@ -409,6 +414,7 @@ export async function providerForConnection(
       connection.id,
       "reconnect_needed",
       "Sign in again to use this source",
+      connection.version,
     );
   };
   return new PersonaOAuthProvider({
@@ -444,6 +450,7 @@ export async function providerForConnection(
             and(
               eq(oauthConnections.ownerId, ownerId),
               eq(oauthConnections.id, connection.id),
+              eq(oauthConnections.status, "connected"),
               eq(oauthConnections.version, connection.version),
             ),
           );
@@ -465,7 +472,11 @@ export async function openSourceClient(
   ownerId: string,
   source: ToolSourceRow,
   opts: Parameters<typeof openMcpClient>[1] &
-    OAuthOutboundOptions & { renewWaitMs?: number; pollMs?: number } = {},
+    OAuthOutboundOptions & {
+      renewWaitMs?: number;
+      pollMs?: number;
+      refreshTimeoutMs?: number;
+    } = {},
 ): Promise<MCPClient> {
   if (source.authMethod !== "oauth")
     return openMcpClient(source as ToolSourceConnection, opts);
@@ -528,9 +539,17 @@ export async function signOutConnection(
 export const RENEW_BEFORE_MS = 60_000;
 const LEASE_MS = 30_000;
 
+/**
+ * Whole-renewal time limit, below the lease (owner review of #41, T6): a slow sign-in
+ * server can't hold the lease past its expiry and let a second refresh start.
+ */
+export const REFRESH_TIMEOUT_MS = 20_000;
+
 export class RenewalTimeoutError extends Error {
-  constructor() {
-    super("The sign-in is being renewed. Try again in a moment.");
+  constructor(
+    message = "The sign-in is being renewed. Try again in a moment.",
+  ) {
+    super(message);
   }
 }
 
@@ -545,7 +564,11 @@ export async function ensureFresh(
   ownerId: string,
   connection: OAuthConnectionRow,
   serverUrl: string,
-  opts: OAuthOutboundOptions & { renewWaitMs?: number; pollMs?: number } = {},
+  opts: OAuthOutboundOptions & {
+    renewWaitMs?: number;
+    pollMs?: number;
+    refreshTimeoutMs?: number;
+  } = {},
 ): Promise<OAuthConnectionRow> {
   if (connection.status !== "connected")
     throw new SignInNeededError(connection.status === "reconnect_needed");
@@ -566,6 +589,7 @@ export async function ensureFresh(
 
   const leased = await takeRenewalLease(db, ownerId, connection.id, LEASE_MS);
   if (!leased) return waitForRenewal(db, ownerId, connection, opts);
+  const version = leased.version;
 
   const client = leased.oauthClientId
     ? await getClient(db, ownerId, leased.oauthClientId)
@@ -577,10 +601,31 @@ export async function ensureFresh(
       leased.id,
       "reconnect_needed",
       "Sign in again to use this source",
+      version,
     );
     throw new SignInNeededError(true);
   }
-  const { fetchFn, validateAuthorizationServerURL } = oauthFetchOptions(opts);
+  const { fetchFn: guarded, validateAuthorizationServerURL } =
+    oauthFetchOptions(opts);
+  // One deadline for the whole renewal (discovery + token request), below LEASE_MS.
+  // A timeout, a network failure or a 5xx is transient: the tokens are kept.
+  const deadline = AbortSignal.timeout(
+    opts.refreshTimeoutMs ?? REFRESH_TIMEOUT_MS,
+  );
+  let transient = false;
+  const fetchFn: typeof fetch = async (input, init) => {
+    const signal = init?.signal
+      ? AbortSignal.any([init.signal, deadline])
+      : deadline;
+    try {
+      const res = await guarded(input, { ...init, signal });
+      if (res.status >= 500) transient = true;
+      return res;
+    } catch (e) {
+      transient = true;
+      throw e;
+    }
+  };
   let renewed: OAuthTokens | undefined;
   let lost = false;
   const provider = new PersonaOAuthProvider({
@@ -613,20 +658,43 @@ export async function ensureFresh(
     logError("oauth", e, { step: "renew" });
     lost = true;
   }
+  if (!renewed?.access_token && transient) {
+    await releaseRenewalLease(db, ownerId, leased.id, version);
+    throw new RenewalTimeoutError(
+      "Couldn't reach the sign-in server to renew access. Try again in a moment.",
+    );
+  }
   if (!renewed?.access_token || lost) {
+    // Only if nothing (a sign-out) changed the sign-in during the refresh.
     await disconnect(
       db,
       ownerId,
       leased.id,
       "reconnect_needed",
       "Sign in again to use this source",
+      version,
     );
-    throw new SignInNeededError(true);
+    const now = await getConnection(db, ownerId, leased.id);
+    throw new SignInNeededError(now?.status !== "not_connected");
   }
-  const row = await saveRenewedTokens(db, ownerId, leased.id, {
-    ...tokenColumns(renewed, leased.refreshTokenCiphertext),
-  });
-  if (!row) throw new SignInNeededError(true);
+  const columns = tokenColumns(renewed, leased.refreshTokenCiphertext);
+  const row = await saveRenewedTokens(db, ownerId, leased.id, version, columns);
+  if (!row) {
+    // Signed out (or changed) during the refresh: the new tokens must not live on.
+    // Revoke them at the provider; nothing was stored.
+    await revokeTokens(
+      {
+        accessTokenCiphertext: columns.accessTokenCiphertext,
+        refreshTokenCiphertext: renewed.refresh_token
+          ? columns.refreshTokenCiphertext
+          : null,
+      },
+      client,
+      opts,
+    );
+    const now = await getConnection(db, ownerId, leased.id);
+    throw new SignInNeededError(now?.status === "reconnect_needed");
+  }
   return row;
 }
 
