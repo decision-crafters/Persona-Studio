@@ -16,6 +16,7 @@ import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
 import { splitMarkers } from "@/lib/chat/to-view";
+import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
 export function MessageItem({
@@ -192,19 +193,32 @@ export function MessageItem({
           ) => (
             <Bubble variant="ghost" key={key}>
               <BubbleContent>
-                <div className="whitespace-pre-wrap">
-                  {parts.map(({ i, text }) =>
-                    splitMarkers(text, known).map((seg, j) =>
-                      seg.kind === "text" ? (
-                        <span key={`${i}-${j}`}>{seg.text}</span>
-                      ) : (
-                        chip(byLabel.get(seg.label)!, `${i}-${j}`)
-                      ),
-                    ),
-                  )}
-                  {withExtras && unplaced.map((c) => chip(c, c.citationId))}
-                  {withExtras && statusNode}
-                </div>
+                {human ? (
+                  <div className="whitespace-pre-wrap">
+                    {parts.map(({ i, text }) => (
+                      <span key={i}>{text}</span>
+                    ))}
+                  </div>
+                ) : (
+                  parts.length > 0 && (
+                    // R12: a reply renders as sanitized Markdown (threat-model I6–I8).
+                    <ReplyMarkdown
+                      text={parts.map((p) => p.text).join("")}
+                      known={known}
+                      renderChip={(label) => {
+                        const c = byLabel.get(label);
+                        return c ? chip(c, `chip-${label}`) : `[${label}]`;
+                      }}
+                    />
+                  )
+                )}
+                {(withExtras && unplaced.length > 0) ||
+                (withExtras && statusNode) ? (
+                  <div>
+                    {withExtras && unplaced.map((c) => chip(c, c.citationId))}
+                    {withExtras && statusNode}
+                  </div>
+                ) : null}
               </BubbleContent>
             </Bubble>
           );

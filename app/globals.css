@@ -2124,3 +2124,102 @@
 .portrait[data-initials]::before {
   content: attr(data-initials);
 }
+
+/* R12: persona replies as sanitized Markdown (components/chat/reply-markdown.tsx) */
+.reply-markdown {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.reply-markdown > * + * {
+  margin-top: 0.6em;
+}
+.reply-markdown h1,
+.reply-markdown h2,
+.reply-markdown h3,
+.reply-markdown h4 {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.reply-markdown h1 {
+  font-size: 1.25em;
+}
+.reply-markdown h2 {
+  font-size: 1.15em;
+}
+.reply-markdown h3,
+.reply-markdown h4 {
+  font-size: 1em;
+}
+.reply-markdown ul,
+.reply-markdown ol {
+  padding-left: 1.4em;
+}
+.reply-markdown ul {
+  list-style: disc;
+}
+.reply-markdown ol {
+  list-style: decimal;
+}
+.reply-markdown li + li {
+  margin-top: 0.2em;
+}
+.reply-markdown code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+  padding: 0 0.25em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.reply-markdown pre {
+  overflow-x: auto;
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.reply-markdown pre code {
+  padding: 0;
+  background: none;
+}
+.reply-markdown blockquote {
+  border-left: 2px solid var(--border);
+  padding-left: 0.8em;
+  color: var(--muted-foreground);
+}
+.reply-markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.reply-markdown th,
+.reply-markdown td {
+  border: 1px solid var(--border);
+  padding: 0.25em 0.6em;
+  text-align: left;
+}
+.reply-markdown a {
+  color: var(--persona-accent, var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.reply-link-host {
+  color: var(--muted-foreground);
+  font-size: 0.85em;
+}
+.reply-image {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 0.2em 0.6em;
+  font-size: 0.9em;
+  color: var(--muted-foreground);
+}
+.reply-image:focus-visible {
+  outline: 2px solid var(--persona-accent, var(--ring));
+  outline-offset: 1px;
+}
+.reply-image-loaded {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.reply-image-alt {
+  color: var(--muted-foreground);
+}
