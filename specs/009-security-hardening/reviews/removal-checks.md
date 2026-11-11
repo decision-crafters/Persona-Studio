@@ -257,3 +257,15 @@ The touched file was checksummed before and after, and was identical.
 | Control                                                    | Control disabled                                                                 | Tests run                                 | Result: failing tests                                                        |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
 | Provider error text redacted before it reaches the browser | `testChatModel` returns the raw provider message (`lib/server/ai/test-model.ts`) | `tests/integration/secrets-sweep.test.ts` | 1 failed: a provider that echoes the key leaked it through "Test this model" |
+
+### 2026-11-10, base `03188ae`, branch `r12-markdown-replies`
+
+Rows I6 (rewritten), I7 and I8 (new): persona replies render as sanitized Markdown in
+`components/chat/reply-markdown.tsx`. The file was checksummed before and after each check
+(`6a623fddd12745f6…`), and was identical.
+
+| Row | Control disabled                                                  | Tests run                                 | Result: failing tests                                                                                  |
+| --- | ----------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| I6  | `rehype-sanitize` removed from the reply pipeline (raw HTML kept) | `tests/integration/render-safety.test.ts` | 2 failed: the hostile reply rendered a script and handlers; the iframe, form and inline style survived |
+| I7  | Images load on their own (`useState(true)` in `ReplyImage`)       | `tests/integration/render-safety.test.ts` | 1 failed: an `<img>` from the reply was in the page before any click                                   |
+| I8  | `rel="noopener noreferrer nofollow"` and the visible host removed | `tests/integration/render-safety.test.ts` | 1 failed: links lacked `rel`, and the destination host was hidden behind the link text                 |
