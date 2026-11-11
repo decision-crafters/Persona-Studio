@@ -615,3 +615,12 @@ tool-permission behavior need a review from a maintainer other than the author
   `r6-part5-release`: AGENTS.md rewritten (T116); `checklists/r6-release-check.md` maps
   V1–V16 to CI tests and holds the live-session tables (deploy timing, 010 real-provider
   check). T117's live session is pending with the owner.
+- 2026-11-08 · Claude Code (Opus 5.5) · R6 closed (branch `r6-close-out`). Live release
+  check on a throwaway Vercel project (deleted afterwards), recorded in #49: V2–V6 and V16
+  live with the real model, V1 partial, owner accepted CI evidence for V7–V15. Setup
+  findings fixed in #50 (`vercel.json` framework preset; clear message when
+  `BLOB_WEBHOOK_PUBLIC_KEY` is missing; create the Blob store from the Storage tab). 010
+  verified against Notion's MCP server on lumina (ROADMAP 1.11.1); #51 fixed a sent
+  message's time moving on approval. Debrief `roadmap-reviews/debrief-2026-11-08T1756.md`;
+  owner moved SC-011 (timed deploy) to R12 (ROADMAP 1.12.0). Baselines on main: unit 221,
+  integration 264, desktop e2e 15 passed. Next: R12 (needs Q10, repo visibility).

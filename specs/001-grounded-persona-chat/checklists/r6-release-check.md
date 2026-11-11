@@ -96,11 +96,11 @@ Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
 
 ## Sign-off
 
-| Field             | Value                                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Live session date | 2026-11-08 (deploy check); 010 check still pending                                                                         |
-| Result            | Core flow passes live (V2–V6, V16; V1 partial); SC-011 not met as run; 010 verified (rows 1–2 pass, row 3 accepted)        |
-| Follow-ups        | `framework` in `vercel.json`; Blob setup docs; re-time in R12; 010 row 3 (provider revocation) and the two 010 UI findings |
+| Field             | Value                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Live session date | 2026-11-08 (deploy check and 010 check)                                                                                  |
+| Result            | Core flow passes live (V2–V6, V16; V1 partial); owner accepted CI evidence for V7–V15; SC-011 moved to R12; 010 verified |
+| Follow-ups        | Done: #50 (framework preset, Blob setup), #51 (message time on approval). Open: the timed deploy in R12                  |
 
 When every row has a result, R6 can be debriefed (`/speckit-roadmap-debrief`), and 010 can
 move to `verified` if its three rows pass.
