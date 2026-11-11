@@ -1,8 +1,5 @@
 # Connecting MCP servers
 
-> R12 completes this guide (generic steps, a compatibility table and walkthroughs for
-> popular servers). This first part covers servers that use an OAuth sign-in (spec 010).
-
 Persona Studio connects to **remote** MCP servers over Streamable HTTP or server-sent
 events. A tool source signs in in exactly one of these ways:
 
@@ -15,6 +12,139 @@ events. A tool source signs in in exactly one of these ways:
 
 Whatever the sign-in, tools start **Off**, every call shows you an approval card, and
 write tools can only be set to "Needs approval".
+
+## Adding any server
+
+1. In the persona editor, open **Tools** and choose **Add server**.
+2. Enter a **name** and the server's **URL**, and pick the **transport**: Streamable HTTP
+   (most servers) or server-sent events (older servers).
+3. If the server takes a token in a header, enter the **header name** (usually
+   `Authorization`) and its **value** (usually `Bearer <token>`). The value is stored
+   encrypted on your deployment and never shown again. Leave both empty for servers
+   that need no token or use an OAuth sign-in.
+4. Choose **Add and test**. The app connects, lists the server's tools, and shows
+   whether a sign-in is needed (see [OAuth sign-in](#oauth-sign-in)).
+5. Turn on only the tools you want, at **Needs approval**. Every call then shows you an
+   approval card with the exact request, and runs once, only if you approve.
+
+How tools are labelled:
+
+- **Read**: the server marks the tool read-only and not destructive.
+- **Write**: everything else, including tools with no marking. A Write tool can only be
+  set to Needs approval or Off.
+
+The labels come from what the server declares, so a server that doesn't mark its tools
+shows them all as Write. If a server later changes a tool's description, input or marking, the persona stops
+using it, and the Tools tab asks you to review the change before you can turn it on again.
+
+What the app refuses:
+
+- Private and internal addresses (for example `10.x`, `192.168.x`, cloud metadata
+  addresses), and redirects. Tool sources must be public `https` URLs.
+- On your own machine during development, `http://localhost` sources are accepted
+  (`pnpm dev`, or `ALLOW_LOOPBACK_TOOL_SOURCES=1` with `next start`). They're never
+  accepted on Vercel production.
+
+## Local (stdio) servers
+
+Many MCP servers run as a local process that talks over standard input and output. The
+app can't start processes, so put an HTTP bridge in front of the server. For example,
+with [supergateway](https://github.com/supercorp-ai/supergateway):
+
+```bash
+npx -y supergateway \
+  --stdio "npx -y @modelcontextprotocol/server-filesystem ./my-folder" \
+  --outputTransport streamableHttp \
+  --port 8000 \
+  --apiKey "$BRIDGE_KEY"
+```
+
+This serves the server at `http://localhost:8000/mcp` and requires the key on every
+request. Then:
+
+- **During development:** add `http://localhost:8000/mcp` with the header
+  `Authorization` = `Bearer <your bridge key>`.
+- **On a deployment:** the bridge must be reachable at a public `https` address, for
+  example through a tunnel you control. Keep `--apiKey` set: anyone who finds the
+  address could otherwise use the server. Prefer read-only servers, and stop the bridge
+  when you're done.
+
+## Walkthroughs for popular servers
+
+Each walkthrough starts read-only. They were checked against the vendor's documentation
+on 2026-11-10; vendors change their setups, so follow their current page if it differs.
+Only Notion has been tested end to end with Persona Studio so far.
+
+| Server       | URL                                          | Signs in with                          | Tested with Persona Studio |
+| ------------ | -------------------------------------------- | -------------------------------------- | -------------------------- |
+| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                    |
+| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08            |
+| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet                    |
+| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                    |
+
+### GitHub
+
+GitHub's remote server accepts a personal access token. Its `/readonly` address exposes
+only read tools.
+
+1. On GitHub, create a **fine-grained personal access token** limited to the
+   repositories the persona should see, with read-only permissions (for example
+   Contents: read, Issues: read, Pull requests: read).
+2. Add a server with the URL `https://api.githubcopilot.com/mcp/readonly`, the header
+   `Authorization` and the value `Bearer <your token>`.
+3. To narrow it further, use one toolset in the path, for example
+   `https://api.githubcopilot.com/mcp/x/issues/readonly`.
+
+Docs: [Set up the GitHub MCP server](https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/set-up-the-github-mcp-server),
+[remote server options](https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md).
+
+### Notion
+
+Notion's hosted server uses an OAuth sign-in with automatic registration, so there's
+nothing to set up in Notion first.
+
+1. Add a server with the URL `https://mcp.notion.com/mcp` and no header.
+2. Choose **Sign in with mcp.notion.com**, then pick the workspace and pages to share on
+   Notion's page. Share as little as the persona needs.
+3. Turn on read tools such as `notion-search` and `notion-fetch` at Needs approval. Leave
+   the write tools (create, update, move, delete) Off.
+
+On signing out, the app asks Notion to revoke access and deletes its tokens. Notion may
+still list the connection afterwards; remove it under **Settings → Connections** in
+Notion if you want it gone there too.
+
+### Google Drive
+
+Google's Drive server is in Google's Workspace Developer Preview and needs an OAuth app
+you register yourself.
+
+1. Join the Google Workspace Developer Preview Program, and in a Google Cloud project
+   enable the **Google Drive API** and the **Google Drive MCP API**.
+2. Configure the OAuth consent screen, then create an OAuth client: type **Web
+   application**, with **Use this client for an AI-powered agent** selected. Add the
+   callback address the Tools tab shows (your production URL followed by
+   `/api/tools/oauth/callback`) as an authorized redirect URI.
+3. Add a server with the URL `https://drivemcp.googleapis.com/mcp/v1`. When the Tools tab
+   asks for a client, enter the client ID and secret, then **Save and sign in** (see
+   [Providers that need a registered app](#providers-that-need-a-registered-app)).
+4. Turn on read tools such as `search_files` and `read_file_content`. Leave
+   `create_file` and `copy_file` Off.
+
+Docs: [Configure the Drive MCP server](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server).
+
+### Tavily
+
+Tavily's remote server provides web search and page extraction with an API key.
+
+1. Create an API key in your Tavily account.
+2. Add a server with the URL `https://mcp.tavily.com/mcp/`, the header `Authorization`
+   and the value `Bearer <your API key>`. Don't put the key in the URL: a URL can end up
+   in logs, while the header value is stored encrypted.
+3. Turn on `tavily-search` and `tavily-extract` at Needs approval. If the server doesn't
+   mark them read-only, they show as Write; they still run only when you approve each
+   call.
+
+Docs: [tavily-mcp](https://github.com/tavily-ai/tavily-mcp).
 
 ## OAuth sign-in
 
