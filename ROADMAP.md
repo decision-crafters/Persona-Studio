@@ -1,6 +1,24 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.12.0 → 1.13.0
+Bump rationale: MINOR. New owner decision: Q10 resolved (2026-11-11). Keep this repo
+and clean (rewrite) its git history before making it public, rather than publishing a
+fresh repo. That is a new recorded decision and a material change to the R12 release
+checklist (the rewrite is now a definite last step before going public). No existing
+decision reversed; the prior Q10 text was a recommendation awaiting the owner. 009 stays
+in-progress and R12 stays planned. Q11 and C-13 unchanged.
+
+Changes this revision:
+  - Q10 resolved (owner, 2026-11-11): keep this repo; rewrite history last before public
+  - 009 notes: L2 now waits on the R12 history-rewrite step, not on the Q10 decision
+  - R12: timed deploy, end-to-end check, and checklist wording updated for the decision;
+    history rewrite recorded as the last R12 checklist step (not performed in this revision)
+
+Specs affected: 009, R12
+Open questions added/resolved: Q10 resolved
+
+Previous revisions: 1.12.0 (2026-11-08) R6 done, SC-011 moved to R12. Before that:
 Version change: 1.11.2 → 1.12.0
 Bump rationale: MINOR. Material scope change: SC-011 (timed deploy under 15 minutes)
 moves from R6's exit evidence to R12 (owner decision 2026-11-08 on the R6 debrief). R6
@@ -581,12 +599,15 @@ first release.
   notices); an installability check from a clean clone with one model provider key, and a
   passing preview deploy (SC-011; R4 debrief F6); **the timed deploy (SC-011, under 15 minutes
   from import to the first cited answer) moved here from R6** (owner, 2026-11-08), timed
-  through the dashboard import or the Deploy button once Q10 is decided. Added 2026-11-07 (owner):
+  through the dashboard import or the Deploy button on this repo (~~once Q10 is
+  decided~~; Q10 resolved 2026-11-11: keep this repo and rewrite history last, before
+  going public). Added 2026-11-07 (owner):
   - the public README with screenshots of the studio, a cited answer, an approval card and a
     memory card, all taken with synthetic sample data;
   - a one-click **Deploy with Vercel** button in the README that sets up the project, its
     database and storage and asks for the required environment variables;
-  - an **end-to-end release check** before Q10: the live security scenarios on a preview
+  - an **end-to-end release check** ~~before Q10~~ before the history rewrite and
+    going public (Q10 resolved 2026-11-11): the live security scenarios on a preview
     deploy with the real model (009 quickstart S-V5–S-V11), and the clean-clone install to a
     first cited answer, recorded under `checklists/`.
   - a **landing demo** on the public page (owner, 2026-11-07), synthetic content only (C-13):
@@ -615,9 +636,15 @@ first release.
     - abuse controls: the existing 009 rate limits applied to sandbox visitors, no write
       tools in the sandbox, and an allowlist containing only the demo MCP endpoint. Whether
       the sandbox ever uses a real model is Q15.
+  - a **history rewrite** as the last R12 checklist step before going public (Q10
+    resolved 2026-11-11): keep this repo and clean its git history (L2: private emails
+    and a deploy URL in 2 commits). The rewrite needs the owner's explicit go for the
+    force-push. Every open PR and clone must then be rebased or re-cloned. This revision
+    records the decision only; the rewrite itself is not done here.
 - **Scope (out):** changing repository visibility, the licence or publishing a release
-  (Q10); the owner's own connector setups, accounts, tokens and private prompts, and any
-  service presets in code (R13); rooms, research runs and books (R7, R9, R10).
+  (owner actions after the history rewrite; Q10 resolved 2026-11-11); the owner's own
+  connector setups, accounts, tokens and private prompts, and any service presets in
+  code (R13); rooms, research runs and books (R7, R9, R10).
 - **After release (owner):** submit the public project to the Vercel templates gallery for
   visibility. This needs the repository public, the deploy button working, and the owner's
   approval of the submission.
@@ -625,7 +652,8 @@ first release.
 - **Exit evidence:** R11 exit evidence met after the 009 review passed; 009 tasks done with each threat-model row linked to a passing test; a
   non-author review recorded; R3 and R4 `verified`; a clean-clone install reaches a first
   cited answer; the release inventory and secrets/history scan recorded with no open
-  findings; the owner signs off.
+  findings; the history rewrite complete (L2 closed) after the owner's explicit go,
+  last before going public; the owner signs off.
 
 ### R13 — Private downstream fork
 
@@ -871,18 +899,21 @@ first release.
   the reviewer (constitution). Owner clarifications 2026-11-07: the owner's recorded PR
   review counts as the non-author review while the code is agent-written (Q14); encryption-key
   rotation is built before release, not accepted as a risk; the history review covers this
-  repo's full history, plus the published tree if Q10 picks a fresh repo. No hardening code
+  repo's full history~~, plus the published tree if Q10 picks a fresh repo~~ (Q10 resolved
+  2026-11-11: keep this repo and rewrite its history before going public). No hardening code
   until the owner reviews the spec (handoff §4).
 - **Progress (2026-11-07):**
   - Built in PRs #21–#25, #27, #28 and the part 8 PR (write-tool gate). Every closed row has
     a test shown to fail with its control removed (`reviews/removal-checks.md`).
   - Threat model: 46 rows closed and 2 accepted (I4, D4). L2 stays open for history: author
-    emails and a deploy URL in 2 commits, pending **Q10**. P7 is deferred to R11.
+    emails and a deploy URL in 2 commits, ~~pending **Q10**~~ waiting on the history
+    rewrite step in the R12 checklist (Q10 resolved 2026-11-11). P7 is deferred to R11.
   - Release checks run in CI (`.github/workflows/security.yml`): secrets scan, licence
     check and dependency audit.
   - **Review passed (2026-11-07):** the owner's comment reviews of #27 and #29 are recorded
     in `reviews/write-tools.md`; R11 is unlocked.
-  - **Remaining:** Q10, which decides L2 (history).
+  - **Remaining:** ~~Q10, which decides L2 (history).~~ L2 (history), waiting on the
+    history rewrite step in the R12 checklist (Q10 resolved 2026-11-11).
 
 ### Research and writing
 
@@ -961,9 +992,14 @@ first release.
   single-persona chat with citations, saved chats, memory, MCP tools with approval cards
   including write tools (R11, gated on the 009 review), docs and synthetic examples. Rooms,
   research and books come later.
-- **Q10** — Release mechanics: make this repo public after a history review, or publish a
+- ~~**Q10** — Release mechanics: make this repo public after a history review, or publish a
   fresh repo from a reviewed tree? Who approves the visibility change? **Recommended,
-  awaiting owner:** publish a fresh repo from a reviewed tree.
+  awaiting owner:** publish a fresh repo from a reviewed tree.~~ **Resolved 2026-11-11
+  (owner):** keep this repo and clean (rewrite) its git history before making it public,
+  rather than publishing a fresh repo. The rewrite is a step in the R12 release checklist,
+  done last before going public, and needs the owner's explicit go for the force-push.
+  Every open PR and clone must then be rebased or re-cloned. The owner approves the
+  visibility change.
 - **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
   Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
@@ -996,4 +1032,4 @@ first release.
 
 ---
 
-**Version**: 1.12.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-08
+**Version**: 1.13.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-11
