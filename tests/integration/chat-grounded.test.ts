@@ -204,6 +204,33 @@ describe("POST /api/chat (mock model)", () => {
     ).toBe(400);
   });
 
+  it("records the mock model when AI_PROVIDER=mock answers (not the configured default)", async () => {
+    const db = await getDb();
+    const conv = await createConversation(db, ctx.ownerId, ctx.personaId);
+    const saved = process.env.AI_PROVIDER;
+    process.env.AI_PROVIDER = "mock";
+    try {
+      const res = await handleChat(
+        chatRequest({
+          conversationId: conv.id,
+          personaId: ctx.personaId,
+          message: {
+            id: "mock-label-1",
+            role: "user",
+            parts: [{ type: "text", text: "When was the lamp relit?" }],
+          },
+        }),
+        { db, ownerId: ctx.ownerId, embed: noEmbed },
+      );
+      await readStream(res);
+    } finally {
+      if (saved === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = saved;
+    }
+    const messages = await listMessages(db, ctx.ownerId, conv.id);
+    expect(messages[1].metadata).toMatchObject({ model: "mock" });
+  });
+
   it("returns 424 when no provider is configured", async () => {
     const db = await getDb();
     const conv = await createConversation(db, ctx.ownerId, ctx.personaId);
