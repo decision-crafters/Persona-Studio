@@ -109,7 +109,7 @@ Sources:
 ## R6. Lease for crashed runs
 
 - **Decision**:
-  - `scheduled_runs.lease_until` is set when a run starts (start + 6 min: the 5-minute run
+  - `scheduled_runs.lease_until` is set when a run starts (start + 5 min: the 4-minute run
     limit plus a margin).
   - A tick marks `running` runs past their lease as `failed` with reason `did_not_finish`,
     which counts toward the failure streak.
@@ -120,7 +120,7 @@ Sources:
 ## R7. Cost controls
 
 - **Decision**:
-  - per-run: the chat turn's 5-step cap and `AbortSignal.timeout(5 min)`;
+  - per-run: the chat turn's 5-step cap and `AbortSignal.timeout(4 min)`;
   - per-schedule: `max_runs_per_day`, counted in the schedule's time zone;
   - deployment-wide: a new rate-limit action `scheduled_run` (default 30 per hour,
     `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`), checked when a run is claimed;
@@ -168,7 +168,7 @@ Sources:
   2. creates the conversation (`createConversation`, title "Scheduled · {name} · {date}",
      linked as the run's `conversation_id`);
   3. calls `runChatTurn` with the instructions as the user message (metadata `trigger:
-'schedule'`) and `AbortSignal.timeout(5 min)`;
+'schedule'`) and `AbortSignal.timeout(4 min)`;
   4. reads the stream to the end;
   5. sets the status from the database: a pending call means `awaiting_approval`; otherwise
      the message metadata status gives completed or failed.

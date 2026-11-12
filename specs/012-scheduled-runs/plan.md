@@ -89,7 +89,7 @@ self-hosted Node 24 with any external scheduler.
 - A tick processes due schedules in under 10 s, without counting run execution, which is
   dispatched.
 - At most 3 runs execute at the same time per tick.
-- A run is one chat turn of at most 5 steps, with a 5-minute limit.
+- A run is one chat turn of at most 5 steps, with a 4-minute limit (it executes inside the tick's 300 s function).
 
 **Constraints**:
 

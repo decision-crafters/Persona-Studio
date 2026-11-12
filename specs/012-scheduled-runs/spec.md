@@ -590,7 +590,7 @@ schedule that never reports it stops after run 3 with "Stopped: maximum runs rea
   (US7) are the notifications. A webhook can feed an email or chat service.
 - One owner per deployment (C-03); the run uses that owner's personas, tools and limits.
 - Default limits: shortest cadence every hour, daily cap off, scheduled-run rate limit of 30 runs
-  per hour per deployment, run time limit of 5 minutes, approval deadline 24 hours, automatic
+  per hour per deployment, run time limit of 4 minutes, approval deadline 24 hours, automatic
   pause after 3 consecutive failures. Each can be changed through deployment settings.
 - Pre-approval ships behind the owner's recorded review of the C-11 amendment (Q14); until then,
   every tool call in a run pauses.

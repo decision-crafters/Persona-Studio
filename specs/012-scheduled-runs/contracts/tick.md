@@ -76,7 +76,7 @@ Response body (counts only, no ids or names):
 2. Create the conversation (title "Scheduled · {schedule_name} · {local date}",
    linked as the run's `conversation_id`).
 3. `runChatTurn` with the instructions as the user message (`metadata.trigger = 'schedule'`),
-   `AbortSignal.timeout(300_000)`. Read the stream to the end.
+   `AbortSignal.timeout(240_000)`. Read the stream to the end.
 4. Set the outcome from the database:
    - a pending `tool_calls` row for the message gives `awaiting_approval`, with
      `approval_deadline` set;

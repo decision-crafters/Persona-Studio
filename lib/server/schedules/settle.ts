@@ -10,6 +10,7 @@ import {
   setAwaitingApproval,
   type RunRow,
 } from "../repos/schedules";
+import { recordRunOutcome } from "./outcome";
 
 /**
  * Decides a run's state after one of its chat turns (012 R10, R11; data-model state
@@ -63,22 +64,29 @@ export async function settleRun(
     (p) => p?.type === "data-tool-source-error" && p.data?.signIn,
   );
   if (signIn) {
-    await finishRun(db, ownerId, run.id, now, {
-      status: "failed",
-      reason: "needs_sign_in",
-      reasonDetail: signIn.data?.sourceName ?? null,
-    });
+    if (
+      await finishRun(db, ownerId, run.id, now, {
+        status: "failed",
+        reason: "needs_sign_in",
+        reasonDetail: signIn.data?.sourceName ?? null,
+      })
+    )
+      await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
     return "failed";
   }
   const status = reply?.metadata?.status;
   if (status === "complete") {
-    await finishRun(db, ownerId, run.id, now, { status: "completed" });
+    if (await finishRun(db, ownerId, run.id, now, { status: "completed" }))
+      await recordRunOutcome(db, ownerId, run.scheduleId, "completed");
     return "completed";
   }
-  await finishRun(db, ownerId, run.id, now, {
-    status: "failed",
-    reason: status === "stopped" ? "did_not_finish" : "model_error",
-  });
+  if (
+    await finishRun(db, ownerId, run.id, now, {
+      status: "failed",
+      reason: status === "stopped" ? "did_not_finish" : "model_error",
+    })
+  )
+    await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
   return "failed";
 }
 

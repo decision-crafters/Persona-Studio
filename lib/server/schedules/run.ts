@@ -14,6 +14,7 @@ import {
 } from "../repos/schedules";
 import { localDateLabel } from "./cadence";
 import { now as clockNow } from "./clock";
+import { recordRunOutcome } from "./outcome";
 import { settleRun, type SettleOutcome } from "./settle";
 
 /**
@@ -26,7 +27,8 @@ import { settleRun, type SettleOutcome } from "./settle";
  * from the database afterwards (`settleRun`). Errors map to fixed reasons only: provider
  * text is never stored.
  */
-export const RUN_TIMEOUT_MS = 5 * 60_000;
+/** Fits inside the tick's 300 s function with room for the tick itself (Hobby's limit). */
+export const RUN_TIMEOUT_MS = 4 * 60_000;
 /** The lease outlives the time limit by a margin, so only a crashed run expires (SR3). */
 const LEASE_MARGIN_MS = 60_000;
 
@@ -63,10 +65,9 @@ export async function executeScheduledRun(
   const fail = async (
     reason: "model_error" | "provider_not_configured" | "schedule_deleted",
   ) => {
-    await finishRun(db, ownerId, run.id, now(), {
-      status: reason === "schedule_deleted" ? "cancelled" : "failed",
-      reason,
-    });
+    const status = reason === "schedule_deleted" ? "cancelled" : "failed";
+    if (await finishRun(db, ownerId, run.id, now(), { status, reason }))
+      await recordRunOutcome(db, ownerId, run.scheduleId, status);
     return "failed" as const;
   };
 

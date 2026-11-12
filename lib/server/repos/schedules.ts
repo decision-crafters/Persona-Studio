@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   lt,
+  lte,
   notInArray,
   or,
   sql,
@@ -532,6 +533,81 @@ export async function setApprovalDeadline(
         eq(scheduledRuns.ownerId, ownerId),
         eq(scheduledRuns.id, runId),
         eq(scheduledRuns.status, "awaiting_approval"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+// --- System queries for the tick (it acts for the deployment, across owners) ---
+
+/** Enabled schedules whose next run time has come. */
+export async function listDueSchedules(db: Db, now: Date, limit = 200) {
+  return db
+    .select()
+    .from(personaSchedules)
+    .where(
+      and(
+        eq(personaSchedules.enabled, true),
+        lte(personaSchedules.nextRunAt, now),
+      ),
+    )
+    .orderBy(personaSchedules.nextRunAt)
+    .limit(limit);
+}
+
+/** Running runs whose lease has passed, across owners (SR3). */
+export async function listExpiredLeasesAll(db: Db, now: Date) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.status, "running"),
+        lt(scheduledRuns.leaseUntil, now),
+      ),
+    );
+}
+
+/** Waiting runs past their approval deadline, across owners (R8). */
+export async function listPastDeadlineAll(db: Db, now: Date) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.status, "awaiting_approval"),
+        lt(scheduledRuns.approvalDeadline, now),
+      ),
+    );
+}
+
+/** Queued runs, oldest first: claimed but not started (dispatch lost or still pending). */
+export async function listQueuedRuns(db: Db, limit: number) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(eq(scheduledRuns.status, "queued"))
+    .orderBy(scheduledRuns.createdAt)
+    .limit(limit);
+}
+
+/** queued → skipped, with a reason (a claim that a limit turned down afterwards). */
+export async function skipRun(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  reason: RunReason,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ status: "skipped", reason, finishedAt: now })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.status, "queued"),
       ),
     )
     .returning({ id: scheduledRuns.id });

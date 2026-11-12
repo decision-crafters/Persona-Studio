@@ -269,3 +269,18 @@ Rows I6 (rewritten), I7 and I8 (new): persona replies render as sanitized Markdo
 | I6  | `rehype-sanitize` removed from the reply pipeline (raw HTML kept) | `tests/integration/render-safety.test.ts` | 2 failed: the hostile reply rendered a script and handlers; the iframe, form and inline style survived |
 | I7  | Images load on their own (`useState(true)` in `ReplyImage`)       | `tests/integration/render-safety.test.ts` | 1 failed: an `<img>` from the reply was in the page before any click                                   |
 | I8  | `rel="noopener noreferrer nofollow"` and the visible host removed | `tests/integration/render-safety.test.ts` | 1 failed: links lacked `rel`, and the destination host was hidden behind the link text                 |
+
+### 2026-11-12, base `0a962bd`, branch `012-part4-tick`
+
+Spec 012 rows (scheduled runs; the rows move into 009's threat model with 012 PR10). Each
+touched file was checksummed before and after, and was identical.
+
+| Row  | Control disabled                                                                                       | Tests run                | Result: failing tests                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| SR1  | Tick route skips the `CRON_SECRET` bearer check (`app/api/schedules/tick/route.ts`)                    | `schedules-tick.test.ts` | 1 failed: a missing or wrong secret was accepted                                                                |
+| SR2  | Claims get a unique occurrence suffix, defeating the (schedule, occurrence) key (`repos/schedules.ts`) | `schedules-tick.test.ts` | 6 failed: repeated and concurrent ticks claimed the same time twice; overlap, missed and cap records duplicated |
+| SR3  | Lease cleanup skipped (`schedules/tick.ts` step 1)                                                     | `schedules-tick.test.ts` | 1 failed: a crashed run stayed "running"                                                                        |
+| SR4  | Daily cap check skipped (`schedules/tick.ts`)                                                          | `schedules-tick.test.ts` | 1 failed: a run started past the daily cap                                                                      |
+| SR4  | Automatic pause never disables (`schedules/outcome.ts`)                                                | `schedules-tick.test.ts` | 1 failed: a schedule kept running after 3 failures                                                              |
+| SR9  | Approval-deadline expiry skipped (`schedules/tick.ts` step 2)                                          | `schedules-tick.test.ts` | 1 failed: an unanswered approval stayed approvable past its deadline                                            |
+| SR10 | Configured secret values not removed from logs (`lib/server/log.ts`)                                   | `tests/unit/log.test.ts` | 2 failed: `CRON_SECRET` (and an existing 009 secret) reached the log text                                       |
