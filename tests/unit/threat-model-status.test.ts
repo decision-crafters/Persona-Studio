@@ -73,6 +73,36 @@ describe("threat-model status (US1)", () => {
     expect(sr9.waitingOn).toEqual([]);
   });
 
+  test("a row id it can't read blocks instead of being skipped", () => {
+    const md = sample.replace(
+      "| D4  | g    | —        | c       | t    | accepted |",
+      [
+        "| D4  | g    | —        | c       | t    | accepted |",
+        "| ABC1 | h   | A1       | c       | t    | closed |",
+      ].join("\n"),
+    );
+    const r = evaluateThreatModel(md);
+    const bad = r.rows.find((x) => x.id === "ABC1")!;
+    expect(bad.state).toBe("unknown");
+    expect(r.blocking.map((x) => x.id)).toContain("ABC1");
+  });
+
+  test("conditions name only rows of the table, not PRs or questions", () => {
+    const md = sample.replace(
+      "| accepted once P1 and S2 are closed |",
+      "| accepted once P1 and S2 are closed (PR5 review, Q14) |",
+    );
+    const i4 = evaluateThreatModel(md).rows.find((x) => x.id === "I4")!;
+    expect(i4.waitingOn).toEqual(["S2"]);
+    // A typo in a known prefix still waits, so it can't resolve by accident.
+    const typo = sample.replace(
+      "| accepted once P1 and S2 are closed |",
+      "| accepted once P1 and P99 are closed |",
+    );
+    const t = evaluateThreatModel(typo).rows.find((x) => x.id === "I4")!;
+    expect(t.waitingOn).toEqual(["P99"]);
+  });
+
   test("ignores the Accepted risks table and reads the real threat model", async () => {
     const md = await readFile(
       "specs/009-security-hardening/threat-model.md",

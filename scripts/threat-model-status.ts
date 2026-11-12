@@ -24,6 +24,8 @@ export type Row = {
 
 /** One or two capital letters and a number: 009's O1, 010's T1, 012's SR1. */
 const ROW_ID = /^[A-Z]{1,2}\d+$/;
+/** A first cell that is meant as a row id (capital first, digit last) but may not match. */
+const ROW_LIKE = /^[A-Z][A-Za-z0-9-]*\d$/;
 
 function rowsSection(markdown: string): string {
   const start = markdown.search(/^## Rows\s*$/m);
@@ -67,22 +69,27 @@ export function evaluateThreatModel(
       .split("|")
       .slice(1, -1)
       .map((c) => c.trim());
-    if (cells.length < 6 || !ROW_ID.test(cells[0])) continue;
+    if (cells.length < 6 || !ROW_LIKE.test(cells[0])) continue;
     const status = cells[cells.length - 1];
     rows.push({
       id: cells[0],
       risk: cells[1],
       status,
-      state: baseState(status),
+      // An id the check can't read blocks rather than being skipped silently.
+      state: ROW_ID.test(cells[0]) ? baseState(status) : "unknown",
       waitingOn: [],
     });
   }
   const closed = new Set(
     rows.filter((r) => r.state === "closed").map((r) => r.id),
   );
+  // Conditions may mention PRs (PR5) or questions (Q14); only this table's prefixes name rows.
+  const prefixes = new Set(rows.map((r) => r.id.replace(/\d+$/, "")));
   for (const r of rows) {
     if (r.state !== "accepted-pending") continue;
-    r.waitingOn = conditionIds(r.status).filter((id) => !closed.has(id));
+    r.waitingOn = conditionIds(r.status).filter(
+      (id) => prefixes.has(id.replace(/\d+$/, "")) && !closed.has(id),
+    );
     if (r.waitingOn.length === 0) r.state = "accepted";
   }
   const open = rows.filter((r) => r.state === "open");
