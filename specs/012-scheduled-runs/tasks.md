@@ -58,7 +58,7 @@ A single Next.js app at the repo root:
 ## Phase 1: Setup
 
 - [x] T001 _(Done in PR1: `CRON_SECRET` and the two new limits in `.env.example`, and the README env row. The env name is `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.)_ Add `CRON_SECRET` (commented, placeholder only) and `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR=30` with comments to `.env.example`; document both in the env table of `README.md` as optional (PR1)
-- [ ] T002 [P] Add an injectable clock helper for tests (`now()` override), used by schedules code and tests, in `lib/server/schedules/clock.ts` (PR1)
+- [x] T002 _(Done in PR2: `lib/server/schedules/clock.ts`.)_ [P] Add an injectable clock helper for tests (`now()` override), used by schedules code and tests, in `lib/server/schedules/clock.ts` (PR1)
 - [ ] T003 [P] Extend the fake MCP server with a switch that changes `lookup_note`'s description at runtime (for fingerprint-change tests) in `tests/fake-mcp/server.ts` (PR5 prerequisite, can land in PR1)
 
 ---
@@ -85,10 +85,10 @@ A single Next.js app at the repo root:
 
   Rows SR9 and FR-030. (PR1)
 
-- [ ] T006 [P] Write `tests/unit/cadence.test.ts` for `nextOccurrence(cadence, timeZone, after)` and `dueOccurrences(cadence, timeZone, from, to)`:
+- [x] T006 _(Done in PR2: 21 tests, including the real 2026–2027 DST changes.)_ [P] Write `tests/unit/cadence.test.ts` for `nextOccurrence(cadence, timeZone, after)` and `dueOccurrences(cadence, timeZone, from, to)`:
   - daily, weekdays (Monday–Friday), weekly on several days (0 = Sunday), and every N hours (1–24, anchored at creation);
   - once in the future, and once in the past (rejected);
-  - Europe/London spring change: 02:30 runs at 03:00;
+  - Europe/London spring change (gap 01:00–02:00): 01:30 runs at 02:00 BST; America/New_York (gap 02:00–03:00): 02:30 runs at 03:00 EDT;
   - Europe/London autumn change: 01:30 runs once;
   - America/New_York both changes, Asia/Kolkata, Pacific/Kiritimati;
   - grace window `max(35 min, half the interval)`.
@@ -141,7 +141,7 @@ A single Next.js app at the repo root:
 
 - [x] T010 _(Done in PR1 with no code change: personas cascade to schedules, runs and run conversations, as the test proves. Schedule deletion with cancellation is `deleteSchedule` in the repo.)_ Extend `lib/server/persona-delete.ts` so schedules, runs and run conversations are deleted with the persona. Add schedule deletion (cancel queued runs) to the repo. (PR1)
 - [x] T011 _(Done in PR1: `scheduled_run` (30 an hour) and a deployment-wide `schedule_proposal` backstop (20 a day). The per-persona limit of 5 a day is counted from proposals in PR8.)_ Add `scheduled_run` (default 30 per hour, `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`) to `lib/server/rate-limit.ts`. (PR1)
-- [ ] T012 Implement `lib/server/schedules/cadence.ts` with `Intl.DateTimeFormat` offsets and no dependency. Rules:
+- [x] T012 _(Done in PR2: `lib/server/schedules/cadence.ts`, with `resolveDue` for missed times and the 24-row cap.)_ Implement `lib/server/schedules/cadence.ts` with `Intl.DateTimeFormat` offsets and no dependency. Rules:
   - DST gap: first valid minute after it;
   - DST overlap: first instance only;
   - every N hours: absolute hours from `created_at`;
