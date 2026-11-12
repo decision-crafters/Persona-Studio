@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/repos/conversations";
 import { citationStatuses } from "@/lib/server/repos/citations";
 import { memoryStatuses } from "@/lib/server/repos/memory";
+import { scheduleProposalStatuses } from "@/lib/server/repos/schedules";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /** Loads a saved conversation from Postgres so its URL reopens it exactly (US1/US2). */
@@ -29,6 +30,17 @@ async function loadMessages(personaId: string, conversationId: string) {
     ),
   );
   const memory = await memoryStatuses(db, owner.ownerId, memoryIds);
+  // 012: schedule proposal cards show the owner's decision too.
+  const proposalIds = rows.flatMap((r) =>
+    (r.parts as PersonaUIMessage["parts"]).flatMap((p) =>
+      p.type === "data-schedule-proposal" ? [p.data.proposalId] : [],
+    ),
+  );
+  const proposals = await scheduleProposalStatuses(
+    db,
+    owner.ownerId,
+    proposalIds,
+  );
   return rows.map((r): PersonaUIMessage => ({
     id: r.id,
     role: r.role,
@@ -56,7 +68,15 @@ async function loadMessages(personaId: string, conversationId: string) {
                 status: memory.get(p.data.memoryId) ?? p.data.status,
               },
             }
-          : p,
+          : p.type === "data-schedule-proposal"
+            ? {
+                ...p,
+                data: {
+                  ...p.data,
+                  status: proposals.get(p.data.proposalId) ?? p.data.status,
+                },
+              }
+            : p,
     ),
   }));
 }

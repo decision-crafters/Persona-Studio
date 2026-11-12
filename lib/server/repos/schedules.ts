@@ -5,6 +5,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -998,4 +999,62 @@ export async function moveScheduleProposal(
     )
     .returning({ id: scheduleProposals.id });
   return rows.length > 0;
+}
+
+/** 012 (T056): the conversations that belong to a scheduled run, for the "Scheduled" label. */
+export async function scheduledConversationIds(
+  db: Db,
+  ownerId: string,
+): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: scheduledRuns.conversationId })
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        sql`${scheduledRuns.conversationId} is not null`,
+      ),
+    );
+  return new Set(rows.map((r) => r.id!));
+}
+
+/** The decided status of schedule proposals, so their cards show it after a reload. */
+export async function scheduleProposalStatuses(
+  db: Db,
+  ownerId: string,
+  ids: string[],
+): Promise<Map<string, ProposalRow["status"]>> {
+  if (!ids.length) return new Map();
+  const rows = await db
+    .select({ id: scheduleProposals.id, status: scheduleProposals.status })
+    .from(scheduleProposals)
+    .where(
+      and(
+        eq(scheduleProposals.ownerId, ownerId),
+        inArray(scheduleProposals.id, ids),
+      ),
+    );
+  return new Map(rows.map((r) => [r.id, r.status]));
+}
+
+/** Whether a run of this schedule after `runNumber` has started (its note was used). */
+export async function laterRunStarted(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  runNumber: number,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: scheduledRuns.id })
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.scheduleId, scheduleId),
+        gt(scheduledRuns.runNumber, runNumber),
+        sql`${scheduledRuns.startedAt} is not null`,
+      ),
+    )
+    .limit(1);
+  return !!row;
 }

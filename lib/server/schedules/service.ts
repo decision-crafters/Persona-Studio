@@ -27,7 +27,9 @@ import {
   insertSchedule,
   listPreapprovalDetails,
   listRuns as listRunRows,
+  laterRunStarted,
   listSchedules as listScheduleRows,
+  runForConversation,
   setPreapprovals,
   updateNextNote,
   updateScheduleRow,
@@ -667,6 +669,40 @@ export async function testScheduleWebhook(
   });
   return ok({
     delivered: await postWebhook(hook.url, hook.secret, test, opts),
+  });
+}
+
+/**
+ * 012 (T056, T083): what a run conversation's banner shows. Null for a conversation that
+ * isn't a scheduled run's. Never more than the run's own row and its schedule's limits.
+ */
+export async function runForConversationView(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<
+  ActionResult<{
+    run: RunDTO;
+    maxRuns: number | null;
+    noteEditable: boolean;
+  } | null>
+> {
+  const parsed = z
+    .object({ conversationId: z.string().min(1) })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const run = await runForConversation(db, ownerId, parsed.data.conversationId);
+  if (!run) return ok(null);
+  const schedule = run.scheduleId
+    ? await getSchedule(db, ownerId, run.scheduleId)
+    : null;
+  return ok({
+    run: toRunDTO(run),
+    maxRuns: schedule?.mode === "goal" ? schedule.maxRuns : null,
+    // The note feeds the next run; once that has started it can't change (FR-038).
+    noteEditable:
+      !!run.scheduleId &&
+      !(await laterRunStarted(db, ownerId, run.scheduleId, run.runNumber)),
   });
 }
 

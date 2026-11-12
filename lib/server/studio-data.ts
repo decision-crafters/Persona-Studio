@@ -3,6 +3,7 @@ import { getDb } from "./db/client";
 import { listPersonas, type PersonaRow } from "./repos/personas";
 import { listSourcesForOwner } from "./repos/knowledge";
 import { listConversations } from "./repos/conversations";
+import { scheduledConversationIds } from "./repos/schedules";
 import { toSourceDTO, type KnowledgeSourceDTO } from "./knowledge-service";
 import { blobMode } from "./blob";
 import type { Owner } from "./require-owner";
@@ -77,10 +78,11 @@ function initials(name: string): string {
  */
 export async function loadStudioData(owner: Owner): Promise<StudioData> {
   const db = await getDb();
-  const [rows, sources, convs] = await Promise.all([
+  const [rows, sources, convs, runConversations] = await Promise.all([
     listPersonas(db, owner.ownerId),
     listSourcesForOwner(db, owner.ownerId),
     listConversations(db, owner.ownerId),
+    scheduledConversationIds(db, owner.ownerId),
   ]);
   const demo =
     process.env.STUDIO_DEMO_DATA === "1" &&
@@ -108,6 +110,7 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
                 personaId: c.personaId,
                 title: c.title,
                 updatedAt: c.lastMessageAt.toISOString(),
+                ...(runConversations.has(c.id) ? { scheduled: true } : {}),
               })),
           }),
         ]),

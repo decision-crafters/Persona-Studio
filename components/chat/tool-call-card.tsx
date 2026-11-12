@@ -173,6 +173,18 @@ export function ToolCallCard({
         <Loader2 size={13} className="animate-spin" aria-hidden />
         Running…
       </>
+    ) : call.decidedBy === "deadline" ? (
+      // 012 FR-023: the approval wasn't answered in time; nothing ran, no buttons.
+      <>
+        <X size={13} aria-hidden />
+        Expired, not run{at(call.decidedAt)}
+      </>
+    ) : call.decidedBy === "schedule" && call.status === "completed" ? (
+      // 012 FR-021: a read tool the owner pre-approved for this schedule.
+      <>
+        <Check size={13} aria-hidden />
+        {call.decisionNote} · completed
+      </>
     ) : call.status === "completed" ? (
       <>
         <Check size={13} aria-hidden />
@@ -186,7 +198,9 @@ export function ToolCallCard({
     ) : call.status === "failed" ? (
       <>
         <CircleAlert size={13} aria-hidden />
-        {call.approvalId ? (
+        {call.decidedBy === "schedule" ? (
+          <>{call.decisionNote} · failed</>
+        ) : call.approvalId ? (
           <>Approved by you{at(call.decidedAt)} · failed</>
         ) : (
           "Failed"

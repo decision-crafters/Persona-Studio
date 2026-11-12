@@ -2223,3 +2223,19 @@
 .reply-image-alt {
   color: var(--muted-foreground);
 }
+
+/* 012: the banner above a scheduled run's conversation. */
+.run-banner {
+  margin: 0 20px 8px;
+  padding: 12px 14px;
+  border: 1px solid #455339;
+  border-radius: 8px;
+  background: #23291e;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.run-banner a {
+  text-decoration: underline;
+}

@@ -10,6 +10,7 @@ import { ConversationList } from "./chat/conversation-list";
 import { Transcript, anchorInTranscript } from "./chat/transcript";
 import { Composer } from "./chat/composer";
 import { PersonaContextPanel } from "./persona-context-panel";
+import { RunBanner } from "./chat/run-banner";
 export function StudioChat({
   data,
   chat,
@@ -63,6 +64,20 @@ export function StudioChat({
             else openContext();
           }}
         />
+      }
+      banner={
+        // 012: a scheduled run's conversation shows which run it is and what it waits
+        // for. The banner asks the server (studio data can predate a new run's
+        // conversation) and renders nothing for an ordinary chat.
+        data.live ? (
+          <RunBanner
+            conversationId={conversationId}
+            refreshKey={`${chat.status}:${chat.messages.length}:${
+              (chat.toolCalls ?? []).filter((c) => c.status === "pending")
+                .length
+            }`}
+          />
+        ) : null
       }
       transcript={
         <Transcript

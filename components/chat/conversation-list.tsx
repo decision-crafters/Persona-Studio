@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,6 +108,11 @@ export function ConversationList({
                     aria-current={activeId === c.id ? "page" : undefined}
                   >
                     <span className="min-w-0 truncate">{c.title}</span>
+                    {c.scheduled && (
+                      <Badge variant="outline" className="shrink-0">
+                        Scheduled
+                      </Badge>
+                    )}
                   </Link>
                   <Button
                     variant="ghost"

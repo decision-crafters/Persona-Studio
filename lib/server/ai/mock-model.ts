@@ -45,7 +45,8 @@ type MockToolResult = {
  * and the user asks about a note, it calls the tool; after a tool result it answers
  * from it with the result's citation label, or acknowledges a decline or an error.
  * R4: when `propose_memory` is offered and the user states a preference ("I prefer …"),
- * it proposes remembering it.
+ * it proposes remembering it. 012: "Schedule a check on {date}T{time}" proposes a
+ * once-schedule with `propose_schedule`.
  */
 export function mockToolStep(
   prompt: MockPrompt,
@@ -61,6 +62,10 @@ export function mockToolStep(
     );
     const lines = results.map((r) => {
       const out = r.output;
+      if (r.toolName === "propose_schedule")
+        return out?.type === "error-text" || out?.type === "error-json"
+          ? "I couldn't propose that schedule."
+          : "I've proposed a schedule. Accept the card if you'd like me to do that.";
       if (r.toolName === "propose_memory")
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't suggest remembering that."
@@ -85,6 +90,22 @@ export function mockToolStep(
       kind: "call",
       toolName: "propose_memory",
       input: { text: `Prefers ${preference}.` },
+    };
+  // 012 (e2e): "Schedule a check on 2027-01-15T09:00" proposes a once-schedule.
+  const when = /schedule a check on (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/i.exec(
+    userText,
+  )?.[1];
+  if (when && tools?.some((t) => t.name === "propose_schedule"))
+    return {
+      kind: "call",
+      toolName: "propose_schedule",
+      input: {
+        action: "create",
+        name: `Check on ${when.slice(0, 10)}`,
+        instructions: "Check the ferry timetable again.",
+        cadence: { kind: "once", at: when },
+        timeZone: "Europe/London",
+      },
     };
   const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
   if (!lookup || !/\bnote\b/i.test(userText)) return null;

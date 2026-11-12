@@ -15,6 +15,7 @@ import type {
 import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
+import { ScheduleProposalCard } from "./schedule-proposal-card";
 import { splitMarkers } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
@@ -146,6 +147,11 @@ export function MessageItem({
                 kind: "memory";
                 key: string;
                 part: Extract<MessagePart, { type: "data-memory-proposal" }>;
+              }
+            | {
+                kind: "schedule";
+                key: string;
+                part: Extract<MessagePart, { type: "data-schedule-proposal" }>;
               };
           const blocks: Block[] = [];
           message.parts.forEach((part, i) => {
@@ -168,6 +174,12 @@ export function MessageItem({
               });
             else if (part.type === "data-memory-proposal")
               blocks.push({ kind: "memory", key: part.data.memoryId, part });
+            else if (part.type === "data-schedule-proposal")
+              blocks.push({
+                kind: "schedule",
+                key: part.data.proposalId,
+                part,
+              });
           });
           const statusNode =
             streaming || status === "stopped" || status === "failed" ? (
@@ -250,6 +262,14 @@ export function MessageItem({
                     </p>
                   );
                 }
+                if (b.kind === "schedule")
+                  return (
+                    <ScheduleProposalCard
+                      key={b.key}
+                      proposal={b.part.data}
+                      persona={persona}
+                    />
+                  );
                 return (
                   <MemoryProposalCard
                     key={b.key}
@@ -269,7 +289,11 @@ export function MessageItem({
               : // R6 (R4 live check): a reply about something personal (it proposed a
                 // memory) isn't a refusal. It is still marked as not from the persona's
                 // knowledge (constitution III), in words that don't read as one.
-                message.parts.some((p) => p.type === "data-memory-proposal")
+                message.parts.some(
+                    (p) =>
+                      p.type === "data-memory-proposal" ||
+                      p.type === "data-schedule-proposal",
+                  )
                 ? "From your conversation, not from this persona’s knowledge"
                 : "Not grounded in this persona’s knowledge"}
           </small>

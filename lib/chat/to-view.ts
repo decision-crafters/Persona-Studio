@@ -34,6 +34,8 @@ export function toViewMessage(
       });
     else if (p.type === "data-memory-proposal")
       parts.push({ type: "data-memory-proposal", data: p.data });
+    else if (p.type === "data-schedule-proposal")
+      parts.push({ type: "data-schedule-proposal", data: p.data });
     else if (p.type === "data-tool-source-error")
       parts.push({ type: "data-tool-source-error", data: p.data });
     else if (p.type === "source-document")
