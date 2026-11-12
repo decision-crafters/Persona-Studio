@@ -367,7 +367,7 @@ checksummed before and after each check, and was identical.
 
 ### 2026-11-12, base `02f1437`, branch `012-review-fixes`
 
-Fixes from Grok App's ([agent]) review of #62, #63 and #65 (relay [internal ref]). Each touched file
+Fixes from Openpersona's review of #62, #63 and #65 (requested from Grok App in relay [internal ref], which didn't reply). Each touched file
 was checksummed before and after each check, and was identical. First pass: the Run now check
 was masked by the "goal finished" check; a test with the outcome cleared but the count used
 up now isolates it.

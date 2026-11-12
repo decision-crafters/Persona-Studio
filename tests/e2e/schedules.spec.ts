@@ -119,11 +119,22 @@ test("a run that waits for an approval shows in the sidebar and the inbox", asyn
   ).toHaveValue("approval");
 
   await page.goto(editor.replace("tab=knowledge", "tab=schedules"));
-  // The review literal (SCHEDULE_PREAPPROVAL_REVIEWED) is off, so the tab explains why
-  // nothing can be pre-approved. The PR that switches it on must update this check.
+  // The review literal (SCHEDULE_PREAPPROVAL_REVIEWED) is on since T048: the tab no longer
+  // says pre-approval is unavailable, and the form offers the enabled read tools. This
+  // schedule pre-approves nothing, so its run still waits for the card below.
   await expect(
     page.getByText(/Pre-approving tools isn't available yet/),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "New schedule" }).click();
+  const form = page.getByRole("dialog", { name: "New schedule" });
+  await expect(
+    form.getByRole("group", {
+      name: "Tools this schedule may use without asking",
+    }),
   ).toBeVisible();
+  await expect(form.getByRole("checkbox")).not.toHaveCount(0);
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
   const schedule = await newSchedule(page, {
     name: "Harbor check",
     instructions: 'What does the note titled "Harbor schedule" say?',
