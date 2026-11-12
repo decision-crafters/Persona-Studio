@@ -381,3 +381,16 @@ up now isolates it.
 | SR14 | The tick starts runs for a goal that used its maximum (`schedules/tick.ts`)               | `schedules-goal.test.ts`        | 1 failed: a re-enabled, maxed-out goal ran again                                          |
 | SR14 | Run now ignores a used-up goal (`schedules/service.ts`)                                   | `schedules-goal.test.ts`        | 1 failed: Run now started a run past the maximum                                          |
 | SR14 | Re-enabling ignores a used-up goal                                                        | `schedules-goal.test.ts`        | 1 failed: a maxed-out goal was re-enabled                                                 |
+
+### 2026-11-12, base `fb1841a`, branch `012-part10a-threat-model`
+
+012 PR10 (T059): the last two scheduled-runs rows without a removal check. Each touched file
+was checksummed before and after each check, and was identical (`lib/server/repos/schedules.ts`
+`4c98d62a…`, `drizzle/0007_scheduled_runs.sql` `9a4c6de1…`). Every named test passed before
+the control was disabled.
+
+| Row | Control disabled                                                                                                            | Tests run                                         | Result: failing tests                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| SR8 | `runForConversation` drops the `conversation_id` condition, so a resumed turn can settle another run (`repos/schedules.ts`) | `schedules-run.test.ts` (filter "unattended run") | 3 failed, including "answering one run's card finishes only that run" and "approving later runs … once" |
+| SR9 | `persona_schedules.persona_id` set to `ON DELETE no action` instead of cascade (`drizzle/0007_scheduled_runs.sql`)          | `schedules-repo.test.ts`, `deletion.test.ts`      | 1 failed: "deleting the persona removes its schedules, pre-approvals, runs and run conversations"       |
+| SR9 | `schedule_tool_preapprovals.tool_id` set to `ON DELETE no action` instead of cascade (`drizzle/0007_scheduled_runs.sql`)    | `schedules-repo.test.ts`, `deletion.test.ts`      | 1 failed: "removing a tool or its source removes its pre-approvals"                                     |

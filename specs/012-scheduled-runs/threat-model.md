@@ -1,5 +1,7 @@
 # Threat Model Rows: Scheduled Persona Runs (012)
 
+> **Moved (2026-11-12, T062):** these rows now live in 009's threat model, section "Scheduled runs (012)" ([threat-model.md](../009-security-hardening/threat-model.md)), with corrected test file names and current status. That copy is the one `pnpm threat-model:status` reads; this file is kept as the original design record.
+
 These rows join 009's threat model (`specs/009-security-hardening/threat-model.md`) when the
 feature ships, in a new "Scheduled runs" section. Attackers follow 009:
 
@@ -28,6 +30,7 @@ failing without the control (009 FR-003).
 | SR13 | Planted text makes a persona create or widen schedules                                                                              | A4                        | `propose_schedule` only writes a proposal; the owner accepts; no pre-approvals or webhooks in proposals; 5 per persona per day                                                                                                                                                                    | `schedules-proposals.test.ts`                         | closed (PR8): proposals only, strictly a schedule's settings (no pre-approvals, webhooks or the owner's limits); own schedules only; 5 per persona a day plus a backstop; accept claims first; removal-checked Grok review 2026-11-12: updates change only the fields sent; strict in the chat path; per-persona limit atomic (advisory lock); a failed accept reverts. |
 | SR14 | Goal mode never ends, or a planted "goal met" stops useful work                                                                     | A4                        | `max_runs` 1–20 required; optional end date; stops only on the explicit `goalMet` report; the owner can re-enable                                                                                                                                                                                 | `schedules-goal.test.ts`                              | closed (PR8): maximum runs 1–20 required and counted from started runs (Run now too); optional end date checked by the tick and at run end; stops only on an explicit goalMet in goal mode; the owner can re-enable; removal-checked Grok review 2026-11-12: a used-up goal can't start another run (tick, Run now, re-enable).                                         |
 
-Accepted risk (proposed, needs the owner's signature): **SR-A1**. Run times can be up to
-about 30 minutes late on the free plan (15-minute tick plus 15-minute jitter). Documented in
-the README; not a security risk.
+Accepted risk **SR-A1** (signed by the owner, 2026-11-12, PR #70 review): scheduled runs can
+start up to about 30 minutes late on Vercel's Hobby plan (the 15-minute tick plus up to 15
+minutes of platform delay). Documented in the README and `docs/deploy.md`; not a security
+risk. Reopens if a schedule runs more than an hour late.
