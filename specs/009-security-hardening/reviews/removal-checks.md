@@ -330,3 +330,20 @@ memory proposed at all (`every` on an empty list). It now also requires that a p
 | SR12   | `approvalFor` approves exposed tools without a card (`mcp/policy.ts`)                     | `schedules-continuity.test.ts`                  | 1 failed: a note telling the next run to write made it write a note            |
 | SR12   | Memory proposals are inserted as accepted (`repos/memory.ts`)                             | `schedules-continuity.test.ts`                  | 1 failed: a planted note's memory was accepted without the owner               |
 | FR-038 | `updateNextNote` doesn't check for a later started run (`repos/schedules.ts`)             | `schedules-continuity.test.ts`                  | 1 failed: a note was edited after the next run had already used it             |
+
+### 2026-11-12, base `109d06d`, branch `012-part7-webhooks`
+
+Spec 012 row SR11 (webhook delivery of run results). Each touched file was checksummed before
+and after each check, and was identical. All in `tests/integration/schedules-delivery.test.ts`.
+
+| Row  | Control disabled                                                                  | Result: failing tests                                                                                     |
+| ---- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| SR11 | `setScheduleWebhook` skips the address check (`schedules/service.ts`)             | 7 failed: http, private, privately resolving, loopback, localhost, credentials and non-URLs were accepted |
+| SR11 | `postWebhook` doesn't re-check the address when sending (`schedules/delivery.ts`) | 1 failed: a loopback address was posted to under production rules                                         |
+| SR11 | Redirects followed (`redirect: "follow"`)                                         | 1 failed: a 302 sent the signed body on to a second address                                               |
+| SR11 | Signature without the timestamp                                                   | 2 failed: the `t.body` HMAC didn't verify                                                                 |
+| SR11 | Log redaction keeps URL paths (`lib/server/log.ts`)                               | 1 failed: a webhook's secret path and query reached the log                                               |
+| SR11 | The DTO shows the full address instead of the host (`schedules/service.ts`)       | 2 failed: the secret path appeared in the schedule DTO                                                    |
+| SR11 | The reply excerpt is always sent                                                  | 1 failed: a "link" webhook received `summary`                                                             |
+| SR11 | Retries never give up                                                             | 1 failed: the delivery stayed pending after 3 retries                                                     |
+| SR11 | Unchosen events are sent                                                          | 1 failed: a failed-only webhook received `completed`                                                      |

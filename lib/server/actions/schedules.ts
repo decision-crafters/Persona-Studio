@@ -56,6 +56,26 @@ export async function updateRunNote(input: {
     core.updateRunNote(await getDb(), o.ownerId, input),
   );
 }
+export async function setScheduleWebhook(input: {
+  id: string;
+  url: string;
+  events: string[];
+  content: "link" | "summary";
+}) {
+  return withOwner(async (o) =>
+    core.setScheduleWebhook(await getDb(), o.ownerId, input),
+  );
+}
+export async function removeScheduleWebhook(input: { id: string }) {
+  return withOwner(async (o) =>
+    core.removeScheduleWebhook(await getDb(), o.ownerId, input),
+  );
+}
+export async function testScheduleWebhook(input: { id: string }) {
+  return withOwner(async (o) =>
+    core.testScheduleWebhook(await getDb(), o.ownerId, input),
+  );
+}
 export async function listRuns(input: {
   filter?: "needs_you" | "problems" | "all";
   personaId?: string;

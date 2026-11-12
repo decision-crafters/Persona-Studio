@@ -14,6 +14,7 @@ import {
 } from "../repos/schedules";
 import { localDateLabel } from "./cadence";
 import { now as clockNow } from "./clock";
+import { deliverRunEvent } from "./delivery";
 import { recordRunOutcome } from "./outcome";
 import { settleRun, type SettleOutcome } from "./settle";
 
@@ -66,8 +67,10 @@ export async function executeScheduledRun(
     reason: "model_error" | "provider_not_configured" | "schedule_deleted",
   ) => {
     const status = reason === "schedule_deleted" ? "cancelled" : "failed";
-    if (await finishRun(db, ownerId, run.id, now(), { status, reason }))
+    if (await finishRun(db, ownerId, run.id, now(), { status, reason })) {
       await recordRunOutcome(db, ownerId, run.scheduleId, status);
+      await deliverRunEvent(db, run.id);
+    }
     return "failed" as const;
   };
 

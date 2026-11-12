@@ -11,6 +11,7 @@ import {
   setRunSummaryIfEmpty,
   type RunRow,
 } from "../repos/schedules";
+import { deliverRunEvent } from "./delivery";
 import { recordRunOutcome } from "./outcome";
 
 /**
@@ -49,15 +50,18 @@ export async function settleRun(
   );
   const calls = await listCalls(db, ownerId, run.conversationId);
   if (calls.some((c) => c.status === "pending")) {
-    if (run.status === "running")
-      await setAwaitingApproval(
-        db,
-        ownerId,
-        run.id,
-        run.conversationId,
-        deadline,
-      );
-    else await setApprovalDeadline(db, ownerId, run.id, deadline);
+    if (run.status === "running") {
+      if (
+        await setAwaitingApproval(
+          db,
+          ownerId,
+          run.id,
+          run.conversationId,
+          deadline,
+        )
+      )
+        await deliverRunEvent(db, run.id); // FR-032 "needs you", once per pause
+    } else await setApprovalDeadline(db, ownerId, run.id, deadline);
     return "awaiting_approval";
   }
   const messages = await listMessages(db, ownerId, run.conversationId);
@@ -72,8 +76,10 @@ export async function settleRun(
         reason: "needs_sign_in",
         reasonDetail: signIn.data?.sourceName ?? null,
       })
-    )
+    ) {
       await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
+      await deliverRunEvent(db, run.id);
+    }
     return "failed";
   }
   const status = reply?.metadata?.status;
@@ -86,8 +92,10 @@ export async function settleRun(
       .trim()
       .slice(0, SUMMARY_FROM_REPLY);
     if (text) await setRunSummaryIfEmpty(db, ownerId, run.id, text);
-    if (await finishRun(db, ownerId, run.id, now, { status: "completed" }))
+    if (await finishRun(db, ownerId, run.id, now, { status: "completed" })) {
       await recordRunOutcome(db, ownerId, run.scheduleId, "completed");
+      await deliverRunEvent(db, run.id);
+    }
     return "completed";
   }
   if (
@@ -95,8 +103,10 @@ export async function settleRun(
       status: "failed",
       reason: status === "stopped" ? "did_not_finish" : "model_error",
     })
-  )
+  ) {
     await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
+    await deliverRunEvent(db, run.id);
+  }
   return "failed";
 }
 

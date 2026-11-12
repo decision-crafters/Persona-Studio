@@ -18,6 +18,7 @@ import {
 import { resolveDue, startOfLocalDay } from "./cadence";
 import { now as clockNow } from "./clock";
 import { expireRun } from "./expire";
+import { deliverRunEvent, retryDeliveries } from "./delivery";
 import { recordRunOutcome } from "./outcome";
 
 /**
@@ -43,6 +44,7 @@ export type TickSummary = {
   failed: number;
   paused: number;
   dispatched: number;
+  deliveriesRetried: number;
 };
 
 export async function runTick(
@@ -63,6 +65,7 @@ export async function runTick(
     failed: 0,
     paused: 0,
     dispatched: 0,
+    deliveriesRetried: 0,
   };
   const now = clock();
 
@@ -75,6 +78,7 @@ export async function runTick(
     if (done) {
       summary.failed++;
       await recordRunOutcome(db, run.ownerId, run.scheduleId, "failed");
+      await deliverRunEvent(db, run.id);
     }
   }
 
@@ -99,6 +103,13 @@ export async function runTick(
     } catch (e) {
       logError("schedules.dispatch", e, { runId: run.id });
     }
+  }
+
+  // 5. Webhook deliveries that failed last time (FR-034: the next 3 ticks).
+  try {
+    summary.deliveriesRetried = await retryDeliveries(db, now);
+  } catch (e) {
+    logError("schedules.delivery", e);
   }
   return summary;
 }

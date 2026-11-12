@@ -46,6 +46,12 @@ export function redact(text: string): string {
   out = out.replace(/("(?:code|state)"\s*:\s*")[^"]*"/gi, '$1[redacted]"');
   // Basic credentials (client id and secret) in an Authorization header.
   out = out.replace(/\bBasic\s+[A-Za-z0-9+/=]{8,}/g, "Basic [redacted]");
+  // 012 SR11: a URL's path and query can be its secret (webhook paths such as Slack's
+  // /services/T…/B…/…, signed links). Keep only the scheme and host.
+  out = out.replace(
+    /\b(https?:\/\/[^\s/?#"'<>)\]]+)[/?#][^\s"'<>)\]]*/gi,
+    "$1/[path]",
+  );
   // Storage paths carry owner and persona ids and the original file name.
   out = out.replace(
     /\b(?:knowledge|snapshots|avatars)\/[^\s)"'\],]+/g,
