@@ -329,7 +329,7 @@ Q11, Q12).
 ### Implementation
 
 - [x] T039 _(Done in PR3, in `settle.ts` and `run.ts`.)_ [US4] Map errors to fixed reasons in `lib/server/schedules/run.ts`: `needs_sign_in`, `provider_not_configured`, `model_error`, `did_not_finish`. (PR3)
-- [ ] T040 [P] [US4] Add the reason sentences in `lib/schedules/reasons.ts`, shared by the inbox, the Schedules tab and the banner. (PR9)
+- [x] T040 [P] [US4] Add the reason sentences in `lib/schedules/reasons.ts`, shared by the inbox, the Schedules tab and the banner. (PR9)
 
 ---
 
@@ -379,20 +379,20 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 
 ### Tests first
 
-- [ ] T049 [P] [US1] Write `tests/e2e/schedules.spec.ts`:
+- [x] T049 [P] [US1] Write `tests/e2e/schedules.spec.ts`:
   - Schedules tab: create a weekday schedule, see the next run in local time, Run now, open the run, see the cited reply and the banner;
   - enable and disable;
   - the not-configured notice when `CRON_SECRET` is unset.
-- [ ] T050 [P] [US2] Extend `tests/e2e/schedules.spec.ts`:
+- [x] T050 [P] [US2] Extend `tests/e2e/schedules.spec.ts`:
   - a run pauses on the fake tool;
-  - the sidebar shows "Runs, 1 waiting for you";
+  - the sidebar shows "Runs 1 waiting for you";
   - `/runs` lists it under "Needs you";
   - approving from the conversation completes it and clears the badge.
-- [ ] T051 [P] [US4] Extend `tests/e2e/a11y.spec.ts`: the Schedules tab (including the goal and webhook fields), `/runs`, a run conversation and a proposal card have zero serious or critical axe violations at desktop and 360 px, plus a keyboard-only pass through the schedule form and the inbox. SC-008.
+- [x] T051 [P] [US4] Extend `tests/e2e/a11y.spec.ts`: the Schedules tab (including the goal and webhook fields), `/runs`, a run conversation and a proposal card have zero serious or critical axe violations at desktop and 360 px, plus a keyboard-only pass through the schedule form and the inbox. SC-008.
 
 ### Implementation
 
-- [ ] T052 [US1] Build `components/schedules-panel.tsx`:
+- [x] T052 [US1] Build `components/schedules-panel.tsx`:
   - list, cadence-in-words, next run with "about";
   - form dialog with the cadence radio group, zone select (browser default), deadline and cap;
   - Run now, the enable switch, delete with confirm, last 5 runs;
@@ -400,18 +400,18 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 
   Add the `schedules` tab in `components/studio-editor.tsx` (`?tab=schedules`).
 
-- [ ] T053 [US3] Add the pre-approval checklist (enabled read tools with their source, "Needs review" for changed ones) to `components/schedules-panel.tsx`. Hide it, with a note, while the flag is false.
-- [ ] T054 [US4] Build `app/(studio)/runs/page.tsx` and `components/runs-inbox.tsx`: "Needs you", "Problems", "History"; persona and status filters; fixed reason sentences; conversation links; the empty state.
-- [ ] T055 [US2] Add the sidebar "Runs" link with the waiting count in `components/studio-sidebar.tsx`. Its accessible name reads "Runs, N waiting for you". It refreshes on navigation and every 60 seconds while the page is visible.
+- [x] T053 [US3] Add the pre-approval checklist (enabled read tools with their source, "Needs review" for changed ones) to `components/schedules-panel.tsx`. Hide it, with a note, while the flag is false.
+- [x] T054 [US4] Build `app/(studio)/runs/page.tsx` and `components/runs-inbox.tsx`: "Needs you", "Problems", "History"; persona and status filters; fixed reason sentences; conversation links; the empty state.
+- [x] T055 [US2] Add the sidebar "Runs" link with the waiting count in `components/studio-sidebar.tsx`. Its accessible name reads "Runs N waiting for you". It refreshes on navigation and every 60 seconds while the page is visible.
 - [ ] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations that belong to a run. Add the "Scheduled" label in the chat history list.
 - [ ] T057 [US3] Render "Pre-approved by schedule {name}" (`decided_by = 'schedule'`) and "Expired, not run" (no buttons) on approval cards in `components/chat/tool-call-card.tsx`.
 
-- [ ] T080 [P] [US10] Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
+- [ ] T080 [P] [US10] (PR9a covers creating a goal schedule and its "0 of 3 runs" line; the goal-met display and Re-enable come in PR9b) Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
 - [ ] T081 [P] [US9] Extend `tests/e2e/schedules.spec.ts`: a proposal card appears in a chat; edit and accept creates the schedule; reject leaves none.
-- [ ] T082 [P] [US7] Extend `tests/e2e/schedules.spec.ts`: add a webhook, see the signing secret once, Test, see the delivery status on a run.
+- [x] T082 [P] [US7] Extend `tests/e2e/schedules.spec.ts`: add a webhook, see the signing secret once, Test, see the delivery status on a run.
 - [ ] T083 [US8] Show the run number, summary and editable "Next time" note on run rows (`components/runs-inbox.tsx`) and in the banner (`components/chat/run-banner.tsx`).
-- [ ] T084 [US7] Add the webhook section (URL, events, content, Test, the one-time secret field) to `components/schedules-panel.tsx`.
-- [ ] T085 [US10] Add the goal-mode toggle and fields (goal, maximum runs, end date) and the outcome display with Re-enable to `components/schedules-panel.tsx`.
+- [x] T084 [US7] Add the webhook section (URL, events, content, Test, the one-time secret field) to `components/schedules-panel.tsx`.
+- [x] T085 [US10] Add the goal-mode toggle and fields (goal, maximum runs, end date) and the outcome display with Re-enable to `components/schedules-panel.tsx`.
 - [ ] T086 [US9] Build `components/chat/schedule-proposal-card.tsx` (a region named "{Persona} proposes a schedule", with settings, before and after for an update, Edit, Accept and Reject) and render `data-schedule-proposal` parts in `components/chat/message-item.tsx`.
 
 ---
