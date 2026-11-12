@@ -66,6 +66,9 @@ support `schedules` yet, use the legacy form instead:
 { "crons": [{ "path": "/api/schedules/tick", "schedule": "*/15 * * * *" }] }
 ```
 
+Legacy crons call the route with `GET`. The route accepts `GET` and `POST`, with the same
+secret check and the same effect.
+
 On the Hobby plan a scheduled job can start up to about 15 minutes after its time. Add the
 15-minute tick interval and a run can start **up to about 30 minutes late**. A run is never
 started twice for the same time, and missed times aren't caught up in a burst.

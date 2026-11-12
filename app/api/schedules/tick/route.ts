@@ -24,7 +24,7 @@ function authorized(header: string | null, secret: string): boolean {
   return timingSafeEqual(digest(header ?? ""), digest(expected));
 }
 
-export async function POST(request: Request) {
+async function tick(request: Request) {
   const secret = (process.env.CRON_SECRET ?? "").trim();
   if (secret.length < MIN_SECRET_LENGTH)
     return Response.json(
@@ -37,4 +37,16 @@ export async function POST(request: Request) {
   return Response.json(summary, {
     headers: { "cache-control": "no-store" },
   });
+}
+
+export async function POST(request: Request) {
+  return tick(request);
+}
+
+/**
+ * Vercel's legacy `crons` setting calls with GET (the documented fallback, 012 T060). Same
+ * bearer check and same effect; it reads no query string either.
+ */
+export async function GET(request: Request) {
+  return tick(request);
 }
