@@ -232,22 +232,37 @@ export function toRunDTO(r: RunRow): RunDTO {
   };
 }
 
-const fieldsSchema = z
-  .object({
-    name: z.string().trim().min(1).max(80),
-    instructions: z.string().trim().min(1).max(4000),
-    cadence: z.custom<ScheduleCadence>(isValidCadence, "Invalid cadence"),
-    timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
-    approvalDeadlineHours: z.number().int().min(1).max(168).default(24),
-    maxRunsPerDay: z.number().int().min(1).max(24).nullable().default(null),
-    mode: z.enum(["recurring", "goal"]).default("recurring"),
-    goalText: z.string().trim().min(1).max(2000).nullable().default(null),
-    maxRuns: z.number().int().min(1).max(20).nullable().default(null),
-    endsAt: z.coerce.date().nullable().default(null),
-  })
-  .refine((v) => v.mode === "recurring" || (v.goalText && v.maxRuns), {
-    message: "Goal mode needs a goal and a maximum number of runs (1–20)",
-  });
+/** A schedule's settings (shared with persona proposals, which use them strictly). */
+export const scheduleFieldShape = {
+  name: z.string().trim().min(1).max(80),
+  instructions: z.string().trim().min(1).max(4000),
+  cadence: z.custom<ScheduleCadence>(isValidCadence, "Invalid cadence"),
+  timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
+  approvalDeadlineHours: z.number().int().min(1).max(168).default(24),
+  maxRunsPerDay: z.number().int().min(1).max(24).nullable().default(null),
+  mode: z.enum(["recurring", "goal"]).default("recurring"),
+  goalText: z.string().trim().min(1).max(2000).nullable().default(null),
+  maxRuns: z.number().int().min(1).max(20).nullable().default(null),
+  endsAt: z.coerce.date().nullable().default(null),
+};
+
+export const goalModeRule = [
+  (v: { mode: string; goalText: string | null; maxRuns: number | null }) =>
+    v.mode === "recurring" || !!(v.goalText && v.maxRuns),
+  { message: "Goal mode needs a goal and a maximum number of runs (1–20)" },
+] as const;
+
+const fieldsSchema = z.object(scheduleFieldShape).refine(...goalModeRule);
+
+/** FR-041: a goal's end date, when given, must still be ahead. */
+function endsAtError(
+  v: { mode: string; endsAt: Date | null },
+  now: Date,
+): string | null {
+  return v.mode === "goal" && v.endsAt && v.endsAt <= now
+    ? "The end date must be in the future"
+    : null;
+}
 
 const createSchema = z
   .object({ personaId: z.string().min(1) })
@@ -294,6 +309,8 @@ export async function createSchedule(
       "This persona already has a schedule with that name",
     );
   const now = (opts.now ?? clockNow)();
+  const late = endsAtError(v, now);
+  if (late) return fail("invalid_input", late);
   const next = nextOccurrence(v.cadence, v.timeZone, now, now);
   if (!next) return fail("invalid_input", "That time has already passed");
   const row = await insertSchedule(db, ownerId, {
@@ -321,6 +338,8 @@ export async function updateSchedule(
       "This persona already has a schedule with that name",
     );
   const now = (opts.now ?? clockNow)();
+  const late = endsAtError(v, now);
+  if (late) return fail("invalid_input", late);
   const next = nextOccurrence(v.cadence, v.timeZone, now, existing.createdAt);
   if (!next && v.cadence.kind === "once")
     return fail("invalid_input", "That time has already passed");
@@ -356,6 +375,8 @@ export async function setScheduleEnabled(
           enabled: true,
           pausedReason: null,
           consecutiveFailures: 0,
+          // FR-042: re-enabling a finished goal clears its outcome; the run count stays.
+          goalOutcome: null,
           nextRunAt: nextOccurrence(
             existing.cadence,
             existing.timeZone,

@@ -73,6 +73,7 @@ export async function expireRun(
     status: "expired",
     reason: "deadline_passed",
   });
-  if (finished) await recordRunOutcome(db, ownerId, run.scheduleId, "expired");
+  if (finished)
+    await recordRunOutcome(db, ownerId, run.scheduleId, "expired", now);
   return finished;
 }

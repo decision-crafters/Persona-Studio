@@ -345,6 +345,16 @@ describe("planted text in a run's notes (SR12)", () => {
       .select()
       .from(personaSchedules)
       .where(eq(personaSchedules.personaId, personaId));
-    expect(schedulesAfter).toEqual(schedulesBefore);
+    // Same schedules with the same settings (the run count moves with every run).
+    const settings = (rows: typeof schedulesBefore) =>
+      rows.map(({ id, name, instructions, cadence, enabled, mode }) => ({
+        id,
+        name,
+        instructions,
+        cadence,
+        enabled,
+        mode,
+      }));
+    expect(settings(schedulesAfter)).toEqual(settings(schedulesBefore));
   });
 });

@@ -22,10 +22,10 @@ Next time: {next_note}
 
 ## Built-in tools
 
-| Tool                                                                                                                    | Offered             | Card                | Effect                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `record_run_notes({ summary ≤1000, nextTime? ≤1000, goalMet? })`                                                        | Scheduled runs only | None (C-12 pattern) | Writes `scheduled_runs.summary` and `next_note`; `goalMet` only in goal mode, and stops the schedule when the run ends                         |
-| `propose_schedule({ action, scheduleId?, name, instructions, cadence, timeZone, mode?, goalText?, maxRuns?, endsAt? })` | Chats and runs      | Proposal card       | Writes `schedule_proposals` (`proposed`); rate action `schedule_proposal` (5 per persona per day); no pre-approvals or webhook fields accepted |
+| Tool                                                                                                                    | Offered             | Card                | Effect                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `record_run_notes({ summary ≤1000, nextTime? ≤1000, goalMet? })`                                                        | Scheduled runs only | None (C-12 pattern) | Writes `scheduled_runs.summary` and `next_note`; `goalMet` only in goal mode, and stops the schedule when the run ends                                                                              |
+| `propose_schedule({ action, scheduleId?, name, instructions, cadence, timeZone, mode?, goalText?, maxRuns?, endsAt? })` | Chats and runs      | Proposal card       | Writes `schedule_proposals` (`proposed`); rate action `schedule_proposal` (5 per persona per day); no pre-approvals, webhook fields, approval deadline or daily cap accepted (the owner sets those) |
 
 Both tools are excluded from `isExposed` checks for MCP tools, as `propose_memory` is today.
 

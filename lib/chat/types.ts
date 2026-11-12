@@ -59,10 +59,24 @@ export type ToolSourceErrorPartData = {
   signIn?: boolean;
 };
 
+/** 012 FR-039: a schedule the persona proposed; the owner edits, accepts or rejects it. */
+export type ScheduleProposalPartData = {
+  proposalId: string;
+  action: "create" | "update";
+  status: "proposed" | "accepted" | "rejected";
+  /** For an update: the schedule it would change. */
+  scheduleId?: string;
+  /** The proposed settings. */
+  proposed: Record<string, unknown>;
+  /** For an update: the settings it would replace (the "before" on the card). */
+  current?: Record<string, unknown>;
+};
+
 export type PersonaDataParts = {
   citation: CitationPartData;
   retrieval: RetrievalPartData;
   "memory-proposal": MemoryProposalPartData;
+  "schedule-proposal": ScheduleProposalPartData;
   "tool-source-error": ToolSourceErrorPartData;
 };
 
@@ -143,6 +157,14 @@ export const dataSchemas = {
     originMatch: z.literal("partial").optional(),
     originLabel: z.string().max(300).optional(),
     originExcerpt: z.string().max(300).optional(),
+  }),
+  "schedule-proposal": z.object({
+    proposalId: z.string(),
+    action: z.enum(["create", "update"]),
+    status: z.enum(["proposed", "accepted", "rejected"]),
+    scheduleId: z.string().optional(),
+    proposed: z.record(z.string(), z.unknown()),
+    current: z.record(z.string(), z.unknown()).optional(),
   }),
   "tool-source-error": z.object({
     sourceName: z.string(),

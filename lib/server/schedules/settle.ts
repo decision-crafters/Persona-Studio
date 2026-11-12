@@ -77,7 +77,7 @@ export async function settleRun(
         reasonDetail: signIn.data?.sourceName ?? null,
       })
     ) {
-      await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
+      await recordRunOutcome(db, ownerId, run.scheduleId, "failed", now);
       await deliverRunEvent(db, run.id);
     }
     return "failed";
@@ -93,7 +93,7 @@ export async function settleRun(
       .slice(0, SUMMARY_FROM_REPLY);
     if (text) await setRunSummaryIfEmpty(db, ownerId, run.id, text);
     if (await finishRun(db, ownerId, run.id, now, { status: "completed" })) {
-      await recordRunOutcome(db, ownerId, run.scheduleId, "completed");
+      await recordRunOutcome(db, ownerId, run.scheduleId, "completed", now);
       await deliverRunEvent(db, run.id);
     }
     return "completed";
@@ -104,7 +104,7 @@ export async function settleRun(
       reason: status === "stopped" ? "did_not_finish" : "model_error",
     })
   ) {
-    await recordRunOutcome(db, ownerId, run.scheduleId, "failed");
+    await recordRunOutcome(db, ownerId, run.scheduleId, "failed", now);
     await deliverRunEvent(db, run.id);
   }
   return "failed";
