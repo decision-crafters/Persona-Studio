@@ -1186,8 +1186,8 @@ for R12; its arrangement is still open (Q11).
   until T048 records the review as passed and turns it on; the C-11 amendment takes effect
   then.
   **PR10 (2026-11-12):** PR10a (#70) moves SR1–SR14 into 009's threat model (SR8 and SR9
-  removal-checked; the status script now reads two-letter row IDs) and lists SR-A1 (run
-  lateness) as pending the owner's signature; `pnpm threat-model:status` then blocks on L2,
+  removal-checked; the status script now reads two-letter row IDs) and records SR-A1 (run
+  lateness, signed by the owner) and SR-A2 (pre-approval arguments, accepted on #62); `pnpm threat-model:status` then blocks on L2,
   SR5 and SR6 only. PR10b (#71) documents scheduling in `docs/deploy.md` and the README,
   with a screenshot (T060, T061), and lets the tick accept GET for Vercel's legacy `crons`
   fallback. Remaining: T048 (record the passed review and turn pre-approval on, which closes
