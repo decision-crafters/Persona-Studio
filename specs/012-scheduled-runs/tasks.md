@@ -547,7 +547,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
 
 ## Phase 14: Polish & Cross-Cutting Concerns (PR10, except where noted)
 
-- [ ] T059 Run the removal checks for SR1–SR14: disable each control, run its test and see it fail, restore the file byte for byte (checksum). Log each in `specs/009-security-hardening/reviews/removal-checks.md` (in the PR that closes each row).
+- [x] T059 Run the removal checks for SR1–SR14: disable each control, run its test and see it fail, restore the file byte for byte (checksum). Log each in `specs/009-security-hardening/reviews/removal-checks.md` (in the PR that closes each row).
 - [ ] T060 [P] Document scheduling in `docs/deploy.md` (including how a receiver verifies the webhook signature, with Slack, Discord and generic examples):
   - `CRON_SECRET` (at least 16 random characters, set by the owner);
   - the `vercel.json` schedule and the legacy `crons` fallback;
@@ -555,7 +555,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
   - self-hosting: any scheduler sending `POST /api/schedules/tick` with the bearer;
   - `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.
 - [ ] T061 [P] Add "Schedules and runs" to `README.md` (what it does, the approval behaviour, pre-approval of read tools) and a screenshot regenerated with `pnpm screenshots` (`tests/screenshots/readme.spec.ts`, synthetic data).
-- [ ] T062 Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
+- [x] T062 _(Done 2026-11-12; SR-A1 is listed in 009's Accepted risks, pending the owner's signature, and SR5–SR6 stay open until T048.)_ Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
 - [ ] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.
 - [ ] T064 Live check on lumina (quickstart "Live check"). The owner sets `CRON_SECRET`. Record a once-schedule with the real model, then a tool approval from the inbox, in `specs/012-scheduled-runs/checklists/live-check.md`.
 - [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.

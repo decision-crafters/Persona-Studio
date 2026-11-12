@@ -1,5 +1,7 @@
 # Threat Model Rows: Scheduled Persona Runs (012)
 
+> **Moved (2026-11-12, T062):** these rows now live in 009's threat model, section "Scheduled runs (012)" ([threat-model.md](../009-security-hardening/threat-model.md)), with corrected test file names and current status. That copy is the one `pnpm threat-model:status` reads; this file is kept as the original design record.
+
 These rows join 009's threat model (`specs/009-security-hardening/threat-model.md`) when the
 feature ships, in a new "Scheduled runs" section. Attackers follow 009:
 

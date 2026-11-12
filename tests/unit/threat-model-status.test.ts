@@ -53,15 +53,37 @@ describe("threat-model status (US1)", () => {
     expect(release.exitCode).toBe(1);
   });
 
+  test("reads two-letter row ids such as 012's SR rows", () => {
+    const md = sample.replace(
+      "| D4  | g    | —        | c       | t    | accepted |",
+      [
+        "| D4  | g    | —        | c       | t    | accepted |",
+        "| SR3 | h    | A1       | c       | t    | closed |",
+        "| SR5 | i    | A2       | c       | t    | open: waits on the owner's review |",
+        "| SR8 | j    | A1       | c       | t    | closed |",
+        "| SR9 | k    | A4       | c       | n/a  | accepted once SR3 and SR8 are closed |",
+      ].join("\n"),
+    );
+    const r = evaluateThreatModel(md);
+    expect(r.rows.map((x) => x.id)).toContain("SR3");
+    expect(r.rows).toHaveLength(11);
+    expect(r.open.map((x) => x.id)).toEqual(["O2", "S2", "SR5"]);
+    const sr9 = r.rows.find((x) => x.id === "SR9")!;
+    expect(sr9.state).toBe("accepted");
+    expect(sr9.waitingOn).toEqual([]);
+  });
+
   test("ignores the Accepted risks table and reads the real threat model", async () => {
     const md = await readFile(
       "specs/009-security-hardening/threat-model.md",
       "utf8",
     );
     const r = evaluateThreatModel(md);
-    // 50 rows from 009, plus T1–T11 from 010 (OAuth sign-in).
-    expect(r.rows.length).toBe(63);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(63);
+    // 52 rows from 009 (I6–I8 added in #54), T1–T11 from 010 (OAuth sign-in)
+    // and SR1–SR14 from 012 (scheduled runs).
+    expect(r.rows.length).toBe(77);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(77);
+    expect(r.rows.filter((x) => x.id.startsWith("SR"))).toHaveLength(14);
     expect(r.rows.every((x) => x.state !== "unknown")).toBe(true);
   });
 });

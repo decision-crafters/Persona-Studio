@@ -22,7 +22,8 @@ export type Row = {
   waitingOn: string[];
 };
 
-const ROW_ID = /^[A-Z]\d+$/;
+/** One or two capital letters and a number: 009's O1, 010's T1, 012's SR1. */
+const ROW_ID = /^[A-Z]{1,2}\d+$/;
 
 function rowsSection(markdown: string): string {
   const start = markdown.search(/^## Rows\s*$/m);
@@ -45,7 +46,9 @@ function baseState(status: string): RowState {
 /** Row ids named in a condition such as "accepted once P1–P3 and I2 are closed". */
 function conditionIds(status: string): string[] {
   const ids: string[] = [];
-  for (const m of status.matchAll(/\b([A-Z])(\d+)(?:\s*[–-]\s*\1?(\d+))?/g)) {
+  for (const m of status.matchAll(
+    /\b([A-Z]{1,2})(\d+)(?:\s*[–-]\s*(?:\1)?(\d+))?/g,
+  )) {
     const [, letter, from, to] = m;
     const last = to ? Number(to) : Number(from);
     for (let n = Number(from); n <= last; n++) ids.push(`${letter}${n}`);
