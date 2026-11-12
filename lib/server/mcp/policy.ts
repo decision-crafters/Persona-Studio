@@ -104,7 +104,7 @@ export function approvalFor(t: PolicyTool | undefined): ToolApprovalStatus {
  * A literal in code on purpose, like `WRITE_TOOLS_REVIEWED`: only a reviewed PR that links
  * the passed record may change it, and a test ties it to that record.
  */
-export const SCHEDULE_PREAPPROVAL_REVIEWED = false;
+export const SCHEDULE_PREAPPROVAL_REVIEWED = true;
 
 /** A schedule's pre-approval of one tool, as stored and as the tool is defined now. */
 export type SchedulePreapproval = {

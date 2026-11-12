@@ -57,24 +57,25 @@ for the owner's card.
 
 ## Accepted risks
 
-- **Arguments can carry data out (Grok review, 2026-11-12).** A pre-approved read tool still
+- **Arguments can carry data out (Openpersona's review, 2026-11-12).** A pre-approved read tool still
   receives whatever arguments the model chooses, so planted text could make it put
   something from the conversation into a lookup query sent to that tool's server. This
   comes with letting any tool run without a card. It is limited to read tools the owner
   chose for one schedule, on servers the owner connected. Every call is recorded
   (`decided_by = 'schedule'`) and shown in the conversation. Pre-approve only tools whose
-  server you trust with what the persona knows.
+  server you trust with what the persona knows. Accepted by the owner in the #62 Q14 review;
+  recorded as SR-A2 in 009's threat model.
 
 ## Record
 
-| Field    | Value                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                   |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different |
-| Reviews  | _the PR link and time of the owner's review go here_                                                  |
-| Findings | _none yet_                                                                                            |
-| Outcome  | **pending**                                                                                           |
-| Date     | _set when the outcome changes_                                                                        |
+| Field    | Value                                                                                                                                                                                                                                                                                                                                                          |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                                                                                                                                                                                                                                                                            |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different                                                                                                                                                                                                                                                          |
+| Reviews  | #62: [owner's Q14 review](https://github.com/decision-crafters/Persona-Studio/pull/62#issuecomment-6817283363), 2026-11-12T07:13Z; #67: [owner's Q14 review](https://github.com/decision-crafters/Persona-Studio/pull/67#issuecomment-6817284388), 2026-11-12T07:13Z. Both based on Openpersona's independent review (Grok App didn't reply to relay [internal ref]) |
+| Findings | One defect: pre-approved tools still ran without a card in a finished run's conversation. Fixed in #67 (`6726bcd`, merged as `86099b6`): `preapprovalsForConversation` requires an active run, with a test and a removal check (SR5, 2026-11-12). Accepted risk: arguments can carry data out (above; SR-A2)                                                   |
+| Outcome  | **passed**                                                                                                                                                                                                                                                                                                                                                     |
+| Date     | 2026-11-12                                                                                                                                                                                                                                                                                                                                                     |
 
 When the owner's review passes: add its link and any findings with their resolution above,
 set Outcome to `passed` with the date, and in the same PR set

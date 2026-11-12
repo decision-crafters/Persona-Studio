@@ -371,7 +371,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 - [x] T045 [US3] Add `scheduleApprovalFor(policy, preApproval)` and `SCHEDULE_PREAPPROVAL_REVIEWED = false` in `lib/server/mcp/policy.ts`. Update the comments that say every call stops for approval. (PR5)
 - [x] T046 [US3] In `lib/server/chat/tools.ts` and `runChatTurn`: build the pre-approved set on the server from the run found by `scheduled_runs.conversation_id` → schedule → `schedule_tool_preapprovals` (current fingerprints). Use `scheduleApprovalFor` in `toolApproval`. In `execute`, when no row exists and the call is pre-approved, call `insertAutoCall` in `lib/server/repos/tool-calls.ts` (`running`, `decided_by = 'schedule'`, `schedule_id`, `ON CONFLICT DO NOTHING`); only the inserter runs the tool. Set `decided_by = 'owner'` in `decideCall`. (PR5)
 - [x] T047 [US3] Add `setSchedulePreapprovals` to the service and actions: read tools of that persona only, refusing drifted ones, `forbidden` while the flag is false, storing current fingerprints. (PR5)
-- [ ] T048 [US3] Create `specs/012-scheduled-runs/reviews/preapproval.md` (the review record: scope, threat rows SR5–SR7, links to the tests, the owner's GitHub review link and date). Set `SCHEDULE_PREAPPROVAL_REVIEWED = true` only after the owner's recorded review says passed. (PR5)
+- [x] T048 _(Done 2026-11-12: the owner's Q14 review of #62 and #67 passed; the literal is on and SR5–SR6 are closed.)_ [US3] Create `specs/012-scheduled-runs/reviews/preapproval.md` (the review record: scope, threat rows SR5–SR7, links to the tests, the owner's GitHub review link and date). Set `SCHEDULE_PREAPPROVAL_REVIEWED = true` only after the owner's recorded review says passed. (PR5)
 
 ---
 
