@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import {
   allowedPermissions,
   approvalFor,
+  chatApprovalFor,
+  scheduleApprovalFor,
+  SCHEDULE_PREAPPROVAL_REVIEWED,
   classifyTool,
   isExposed,
   namespacedToolName,
@@ -116,5 +120,70 @@ describe("tool names", () => {
       { id: "2", name: "notes" },
     ]);
     expect([...slugs.values()]).toEqual(["notes", "notes_2"]);
+  });
+});
+
+describe("schedule pre-approval (012 FR-021, FR-022; SR5)", () => {
+  const pre = (over: Partial<{ granted: string; current: string }> = {}) => ({
+    scheduleName: "Morning lookups",
+    grantedFingerprint: over.granted ?? "fp-1",
+    currentFingerprint: over.current ?? "fp-1",
+  });
+
+  test("approves only a read, exposed tool with a matching fingerprint, once reviewed", () => {
+    expect(scheduleApprovalFor(tool(), pre(), true)).toEqual({
+      type: "approved",
+      reason: "Pre-approved by schedule Morning lookups",
+    });
+  });
+
+  test.each([
+    ["not reviewed", tool(), pre(), false],
+    ["no pre-approval", tool(), undefined, true],
+    ["write tool", tool({ kind: "write" }), pre(), true],
+    ["unknown tool", tool({ kind: "unknown" }), pre(), true],
+    ["changed definition", tool(), pre({ current: "fp-2" }), true],
+    ["no fingerprint", tool(), pre({ granted: "", current: "" }), true],
+    [
+      "stored auto permission",
+      tool({ permission: "auto" }),
+      pre({ current: "fp-2" }),
+      true,
+    ],
+  ])("%s: falls back to the owner's card", (_label, t, p, reviewed) => {
+    expect(scheduleApprovalFor(t, p, reviewed)).toEqual({
+      type: "user-approval",
+    });
+  });
+
+  test.each([
+    ["off", tool({ permission: "off" })],
+    ["drifted", tool({ drifted: true })],
+    ["disabled source", tool({ sourceEnabled: false })],
+    ["no policy", undefined],
+  ])("%s: denied, pre-approval or not", (_label, t) => {
+    expect(scheduleApprovalFor(t, pre(), true)).toMatchObject({
+      type: "denied",
+    });
+  });
+
+  test("approvalFor and chatApprovalFor are unchanged: an exposed tool always waits", () => {
+    expect(approvalFor(tool())).toEqual({ type: "user-approval" });
+    expect(chatApprovalFor("notes__lookup_note", tool())).toEqual({
+      type: "user-approval",
+    });
+  });
+
+  test("the review switch is a literal, on only while the review record says passed", () => {
+    const src = readFileSync("lib/server/mcp/policy.ts", "utf8");
+    expect(src).toMatch(
+      /^export const SCHEDULE_PREAPPROVAL_REVIEWED = (true|false);$/m,
+    );
+    const record = readFileSync(
+      "specs/012-scheduled-runs/reviews/preapproval.md",
+      "utf8",
+    );
+    const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
+    expect(SCHEDULE_PREAPPROVAL_REVIEWED).toBe(passed);
   });
 });

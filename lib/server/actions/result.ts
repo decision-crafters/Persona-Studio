@@ -10,6 +10,8 @@ export type ErrorCode =
   | "provider_unavailable"
   | "provider_not_configured"
   | "tool_source_unreachable"
+  /** 012: an action that stays off until the owner's recorded review passes (Q14). */
+  | "forbidden"
   | "internal";
 
 export type ActionResult<T> =
@@ -41,5 +43,6 @@ export const statusFor: Record<ErrorCode, number> = {
   provider_unavailable: 503,
   provider_not_configured: 424,
   tool_source_unreachable: 502,
+  forbidden: 403,
   internal: 500,
 };

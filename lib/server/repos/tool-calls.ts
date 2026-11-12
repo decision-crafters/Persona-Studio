@@ -11,6 +11,8 @@ import { canonicalJson } from "../mcp/fingerprint";
  * Lifecycle in R3 (every call needs approval):
  *   pending ──decide(approve)──▶ approved ──claim──▶ running ──▶ completed | failed
  *   pending ──decide(decline)──▶ declined (terminal)
+ * 012 (C-11 as amended): a call a schedule pre-approved skips the card. It is inserted
+ * straight into `running` (`insertAutoCall`), and only the request that inserted it runs it.
  * Each transition is one conditional UPDATE, so concurrent requests can't decide or
  * run a call twice. Only the request that wins the claim runs the tool.
  */
@@ -53,6 +55,47 @@ export async function insertPendingCall(
       args: input.args,
       argsHash: hashArgs(input.args),
       status: "pending",
+    })
+    .onConflictDoNothing()
+    .returning();
+  return row ?? null;
+}
+
+/**
+ * A call a schedule pre-approved (012 FR-021; threat-model SR6), inserted as `running`
+ * with `decided_by = 'schedule'`. Returns the row only to the request that inserted it,
+ * which alone may run the tool; a replayed or concurrent call id gets null.
+ */
+export async function insertAutoCall(
+  db: Db,
+  ownerId: string,
+  input: {
+    conversationId: string;
+    messageId: string;
+    personaId: string;
+    toolId: string;
+    toolCallId: string;
+    scheduleId: string;
+    args: Record<string, unknown>;
+  },
+) {
+  const now = new Date();
+  const [row] = await db
+    .insert(toolCalls)
+    .values({
+      id: toolCallRowId(input.conversationId, input.toolCallId),
+      ownerId,
+      conversationId: input.conversationId,
+      messageId: input.messageId,
+      personaId: input.personaId,
+      toolId: input.toolId,
+      args: input.args,
+      argsHash: hashArgs(input.args),
+      status: "running",
+      decidedBy: "schedule",
+      scheduleId: input.scheduleId,
+      decidedAt: now,
+      startedAt: now,
     })
     .onConflictDoNothing()
     .returning();
@@ -113,6 +156,7 @@ export async function decideCall(
     .set({
       status: input.approved ? "approved" : "declined",
       decidedAt: new Date(),
+      decidedBy: "owner",
     })
     .where(
       and(

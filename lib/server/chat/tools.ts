@@ -16,15 +16,20 @@ import {
   chatApprovalFor,
   isExposed,
   namespacedToolName,
+  preapprovalApplies,
+  SCHEDULE_PREAPPROVAL_REVIEWED,
   uniqueSlugs,
   type ApprovalDescriptor,
   type PolicyTool,
+  type SchedulePreapproval,
 } from "../mcp/policy";
+import { preapprovalsForConversation } from "../repos/schedules";
 import {
   claimCall,
   finishCall,
   getCall,
   hashArgs,
+  insertAutoCall,
   listCalls,
   toolCallRowId,
 } from "../repos/tool-calls";
@@ -38,6 +43,10 @@ import { listPersonaTools, syncTools } from "../repos/tools";
  * - Every call waits for the owner's approval (`toolApproval`), and runs through
  *   `execute`, which first claims the `tool_calls` row (approved → running). A call
  *   with no approved row, or whose arguments differ from the approved ones, never runs.
+ * - 012 (C-11 as amended, behind `SCHEDULE_PREAPPROVAL_REVIEWED`): in a scheduled run, a
+ *   read tool the owner pre-approved for that run's schedule is approved without a card.
+ *   The set comes from the run that owns this conversation, never from the request, and
+ *   `execute` inserts its row as running, so only the inserting request runs it.
  * - Results go back to the model labelled as untrusted data with a citation label.
  * - Clients are opened per request and closed by `close()`.
  */
@@ -52,6 +61,8 @@ export type ChatToolEntry = {
   toolName: string;
   sourceName: string;
   policy: PolicyTool;
+  /** 012: this run's schedule pre-approved the tool (it may still not apply). */
+  preapproval?: { scheduleId: string; pre: SchedulePreapproval };
 };
 
 export type SourceError = {
@@ -93,9 +104,23 @@ function resultText(result: {
 export async function loadChatTools(
   db: Db,
   ownerId: string,
-  ctx: { personaId: string; personaName: string; conversationId: string },
+  ctx: {
+    personaId: string;
+    personaName: string;
+    conversationId: string;
+    /** The assistant message the calls belong to (for pre-approved rows). */
+    messageId: string;
+  },
 ): Promise<ChatTools> {
   const rows = await listPersonaTools(db, ownerId, ctx.personaId);
+  // 012 SR5: only the scheduled run that owns this conversation can pre-approve tools.
+  const preapproved = new Map(
+    SCHEDULE_PREAPPROVAL_REVIEWED
+      ? (
+          await preapprovalsForConversation(db, ownerId, ctx.conversationId)
+        ).map((p) => [p.toolId, p])
+      : [],
+  );
   const policy = (r: (typeof rows)[number]): PolicyTool => ({
     kind: r.tool.kind,
     permission: r.tool.permission,
@@ -163,11 +188,25 @@ export async function loadChatTools(
       const def = byName.get(r.tool.name);
       if (!def || fingerprintDefinition(def) !== r.tool.fingerprint) continue;
       const name = namespacedToolName(slugs.get(source.id)!, r.tool.name);
+      const pre = preapproved.get(r.tool.id);
       const entry: ChatToolEntry = {
         toolId: r.tool.id,
         toolName: r.tool.name,
         sourceName: source.name,
         policy: policy(r),
+        ...(pre
+          ? {
+              preapproval: {
+                scheduleId: pre.scheduleId,
+                pre: {
+                  scheduleName: pre.scheduleName,
+                  grantedFingerprint: pre.fingerprint,
+                  // The live definition matched this fingerprint just above.
+                  currentFingerprint: r.tool.fingerprint,
+                },
+              },
+            }
+          : {}),
       };
       entries.set(name, entry);
       const label = `${r.tool.name} · ${source.name}`;
@@ -179,7 +218,31 @@ export async function loadChatTools(
         ),
         execute: async (input, { toolCallId }) => {
           const rowId = toolCallRowId(ctx.conversationId, toolCallId);
-          const row = await getCall(db, ownerId, rowId);
+          let row = await getCall(db, ownerId, rowId);
+          // 012 SR6: a pre-approved call has no card, so no row yet. Insert it as running;
+          // only the request whose insert lands runs the tool.
+          let inserted = false;
+          if (
+            !row &&
+            entry.preapproval &&
+            preapprovalApplies(
+              entry.policy,
+              entry.preapproval.pre,
+              SCHEDULE_PREAPPROVAL_REVIEWED,
+            )
+          ) {
+            row = await insertAutoCall(db, ownerId, {
+              conversationId: ctx.conversationId,
+              messageId: ctx.messageId,
+              personaId: ctx.personaId,
+              toolId: entry.toolId,
+              toolCallId,
+              scheduleId: entry.preapproval.scheduleId,
+              args: (input ?? {}) as Record<string, unknown>,
+            });
+            inserted = !!row;
+            row ??= await getCall(db, ownerId, rowId);
+          }
           if (!row || row.toolId !== entry.toolId)
             throw new ToolCallError("This tool call was not approved.");
           if (row.argsHash !== hashArgs(input))
@@ -201,7 +264,9 @@ export async function loadChatTools(
           }
           if (row.status === "failed")
             throw new ToolCallError(row.error ?? "The tool failed.");
-          if (!(await claimCall(db, ownerId, rowId)))
+          if (!inserted && row.status === "running")
+            throw new ToolCallError("This tool call is already running.");
+          if (!inserted && !(await claimCall(db, ownerId, rowId)))
             throw new ToolCallError("This tool call was not approved.");
           // 009 U4: past the per-owner limit, the claimed call is recorded as failed and
           // never sent, so it still runs at most once (never later by surprise).
@@ -264,11 +329,19 @@ export async function loadChatTools(
     sourceErrors,
     executed,
     labels,
-    toolApproval: ({ toolCall }) =>
-      chatApprovalFor(
+    toolApproval: ({ toolCall }) => {
+      const entry = entries.get(toolCall.toolName);
+      return chatApprovalFor(
         toolCall.toolName,
-        entries.get(toolCall.toolName)?.policy,
-      ),
+        entry?.policy,
+        entry?.preapproval
+          ? {
+              pre: entry.preapproval.pre,
+              reviewed: SCHEDULE_PREAPPROVAL_REVIEWED,
+            }
+          : undefined,
+      );
+    },
     descriptor: (toolName) => {
       const e = entries.get(toolName);
       return e
