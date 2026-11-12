@@ -36,3 +36,24 @@ export async function enqueueIngest(
     await run();
   }
 }
+
+/**
+ * 012: starts a claimed scheduled run. Inline through `after()` (or now, outside a
+ * request); a queue topic arrives with the tick (PR4). Errors are logged, and the run's
+ * lease makes sure a crashed run is marked failed later.
+ */
+export async function enqueueScheduledRun(runId: string): Promise<void> {
+  const run = async () => {
+    try {
+      const { executeScheduledRun } = await import("./schedules/run");
+      await executeScheduledRun(await getDb(), runId);
+    } catch (e) {
+      logError("schedules.inline", e, { runId });
+    }
+  };
+  try {
+    after(run);
+  } catch {
+    await run();
+  }
+}

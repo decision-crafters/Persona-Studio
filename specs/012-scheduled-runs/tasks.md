@@ -95,7 +95,7 @@ A single Next.js app at the repo root:
 
   Rows SR4, FR-003, FR-004, FR-014. (PR2)
 
-- [ ] T007 [P] Write `tests/integration/chat-turn-extraction.test.ts`. It asserts that `handleChat` behaves identically after the split:
+- [x] T007 _(Done in PR3: `tests/integration/chat-turn-extraction.test.ts`; the whole chat suite passes unchanged.)_ [P] Write `tests/integration/chat-turn-extraction.test.ts`. It asserts that `handleChat` behaves identically after the split:
   - 400/404/424/429 responses unchanged;
   - streamed reply and persisted messages unchanged.
 
@@ -149,7 +149,7 @@ A single Next.js app at the repo root:
 
   (PR2)
 
-- [ ] T013 Extract `parseChatRequest(request)` and `runChatTurn(deps, input, { signal, trigger })` in `lib/server/chat/handle-chat.ts`:
+- [x] T013 _(Done in PR3: `parseChatRequest` and `runChatTurn` (with `trigger`, `rateAction` and a `done` promise); `handleChat` is the wrapper.)_ Extract `parseChatRequest(request)` and `runChatTurn(deps, input, { signal, trigger })` in `lib/server/chat/handle-chat.ts`:
   - `runChatTurn` returns `{ ok: false, status, code } | { ok: true, stream }`;
   - `handleChat` becomes the thin wrapper;
   - add optional `trigger?: 'schedule'` to `metadataSchema` in `lib/chat/types.ts`;
@@ -172,7 +172,7 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
 
 ### Tests first
 
-- [ ] T014 [P] [US1] Write `tests/integration/schedules-service.test.ts` (contracts/schedules.md validation):
+- [x] T014 _(Done in PR3: `tests/integration/schedules-service.test.ts`.)_ [P] [US1] Write `tests/integration/schedules-service.test.ts` (contracts/schedules.md validation):
   - create, update, enable and disable, delete;
   - `name` 1–80 unique per persona; `instructions` 1–4,000; `timeZone` in `Intl.supportedValuesOf`;
   - `cadence.at` HH:MM 00:00–23:59; `weekly.days` non-empty 0–6; `every_hours.hours` 1–24; `once.at` in the future;
@@ -182,14 +182,14 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
 
   (PR3)
 
-- [ ] T015 [P] [US1] Write `tests/integration/schedules-run.test.ts`:
+- [x] T015 _(Done in PR3: `tests/integration/schedules-run.test.ts`, including the time limit (`did_not_finish`).)_ [P] [US1] Write `tests/integration/schedules-run.test.ts`:
   - `executeScheduledRun` with the mock model creates the conversation (title, linked as the run's `conversation_id`), the first message is the instructions with `trigger: 'schedule'`, the reply cites [1], and the status is `completed`;
   - a second call for the same run does nothing (conditional start);
   - a missing model key gives `failed: provider_not_configured`.
 
   (PR3)
 
-- [ ] T016 [P] [US1] Write the `runScheduleNow` cases in `tests/integration/schedules-service.test.ts`:
+- [x] T016 _(Done in PR3, in `schedules-service.test.ts`.)_ [P] [US1] Write the `runScheduleNow` cases in `tests/integration/schedules-service.test.ts`:
   - creates `manual:{id}` and doesn't move `next_run_at`;
   - refused with `conflict` while a run is active, and with `limit_exceeded` at the daily cap or rate limit.
 
@@ -197,8 +197,8 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
 
 ### Implementation
 
-- [ ] T017 [US1] Implement `lib/server/schedules/service.ts`: zod validation per contracts/schedules.md, the DTOs `ScheduleDTO` and `RunDTO` (`schedulerConfigured` = `CRON_SECRET` present; never the value), `runScheduleNow`. (PR3)
-- [ ] T018 [US1] Implement `executeScheduledRun(db, runId)` in `lib/server/schedules/run.ts`:
+- [x] T017 _(Done in PR3: `lib/server/schedules/service.ts`.)_ [US1] Implement `lib/server/schedules/service.ts`: zod validation per contracts/schedules.md, the DTOs `ScheduleDTO` and `RunDTO` (`schedulerConfigured` = `CRON_SECRET` present; never the value), `runScheduleNow`. (PR3)
+- [x] T018 _(Done in PR3: `lib/server/schedules/run.ts`, with outcomes decided by `lib/server/schedules/settle.ts`; inline `enqueueScheduledRun` in `lib/server/queue.ts`. The queue topic comes with the tick (PR4).)_ [US1] Implement `executeScheduledRun(db, runId)` in `lib/server/schedules/run.ts`:
   1. owner from `getDeploymentOwnerId`;
   2. `startRun`;
   3. `createConversation` titled "Scheduled · {schedule_name} · {local date}" and links it as the run's `conversation_id`;
@@ -208,8 +208,8 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
 
   Then `enqueueScheduledRun` in `lib/server/queue.ts` (inline `after()` with at most 3 concurrent, or the queue topic `scheduled-run`). (PR3)
 
-- [ ] T019 [US1] Add thin `withOwner` actions in `lib/server/actions/schedules.ts`: list, create, update, set enabled, delete, run now, list runs, count. Confirm `tests/integration/route-sweep.test.ts` discovers them as owner-only. (PR3)
-- [ ] T020 [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
+- [x] T019 _(Done in PR3: `lib/server/actions/schedules.ts`, all `withOwner`.)_ [US1] Add thin `withOwner` actions in `lib/server/actions/schedules.ts`: list, create, update, set enabled, delete, run now, list runs, count. Confirm `tests/integration/route-sweep.test.ts` discovers them as owner-only. (PR3)
+- [ ] T020 _(Moved to PR4, with the tick that dispatches runs.)_ [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
 
 **Checkpoint**: Run now works end to end from the server. The UI lands in Phase 8.
 
@@ -292,8 +292,8 @@ completes it, while a second run expires with zero tool executions (quickstart Q
 
 ### Tests first
 
-- [ ] T031 [P] [US2] Write the pause case in `tests/integration/schedules-run.test.ts`: a run whose turn ends at an `approval-requested` part becomes `awaiting_approval` with `approval_deadline = now + approval_deadline_hours`, and the tool call is `pending` and not run. (PR3)
-- [ ] T032 [P] [US2] Write `tests/integration/schedules-late-approval.test.ts`:
+- [x] T031 _(Done in PR3.)_ [P] [US2] Write the pause case in `tests/integration/schedules-run.test.ts`: a run whose turn ends at an `approval-requested` part becomes `awaiting_approval` with `approval_deadline = now + approval_deadline_hours`, and the tool call is `pending` and not run. (PR3)
+- [x] T032 _(Done in PR3. A mutated argument set is already refused by the existing args-hash check, covered in `chat-tools.test.ts`.)_ [P] [US2] Write `tests/integration/schedules-late-approval.test.ts`:
   - approving through `/api/chat` in the run's conversation runs exactly the stored call once, then the run is `completed`;
   - declining gives a reply without the tool, then `completed`;
   - approving in an old run's conversation finishes only that run;
@@ -305,8 +305,8 @@ completes it, while a second run expires with zero tool executions (quickstart Q
 
 ### Implementation
 
-- [ ] T034 [US2] In `lib/server/schedules/run.ts`, set `awaiting_approval` and `approval_deadline` when the turn ends with pending calls. (PR3)
-- [ ] T035 [US2] In `runChatTurn` (`lib/server/chat/handle-chat.ts`): when the conversation belongs to a run (`scheduled_runs.conversation_id`) and a resumed turn ends, call `finishRun` (completed or failed). Never touch other runs. (PR3)
+- [x] T034 _(Done in PR3, in `settle.ts`.)_ [US2] In `lib/server/schedules/run.ts`, set `awaiting_approval` and `approval_deadline` when the turn ends with pending calls. (PR3)
+- [x] T035 _(Done in PR3: a resumed turn settles its own run in `onEnd` (`settleRunForConversation`).)_ [US2] In `runChatTurn` (`lib/server/chat/handle-chat.ts`): when the conversation belongs to a run (`scheduled_runs.conversation_id`) and a resumed turn ends, call `finishRun` (completed or failed). Never touch other runs. (PR3)
 - [ ] T036 [US2] Implement the expiry sweep in `lib/server/schedules/tick.ts`, reusing the decline path's part rewrite from `lib/server/chat/handle-chat.ts`. Extract a shared `declinePendingApprovals(db, ownerId, conversationId, reason)` if needed. (PR4)
 
 **Checkpoint**: unattended runs never stall silently and never act without approval.
@@ -323,12 +323,12 @@ Q11, Q12).
 
 ### Tests first
 
-- [ ] T037 [P] [US4] Write the sign-in case in `tests/integration/schedules-run.test.ts`: a run reaching an OAuth source in "Reconnect needed" becomes `failed: needs_sign_in` with `reason_detail` = the source name. Provider text is never stored. FR-018. (PR3)
+- [x] T037 _(Done in PR3.)_ [P] [US4] Write the sign-in case in `tests/integration/schedules-run.test.ts`: a run reaching an OAuth source in "Reconnect needed" becomes `failed: needs_sign_in` with `reason_detail` = the source name. Provider text is never stored. FR-018. (PR3)
 - [ ] T038 [P] [US4] Write `tests/unit/run-reasons.test.ts`: every `reason` maps to the fixed sentence in contracts/runs-inbox.md, and no sentence interpolates anything except the source or schedule name. (PR9)
 
 ### Implementation
 
-- [ ] T039 [US4] Map errors to fixed reasons in `lib/server/schedules/run.ts`: `needs_sign_in`, `provider_not_configured`, `model_error`, `did_not_finish`. (PR3)
+- [x] T039 _(Done in PR3, in `settle.ts` and `run.ts`.)_ [US4] Map errors to fixed reasons in `lib/server/schedules/run.ts`: `needs_sign_in`, `provider_not_configured`, `model_error`, `did_not_finish`. (PR3)
 - [ ] T040 [P] [US4] Add the reason sentences in `lib/schedules/reasons.ts`, shared by the inbox, the Schedules tab and the banner. (PR9)
 
 ---

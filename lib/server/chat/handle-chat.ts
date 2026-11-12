@@ -1,6 +1,11 @@
 import "server-only";
 import { logError } from "../log";
-import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
+import {
+  consumeRateLimit,
+  rateLimitMessage,
+  type RateAction,
+} from "../rate-limit";
+import { settleRunForConversation } from "../schedules/settle";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -93,6 +98,36 @@ const requestSchema = z.object({
 const err = (status: number, code: string, message?: string) =>
   Response.json({ error: { code, message } }, { status });
 
+export type ChatTurnInput = z.infer<typeof requestSchema>;
+
+/**
+ * 012 R10: a chat turn without an HTTP request, for scheduled runs.
+ * - `trigger: "schedule"` marks the user message as a scheduled run's instructions.
+ * - `rateAction`: the allowance this turn uses. A chat reply is the default; null for a
+ *   scheduled run, which is charged once, when it is claimed.
+ */
+export type ChatTurnOptions = {
+  signal: AbortSignal;
+  trigger?: "schedule";
+  rateAction?: RateAction | null;
+};
+
+type TurnStream = ReturnType<typeof createUIMessageStream<PersonaUIMessage>>;
+
+export type ChatTurnResult =
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      message?: string;
+      retryAfterSeconds?: number;
+    }
+  /** `done` resolves once the reply has been saved (and its run, if any, settled). */
+  | { ok: true; stream: TurnStream; done: Promise<void> };
+
+const turnError = (status: number, code: string, message?: string) =>
+  ({ ok: false, status, code, message }) as const;
+
 export type ChatDeps = {
   db: Db;
   ownerId: string;
@@ -107,35 +142,68 @@ type ToolPart = Extract<
   { type: "dynamic-tool" }
 >;
 
-function userMeta(): PersonaMessageMetadata {
+function userMeta(trigger?: "schedule"): PersonaMessageMetadata {
   return {
     grounded: false,
     invalidMarkers: [],
     model: "",
     status: "complete",
     createdAt: new Date().toISOString(),
+    ...(trigger ? { trigger } : {}),
   };
 }
 
 const textOf = (m: PersonaUIMessage | undefined) =>
   (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join("");
 
+/** Parses and validates the request body (shape only; the turn checks the rest). */
+export async function parseChatRequest(
+  request: Request,
+): Promise<
+  { ok: true; input: ChatTurnInput } | { ok: false; response: Response }
+> {
+  try {
+    const parsed = requestSchema.safeParse(await request.json());
+    if (!parsed.success)
+      return {
+        ok: false,
+        response: err(400, "invalid_input", "Invalid chat request"),
+      };
+    return { ok: true, input: parsed.data };
+  } catch {
+    return { ok: false, response: err(400, "invalid_input", "Invalid JSON") };
+  }
+}
+
 export async function handleChat(
   request: Request,
   deps: ChatDeps,
 ): Promise<Response> {
+  const parsed = await parseChatRequest(request);
+  if (!parsed.ok) return parsed.response;
+  const r = await runChatTurn(deps, parsed.input, { signal: request.signal });
+  if (!r.ok)
+    return r.retryAfterSeconds === undefined
+      ? err(r.status, r.code, r.message)
+      : Response.json(
+          { error: { code: r.code, message: r.message } },
+          {
+            status: r.status,
+            headers: { "retry-after": String(r.retryAfterSeconds) },
+          },
+        );
+  // 10.
+  return createUIMessageStreamResponse({ stream: r.stream });
+}
+
+export async function runChatTurn(
+  deps: ChatDeps,
+  body: ChatTurnInput,
+  opts: ChatTurnOptions,
+): Promise<ChatTurnResult> {
   const { db, ownerId } = deps;
-  let body: z.infer<typeof requestSchema>;
-  try {
-    const parsed = requestSchema.safeParse(await request.json());
-    if (!parsed.success)
-      return err(400, "invalid_input", "Invalid chat request");
-    body = parsed.data;
-  } catch {
-    return err(400, "invalid_input", "Invalid JSON");
-  }
   if (!!body.message === !!body.approvals)
-    return err(
+    return turnError(
       400,
       "invalid_input",
       "Send exactly one of message or approvals",
@@ -144,9 +212,13 @@ export async function handleChat(
     ? body.message.parts.map((p) => p.text).join("")
     : "";
   if (body.message && !text.trim())
-    return err(400, "invalid_input", "Message is empty");
+    return turnError(400, "invalid_input", "Message is empty");
   if (text.length > 8000)
-    return err(400, "invalid_input", "Message is longer than 8,000 characters");
+    return turnError(
+      400,
+      "invalid_input",
+      "Message is longer than 8,000 characters",
+    );
 
   // 1. Owner-scoped conversation and persona.
   const conversation = await getConversation(db, ownerId, body.conversationId);
@@ -155,9 +227,10 @@ export async function handleChat(
     conversation.kind !== "direct" ||
     conversation.personaId !== body.personaId
   )
-    return err(404, "not_found");
+    return turnError(404, "not_found");
   const persona = await getPersona(db, ownerId, body.personaId);
-  if (!persona) return err(404, "not_found");
+  if (!persona) return turnError(404, "not_found");
+  const authorPersonaId = persona.id;
 
   // 3. Provider check before anything is written.
   // Persona → workspace (Settings) → deployment default (001 T105, FR-030).
@@ -174,25 +247,24 @@ export async function handleChat(
     model = deps.model ?? (await getChatModel(modelId));
   } catch (e) {
     if (e instanceof ProviderNotConfiguredError)
-      return err(424, "provider_not_configured", e.message);
+      return turnError(424, "provider_not_configured", e.message);
     throw e;
   }
 
   // 009 U4: per-owner reply limit, before anything is written or the model is called.
-  const limited = await consumeRateLimit(db, ownerId, "chat_reply");
-  if (!limited.ok)
-    return Response.json(
-      {
-        error: {
-          code: "rate_limited",
-          message: rateLimitMessage("chat_reply", limited.retryAfterSeconds),
-        },
-      },
-      {
+  const rateAction =
+    opts.rateAction === undefined ? "chat_reply" : opts.rateAction;
+  if (rateAction) {
+    const limited = await consumeRateLimit(db, ownerId, rateAction);
+    if (!limited.ok)
+      return {
+        ok: false,
         status: 429,
-        headers: { "retry-after": String(limited.retryAfterSeconds) },
-      },
-    );
+        code: "rate_limited",
+        message: rateLimitMessage(rateAction, limited.retryAfterSeconds),
+        retryAfterSeconds: limited.retryAfterSeconds,
+      };
+  }
 
   // 2. History from the database, validated.
   const rows = await listMessages(db, ownerId, conversation.id);
@@ -221,10 +293,10 @@ export async function handleChat(
       id: body.message.id,
       role: "user",
       parts: [{ type: "text", text }],
-      metadata: userMeta(),
+      metadata: userMeta(opts.trigger),
     };
     if (rows.some((r) => r.id === userMessage.id))
-      return err(409, "conflict", "Message already sent");
+      return turnError(409, "conflict", "Message already sent");
     history = [...stored, userMessage];
     await upsertMessage(db, ownerId, conversation.id, {
       id: userMessage.id,
@@ -241,10 +313,10 @@ export async function handleChat(
     // 2b. Approval responses: verify every one before recording any (FR-022, FR-023).
     const last = stored.at(-1);
     if (!last || last.role !== "assistant")
-      return err(409, "conflict", "Nothing is waiting for approval");
+      return turnError(409, "conflict", "Nothing is waiting for approval");
     const decisions = new Map(body.approvals!.map((a) => [a.approvalId, a]));
     if (decisions.size !== body.approvals!.length)
-      return err(400, "invalid_input", "Each approval may appear once");
+      return turnError(400, "invalid_input", "Each approval may appear once");
     // Each card is decided on its own, but the reply continues once all are answered.
     const pendingIds = last.parts.flatMap((p) =>
       p.type === "dynamic-tool" && p.state === "approval-requested"
@@ -252,7 +324,7 @@ export async function handleChat(
         : [],
     );
     if (pendingIds.some((id) => !decisions.has(id)))
-      return err(
+      return turnError(
         400,
         "invalid_input",
         "Answer every pending approval in this reply",
@@ -272,7 +344,7 @@ export async function handleChat(
         row.status !== "pending" ||
         row.argsHash !== hashArgs(part.input)
       )
-        return err(409, "conflict", "This approval is no longer pending");
+        return turnError(409, "conflict", "This approval is no longer pending");
     }
     const decidedAt = new Date().toISOString();
     for (const a of decisions.values()) {
@@ -282,7 +354,7 @@ export async function handleChat(
         approved: a.approved,
       });
       if (!decided)
-        return err(409, "conflict", "This approval is no longer pending");
+        return turnError(409, "conflict", "This approval is no longer pending");
     }
     const parts = last.parts.map((p) => {
       if (
@@ -396,6 +468,8 @@ export async function handleChat(
   };
 
   // 7. Stream.
+  let markDone!: () => void;
+  const done = new Promise<void>((resolve) => (markDone = resolve));
   const stream = createUIMessageStream<PersonaUIMessage>({
     originalMessages: history,
     generateId,
@@ -437,7 +511,7 @@ export async function handleChat(
           tools: { ...chatTools.tools, ...memory.tools },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
-          abortSignal: request.signal,
+          abortSignal: opts.signal,
         });
         let failed = false;
         let answer = "";
@@ -493,7 +567,7 @@ export async function handleChat(
               });
           }
         }
-        const aborted = request.signal.aborted;
+        const aborted = opts.signal.aborted;
         answer = aborted || failed ? "" : normalizeMarkers(answer);
         // 8. Citations: passages [n] and tool results [Tn] from this request.
         const built = buildCitations(
@@ -546,27 +620,48 @@ export async function handleChat(
     },
     // 9. Persist the response message (also on abort, as `stopped`).
     onEnd: async ({ responseMessage, isAborted }) => {
-      const metadata: PersonaMessageMetadata = {
-        ...finalMeta,
-        ...(responseMessage.metadata ?? {}),
-        ...(isAborted ? { status: "stopped" as const } : {}),
-      };
-      const parts = responseMessage.parts
-        .filter((p) => p.type !== "reasoning")
-        .map((p) =>
-          p.type === "text" ? { ...p, text: normalizeMarkers(p.text) } : p,
-        );
-      await upsertMessage(db, ownerId, conversation.id, {
-        id: responseMessage.id || assistantId,
-        role: "assistant",
-        parts,
-        metadata,
-        authorPersonaId: persona.id,
-      }).catch((e) =>
-        logError("chat.persist", e, { conversationId: conversation.id }),
-      );
+      try {
+        await persist(responseMessage, isAborted);
+        // 012: when the owner answers a scheduled run's card later, the resumed turn
+        // finishes (or keeps waiting for) that run, and only that run.
+        if (resuming)
+          await settleRunForConversation(
+            db,
+            ownerId,
+            conversation.id,
+            new Date(),
+          ).catch((e) =>
+            logError("chat.settle", e, { conversationId: conversation.id }),
+          );
+      } finally {
+        markDone();
+      }
     },
   });
-  // 10.
-  return createUIMessageStreamResponse({ stream });
+  return { ok: true, stream, done };
+
+  async function persist(
+    responseMessage: PersonaUIMessage,
+    isAborted: boolean,
+  ) {
+    const metadata: PersonaMessageMetadata = {
+      ...finalMeta,
+      ...(responseMessage.metadata ?? {}),
+      ...(isAborted ? { status: "stopped" as const } : {}),
+    };
+    const parts = responseMessage.parts
+      .filter((p) => p.type !== "reasoning")
+      .map((p) =>
+        p.type === "text" ? { ...p, text: normalizeMarkers(p.text) } : p,
+      );
+    await upsertMessage(db, ownerId, conversation.id, {
+      id: responseMessage.id || assistantId,
+      role: "assistant",
+      parts,
+      metadata,
+      authorPersonaId,
+    }).catch((e) =>
+      logError("chat.persist", e, { conversationId: conversation.id }),
+    );
+  }
 }

@@ -536,6 +536,7 @@ export type MessageMetadataJson = {
   status: "complete" | "stopped" | "failed";
   createdAt: string;
   usage?: { inputTokens?: number; outputTokens?: number };
+  trigger?: "schedule";
 };
 export const messages = pgTable(
   "messages",
