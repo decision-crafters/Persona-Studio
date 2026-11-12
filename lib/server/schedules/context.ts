@@ -38,9 +38,8 @@ export async function scheduledRunContext(
         ? describeCadence(schedule.cadence, tz)
         : "schedule deleted",
       runNumber: run.runNumber,
-      // Goal mode (maximum runs, goal text, goalMet) arrives with 012 PR8.
-      maxRuns: null,
-      goalText: null,
+      maxRuns: schedule?.mode === "goal" ? schedule.maxRuns : null,
+      goalText: schedule?.mode === "goal" ? schedule.goalText : null,
       previous: previous
         ? {
             at: localTimeLabel(previous.scheduledFor, tz),

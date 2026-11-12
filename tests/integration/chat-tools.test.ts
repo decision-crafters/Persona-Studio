@@ -347,8 +347,13 @@ describe("chat with live tools", () => {
       },
     });
     await ask("Create a note please", undefined, spy);
-    // R4 (C-12): the internal memory tool is always offered next to the MCP tools.
-    expect(offered).toEqual(["fake_notes__lookup_note", "propose_memory"]);
+    // R4 (C-12): the internal memory tool is always offered next to the MCP tools, and
+    // (012 US9) so is the schedule-proposal tool. Both only write proposals.
+    expect(offered).toEqual([
+      "fake_notes__lookup_note",
+      "propose_memory",
+      "propose_schedule",
+    ]);
 
     await setToolPermission(db, ownerId, {
       toolId: lookupId,
@@ -360,7 +365,7 @@ describe("chat with live tools", () => {
       undefined,
       spy,
     );
-    expect(offered).toEqual(["propose_memory"]);
+    expect(offered).toEqual(["propose_memory", "propose_schedule"]);
     expect(approvalOf(cs)).toBeUndefined();
     expect(fake.calls.length).toBe(before);
     await setToolPermission(db, ownerId, {

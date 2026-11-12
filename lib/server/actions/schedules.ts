@@ -2,6 +2,7 @@
 import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as core from "../schedules/service";
+import * as proposals from "../schedules/proposals";
 
 /**
  * Schedule Server Actions (012 contracts/schedules.md). Each re-checks the owner
@@ -74,6 +75,15 @@ export async function removeScheduleWebhook(input: { id: string }) {
 export async function testScheduleWebhook(input: { id: string }) {
   return withOwner(async (o) =>
     core.testScheduleWebhook(await getDb(), o.ownerId, input),
+  );
+}
+export async function decideScheduleProposal(input: {
+  proposalId: string;
+  decision: "accept" | "reject";
+  edits?: Record<string, unknown>;
+}) {
+  return withOwner(async (o) =>
+    proposals.decideScheduleProposal(await getDb(), o.ownerId, input),
   );
 }
 export async function listRuns(input: {

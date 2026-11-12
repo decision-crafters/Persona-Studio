@@ -3,7 +3,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import { RECORD_RUN_NOTES_TOOL } from "../mcp/policy";
-import { setRunNotes } from "../repos/schedules";
+import { markGoalMet, setRunNotes } from "../repos/schedules";
 import { ToolCallError } from "../chat/tools";
 
 /**
@@ -32,8 +32,14 @@ export function createRunNotesTool(db: Db, ownerId: string, runId: string) {
         .max(4000)
         .optional()
         .describe("What to do or check next time, if anything."),
+      goalMet: z
+        .boolean()
+        .optional()
+        .describe(
+          "Goal mode only: true when the schedule's goal is fully done. This stops the schedule.",
+        ),
     }),
-    execute: async ({ summary, nextTime }) => {
+    execute: async ({ summary, nextTime, goalMet }) => {
       const clean = clip(summary);
       if (!clean) throw new ToolCallError("The summary is empty.");
       const saved = await setRunNotes(db, ownerId, runId, {
@@ -41,7 +47,15 @@ export function createRunNotesTool(db: Db, ownerId: string, runId: string) {
         nextNote: nextTime?.trim() ? clip(nextTime) : null,
       });
       if (!saved) throw new ToolCallError("This run has already finished.");
-      return { status: "recorded" as const };
+      // FR-042, SR14: only an explicit report stops a goal schedule; a recurring schedule
+      // ignores it. The owner can re-enable it.
+      const stopped = goalMet
+        ? await markGoalMet(db, ownerId, runId, new Date())
+        : false;
+      return {
+        status: "recorded" as const,
+        ...(stopped ? { goal: "met: the schedule has stopped" } : {}),
+      };
     },
   });
   return { [RECORD_RUN_NOTES_TOOL]: recordRunNotes };

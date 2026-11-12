@@ -19,6 +19,7 @@ import type { Db } from "../db/client";
 import {
   personaSchedules,
   scheduledRuns,
+  scheduleProposals,
   scheduleToolPreapprovals,
   tools,
   toolSources,
@@ -839,4 +840,140 @@ export async function claimDeliveryRetry(
     )
     .returning();
   return row ?? null;
+}
+
+/** 012 FR-041: a run that starts counts toward a goal schedule's maximum (Run now too). */
+export async function incrementRunsCount(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+) {
+  await db
+    .update(personaSchedules)
+    .set({ runsCount: sql`${personaSchedules.runsCount} + 1` })
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.id, scheduleId),
+      ),
+    );
+}
+
+/**
+ * 012 FR-042, SR14: the persona reports its goal met (via `record_run_notes`). Only a goal
+ * schedule without an outcome is disabled, with "met"; a recurring schedule ignores it.
+ */
+export async function markGoalMet(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(personaSchedules)
+    .set({
+      enabled: false,
+      nextRunAt: null,
+      goalOutcome: "met",
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.mode, "goal"),
+        isNull(personaSchedules.goalOutcome),
+        sql`${personaSchedules.id} = (select r.schedule_id from scheduled_runs r where r.id = ${runId} and r.owner_id = ${ownerId} and r.status in ('running', 'awaiting_approval'))`,
+      ),
+    )
+    .returning({ id: personaSchedules.id });
+  return rows.length > 0;
+}
+
+/** 012 FR-042: a goal schedule whose end date has passed stops without another run. */
+export async function endGoal(db: Db, ownerId: string, scheduleId: string) {
+  await db
+    .update(personaSchedules)
+    .set({ enabled: false, nextRunAt: null, goalOutcome: "ended" })
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.id, scheduleId),
+        eq(personaSchedules.mode, "goal"),
+        isNull(personaSchedules.goalOutcome),
+      ),
+    );
+}
+
+/** 012 FR-039: a persona's proposed schedule; nothing changes until the owner decides. */
+export type ProposalRow = typeof scheduleProposals.$inferSelect;
+
+export async function insertScheduleProposal(
+  db: Db,
+  ownerId: string,
+  input: {
+    personaId: string;
+    conversationId: string;
+    messageId: string;
+    action: "create" | "update";
+    scheduleId: string | null;
+    proposed: Record<string, unknown>;
+  },
+): Promise<ProposalRow> {
+  const [row] = await db
+    .insert(scheduleProposals)
+    .values({ id: randomUUID(), ownerId, ...input })
+    .returning();
+  return row;
+}
+
+export async function getScheduleProposal(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(scheduleProposals)
+    .where(
+      and(eq(scheduleProposals.ownerId, ownerId), eq(scheduleProposals.id, id)),
+    );
+  return row ?? null;
+}
+
+/** Moves a proposal from one status to another; false if it wasn't in `from`. */
+export async function moveScheduleProposal(
+  db: Db,
+  ownerId: string,
+  id: string,
+  from: ProposalRow["status"],
+  to: ProposalRow["status"],
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduleProposals)
+    .set({ status: to, decidedAt: to === "proposed" ? null : new Date() })
+    .where(
+      and(
+        eq(scheduleProposals.ownerId, ownerId),
+        eq(scheduleProposals.id, id),
+        eq(scheduleProposals.status, from),
+      ),
+    )
+    .returning({ id: scheduleProposals.id });
+  return rows.length > 0;
+}
+
+/** Proposals a persona made since `since` (the per-persona daily limit, FR-040). */
+export async function countScheduleProposalsSince(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+  since: Date,
+) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(scheduleProposals)
+    .where(
+      and(
+        eq(scheduleProposals.ownerId, ownerId),
+        eq(scheduleProposals.personaId, personaId),
+        gte(scheduleProposals.createdAt, since),
+      ),
+    );
+  return row?.n ?? 0;
 }

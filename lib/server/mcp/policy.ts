@@ -159,8 +159,18 @@ export const PROPOSE_MEMORY_TOOL = "propose_memory";
  */
 export const RECORD_RUN_NOTES_TOOL = "record_run_notes";
 
+/**
+ * The internal schedule-proposal tool (012 FR-039). It only writes a proposal; the owner's
+ * decision on the proposal card is its approval (SR13).
+ */
+export const PROPOSE_SCHEDULE_TOOL = "propose_schedule";
+
 /** Built-in tools that need no card: they change nothing the owner hasn't seen. */
-const CARDLESS_TOOLS = new Set([PROPOSE_MEMORY_TOOL, RECORD_RUN_NOTES_TOOL]);
+const CARDLESS_TOOLS = new Set([
+  PROPOSE_MEMORY_TOOL,
+  RECORD_RUN_NOTES_TOOL,
+  PROPOSE_SCHEDULE_TOOL,
+]);
 
 /**
  * Approval for any tool the model calls in chat (roadmap C-12). `propose_memory` needs

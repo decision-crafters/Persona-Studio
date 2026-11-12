@@ -14,6 +14,7 @@ import {
   listQueuedRuns,
   skipRun,
   type ScheduleRow,
+  endGoal,
 } from "../repos/schedules";
 import { resolveDue, startOfLocalDay } from "./cadence";
 import { now as clockNow } from "./clock";
@@ -77,7 +78,7 @@ export async function runTick(
     });
     if (done) {
       summary.failed++;
-      await recordRunOutcome(db, run.ownerId, run.scheduleId, "failed");
+      await recordRunOutcome(db, run.ownerId, run.scheduleId, "failed", now);
       await deliverRunEvent(db, run.id);
     }
   }
@@ -122,6 +123,11 @@ async function claimDue(
 ) {
   if (!s.nextRunAt || !s.personaId) return;
   const ownerId = s.ownerId;
+  // FR-042: a goal whose end date has passed stops here, with no catch-up run.
+  if (s.mode === "goal" && s.endsAt && s.endsAt <= now) {
+    await endGoal(db, ownerId, s.id);
+    return;
+  }
   const due = resolveDue(s.cadence, s.timeZone, s.nextRunAt, now, s.createdAt);
   const base = {
     scheduleId: s.id,

@@ -347,3 +347,20 @@ and after each check, and was identical. All in `tests/integration/schedules-del
 | SR11 | The reply excerpt is always sent                                                  | 1 failed: a "link" webhook received `summary`                                                             |
 | SR11 | Retries never give up                                                             | 1 failed: the delivery stayed pending after 3 retries                                                     |
 | SR11 | Unchosen events are sent                                                          | 1 failed: a failed-only webhook received `completed`                                                      |
+
+### 2026-11-12, base `16f0fe2`, branch `012-part8-proposals-goals`
+
+Spec 012 rows SR13 (persona-proposed schedules) and SR14 (goal mode). Each touched file was
+checksummed before and after each check, and was identical.
+
+| Row  | Control disabled                                                                    | Tests run                     | Result: failing tests                                                   |
+| ---- | ----------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| SR13 | The proposal schema accepts extra fields (no `.strict()`, `schedules/proposals.ts`) | `schedules-proposals.test.ts` | 1 failed: a proposal carried tool ids, a webhook and the owner's limits |
+| SR13 | The owner's edits accept extra fields                                               | `schedules-proposals.test.ts` | 1 failed: an accepted edit carried tool ids                             |
+| SR13 | The per-persona limit raised from 5 to 500 a day                                    | `schedules-proposals.test.ts` | 1 failed: a 6th proposal in a day was written                           |
+| SR13 | An update proposal may target any of the owner's schedules                          | `schedules-proposals.test.ts` | 1 failed: a persona proposed changing another persona's schedule        |
+| SR13 | Accepting doesn't claim the proposal first                                          | `schedules-proposals.test.ts` | 1 failed: two concurrent accepts created two schedules                  |
+| SR14 | Goal schedules don't stop at their maximum runs (`schedules/outcome.ts`)            | `schedules-goal.test.ts`      | 2 failed: a goal kept running past its maximum, Run now included        |
+| SR14 | Started runs aren't counted (`schedules/run.ts`)                                    | `schedules-goal.test.ts`      | 4 failed: the count stayed at 0, so the maximum never applied           |
+| SR14 | `goalMet` also stops recurring schedules (`repos/schedules.ts`)                     | `schedules-goal.test.ts`      | 1 failed: a recurring schedule was stopped by a "goal met" report       |
+| SR14 | The tick ignores a passed end date (`schedules/tick.ts`)                            | `schedules-goal.test.ts`      | 1 failed: a goal past its end date started another run                  |

@@ -8,6 +8,7 @@ import {
 import { settleRunForConversation } from "../schedules/settle";
 import { scheduledRunContext } from "../schedules/context";
 import { createRunNotesTool } from "../ai/run-notes-tool";
+import { createScheduleProposalTool } from "../schedules/proposals";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -454,6 +455,12 @@ export async function runChatTurn(
   const runNotes = runContext
     ? createRunNotesTool(db, ownerId, runContext.run.id)
     : {};
+  // 012 US9: the persona may propose a schedule; only the owner's decision creates one.
+  const scheduleProposals = createScheduleProposalTool(db, ownerId, {
+    personaId: persona.id,
+    conversationId: conversation.id,
+    messageId: assistantId,
+  });
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
@@ -518,7 +525,12 @@ export async function runChatTurn(
           model,
           instructions,
           messages: await convertToModelMessages(history),
-          tools: { ...chatTools.tools, ...memory.tools, ...runNotes },
+          tools: {
+            ...chatTools.tools,
+            ...memory.tools,
+            ...runNotes,
+            ...scheduleProposals.tools,
+          },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
           abortSignal: opts.signal,
@@ -574,6 +586,15 @@ export async function runChatTurn(
                 type: "data-memory-proposal",
                 id: `memory-${proposal.memoryId}`,
                 data: proposal,
+              });
+            const scheduleProposal = scheduleProposals.proposals.get(
+              chunk.toolCallId,
+            );
+            if (scheduleProposal)
+              writer.write({
+                type: "data-schedule-proposal",
+                id: `schedule-proposal-${scheduleProposal.proposalId}`,
+                data: scheduleProposal,
               });
           }
         }

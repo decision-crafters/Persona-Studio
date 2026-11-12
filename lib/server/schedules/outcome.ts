@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { personaSchedules } from "../db/schema";
 
@@ -16,6 +16,7 @@ export async function recordRunOutcome(
   ownerId: string,
   scheduleId: string | null,
   outcome: "completed" | "failed" | "expired" | "cancelled" | "skipped",
+  now: Date = new Date(),
 ): Promise<void> {
   if (!scheduleId || outcome === "cancelled" || outcome === "skipped") return;
   const own = and(
@@ -27,8 +28,40 @@ export async function recordRunOutcome(
       .update(personaSchedules)
       .set({ consecutiveFailures: 0 })
       .where(own);
-    return;
-  }
+  } else await addFailure(db, own);
+  await stopFinishedGoal(db, own, now);
+}
+
+/**
+ * Goal mode (012 FR-042, threat-model SR14): after a run ends, a goal schedule that has used
+ * its maximum runs, or whose end date has passed, is disabled with that reason. One
+ * conditional update; a goal already met keeps "met".
+ */
+export async function stopFinishedGoal(
+  db: Db,
+  own: SQL | undefined,
+  now: Date,
+): Promise<void> {
+  const used = sql`${personaSchedules.runsCount} >= ${personaSchedules.maxRuns}`;
+  await db
+    .update(personaSchedules)
+    .set({
+      enabled: false,
+      nextRunAt: null,
+      goalOutcome: sql`case when ${used} then 'max_runs'::schedule_goal_outcome else 'ended'::schedule_goal_outcome end`,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        own,
+        eq(personaSchedules.mode, "goal"),
+        isNull(personaSchedules.goalOutcome),
+        or(used, lte(personaSchedules.endsAt, now)),
+      ),
+    );
+}
+
+async function addFailure(db: Db, own: SQL | undefined) {
   const failures = sql`${personaSchedules.consecutiveFailures} + 1`;
   await db
     .update(personaSchedules)

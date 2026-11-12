@@ -501,7 +501,7 @@ nothing (quickstart Q19).
 
 ### Tests first
 
-- [ ] T076 [P] [US9] Write `tests/integration/schedules-proposals.test.ts`:
+- [x] T076 [P] [US9] Write `tests/integration/schedules-proposals.test.ts`:
   - `propose_schedule` writes `schedule_proposals` (`proposed`) and no schedule;
   - accepting (with edits) creates or updates through the normal validation;
   - rejecting creates nothing;
@@ -514,7 +514,7 @@ nothing (quickstart Q19).
 
 ### Implementation
 
-- [ ] T077 [US9] Implement `lib/server/schedules/proposals.ts` (the `propose_schedule` built-in tool, offered in chats and runs, writing the proposal and a `data-schedule-proposal` message part; `decideScheduleProposal`). Add `schedule_proposal` to `lib/server/rate-limit.ts`, the tool in `lib/server/chat/tools.ts`, and the action in `lib/server/actions/schedules.ts`.
+- [x] T077 [US9] Implement `lib/server/schedules/proposals.ts` (the `propose_schedule` built-in tool, offered in chats and runs, writing the proposal and a `data-schedule-proposal` message part; `decideScheduleProposal`). Add `schedule_proposal` to `lib/server/rate-limit.ts`, the tool in `lib/server/chat/tools.ts`, and the action in `lib/server/actions/schedules.ts`.
 
 ---
 
@@ -528,7 +528,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
 
 ### Tests first
 
-- [ ] T078 [P] [US10] Write `tests/integration/schedules-goal.test.ts`:
+- [x] T078 [P] [US10] Write `tests/integration/schedules-goal.test.ts`:
   - goal mode requires `goal_text` (1–2,000) and `max_runs` (1–20), with `ends_at` optional;
   - `goalMet` from `record_run_notes` disables the schedule with `goal_outcome = met`;
   - reaching `max_runs` gives `max_runs`; passing `ends_at` gives `ended`;
@@ -541,7 +541,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
 
 ### Implementation
 
-- [ ] T079 [US10] Add goal fields and checks to the service validation (`lib/server/schedules/service.ts`). Apply the stop rules when a run ends in `lib/server/schedules/run.ts`. Add the goal line to the `<scheduled_run>` block in `lib/server/schedules/context.ts`.
+- [x] T079 [US10] Add goal fields and checks to the service validation (`lib/server/schedules/service.ts`). Apply the stop rules when a run ends in `lib/server/schedules/run.ts`. Add the goal line to the `<scheduled_run>` block in `lib/server/schedules/context.ts`.
 
 ---
 
