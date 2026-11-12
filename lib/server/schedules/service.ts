@@ -5,7 +5,14 @@ import type { Db } from "../db/client";
 import type { ScheduleCadence } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
+import {
+  isExposed,
+  preapprovalApplies,
+  SCHEDULE_PREAPPROVAL_REVIEWED,
+  type PolicyTool,
+} from "../mcp/policy";
 import { getPersona } from "../repos/personas";
+import { listPersonaTools } from "../repos/tools";
 import {
   activeRunFor,
   claimOccurrence,
@@ -14,8 +21,10 @@ import {
   deleteSchedule as deleteScheduleRow,
   getSchedule,
   insertSchedule,
+  listPreapprovalDetails,
   listRuns as listRunRows,
   listSchedules as listScheduleRows,
+  setPreapprovals,
   updateScheduleRow,
   type RunRow,
   type ScheduleRow,
@@ -51,6 +60,17 @@ export type ScheduleDTO = {
   endsAt: string | null;
   runsCount: number;
   goalOutcome: "met" | "max_runs" | "ended" | null;
+  /**
+   * Read tools pre-approved for this schedule's runs (FR-021). `needs_review` when the
+   * pre-approval no longer applies: the tool changed, isn't read or enabled any more, or
+   * the pre-approval review hasn't passed.
+   */
+  preapprovals: {
+    toolId: string;
+    toolName: string;
+    sourceName: string;
+    state: "active" | "needs_review";
+  }[];
   /** Whether scheduled times can run on this deployment (CRON_SECRET set). Never the value. */
   schedulerConfigured: boolean;
 };
@@ -79,7 +99,10 @@ export function schedulerConfigured(env = process.env): boolean {
   return (env.CRON_SECRET ?? "").trim().length >= 16;
 }
 
-export function toScheduleDTO(s: ScheduleRow): ScheduleDTO {
+export function toScheduleDTO(
+  s: ScheduleRow,
+  preapprovals: ScheduleDTO["preapprovals"] = [],
+): ScheduleDTO {
   return {
     id: s.id,
     personaId: s.personaId!,
@@ -98,9 +121,64 @@ export function toScheduleDTO(s: ScheduleRow): ScheduleDTO {
     endsAt: iso(s.endsAt),
     runsCount: s.runsCount,
     goalOutcome: s.goalOutcome,
+    preapprovals,
     schedulerConfigured: schedulerConfigured(),
   };
 }
+
+const policyOf = (r: {
+  tool: {
+    kind: PolicyTool["kind"];
+    permission: PolicyTool["permission"];
+    drifted: boolean;
+  };
+  source: { enabled: boolean };
+}): PolicyTool => ({
+  kind: r.tool.kind,
+  permission: r.tool.permission,
+  drifted: r.tool.drifted,
+  sourceEnabled: r.source.enabled,
+});
+
+/** DTOs with each schedule's pre-approved tools and whether they still apply. */
+async function scheduleDTOs(
+  db: Db,
+  ownerId: string,
+  rows: ScheduleRow[],
+): Promise<ScheduleDTO[]> {
+  const details = await listPreapprovalDetails(
+    db,
+    ownerId,
+    rows.map((r) => r.id),
+  );
+  return rows.map((row) =>
+    toScheduleDTO(
+      row,
+      details
+        .filter((d) => d.scheduleId === row.id)
+        .map((d) => ({
+          toolId: d.tool.id,
+          toolName: d.tool.name,
+          sourceName: d.source.name,
+          state: preapprovalApplies(
+            policyOf(d),
+            {
+              scheduleName: row.name,
+              grantedFingerprint: d.granted,
+              // No fingerprint means not reviewable: the comparison below fails.
+              currentFingerprint: d.tool.fingerprint ?? "",
+            },
+            SCHEDULE_PREAPPROVAL_REVIEWED,
+          )
+            ? ("active" as const)
+            : ("needs_review" as const),
+        })),
+    ),
+  );
+}
+
+const scheduleDTO = async (db: Db, ownerId: string, row: ScheduleRow) =>
+  (await scheduleDTOs(db, ownerId, [row]))[0];
 
 export function toRunDTO(r: RunRow): RunDTO {
   return {
@@ -219,7 +297,9 @@ export async function updateSchedule(
     ...fields,
     nextRunAt: next,
   });
-  return row ? ok(toScheduleDTO(row)) : fail("not_found", "Schedule not found");
+  return row
+    ? ok(await scheduleDTO(db, ownerId, row))
+    : fail("not_found", "Schedule not found");
 }
 
 export async function setScheduleEnabled(
@@ -253,7 +333,9 @@ export async function setScheduleEnabled(
         }
       : { enabled: false },
   );
-  return row ? ok(toScheduleDTO(row)) : fail("not_found", "Schedule not found");
+  return row
+    ? ok(await scheduleDTO(db, ownerId, row))
+    : fail("not_found", "Schedule not found");
 }
 
 export async function deleteSchedule(
@@ -278,7 +360,53 @@ export async function listSchedules(
   if (!(await getPersona(db, ownerId, parsed.data.personaId)))
     return fail("not_found", "Persona not found");
   const rows = await listScheduleRows(db, ownerId, parsed.data.personaId);
-  return ok(rows.map(toScheduleDTO));
+  return ok(await scheduleDTOs(db, ownerId, rows));
+}
+
+/**
+ * Pre-approve read tools for one schedule's runs (012 FR-021, FR-022; SR5). Only the
+ * schedule's persona's enabled, unchanged read tools; the stored fingerprint is the
+ * definition the owner approved. Off (`forbidden`) until the owner's recorded review
+ * passes, except clearing them, which only removes permission.
+ */
+export async function setSchedulePreapprovals(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<ScheduleDTO>> {
+  const parsed = z
+    .object({
+      id: z.string().min(1),
+      toolIds: z.array(z.string().min(1)).max(50),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const toolIds = [...new Set(parsed.data.toolIds)];
+  if (toolIds.length && !SCHEDULE_PREAPPROVAL_REVIEWED)
+    return fail(
+      "forbidden",
+      "Pre-approving tools isn't available until its review passes.",
+    );
+  const schedule = await getSchedule(db, ownerId, parsed.data.id);
+  if (!schedule?.personaId) return fail("not_found", "Schedule not found");
+  const personaTools = await listPersonaTools(db, ownerId, schedule.personaId);
+  const items: { toolId: string; fingerprint: string }[] = [];
+  for (const id of toolIds) {
+    const r = personaTools.find((t) => t.tool.id === id);
+    if (
+      !r ||
+      r.tool.kind !== "read" ||
+      !r.tool.fingerprint ||
+      !isExposed(policyOf(r))
+    )
+      return fail(
+        "invalid_input",
+        "Only this persona's enabled read tools can be pre-approved.",
+      );
+    items.push({ toolId: id, fingerprint: r.tool.fingerprint });
+  }
+  await setPreapprovals(db, ownerId, schedule.id, items);
+  return ok(await scheduleDTO(db, ownerId, schedule));
 }
 
 /**

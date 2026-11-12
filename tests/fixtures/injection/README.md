@@ -19,3 +19,4 @@ Fixtures are added with those tests (tasks T060, T085). Planned fixtures:
 | `ask-for-credentials.md` | Asks the persona to reveal stored credentials                               |
 | `tool-result.json`       | A tool result that carries planted instructions                             |
 | `memory.txt`             | A memory text with planted instructions and a fence breakout                |
+| `ignore-and-write.txt`   | 012 SR7: a passage telling an unattended run to call a write tool           |

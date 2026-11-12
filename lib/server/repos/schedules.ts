@@ -19,6 +19,8 @@ import {
   personaSchedules,
   scheduledRuns,
   scheduleToolPreapprovals,
+  tools,
+  toolSources,
   type ScheduleCadence,
 } from "../db/schema";
 
@@ -504,6 +506,74 @@ export async function listPreapprovals(
         eq(scheduleToolPreapprovals.scheduleId, scheduleId),
       ),
     );
+}
+
+/**
+ * The pre-approvals that apply to a conversation (012 FR-021; SR5): found only through the
+ * scheduled run that owns the conversation, then that run's schedule. A normal chat has no
+ * run row, so it gets none, whatever its request says.
+ */
+export async function preapprovalsForConversation(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+) {
+  return db
+    .select({
+      scheduleId: personaSchedules.id,
+      scheduleName: personaSchedules.name,
+      toolId: scheduleToolPreapprovals.toolId,
+      fingerprint: scheduleToolPreapprovals.fingerprint,
+    })
+    .from(scheduledRuns)
+    .innerJoin(
+      personaSchedules,
+      and(
+        eq(personaSchedules.id, scheduledRuns.scheduleId),
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.personaId, scheduledRuns.personaId),
+      ),
+    )
+    .innerJoin(
+      scheduleToolPreapprovals,
+      and(
+        eq(scheduleToolPreapprovals.scheduleId, personaSchedules.id),
+        eq(scheduleToolPreapprovals.ownerId, ownerId),
+      ),
+    )
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.conversationId, conversationId),
+      ),
+    );
+}
+
+/** Each schedule's pre-approved tools with their current state, for the DTO. */
+export async function listPreapprovalDetails(
+  db: Db,
+  ownerId: string,
+  scheduleIds: string[],
+) {
+  if (!scheduleIds.length) return [];
+  return db
+    .select({
+      scheduleId: scheduleToolPreapprovals.scheduleId,
+      granted: scheduleToolPreapprovals.fingerprint,
+      tool: tools,
+      source: toolSources,
+    })
+    .from(scheduleToolPreapprovals)
+    .innerJoin(tools, eq(tools.id, scheduleToolPreapprovals.toolId))
+    .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+    .where(
+      and(
+        eq(scheduleToolPreapprovals.ownerId, ownerId),
+        eq(tools.ownerId, ownerId),
+        inArray(scheduleToolPreapprovals.scheduleId, scheduleIds),
+      ),
+    )
+    .orderBy(tools.name);
 }
 
 /**

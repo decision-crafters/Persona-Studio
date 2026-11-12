@@ -284,3 +284,32 @@ touched file was checksummed before and after, and was identical.
 | SR4  | Automatic pause never disables (`schedules/outcome.ts`)                                                | `schedules-tick.test.ts` | 1 failed: a schedule kept running after 3 failures                                                              |
 | SR9  | Approval-deadline expiry skipped (`schedules/tick.ts` step 2)                                          | `schedules-tick.test.ts` | 1 failed: an unanswered approval stayed approvable past its deadline                                            |
 | SR10 | Configured secret values not removed from logs (`lib/server/log.ts`)                                   | `tests/unit/log.test.ts` | 2 failed: `CRON_SECRET` (and an existing 009 secret) reached the log text                                       |
+
+### 2026-11-11, base `9629433`, branch `012-part5-preapproval`
+
+Spec 012 rows SR5–SR7 (schedule pre-approval of read tools; the review literal was switched on
+in the tests through the module). Each touched file was checksummed before and after each check,
+and was identical.
+
+The first pass found two tests too weak, and both were fixed before the checks below were
+recorded. With the read-only check removed, the forced write pre-approval still paused, because
+its made-up fingerprint failed first; the test now forces the tool's real fingerprint. With the
+run-row filter removed, the normal-chat and other-schedule tests still passed, because the
+pre-approved schedule had no run yet; they now run it first.
+
+| Row | Control disabled                                                                          | Tests run                       | Result: failing tests                                                                 |
+| --- | ----------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------- |
+| SR5 | `preapprovalApplies` doesn't require a read tool (`lib/server/mcp/policy.ts`)             | `schedules-preapproval.test.ts` | 1 failed: a write tool forced into the table with its real fingerprint ran unattended |
+| SR5 | `preapprovalApplies` ignores the fingerprint                                              | `schedules-preapproval.test.ts` | 1 failed: a pre-approval granted for an older definition ran without a card           |
+| SR5 | `preapprovalsForConversation` doesn't filter by the conversation (`repos/schedules.ts`)   | `schedules-preapproval.test.ts` | 2 failed: the tool ran without a card in a normal chat and in another schedule's run  |
+| SR5 | All three call-time uses of `SCHEDULE_PREAPPROVAL_REVIEWED` read `true` (`chat/tools.ts`) | `schedules-preapproval.test.ts` | 1 failed: with the literal off, a pre-approved call ran                               |
+| SR5 | `setSchedulePreapprovals` skips the review gate (`schedules/service.ts`)                  | `schedules-preapproval.test.ts` | 1 failed: pre-approval was accepted with the literal off                              |
+| SR5 | `setSchedulePreapprovals` skips the read-only check                                       | `schedules-preapproval.test.ts` | 1 failed: a write tool was accepted                                                   |
+| SR5 | `SCHEDULE_PREAPPROVAL_REVIEWED = true` while the record says pending (`policy.ts`)        | `tests/unit/mcp-policy.test.ts` | 1 failed: the literal and the review record disagree                                  |
+| SR6 | `insertAutoCall` without `ON CONFLICT DO NOTHING` (`repos/tool-calls.ts`)                 | `schedules-preapproval.test.ts` | 1 failed: a second insert for the same call id wasn't refused                         |
+| SR6 | Every execute treats itself as the inserter (`chat/tools.ts`)                             | `schedules-preapproval.test.ts` | 1 failed: concurrent executes of one call ran the tool twice                          |
+| SR7 | `approvalFor` approves exposed tools without a card (`policy.ts`)                         | `schedules-injection.test.ts`   | 1 failed: a planted passage made an unattended run write a note                       |
+
+Per-use removal of the review literal (only the query, or only the approval) doesn't fail a
+test on its own: each use backs up the others, which is intended. The check above removes all of
+them together.

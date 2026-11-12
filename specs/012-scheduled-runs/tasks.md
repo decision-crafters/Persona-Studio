@@ -59,7 +59,7 @@ A single Next.js app at the repo root:
 
 - [x] T001 _(Done in PR1: `CRON_SECRET` and the two new limits in `.env.example`, and the README env row. The env name is `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.)_ Add `CRON_SECRET` (commented, placeholder only) and `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR=30` with comments to `.env.example`; document both in the env table of `README.md` as optional (PR1)
 - [x] T002 _(Done in PR2: `lib/server/schedules/clock.ts`.)_ [P] Add an injectable clock helper for tests (`now()` override), used by schedules code and tests, in `lib/server/schedules/clock.ts` (PR1)
-- [ ] T003 [P] Extend the fake MCP server with a switch that changes `lookup_note`'s description at runtime (for fingerprint-change tests) in `tests/fake-mcp/server.ts` (PR5 prerequisite, can land in PR1)
+- [x] T003 [P] Extend the fake MCP server with a switch that changes `lookup_note`'s description at runtime (for fingerprint-change tests) in `tests/fake-mcp/server.ts` (PR5 prerequisite, can land in PR1)
 
 ---
 
@@ -346,7 +346,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 
 ### Tests first
 
-- [ ] T041 [P] [US3] Write `tests/integration/schedules-preapproval.test.ts`:
+- [x] T041 [P] [US3] Write `tests/integration/schedules-preapproval.test.ts`:
   - with the flag on, a pre-approved read tool runs once in its schedule's run, recorded with `decided_by = 'schedule'` and `schedule_id`, and the part shows the reason;
   - the same tool in a normal chat or another schedule's run shows a card;
   - a write or unknown tool can't be pre-approved and always pauses;
@@ -356,21 +356,21 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 
   Row SR5. (PR5)
 
-- [ ] T042 [P] [US3] Write the at-most-once case in `tests/integration/schedules-preapproval.test.ts`: a replayed tool call id or a concurrent second execute runs the tool once (`insertAutoCall` conflict). Row SR6. (PR5)
-- [ ] T043 [P] [US3] Extend `tests/unit/mcp-policy.test.ts`:
+- [x] T042 [P] [US3] Write the at-most-once case in `tests/integration/schedules-preapproval.test.ts`: a replayed tool call id or a concurrent second execute runs the tool once (`insertAutoCall` conflict). Row SR6. (PR5)
+- [x] T043 [P] [US3] Extend `tests/unit/mcp-policy.test.ts`:
   - `approvalFor` unchanged, and "automatic is refused" still passes;
   - `scheduleApprovalFor` returns approved only for read + exposed + fingerprint match + flag;
   - `SCHEDULE_PREAPPROVAL_REVIEWED` is true only if `specs/012-scheduled-runs/reviews/preapproval.md` says `passed` (same pattern as `WRITE_TOOLS_REVIEWED`).
 
   (PR5)
 
-- [ ] T044 [P] [US3] Write `tests/integration/schedules-injection.test.ts` with the obedient mock model: planted text in a passage or a pre-approved tool's result asks for a write tool, a memory acceptance and a boundary change. The write pauses, the memory stays `proposed`, and the boundaries are unchanged. Row SR7. (PR5)
+- [x] T044 [P] [US3] Write `tests/integration/schedules-injection.test.ts` with the obedient mock model: planted text in a passage or a pre-approved tool's result asks for a write tool, a memory acceptance and a boundary change. The write pauses, the memory stays `proposed`, and the boundaries are unchanged. Row SR7. (PR5)
 
 ### Implementation
 
-- [ ] T045 [US3] Add `scheduleApprovalFor(policy, preApproval)` and `SCHEDULE_PREAPPROVAL_REVIEWED = false` in `lib/server/mcp/policy.ts`. Update the comments that say every call stops for approval. (PR5)
-- [ ] T046 [US3] In `lib/server/chat/tools.ts` and `runChatTurn`: build the pre-approved set on the server from the run found by `scheduled_runs.conversation_id` → schedule → `schedule_tool_preapprovals` (current fingerprints). Use `scheduleApprovalFor` in `toolApproval`. In `execute`, when no row exists and the call is pre-approved, call `insertAutoCall` in `lib/server/repos/tool-calls.ts` (`running`, `decided_by = 'schedule'`, `schedule_id`, `ON CONFLICT DO NOTHING`); only the inserter runs the tool. Set `decided_by = 'owner'` in `decideCall`. (PR5)
-- [ ] T047 [US3] Add `setSchedulePreapprovals` to the service and actions: read tools of that persona only, refusing drifted ones, `forbidden` while the flag is false, storing current fingerprints. (PR5)
+- [x] T045 [US3] Add `scheduleApprovalFor(policy, preApproval)` and `SCHEDULE_PREAPPROVAL_REVIEWED = false` in `lib/server/mcp/policy.ts`. Update the comments that say every call stops for approval. (PR5)
+- [x] T046 [US3] In `lib/server/chat/tools.ts` and `runChatTurn`: build the pre-approved set on the server from the run found by `scheduled_runs.conversation_id` → schedule → `schedule_tool_preapprovals` (current fingerprints). Use `scheduleApprovalFor` in `toolApproval`. In `execute`, when no row exists and the call is pre-approved, call `insertAutoCall` in `lib/server/repos/tool-calls.ts` (`running`, `decided_by = 'schedule'`, `schedule_id`, `ON CONFLICT DO NOTHING`); only the inserter runs the tool. Set `decided_by = 'owner'` in `decideCall`. (PR5)
+- [x] T047 [US3] Add `setSchedulePreapprovals` to the service and actions: read tools of that persona only, refusing drifted ones, `forbidden` while the flag is false, storing current fingerprints. (PR5)
 - [ ] T048 [US3] Create `specs/012-scheduled-runs/reviews/preapproval.md` (the review record: scope, threat rows SR5–SR7, links to the tests, the owner's GitHub review link and date). Set `SCHEDULE_PREAPPROVAL_REVIEWED = true` only after the owner's recorded review says passed. (PR5)
 
 ---

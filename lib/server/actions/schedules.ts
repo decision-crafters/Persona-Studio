@@ -40,6 +40,14 @@ export async function runScheduleNow(input: { id: string }) {
     core.runScheduleNow(await getDb(), o.ownerId, input),
   );
 }
+export async function setSchedulePreapprovals(input: {
+  id: string;
+  toolIds: string[];
+}) {
+  return withOwner(async (o) =>
+    core.setSchedulePreapprovals(await getDb(), o.ownerId, input),
+  );
+}
 export async function listRuns(input: {
   filter?: "needs_you" | "problems" | "all";
   personaId?: string;

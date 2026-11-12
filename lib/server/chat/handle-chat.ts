@@ -406,6 +406,7 @@ export async function runChatTurn(
       personaId: persona.id,
       personaName: persona.name,
       conversationId: conversation.id,
+      messageId: assistantId,
     });
   } catch (e) {
     logError("chat.tools", e, { conversationId: conversation.id });

@@ -3,7 +3,9 @@ import type { ToolApprovalStatus } from "ai";
 /**
  * Tool classification and approval policy (research R8, T079), with the R3 rules from
  * spec clarification 2026-11-03 (roadmap C-11):
- * - every exposed tool call needs the user's approval (`auto` is not offered);
+ * - every exposed tool call needs the user's approval (`auto` is not offered). The one
+ *   exception (012, C-11 as amended, pending review) is a read tool the owner pre-approved
+ *   for one schedule, in that schedule's runs only: see `scheduleApprovalFor`;
  * - R3 allowed only `read` tools. Since R11 (2026-11-07, after the 009 write-tool review
  *   passed), `write` and `unknown` tools can also be enabled, at needs-approval only, via
  *   `WRITE_TOOLS_REVIEWED` below. Tools set to off are never given to the model.
@@ -93,6 +95,61 @@ export function approvalFor(t: PolicyTool | undefined): ToolApprovalStatus {
   };
 }
 
+/**
+ * The schedule pre-approval gate (012 FR-021, FR-022; threat-model SR5; amends C-11).
+ * A read tool the owner pre-approved for one schedule may run without a card in that
+ * schedule's runs, only after the owner's recorded review in
+ * specs/012-scheduled-runs/reviews/preapproval.md says "passed" (Q14).
+ *
+ * A literal in code on purpose, like `WRITE_TOOLS_REVIEWED`: only a reviewed PR that links
+ * the passed record may change it, and a test ties it to that record.
+ */
+export const SCHEDULE_PREAPPROVAL_REVIEWED = false;
+
+/** A schedule's pre-approval of one tool, as stored and as the tool is defined now. */
+export type SchedulePreapproval = {
+  scheduleName: string;
+  /** The tool's fingerprint when the owner pre-approved it. */
+  grantedFingerprint: string;
+  /** The tool's fingerprint now (the live definition matched it). */
+  currentFingerprint: string;
+};
+
+/** Whether a pre-approval still applies to `t` (read, exposed, same definition, reviewed). */
+export function preapprovalApplies(
+  t: PolicyTool | undefined,
+  pre: SchedulePreapproval | undefined,
+  reviewed: boolean,
+): boolean {
+  return (
+    reviewed &&
+    !!t &&
+    !!pre &&
+    t.kind === "read" &&
+    isExposed(t) &&
+    pre.grantedFingerprint !== "" &&
+    pre.grantedFingerprint === pre.currentFingerprint
+  );
+}
+
+/**
+ * The approval decision for a call in a scheduled run. Approved without a card only when
+ * the pre-approval applies; otherwise exactly `approvalFor` (a card, or denied). The
+ * caller passes the review literal, and builds `pre` on the server from the run's own row.
+ */
+export function scheduleApprovalFor(
+  t: PolicyTool | undefined,
+  pre: SchedulePreapproval | undefined,
+  reviewed: boolean,
+): ToolApprovalStatus {
+  if (preapprovalApplies(t, pre, reviewed))
+    return {
+      type: "approved",
+      reason: `Pre-approved by schedule ${pre!.scheduleName}`,
+    };
+  return approvalFor(t);
+}
+
 /** The internal memory tool (T092). Not an MCP tool: MCP names are always `source__tool`. */
 export const PROPOSE_MEMORY_TOOL = "propose_memory";
 
@@ -106,8 +163,11 @@ export const PROPOSE_MEMORY_TOOL = "propose_memory";
 export function chatApprovalFor(
   toolName: string,
   policy: PolicyTool | undefined,
+  schedule?: { pre: SchedulePreapproval | undefined; reviewed: boolean },
 ): ToolApprovalStatus {
   if (toolName === PROPOSE_MEMORY_TOOL && !policy) return "not-applicable";
+  if (schedule)
+    return scheduleApprovalFor(policy, schedule.pre, schedule.reviewed);
   return approvalFor(policy);
 }
 
