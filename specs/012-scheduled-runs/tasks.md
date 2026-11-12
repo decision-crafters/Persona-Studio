@@ -403,16 +403,16 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 - [x] T053 [US3] Add the pre-approval checklist (enabled read tools with their source, "Needs review" for changed ones) to `components/schedules-panel.tsx`. Hide it, with a note, while the flag is false.
 - [x] T054 [US4] Build `app/(studio)/runs/page.tsx` and `components/runs-inbox.tsx`: "Needs you", "Problems", "History"; persona and status filters; fixed reason sentences; conversation links; the empty state.
 - [x] T055 [US2] Add the sidebar "Runs" link with the waiting count in `components/studio-sidebar.tsx`. Its accessible name reads "Runs N waiting for you". It refreshes on navigation and every 60 seconds while the page is visible.
-- [ ] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations that belong to a run. Add the "Scheduled" label in the chat history list.
-- [ ] T057 [US3] Render "Pre-approved by schedule {name}" (`decided_by = 'schedule'`) and "Expired, not run" (no buttons) on approval cards in `components/chat/tool-call-card.tsx`.
+- [x] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations that belong to a run. Add the "Scheduled" label in the chat history list.
+- [x] T057 [US3] Render "Pre-approved by schedule {name}" (`decided_by = 'schedule'`) and "Expired, not run" (no buttons) on approval cards in `components/chat/tool-call-card.tsx`.
 
 - [ ] T080 [P] [US10] (PR9a covers creating a goal schedule and its "0 of 3 runs" line; the goal-met display and Re-enable come in PR9b) Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
-- [ ] T081 [P] [US9] Extend `tests/e2e/schedules.spec.ts`: a proposal card appears in a chat; edit and accept creates the schedule; reject leaves none.
+- [x] T081 [P] [US9] Extend `tests/e2e/schedules.spec.ts`: a proposal card appears in a chat; edit and accept creates the schedule; reject leaves none.
 - [x] T082 [P] [US7] Extend `tests/e2e/schedules.spec.ts`: add a webhook, see the signing secret once, Test, see the delivery status on a run.
-- [ ] T083 [US8] Show the run number, summary and editable "Next time" note on run rows (`components/runs-inbox.tsx`) and in the banner (`components/chat/run-banner.tsx`).
+- [x] T083 [US8] Show the run number, summary and editable "Next time" note on run rows (`components/runs-inbox.tsx`) and in the banner (`components/chat/run-banner.tsx`).
 - [x] T084 [US7] Add the webhook section (URL, events, content, Test, the one-time secret field) to `components/schedules-panel.tsx`.
 - [x] T085 [US10] Add the goal-mode toggle and fields (goal, maximum runs, end date) and the outcome display with Re-enable to `components/schedules-panel.tsx`.
-- [ ] T086 [US9] Build `components/chat/schedule-proposal-card.tsx` (a region named "{Persona} proposes a schedule", with settings, before and after for an update, Edit, Accept and Reject) and render `data-schedule-proposal` parts in `components/chat/message-item.tsx`.
+- [x] T086 [US9] Build `components/chat/schedule-proposal-card.tsx` (a region named "{Persona} proposes a schedule", with settings, before and after for an update, Edit, Accept and Reject) and render `data-schedule-proposal` parts in `components/chat/message-item.tsx`.
 
 ---
 

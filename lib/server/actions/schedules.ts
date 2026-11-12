@@ -89,6 +89,11 @@ export async function decideScheduleProposal(input: {
     proposals.decideScheduleProposal(await getDb(), o.ownerId, input),
   );
 }
+export async function runForConversation(input: { conversationId: string }) {
+  return withOwner(async (o) =>
+    core.runForConversationView(await getDb(), o.ownerId, input),
+  );
+}
 export async function listRuns(input: {
   filter?: "needs_you" | "problems" | "all";
   personaId?: string;

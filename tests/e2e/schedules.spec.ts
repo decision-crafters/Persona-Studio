@@ -147,6 +147,10 @@ test("a run that waits for an approval shows in the sidebar and the inbox", asyn
   await noSeriousViolations(page, "runs inbox");
 
   await row.getByRole("link", { name: "Open conversation" }).click();
+  // PR9b: the run's banner says what it is and what it's waiting for.
+  const banner = page.getByRole("region", { name: "Scheduled run" });
+  await expect(banner).toContainText("Scheduled run · Harbor check · Run 1");
+  await expect(banner).toContainText(/Waiting for your approval until /);
   const card = page.getByRole("region", {
     name: "Inbox Keeper requests approval: lookup_note · Fake notes",
   });
@@ -154,6 +158,17 @@ test("a run that waits for an approval shows in the sidebar and the inbox", asyn
   await expect(page.getByText(/Approved by you .* completed/)).toBeVisible({
     timeout: 20_000,
   });
+  await expect(banner).toContainText("Completed", { timeout: 20_000 });
+  // The conversation list labels run conversations.
+  await page
+    .getByRole("button", { name: "Conversations", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("complementary", { name: "Conversations" })
+      .getByText("Scheduled", { exact: true })
+      .first(),
+  ).toBeVisible();
 
   await page.goto("/runs");
   await expect(
@@ -285,4 +300,84 @@ test("keyboard only: create a schedule and reach the inbox", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/runs$/);
   await expect(page.getByRole("heading", { name: "Runs" })).toBeVisible();
+});
+
+test("a proposal card: edit and accept creates the schedule; reject creates none", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  await signIn(page);
+  const editor = await createPersona(page, "Proposal Keeper");
+  await page.goto(editor.replace(/\/edit\?tab=knowledge$/, ""));
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  const ask = async (text: string) => {
+    await page.getByRole("textbox", { name: "Message" }).fill(text);
+    await page.getByRole("button", { name: "Send message" }).click();
+  };
+
+  await ask("Schedule a check on 2027-01-15T09:00 please.");
+  const card = page
+    .getByRole("region", { name: "Proposal Keeper proposes a schedule" })
+    .last();
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card).toContainText("Once on 2027-01-15 at 09:00");
+  await noSeriousViolations(page, "proposal card");
+  await card.getByRole("button", { name: "Edit" }).click();
+  await card.getByLabel("Name").fill("Ferry follow-up");
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(card).toContainText("Accepted: the schedule was created.");
+
+  await ask("Schedule a check on 2027-02-01T09:00 please.");
+  const second = page
+    .getByRole("region", { name: "Proposal Keeper proposes a schedule" })
+    .last();
+  await expect(second).toContainText("Once on 2027-02-01 at 09:00", {
+    timeout: 20_000,
+  });
+  await second.getByRole("button", { name: "Reject" }).click();
+  await expect(second).toContainText("Rejected. Nothing was created.");
+
+  await page.goto(editor.replace("tab=knowledge", "tab=schedules"));
+  await expect(
+    page.getByRole("region", { name: "Schedule Ferry follow-up" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Schedule / })).toHaveCount(1);
+});
+
+test("a run's banner shows its summary, and the next-time note can be edited", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  await signIn(page);
+  const editor = await createPersona(page, "Note Keeper");
+  await page.goto(editor.replace("tab=knowledge", "tab=schedules"));
+  const schedule = await newSchedule(page, {
+    name: "Daily note",
+    instructions: "Say hello to the harbor.",
+  });
+  await schedule.getByRole("button", { name: "Run now" }).click();
+  const run = schedule.getByRole("listitem").first();
+  await expect(run).toContainText("Run 1 · Completed", { timeout: 30_000 });
+  await run.getByRole("link", { name: "Open conversation" }).click();
+  const banner = page.getByRole("region", { name: "Scheduled run" });
+  await expect(banner).toContainText("Completed");
+  await expect(banner).toContainText("Summary:");
+  await banner
+    .getByLabel("Note for the next run")
+    .fill("Check the ferry first.");
+  await banner.getByRole("button", { name: "Save note" }).click();
+  await expect(banner.getByRole("status")).toContainText("Note saved.");
+  await page.reload();
+  await expect(
+    page
+      .getByRole("region", { name: "Scheduled run" })
+      .getByLabel("Note for the next run"),
+  ).toHaveValue("Check the ferry first.");
+  await noSeriousViolations(page, "run conversation");
 });

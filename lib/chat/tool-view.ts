@@ -60,7 +60,39 @@ export function toolCallFromPart(
     ...(part.state === "output-available" ? { result: part.output } : {}),
     ...(part.state === "output-error" ? { error: part.errorText } : {}),
     ...(d.decidedAt ? { decidedAt: d.decidedAt } : {}),
+    ...(part.state === "approval-requested"
+      ? {}
+      : decision(
+          approval as
+            | { approved: boolean; reason?: string; isAutomatic?: boolean }
+            | undefined,
+          d as { decidedBy?: string },
+        )),
   };
+}
+
+/**
+ * 012: who decided a call. The approval deadline marks its descriptor (`decidedBy:
+ * "deadline"`, see schedules/expire.ts); a schedule's pre-approval is an automatic
+ * approval whose reason names the schedule. Anything else was the owner on the card.
+ */
+function decision(
+  approval:
+    { approved: boolean; reason?: string; isAutomatic?: boolean } | undefined,
+  d: { decidedBy?: string },
+): Pick<ToolCall, "decidedBy" | "decisionNote"> {
+  if (!approval) return {};
+  if (d.decidedBy === "deadline")
+    return { decidedBy: "deadline", decisionNote: "Expired, not run" };
+  if (
+    approval.isAutomatic ||
+    /^Pre-approved by schedule /.test(approval.reason ?? "")
+  )
+    return {
+      decidedBy: "schedule",
+      decisionNote: approval.reason ?? "Pre-approved by a schedule",
+    };
+  return { decidedBy: "owner" };
 }
 
 export function toolCallsFromMessages(

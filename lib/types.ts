@@ -62,18 +62,22 @@ export type Conversation = {
   personaId: string;
   title: string;
   updatedAt: string;
+  /** 012: the conversation of a scheduled run. */
+  scheduled?: boolean;
 };
 import type {
   CitationDTO,
   CitationPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
+  ScheduleProposalPartData,
 } from "./chat/types";
 export type {
   CitationDTO,
   CitationPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
+  ScheduleProposalPartData,
   PersonaUIMessage,
 } from "./chat/types";
 // UI view model of a PersonaUIMessage (see lib/chat/to-view.ts); the mock chat uses it directly.
@@ -90,7 +94,8 @@ export type MessagePart =
       type: "data-tool-source-error";
       data: { sourceName: string; message: string; signIn?: boolean };
     }
-  | { type: "data-memory-proposal"; data: MemoryProposalPartData };
+  | { type: "data-memory-proposal"; data: MemoryProposalPartData }
+  | { type: "data-schedule-proposal"; data: ScheduleProposalPartData };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";
@@ -113,6 +118,13 @@ export type ToolCall = {
   result?: unknown;
   error?: string;
   decidedAt?: string;
+  /**
+   * 012: who decided the call: the owner on its card, a schedule's pre-approval, or the
+   * approval deadline (expired, nothing ran). Absent in demo data.
+   */
+  decidedBy?: "owner" | "schedule" | "deadline";
+  /** The fixed reason shown for a schedule's or the deadline's decision. */
+  decisionNote?: string;
 };
 export type Room = {
   id: string;

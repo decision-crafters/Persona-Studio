@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { toolCallFromPart } from "@/lib/chat/tool-view";
+
+/**
+ * 012 PR9b (T057; contracts/runs-inbox.md): a tool card says who decided the call. A
+ * schedule's pre-approval and an expired deadline read differently from the owner's own
+ * approve or decline, and neither offers buttons.
+ */
+const ctx = { conversationId: "c1", personaId: "p1" };
+const base = {
+  type: "dynamic-tool" as const,
+  toolName: "notes__lookup_note",
+  toolCallId: "t1",
+  input: { title: "Harbor schedule" },
+};
+
+describe("who decided a tool call", () => {
+  it("a schedule's pre-approval is labelled with the schedule", () => {
+    const call = toolCallFromPart(
+      {
+        ...base,
+        state: "output-available",
+        output: { content: "Ferry at 07:40." },
+        approval: {
+          id: "a1",
+          approved: true,
+          reason: "Pre-approved by schedule Morning lookups",
+          isAutomatic: true,
+        },
+      } as never,
+      ctx,
+    );
+    expect(call).toMatchObject({
+      status: "completed",
+      decidedBy: "schedule",
+      decisionNote: "Pre-approved by schedule Morning lookups",
+    });
+  });
+
+  it("an approval that expired at its deadline reads as expired, not declined by you", () => {
+    const call = toolCallFromPart(
+      {
+        ...base,
+        state: "approval-responded",
+        approval: {
+          id: "a1",
+          approved: false,
+          reason: "Expired, not run",
+          descriptor: {
+            decidedBy: "deadline",
+            decidedAt: "2026-11-13T08:00:00Z",
+          },
+        },
+      } as never,
+      ctx,
+    );
+    expect(call).toMatchObject({ status: "declined", decidedBy: "deadline" });
+  });
+
+  it("the owner's own decision is marked as the owner's", () => {
+    const call = toolCallFromPart(
+      {
+        ...base,
+        state: "output-available",
+        output: {},
+        approval: { id: "a1", approved: true },
+      } as never,
+      ctx,
+    );
+    expect(call.decidedBy).toBe("owner");
+  });
+});
