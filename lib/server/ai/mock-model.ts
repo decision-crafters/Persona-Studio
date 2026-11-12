@@ -20,7 +20,11 @@ export function mockReplyFor(prompt: unknown): string {
   if (!m)
     return `My knowledge doesn't cover that yet, so I can't answer it from my sources.${remembered}`;
   const first = m[1]
-    .replace(/\\n/g, " ")
+    // Lines are escaped in the JSON; drop Markdown heading lines from the quote.
+    .split("\\n")
+    .filter((line) => !/^#{1,6}\s/.test(line.trim()))
+    .join(" ")
+    .trim()
     .split(/(?<=[.!?])\s/)[0]
     .slice(0, 200);
   return `From what I know: ${first} [1]${remembered}`;

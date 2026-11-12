@@ -46,12 +46,24 @@ See [ROADMAP.md](ROADMAP.md) for the full plan.
 
 ## Screenshots
 
-<!-- TODO: add screenshots taken with synthetic sample data only (R12). -->
+Taken with the synthetic example personas in [`examples/`](examples/) and the test model.
+Regenerate them with `pnpm screenshots`.
 
-- TODO: the studio
-- TODO: a cited answer with the highlighted passage
-- TODO: an approval card
-- TODO: a memory proposal
+**The studio**: your personas, each with its own voice and knowledge.
+
+![The persona library with three example personas](docs/images/studio.png)
+
+**A cited answer**: every claim links to the passage it came from.
+
+![A reply citing a passage, with the passage open beside it](docs/images/cited-answer.png)
+
+**An approval card**: a tool runs only after you approve the exact request.
+
+![A card asking to run a read tool, with Approve and Decline](docs/images/approval-card.png)
+
+**A memory proposal**: nothing is remembered until you accept it.
+
+![A card proposing to remember a stated preference](docs/images/memory-proposal.png)
 
 ## Quickstart
 

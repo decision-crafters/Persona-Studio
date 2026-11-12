@@ -11,7 +11,8 @@ const SESSION_FILE = "test-results/.e2e-owner-session.json";
 
 /** Shared e2e helpers. Every spec shares one database and one owner (playwright.config.ts). */
 export const owner = {
-  name: "E2E Owner",
+  // The README screenshots set a neutral display name (playwright.screenshots.config.ts).
+  name: process.env.E2E_OWNER_NAME ?? "E2E Owner",
   email: "owner@example.test",
   password: "correct-horse-battery-staple",
 };

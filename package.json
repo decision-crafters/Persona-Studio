@@ -24,7 +24,8 @@
     "release:inventory": "tsx scripts/release-inventory.ts",
     "secrets:rotate": "tsx --conditions=react-server scripts/secrets-rotate.ts",
     "format": "prettier --write app components lib tests specs \"*.{ts,mjs,json,md}\"",
-    "format:check": "prettier --check app components lib tests specs \"*.{ts,mjs,json,md}\""
+    "format:check": "prettier --check app components lib tests specs \"*.{ts,mjs,json,md}\"",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.82",

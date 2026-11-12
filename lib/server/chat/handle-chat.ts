@@ -20,6 +20,7 @@ import { buildCitations } from "../ai/citations";
 import { buildInstructions } from "../ai/instructions";
 import {
   getChatModel,
+  isMockProvider,
   ProviderNotConfiguredError,
   providerStatus,
 } from "../ai/providers";
@@ -388,7 +389,8 @@ export async function handleChat(
   let finalMeta: PersonaMessageMetadata = {
     grounded: previous?.grounded ?? false,
     invalidMarkers: previous?.invalidMarkers ?? [],
-    model: modelId,
+    // The model that actually answered: the test mock replaces any configured model.
+    model: !deps.model && isMockProvider() ? "mock" : modelId,
     status: "complete",
     createdAt: previous?.createdAt ?? createdAt,
   };
