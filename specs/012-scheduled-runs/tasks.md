@@ -462,7 +462,7 @@ addresses are refused (quickstart Q18).
 
 ### Tests first
 
-- [ ] T072 [P] [US7] Write `tests/integration/schedules-delivery.test.ts` against a local receiver (loopback allowed in tests):
+- [x] T072 [P] [US7] Write `tests/integration/schedules-delivery.test.ts` against a local receiver (loopback allowed in tests):
   - `completed`, `needs_you` and `failed` each post once with the documented body (`event`, `persona`, `schedule`, `status`, `reason`, `deadline`, `runUrl` from `appOrigin()`, `at`, `text`);
   - `summary` only when content is `summary`, at most 500 characters;
   - no passages, tool results or memories ever;
@@ -471,7 +471,7 @@ addresses are refused (quickstart Q18).
 
   FR-032, FR-034, FR-035, SC-009.
 
-- [ ] T073 [P] [US7] Write the refusal and secrecy cases in `tests/integration/schedules-delivery.test.ts`:
+- [x] T073 [P] [US7] Write the refusal and secrecy cases in `tests/integration/schedules-delivery.test.ts`:
   - `setScheduleWebhook` refuses http, private, loopback (production rules) and redirecting addresses;
   - the URL and secret are stored encrypted, appear in no DTO (only the host), no log and no export;
   - `pnpm secrets:rotate` re-encrypts them.
@@ -480,7 +480,7 @@ addresses are refused (quickstart Q18).
 
 ### Implementation
 
-- [ ] T074 [US7] Implement `lib/server/schedules/delivery.ts`:
+- [x] T074 [US7] Implement `lib/server/schedules/delivery.ts`:
   - build the body (fixed fields, `text` one-liner, optional summary);
   - sign it;
   - send through `guardedFetch` with an 8 s timeout and no redirects;
@@ -488,7 +488,7 @@ addresses are refused (quickstart Q18).
 
   Call it from the run's state changes in `lib/server/schedules/run.ts`, and retries from `lib/server/schedules/tick.ts`.
 
-- [ ] T075 [US7] Add `setScheduleWebhook` (returns the signing secret once), `removeScheduleWebhook` and `testScheduleWebhook` to the service and actions. Add the delivery columns to `SECRET_COLUMNS` in `lib/server/secrets-rotate.ts`, and webhook URL redaction to `lib/server/log.ts`.
+- [x] T075 [US7] Add `setScheduleWebhook` (returns the signing secret once), `removeScheduleWebhook` and `testScheduleWebhook` to the service and actions. Add the delivery columns to `SECRET_COLUMNS` in `lib/server/secrets-rotate.ts`, and webhook URL redaction to `lib/server/log.ts`.
 
 ---
 

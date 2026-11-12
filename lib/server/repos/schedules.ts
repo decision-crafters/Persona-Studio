@@ -1,6 +1,7 @@
 import "server-only";
 import {
   and,
+  asc,
   count,
   desc,
   eq,
@@ -780,4 +781,62 @@ export async function skipRun(
     )
     .returning({ id: scheduledRuns.id });
   return rows.length > 0;
+}
+
+/** 012 FR-034: a run's webhook delivery state. Never touches the run's own status. */
+export async function setDeliveryState(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  state: { status: RunRow["deliveryStatus"]; attempts: number },
+) {
+  await db
+    .update(scheduledRuns)
+    .set({ deliveryStatus: state.status, deliveryAttempts: state.attempts })
+    .where(
+      and(eq(scheduledRuns.ownerId, ownerId), eq(scheduledRuns.id, runId)),
+    );
+}
+
+/**
+ * Deliveries waiting for a retry (system path: the tick), oldest run first. Only rows that
+ * can still be claimed (fewer than 3 retries), so a row left behind by a crash between the
+ * claim and the result can't take a slot on every tick.
+ */
+export async function listPendingDeliveries(db: Db, limit: number) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.deliveryStatus, "pending"),
+        lt(scheduledRuns.deliveryAttempts, 3),
+      ),
+    )
+    .orderBy(asc(scheduledRuns.createdAt), asc(scheduledRuns.id))
+    .limit(limit);
+}
+
+/**
+ * Claims one retry by moving the attempt count from the value read, so two overlapping
+ * ticks can't both send it. Returns the run with its new count, or null.
+ */
+export async function claimDeliveryRetry(
+  db: Db,
+  runId: string,
+  attempts: number,
+) {
+  const [row] = await db
+    .update(scheduledRuns)
+    .set({ deliveryAttempts: attempts + 1 })
+    .where(
+      and(
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.deliveryStatus, "pending"),
+        eq(scheduledRuns.deliveryAttempts, attempts),
+        lt(scheduledRuns.deliveryAttempts, 3),
+      ),
+    )
+    .returning();
+  return row ?? null;
 }

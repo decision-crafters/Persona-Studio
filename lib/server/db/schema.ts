@@ -677,7 +677,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],

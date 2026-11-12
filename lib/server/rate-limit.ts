@@ -15,7 +15,8 @@ export type RateAction =
   | "source_ingest"
   | "oauth_sign_in"
   | "scheduled_run"
-  | "schedule_proposal";
+  | "schedule_proposal"
+  | "webhook_test";
 
 const CONFIG: Record<
   RateAction,
@@ -61,6 +62,14 @@ const CONFIG: Record<
     limit: 20,
     windowMs: 24 * 60 * 60_000,
     label: "schedule proposals",
+  },
+  // 012 SR11: "Test" on a schedule's webhook sends a real request; keep it a check, not a
+  // way to send a stream of requests to some address.
+  webhook_test: {
+    env: "RATE_LIMIT_WEBHOOK_TESTS_PER_HOUR",
+    limit: 10,
+    windowMs: 60 * 60_000,
+    label: "webhook tests",
   },
 };
 

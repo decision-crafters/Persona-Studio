@@ -141,6 +141,7 @@ describe("the tick route (SR1, FR-028)", () => {
     expect(Object.keys(body).sort()).toEqual(
       [
         "claimed",
+        "deliveriesRetried",
         "dispatched",
         "expired",
         "failed",

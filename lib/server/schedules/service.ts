@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import type { ScheduleCadence } from "../db/schema";
@@ -11,6 +11,9 @@ import {
   SCHEDULE_PREAPPROVAL_REVIEWED,
   type PolicyTool,
 } from "../mcp/policy";
+import { encryptSecret } from "../crypto";
+import { checkToolSourceUrl } from "../mcp/client";
+import type { Resolver } from "../ssrf";
 import { getPersona } from "../repos/personas";
 import { listPersonaTools } from "../repos/tools";
 import {
@@ -37,6 +40,7 @@ import {
   startOfLocalDay,
 } from "./cadence";
 import { now as clockNow } from "./clock";
+import { DELIVERY_EVENTS, postWebhook, webhookOf } from "./delivery";
 
 /**
  * Schedule actions (012 contracts/schedules.md; FR-001 to FR-007). Server Actions in
@@ -72,6 +76,12 @@ export type ScheduleDTO = {
     sourceName: string;
     state: "active" | "needs_review";
   }[];
+  /** 012 FR-033: where results go. Only the host is ever shown, never the path or secret. */
+  webhook: {
+    host: string;
+    events: string[];
+    content: "link" | "summary";
+  } | null;
   /** Whether scheduled times can run on this deployment (CRON_SECRET set). Never the value. */
   schedulerConfigured: boolean;
 };
@@ -100,6 +110,26 @@ export function schedulerConfigured(env = process.env): boolean {
   return (env.CRON_SECRET ?? "").trim().length >= 16;
 }
 
+function webhookSummary(s: ScheduleRow): ScheduleDTO["webhook"] {
+  try {
+    const hook = webhookOf(s);
+    return hook
+      ? {
+          host: new URL(hook.url).host,
+          events: hook.events,
+          content: hook.content,
+        }
+      : null;
+  } catch {
+    // Unreadable with the configured keys: still say a webhook is set, never its value.
+    return {
+      host: "unavailable",
+      events: s.deliveryEvents,
+      content: s.deliveryContent,
+    };
+  }
+}
+
 export function toScheduleDTO(
   s: ScheduleRow,
   preapprovals: ScheduleDTO["preapprovals"] = [],
@@ -123,6 +153,7 @@ export function toScheduleDTO(
     runsCount: s.runsCount,
     goalOutcome: s.goalOutcome,
     preapprovals,
+    webhook: webhookSummary(s),
     schedulerConfigured: schedulerConfigured(),
   };
 }
@@ -482,6 +513,109 @@ export async function updateRunNote(
       "The next run has already started, so this note was already used.",
     );
   return ok(toRunDTO(outcome));
+}
+
+type WebhookOpts = {
+  env?: Record<string, string | undefined>;
+  resolve?: Resolver;
+};
+
+/**
+ * Sends a schedule's results to a webhook (012 FR-032, FR-033; SR11). Public https only
+ * (the same address rules as tool sources), stored encrypted. Returns a new signing secret,
+ * shown this once; setting the webhook again replaces it.
+ */
+export async function setScheduleWebhook(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+  opts: WebhookOpts = {},
+): Promise<ActionResult<{ schedule: ScheduleDTO; signingSecret: string }>> {
+  const parsed = z
+    .object({
+      id: z.string().min(1),
+      url: z.string().trim().min(1).max(2000),
+      events: z.array(z.enum(DELIVERY_EVENTS)).min(1).max(3),
+      content: z.enum(["link", "summary"]).default("link"),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const schedule = await getSchedule(db, ownerId, parsed.data.id);
+  if (!schedule) return fail("not_found", "Schedule not found");
+  try {
+    await checkToolSourceUrl(parsed.data.url, opts);
+  } catch {
+    return fail(
+      "invalid_input",
+      "Webhooks need an https address on the public internet, with no credentials in it.",
+    );
+  }
+  const signingSecret = `whsec_${randomBytes(32).toString("base64url")}`;
+  const row = await updateScheduleRow(db, ownerId, schedule.id, {
+    deliveryUrlCiphertext: encryptSecret(parsed.data.url),
+    deliverySecretCiphertext: encryptSecret(signingSecret),
+    deliveryEvents: [...new Set(parsed.data.events)],
+    deliveryContent: parsed.data.content,
+  });
+  if (!row) return fail("not_found", "Schedule not found");
+  return ok({ schedule: await scheduleDTO(db, ownerId, row), signingSecret });
+}
+
+export async function removeScheduleWebhook(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<ScheduleDTO>> {
+  const parsed = z.object({ id: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const row = await updateScheduleRow(db, ownerId, parsed.data.id, {
+    deliveryUrlCiphertext: null,
+    deliverySecretCiphertext: null,
+    deliveryEvents: [],
+    deliveryContent: "link",
+  });
+  return row
+    ? ok(await scheduleDTO(db, ownerId, row))
+    : fail("not_found", "Schedule not found");
+}
+
+/** Sends a signed `test` event (rate-limited: it reaches an outside address). */
+export async function testScheduleWebhook(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+  opts: WebhookOpts = {},
+): Promise<ActionResult<{ delivered: boolean }>> {
+  const parsed = z.object({ id: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const schedule = await getSchedule(db, ownerId, parsed.data.id);
+  if (!schedule) return fail("not_found", "Schedule not found");
+  const hook = webhookOf(schedule);
+  if (!hook) return fail("invalid_input", "This schedule has no webhook.");
+  const limited = await consumeRateLimit(db, ownerId, "webhook_test");
+  if (!limited.ok)
+    return fail(
+      "limit_exceeded",
+      rateLimitMessage("webhook_test", limited.retryAfterSeconds),
+    );
+  const persona = schedule.personaId
+    ? await getPersona(db, ownerId, schedule.personaId)
+    : null;
+  const name = persona?.name ?? "Persona";
+  const test = JSON.stringify({
+    event: "test",
+    persona: name,
+    schedule: schedule.name,
+    status: null,
+    reason: null,
+    deadline: null,
+    runUrl: null,
+    at: new Date().toISOString(),
+    text: `${name} · ${schedule.name}: test message from Persona Studio`,
+  });
+  return ok({
+    delivered: await postWebhook(hook.url, hook.secret, test, opts),
+  });
 }
 
 const runFilters = {
