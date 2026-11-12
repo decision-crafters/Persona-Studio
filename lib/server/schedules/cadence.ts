@@ -268,3 +268,19 @@ export function resolveDue(
   const missed = (inGrace ? list.slice(0, -1) : list).slice(-MAX_MISSED);
   return { run, missed, next: nextOccurrence(cadence, tz, now, anchor) };
 }
+
+/** The instant the local day containing `at` began, in a zone (for daily caps, R7). */
+export function startOfLocalDay(at: Date, tz: string): Date {
+  const l = localParts(at.getTime(), tz);
+  return new Date(localToInstant({ ...l, h: 0, mi: 0 }, tz));
+}
+
+/** A short local date for titles, such as "12 Nov 2026". */
+export function localDateLabel(at: Date, tz: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(at);
+}

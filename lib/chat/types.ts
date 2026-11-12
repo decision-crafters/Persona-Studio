@@ -73,6 +73,8 @@ export type PersonaMessageMetadata = {
   status: "complete" | "stopped" | "failed";
   createdAt: string; // ISO; rendered in the user's local time
   usage?: { inputTokens?: number; outputTokens?: number };
+  /** 012: set on a scheduled run's first message (its instructions). */
+  trigger?: "schedule";
 };
 
 /** Descriptor attached to approval requests (AI SDK `approvalDescriptor`). */
@@ -160,4 +162,5 @@ export const metadataSchema = z.object({
       outputTokens: z.number().optional(),
     })
     .optional(),
+  trigger: z.literal("schedule").optional(),
 });

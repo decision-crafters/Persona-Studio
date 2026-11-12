@@ -52,6 +52,7 @@ export type NewSchedule = {
   goalText?: string | null;
   maxRuns?: number | null;
   endsAt?: Date | null;
+  createdAt?: Date;
 };
 
 export async function insertSchedule(
@@ -77,6 +78,7 @@ export async function insertSchedule(
       goalText: input.goalText ?? null,
       maxRuns: input.maxRuns ?? null,
       endsAt: input.endsAt ?? null,
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
     })
     .returning();
   return row;
@@ -501,4 +503,37 @@ export async function listPreapprovals(
         eq(scheduleToolPreapprovals.scheduleId, scheduleId),
       ),
     );
+}
+
+/**
+ * A run by id, for the system paths only (the tick and the queue consumer act for the
+ * deployment, not for a signed-in session). Owner-facing reads use the scoped queries.
+ */
+export async function getRunById(db: Db, runId: string) {
+  const [row] = await db
+    .select()
+    .from(scheduledRuns)
+    .where(eq(scheduledRuns.id, runId));
+  return row ?? null;
+}
+
+/** A waiting run that gets a new card (after the owner answered one) gets a new deadline. */
+export async function setApprovalDeadline(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  deadline: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ approvalDeadline: deadline })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.status, "awaiting_approval"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
 }
