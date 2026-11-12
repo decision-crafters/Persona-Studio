@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.15.1 → 1.15.2
+Bump rationale: PATCH. Progress note only (012 PR10a #70 and PR10b). No status, decision or
+scope changed.
+
+Changes this revision:
+  - 012 notes: PR10 progress; threat-model gate now blocks on L2, SR5, SR6; remaining tasks
+
+Specs affected: 012
+Open questions added/resolved: none
+
+Previous revisions: 1.15.1 (2026-11-12) sync F3–F6. Before that:
 Version change: 1.15.0 → 1.15.1
 Bump rationale: PATCH. Status transitions and progress notes from the 2026-11-12 sync
 (F3–F6), plus one owner clarification of 010's dependency field. No decision, scope or
@@ -1157,6 +1168,12 @@ for R12; its arrangement is still open (Q11).
   pre-approval, which ships switched off until T048 records the review), #63 (run
   awareness), #65 (proposals and goal mode) and #67 (fixes from Grok App's review, relay
   [internal ref]). The C-11 amendment stays "pending review" until T048 passes.
+  **PR10 (2026-11-12):** PR10a (#70) moves SR1–SR14 into 009's threat model (SR8 and SR9
+  removal-checked; the status script now reads two-letter row IDs) and lists SR-A1 (run
+  lateness) as pending the owner's signature; `pnpm threat-model:status` then blocks on L2,
+  SR5 and SR6 only. PR10b documents scheduling in `docs/deploy.md` and the README, with a
+  screenshot (T060, T061). Remaining: T048 (Q14 review), T038, T063 (quickstart Q1–Q21),
+  T064 (live check on lumina), T065.
 
 ## Open Questions
 
@@ -1227,4 +1244,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.15.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12
+**Version**: 1.15.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12

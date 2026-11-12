@@ -624,3 +624,12 @@ tool-permission behavior need a review from a maintainer other than the author
   message's time moving on approval. Debrief `roadmap-reviews/debrief-2026-11-08T1756.md`;
   owner moved SC-011 (timed deploy) to R12 (ROADMAP 1.12.0). Baselines on main: unit 221,
   integration 264, desktop e2e 15 passed. Next: R12 (needs Q10, repo visibility).
+- 2026-11-12 · Claude Code (Opus 5.5) · Roadmap moved to `.specify/memory/roadmap.md` and
+  synced to 1.15.1 (#69): Q10 revised (repo stays private; R13 no longer waits for R12),
+  012 and R14 in progress, R12 in progress. 012 PR10 in two parts: PR10a (#70, branch
+  `012-part10a-threat-model`) moves SR1–SR14 into 009's threat model and fixes
+  `threat-model-status` for two-letter IDs; PR10b (branch `012-part10b-docs`) adds
+  scheduling docs (`docs/deploy.md`, README) and a schedules screenshot. Baselines on
+  PR10a: unit 274, integration 389. `pnpm threat-model:status` (after #70): 77 rows,
+  blocking L2, SR5, SR6. Next: owner's Q14 review (T048) and SR-A1 signature; then 012
+  T063/T064 and 009 T079 (live checks).

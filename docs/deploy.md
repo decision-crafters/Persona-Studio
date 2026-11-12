@@ -34,6 +34,118 @@ To move it to Vercel Queues, set `INGESTION_MODE=queue` and add the consumer tri
 
 The consumer (`app/api/queues/knowledge-ingest/route.ts`) is already in the app and is idempotent (stale versions are dropped, chunks are replaced in one transaction).
 
+## Scheduled runs
+
+Personas can run on a schedule (spec 012). A scheduler calls one route, the **tick**, every 15
+minutes. The tick starts the runs that are due, expires approvals past their deadline, and
+retries webhook deliveries that failed.
+
+### Turn it on
+
+Set `CRON_SECRET` to a random value of at least 16 characters, for example the output of
+`openssl rand -hex 32`. Until it is set, the tick answers `503 not_configured`, the
+Schedules tab says scheduled times won't run, and only **Run now** starts runs. Never commit
+the value.
+
+### On Vercel
+
+`vercel.json` declares the tick:
+
+```json
+{
+  "schedules": {
+    "tick": { "schedule": "*/15 * * * *", "path": "/api/schedules/tick" }
+  }
+}
+```
+
+Vercel sends `Authorization: Bearer $CRON_SECRET` with each call. If your account doesn't
+support `schedules` yet, use the legacy form instead:
+
+```json
+{ "crons": [{ "path": "/api/schedules/tick", "schedule": "*/15 * * * *" }] }
+```
+
+On the Hobby plan a scheduled job can start up to about 15 minutes after its time. Add the
+15-minute tick interval and a run can start **up to about 30 minutes late**. A run is never
+started twice for the same time, and missed times aren't caught up in a burst.
+
+### Self-hosting
+
+Any scheduler works. Send this request at least every 15 minutes:
+
+```sh
+curl -fsS -X POST "https://your-app.example.com/api/schedules/tick" \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+The route reads no body or query string and answers with counts only. A wrong or missing
+token gets `401`.
+
+### Limits
+
+- `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR` (default 30) caps scheduled runs per owner per hour.
+  It is separate from the chat limit, so schedules never use up your own replies. A run
+  over the limit is skipped with the reason "rate limited".
+- Each schedule also has its own daily cap. A schedule pauses itself after 3 failed runs in
+  a row.
+- `RATE_LIMIT_WEBHOOK_TESTS_PER_HOUR` (default 10) and
+  `RATE_LIMIT_SCHEDULE_PROPOSALS_PER_DAY` (default 20) limit the webhook **Test** button and
+  persona-proposed schedules.
+
+### Webhooks
+
+A schedule can send results to a webhook: when a run completes, fails, or needs your
+approval. The request goes to a public `https` address only, with no redirects and an 8-second
+timeout. Anything other than a `2xx` response is retried on the next 3 ticks, then marked
+failed.
+
+```http
+POST {your URL}
+Content-Type: application/json
+User-Agent: PersonaStudio-Webhook/1
+X-Persona-Studio-Signature: t=1794220800,v1=<hex HMAC-SHA256>
+```
+
+The body is JSON with `event` (`completed`, `needs_you` or `failed`), `persona`, `schedule`,
+`status`, `reason`, `deadline`, `runUrl`, `at` and `text`, a one-line message. If the schedule
+sends summaries, the body also has `summary`, the first 500 characters of the reply. It never
+contains knowledge passages or tool results.
+
+**Slack.** Use an incoming webhook URL. Slack shows the `text` field as the message.
+
+**Discord.** Add `/slack` to the end of the webhook URL
+(`https://discord.com/api/webhooks/{id}/{token}/slack`). Discord's Slack-compatible endpoint
+shows the `text` field. The plain Discord URL expects a `content` field and rejects the body.
+
+Slack and Discord display the message but don't check the signature. A receiver of your own
+should check it.
+
+**Your own receiver.** The signing secret is shown once when you add the webhook. To verify a
+request, compute an HMAC-SHA256 with that secret over `{t}.{raw body}`, compare it with `v1`
+in constant time, and reject old timestamps:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verify(rawBody: string, header: string, secret: string) {
+  const parts = Object.fromEntries(
+    header.split(",").map((kv) => kv.split("=") as [string, string]),
+  );
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const expected = createHmac("sha256", secret)
+    .update(`${t}.${rawBody}`)
+    .digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(parts.v1 ?? "");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+```
+
+Use the raw request body exactly as received. Parsing and re-serialising the JSON changes the
+bytes and breaks the signature.
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace
