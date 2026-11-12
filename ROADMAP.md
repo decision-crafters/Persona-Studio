@@ -1,6 +1,23 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.13.0 → 1.14.0
+Bump rationale: MINOR. Structural additions:
+- a new planned spec, 012 (Scheduled persona runs, specced);
+- a new stage, R14, sequenced before R12's remaining release checks;
+- a proposed amendment to C-11, pending the owner's review and not yet in force.
+
+No decision reversed.
+
+Changes this revision:
+  - 012 added [status: specced]; spec dir specs/012-scheduled-runs/
+  - R14 stage added (planned); R12 now depends on R14
+  - C-11: proposed per-schedule read pre-approval, pending review (Q14)
+
+Specs affected: 012 (new), R12 (dependency)
+Open questions added/resolved: none (notifications are handled by 012's webhook delivery)
+
+Previous revisions: 1.13.0 (2026-11-11) Q10 resolved. Before that:
 Version change: 1.12.0 → 1.13.0
 Bump rationale: MINOR. New owner decision: Q10 resolved (2026-11-11). Keep this repo
 and clean (rewrite) its git history before making it public, rather than publishing a
@@ -389,14 +406,16 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | done      |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | done      |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done      |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11         | Implementer (review: Tosin) | planned   |
+| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (specced; 86 tasks, 10 PRs)       | R6, R11             | Implementer (review: Tosin) | planned   |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11, R14    | Implementer (review: Tosin) | planned   |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned   |
 | R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | R12, owner decision | Tosin                       | undecided |
 
-R9 builds the durable run engine that 003 later reuses (C-10).
+R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
+comes before R12's remaining release checks, so the first release includes scheduled runs.
 
 **Sequencing (owner decision 2026-11-06, Q9):** the first public release is R0–R6 plus
 R11 and R12: grounded single-persona chat with citations, saved chats, memory, MCP tool
@@ -575,6 +594,28 @@ first release.
 - **Exit evidence:** SC-004 for write tools: approve runs exactly once, decline runs 0
   times, concurrent approvals and retries never double-run; the review's findings are closed.
 
+### R14 — Scheduled persona runs
+
+- **Outcome:** the owner puts a persona on a schedule, and it runs unattended and safely:
+  - each scheduled time runs once;
+  - tool calls pause with a deadline and wait in an inbox;
+  - read tools can be pre-approved per schedule;
+  - cost limits apply, there are no catch-up bursts, and crashed runs don't block the
+    schedule;
+  - the persona knows its schedule and continues across runs, can propose schedules, and can
+    work toward a bounded goal;
+  - results can reach the owner by a signed webhook.
+- **Spec:** `specs/012-scheduled-runs/` (86 tasks in 10 PRs). Three PRs need the owner's
+  recorded review (Q14):
+  - awareness: a new cardless tool;
+  - pre-approval: amends C-11;
+  - proposals and goal mode.
+- **Depends on:** R6, R11 (done). **Before:** R12's remaining release checks.
+- **Exit evidence:**
+  - quickstart Q1–Q21 recorded;
+  - SR1–SR14 closed with removal checks and merged into 009's threat model;
+  - a live run on lumina with the real model, including an approval from the inbox.
+
 ### R12 — Open-source release readiness
 
 - **Scope (in):** R11 write tools, enabled only after the 009 review passes; generic MCP
@@ -740,6 +781,14 @@ first release.
   `APP_ENCRYPTION_KEY` and never reach the client (FR-025). Tests use the mock model and a
   hand-written fake MCP server. Recorded in spec.md (clarification session 2026-11-03),
   tasks.md Phase 5 and plan.md Implementation decisions. Tightens C-02; does not reverse it.
+  **Proposed amendment (owner decision 2026-11-11, spec 012; pending the owner's recorded
+  review, Q14; not yet in force):** in a scheduled run, read-only tools may run without a card
+  only when the owner pre-approves them for that one schedule. Each such call is recorded and
+  labelled "Pre-approved by schedule {name}". The pre-approval stops applying if the tool's
+  definition changes or it stops being a read tool. Write and unknown tools always pause.
+  Gated in code by `SCHEDULE_PREAPPROVAL_REVIEWED`, which stays false until the review
+  record `specs/012-scheduled-runs/reviews/preapproval.md` says passed. Constitution IV
+  already allows allow-listed read tools.
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -970,6 +1019,50 @@ first release.
   should leave room for artifacts. Not part of the first release unless the owner decides
   otherwise. Spec dir to be created when specced.
 
+### 012 — Scheduled persona runs [status: specced]
+
+- **Description:** let the owner put a persona on a schedule, so it does recurring or
+  goal-directed work while the owner is away. Later, groups (rooms) can be scheduled too.
+- **Outcome:** scheduled personas run unattended and safely:
+  - each scheduled time runs at most once, with no catch-up bursts, and crashed runs never
+    block a schedule;
+  - every tool call pauses with a deadline in a Runs inbox, with optional per-schedule
+    pre-approval of read tools;
+  - cost is bounded (turn cap, daily cap, its own rate limit, auto-pause);
+  - each run ends in a named state with a reason;
+  - the persona knows its schedule and continues from its previous run, can propose
+    schedules for the owner to accept, and can work toward a goal bounded at 1–20 runs;
+  - results reach the owner through an optional signed webhook.
+- **Scope (in):**
+  - schedules (cadence presets in an IANA zone, approval deadline, daily cap, Run now);
+  - a secret-protected tick for Vercel and self-hosting;
+  - runs as fresh conversations with grounding and citations;
+  - the Runs inbox, sidebar count and run banner;
+  - per-schedule read pre-approval (C-11 amendment, pending review);
+  - run awareness and continuity (`record_run_notes`);
+  - self-scheduling proposals (`propose_schedule`);
+  - goal mode;
+  - signed webhook delivery;
+  - threat-model rows SR1–SR14.
+- **Scope (out):** built-in email or push; group schedules until rooms (R7) ship (the model
+  reserves a room target); research runs on a schedule (after 007); service presets in code
+  (Q12).
+- **Depends on:** 001 (chat, citations, approvals), 009 (threat model, rate limits, secrets,
+  guarded outbound), 010 (reconnect state).
+- **Governed by:** C-02, C-11 (pending amendment), C-12, C-13; constitution IV, VII.
+- **Spec dir:** `specs/012-scheduled-runs/`: spec, plan, research R1–R17 (an external gap
+  analysis of agent schedulers), data model, contracts, threat-model rows SR1–SR14,
+  quickstart Q1–Q21, and 86 tasks in 10 PRs.
+- **Notes:** Owner decisions 2026-11-11:
+  - pre-approval of read tools per schedule;
+  - build now, before R12's remaining items (stage R14);
+  - personas now, rooms later;
+  - webhook delivery in scope;
+  - all four awareness levels, including goal mode.
+
+  The database is the source of truth, with one tick every 15 minutes, which works on
+  Vercel's Hobby plan (runs up to about 30 minutes late there). No new dependency.
+
 ## Open Questions
 
 - **Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next? Needs a decision from the maintainer.
@@ -1032,4 +1125,4 @@ first release.
 
 ---
 
-**Version**: 1.13.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-11
+**Version**: 1.14.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-11
