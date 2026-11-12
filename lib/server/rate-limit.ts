@@ -55,8 +55,9 @@ const CONFIG: Record<
     windowMs: 60 * 60_000,
     label: "scheduled runs",
   },
-  // 012 FR-040, SR13: a deployment-wide backstop on schedule proposals (the per-persona
-  // limit of 5 a day is counted from the proposals themselves).
+  // 012 FR-040, SR13: a per-owner backstop on schedule proposals across all personas (on a
+  // single-owner deployment that is also the whole deployment). The per-persona limit of 5
+  // a day is counted from the proposals themselves.
   schedule_proposal: {
     env: "RATE_LIMIT_SCHEDULE_PROPOSALS_PER_DAY",
     limit: 20,

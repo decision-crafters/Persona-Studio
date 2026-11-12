@@ -610,8 +610,10 @@ export async function listPreapprovals(
 
 /**
  * The pre-approvals that apply to a conversation (012 FR-021; SR5): found only through the
- * scheduled run that owns the conversation, then that run's schedule. A normal chat has no
- * run row, so it gets none, whatever its request says.
+ * scheduled run that owns the conversation, then that run's schedule, and only while that
+ * run is going or waiting for the owner. A normal chat has no run row, and a finished
+ * run's conversation is a normal chat again (Grok review, defect 1), so both get none,
+ * whatever the request says.
  */
 export async function preapprovalsForConversation(
   db: Db,
@@ -645,6 +647,7 @@ export async function preapprovalsForConversation(
       and(
         eq(scheduledRuns.ownerId, ownerId),
         eq(scheduledRuns.conversationId, conversationId),
+        inArray(scheduledRuns.status, ["running", "awaiting_approval"]),
       ),
     );
 }
@@ -842,6 +845,15 @@ export async function claimDeliveryRetry(
   return row ?? null;
 }
 
+/** True when a goal schedule has used all its runs (Grok review, defect 3). */
+export function goalExhausted(s: {
+  mode: string;
+  maxRuns: number | null;
+  runsCount: number;
+}): boolean {
+  return s.mode === "goal" && s.maxRuns !== null && s.runsCount >= s.maxRuns;
+}
+
 /** 012 FR-041: a run that starts counts toward a goal schedule's maximum (Run now too). */
 export async function incrementRunsCount(
   db: Db,
@@ -889,11 +901,19 @@ export async function markGoalMet(
   return rows.length > 0;
 }
 
-/** 012 FR-042: a goal schedule whose end date has passed stops without another run. */
-export async function endGoal(db: Db, ownerId: string, scheduleId: string) {
+/**
+ * 012 FR-042: a goal schedule that has reached its end date ("ended") or used its maximum
+ * runs ("max_runs") stops without another run.
+ */
+export async function endGoal(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  outcome: "ended" | "max_runs" = "ended",
+) {
   await db
     .update(personaSchedules)
-    .set({ enabled: false, nextRunAt: null, goalOutcome: "ended" })
+    .set({ enabled: false, nextRunAt: null, goalOutcome: outcome })
     .where(
       and(
         eq(personaSchedules.ownerId, ownerId),
@@ -907,7 +927,12 @@ export async function endGoal(db: Db, ownerId: string, scheduleId: string) {
 /** 012 FR-039: a persona's proposed schedule; nothing changes until the owner decides. */
 export type ProposalRow = typeof scheduleProposals.$inferSelect;
 
-export async function insertScheduleProposal(
+/**
+ * Inserts a proposal only if the persona made fewer than `limit` since `since` (FR-040).
+ * The count and the insert run in one transaction under a per-persona advisory lock, so
+ * two proposals made at once can't both slip past the limit (Grok review). Null when over.
+ */
+export async function insertScheduleProposalWithinLimit(
   db: Db,
   ownerId: string,
   input: {
@@ -918,12 +943,29 @@ export async function insertScheduleProposal(
     scheduleId: string | null;
     proposed: Record<string, unknown>;
   },
-): Promise<ProposalRow> {
-  const [row] = await db
-    .insert(scheduleProposals)
-    .values({ id: randomUUID(), ownerId, ...input })
-    .returning();
-  return row;
+  opts: { limit: number; since: Date },
+): Promise<ProposalRow | null> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`schedule_proposal:${ownerId}:${input.personaId}`}))`,
+    );
+    const [c] = await tx
+      .select({ n: count() })
+      .from(scheduleProposals)
+      .where(
+        and(
+          eq(scheduleProposals.ownerId, ownerId),
+          eq(scheduleProposals.personaId, input.personaId),
+          gte(scheduleProposals.createdAt, opts.since),
+        ),
+      );
+    if ((c?.n ?? 0) >= opts.limit) return null;
+    const [row] = await tx
+      .insert(scheduleProposals)
+      .values({ id: randomUUID(), ownerId, ...input })
+      .returning();
+    return row;
+  });
 }
 
 export async function getScheduleProposal(db: Db, ownerId: string, id: string) {
@@ -956,24 +998,4 @@ export async function moveScheduleProposal(
     )
     .returning({ id: scheduleProposals.id });
   return rows.length > 0;
-}
-
-/** Proposals a persona made since `since` (the per-persona daily limit, FR-040). */
-export async function countScheduleProposalsSince(
-  db: Db,
-  ownerId: string,
-  personaId: string,
-  since: Date,
-) {
-  const [row] = await db
-    .select({ n: count() })
-    .from(scheduleProposals)
-    .where(
-      and(
-        eq(scheduleProposals.ownerId, ownerId),
-        eq(scheduleProposals.personaId, personaId),
-        gte(scheduleProposals.createdAt, since),
-      ),
-    );
-  return row?.n ?? 0;
 }

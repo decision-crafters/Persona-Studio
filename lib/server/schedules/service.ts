@@ -23,6 +23,7 @@ import {
   countRunsSince,
   deleteSchedule as deleteScheduleRow,
   getSchedule,
+  goalExhausted,
   insertSchedule,
   listPreapprovalDetails,
   listRuns as listRunRows,
@@ -379,6 +380,11 @@ export async function setScheduleEnabled(
   if (!parsed.success) return invalid(parsed.error);
   const existing = await getSchedule(db, ownerId, parsed.data.id);
   if (!existing) return fail("not_found", "Schedule not found");
+  if (parsed.data.enabled && goalExhausted(existing))
+    return fail(
+      "limit_exceeded",
+      `This goal used all ${existing.maxRuns} of its runs. Raise its maximum runs to run it again.`,
+    );
   const now = (opts.now ?? clockNow)();
   const row = await updateScheduleRow(
     db,
@@ -490,6 +496,17 @@ export async function runScheduleNow(
   if (!parsed.success) return invalid(parsed.error);
   const schedule = await getSchedule(db, ownerId, parsed.data.id);
   if (!schedule?.personaId) return fail("not_found", "Schedule not found");
+  // A finished goal doesn't run again until the owner re-enables it (Grok review).
+  if (goalExhausted(schedule))
+    return fail(
+      "limit_exceeded",
+      `This goal has used all ${schedule.maxRuns} of its runs. Raise its maximum runs to run it again.`,
+    );
+  if (schedule.goalOutcome)
+    return fail(
+      "limit_exceeded",
+      "This goal has finished. Re-enable it to run it again.",
+    );
   if (await activeRunFor(db, ownerId, schedule.id))
     return fail("conflict", "This schedule already has a run going");
   const now = (opts.now ?? clockNow)();

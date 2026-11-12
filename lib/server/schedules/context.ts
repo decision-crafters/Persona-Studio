@@ -11,7 +11,8 @@ import { describeCadence, localTimeLabel } from "./cadence";
 
 /**
  * What a scheduled run is told about itself (012 FR-036, FR-038; T069). Found only through
- * the run that owns the conversation, so a normal chat gets nothing. The previous notes are
+ * the run that owns the conversation, while it is going or waiting, so a normal chat (or a
+ * finished run's conversation) gets nothing. The previous notes are
  * the last run of the same schedule that actually started.
  */
 export type ScheduledRunContext = { run: RunRow; block: ScheduledRunBlock };
@@ -22,7 +23,10 @@ export async function scheduledRunContext(
   conversationId: string,
 ): Promise<ScheduledRunContext | null> {
   const run = await runForConversation(db, ownerId, conversationId);
-  if (!run) return null;
+  // Only while the run is going or waiting for the owner: once it has finished, its
+  // conversation is a normal chat (no block, no notes tool; Grok review).
+  if (!run || (run.status !== "running" && run.status !== "awaiting_approval"))
+    return null;
   const schedule = run.scheduleId
     ? await getSchedule(db, ownerId, run.scheduleId)
     : null;
