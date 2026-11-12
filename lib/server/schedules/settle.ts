@@ -8,6 +8,7 @@ import {
   runForConversation,
   setApprovalDeadline,
   setAwaitingApproval,
+  setRunSummaryIfEmpty,
   type RunRow,
 } from "../repos/schedules";
 import { recordRunOutcome } from "./outcome";
@@ -24,6 +25,7 @@ import { recordRunOutcome } from "./outcome";
 export type SettleOutcome = "awaiting_approval" | "completed" | "failed";
 
 const HOUR = 3_600_000;
+const SUMMARY_FROM_REPLY = 500;
 
 type SourceErrorPart = {
   type: "data-tool-source-error";
@@ -76,6 +78,14 @@ export async function settleRun(
   }
   const status = reply?.metadata?.status;
   if (status === "complete") {
+    // FR-037: a run that recorded no notes is summarised by its reply's opening.
+    const text = ((reply?.parts ?? []) as { type: string; text?: string }[])
+      .filter((p) => p.type === "text")
+      .map((p) => p.text ?? "")
+      .join(" ")
+      .trim()
+      .slice(0, SUMMARY_FROM_REPLY);
+    if (text) await setRunSummaryIfEmpty(db, ownerId, run.id, text);
     if (await finishRun(db, ownerId, run.id, now, { status: "completed" }))
       await recordRunOutcome(db, ownerId, run.scheduleId, "completed");
     return "completed";

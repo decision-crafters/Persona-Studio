@@ -25,6 +25,7 @@ import {
   listRuns as listRunRows,
   listSchedules as listScheduleRows,
   setPreapprovals,
+  updateNextNote,
   updateScheduleRow,
   type RunRow,
   type ScheduleRow,
@@ -454,6 +455,33 @@ export async function runScheduleNow(
     opts.dispatch ?? (await import("../queue")).enqueueScheduledRun;
   await dispatch(run.id);
   return ok({ runId: run.id });
+}
+
+/**
+ * The owner edits or clears a run's note for next time (012 FR-038), until the next run
+ * starts. After that the note has been used, so the edit is a `conflict`.
+ */
+export async function updateRunNote(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<RunDTO>> {
+  const parsed = z
+    .object({
+      runId: z.string().min(1),
+      nextNote: z.string().trim().max(1000).nullable(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const note = parsed.data.nextNote || null;
+  const outcome = await updateNextNote(db, ownerId, parsed.data.runId, note);
+  if (outcome === "not_found") return fail("not_found", "Run not found");
+  if (outcome === "conflict")
+    return fail(
+      "conflict",
+      "The next run has already started, so this note was already used.",
+    );
+  return ok(toRunDTO(outcome));
 }
 
 const runFilters = {

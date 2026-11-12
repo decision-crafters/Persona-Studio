@@ -6,6 +6,8 @@ import {
   type RateAction,
 } from "../rate-limit";
 import { settleRunForConversation } from "../schedules/settle";
+import { scheduledRunContext } from "../schedules/context";
+import { createRunNotesTool } from "../ai/run-notes-tool";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -446,12 +448,19 @@ export async function runChatTurn(
       if (p.type === "dynamic-tool")
         chatTools.labels.set(p.toolCallId, `T${++n}`);
   }
+  // 012 US8: a scheduled run's conversation is told what it is, gets its previous notes,
+  // and can record its own. Found from the run row only, never from the request.
+  const runContext = await scheduledRunContext(db, ownerId, conversation.id);
+  const runNotes = runContext
+    ? createRunNotesTool(db, ownerId, runContext.run.id)
+    : {};
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
     memories: await acceptedMemoryTexts(db, ownerId, persona.id),
     hasTools,
     unavailableSources: chatTools.sourceErrors.map((s) => s.sourceName),
+    scheduledRun: runContext?.block,
   });
   const createdAt = new Date().toISOString();
   const sources = [
@@ -509,7 +518,7 @@ export async function runChatTurn(
           model,
           instructions,
           messages: await convertToModelMessages(history),
-          tools: { ...chatTools.tools, ...memory.tools },
+          tools: { ...chatTools.tools, ...memory.tools, ...runNotes },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
           abortSignal: opts.signal,

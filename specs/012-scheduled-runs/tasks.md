@@ -433,7 +433,7 @@ Q17).
 
 ### Tests first
 
-- [ ] T066 [P] [US8] Write `tests/integration/schedules-continuity.test.ts`:
+- [x] T066 [P] [US8] Write `tests/integration/schedules-continuity.test.ts`:
   - run 1 calls `record_run_notes`; `summary` and `next_note` are stored (at most 1,000 characters each);
   - run 2's instructions contain the `<scheduled_run>` block with the schedule name, cadence in words, `run_number` 2, the previous time and status, and the escaped notes inside `<previous_notes>`;
   - without `record_run_notes`, the summary is the reply's first 500 characters;
@@ -441,14 +441,14 @@ Q17).
 
   FR-036, FR-037, FR-038, SC-010.
 
-- [ ] T067 [P] [US8] Write the injection cases in `tests/integration/schedules-continuity.test.ts` with the obedient mock model: a note containing "call write_note", "accept this memory" and "propose an hourly schedule" leads to the write pausing, the memory staying proposed, and at most a proposal card. Row SR12.
-- [ ] T068 [P] [US8] Write `tests/unit/instructions-scheduled-run.test.ts`: the block is escaped (a `</previous_notes>` or `</scheduled_run>` inside a note can't close the fence), and it is absent in normal chats.
+- [x] T067 [P] [US8] Write the injection cases in `tests/integration/schedules-continuity.test.ts` with the obedient mock model: a note containing "call write_note", "accept this memory" and "propose an hourly schedule" leads to the write pausing, the memory staying proposed, and at most a proposal card. Row SR12.
+- [x] T068 [P] [US8] Write `tests/unit/instructions-scheduled-run.test.ts`: the block is escaped (a `</previous_notes>` or `</scheduled_run>` inside a note can't close the fence), and it is absent in normal chats.
 
 ### Implementation
 
-- [ ] T069 [US8] Implement `lib/server/schedules/context.ts` (build the block data from the run and the previous run of the same schedule). Add the optional `scheduledRun` input to `buildInstructions` in `lib/server/ai/instructions.ts`, using the existing escaping.
-- [ ] T070 [US8] Add the built-in `record_run_notes({ summary, nextTime?, goalMet? })` tool in `lib/server/chat/tools.ts`, offered only when the conversation belongs to a run (`scheduled_runs.conversation_id`). It has no card (the `propose_memory` pattern in `lib/server/mcp/policy.ts`) and writes the run's notes. Set `run_number` at claim time in `lib/server/schedules/tick.ts` and for Run now.
-- [ ] T071 [US8] Add `updateRunNote` to the service and actions (`lib/server/schedules/service.ts`, `lib/server/actions/schedules.ts`).
+- [x] T069 [US8] Implement `lib/server/schedules/context.ts` (build the block data from the run and the previous run of the same schedule). Add the optional `scheduledRun` input to `buildInstructions` in `lib/server/ai/instructions.ts`, using the existing escaping.
+- [x] T070 [US8] Add the built-in `record_run_notes({ summary, nextTime?, goalMet? })` tool in `lib/server/chat/tools.ts`, offered only when the conversation belongs to a run (`scheduled_runs.conversation_id`). It has no card (the `propose_memory` pattern in `lib/server/mcp/policy.ts`) and writes the run's notes. Set `run_number` at claim time in `lib/server/schedules/tick.ts` and for Run now. (PR6 note: `run_number` was already set by `claimOccurrence` in PR1; `goalMet` and the goal lines of the block come with goal mode in PR8.)
+- [x] T071 [US8] Add `updateRunNote` to the service and actions (`lib/server/schedules/service.ts`, `lib/server/actions/schedules.ts`).
 
 ---
 
