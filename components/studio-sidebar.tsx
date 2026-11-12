@@ -1,8 +1,10 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Aperture,
   ArrowUpRight,
+  CalendarClock,
   ChevronDown,
   HelpCircle,
   LayoutGrid,
@@ -18,6 +20,34 @@ import { cn } from "@/lib/utils";
 import { SAMPLE_PERSONA_IDS } from "@/lib/mock-data";
 import { QuickCreateDialog } from "./library/quick-create-dialog";
 import { useStudio } from "./studio-provider";
+import { countRunsNeedingOwner } from "@/lib/server/actions/schedules";
+
+/**
+ * 012 US2 (T055): how many scheduled runs wait for the owner. Refreshed on navigation and
+ * every 60 seconds while the page is visible; null when it can't be read (not signed in).
+ */
+function useWaitingRuns(enabled: boolean, pathname: string): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const read = () => {
+      if (document.visibilityState !== "visible") return;
+      void countRunsNeedingOwner().then((r) => {
+        if (live) setCount(r.ok ? r.data.count : null);
+      });
+    };
+    read();
+    const t = setInterval(read, 60_000);
+    document.addEventListener("visibilitychange", read);
+    return () => {
+      live = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", read);
+    };
+  }, [enabled, pathname]);
+  return count;
+}
 const NO_FEATURES = { rooms: false, evolution: false };
 
 export function StudioSidebar({
@@ -38,6 +68,9 @@ export function StudioSidebar({
   onDialog: (name: string) => void;
 }) {
   const features = useStudio().data.features ?? NO_FEATURES;
+  // Scheduled runs exist only for saved personas (the demo data has none).
+  const hasLive = personas.some((p) => p.live);
+  const waiting = useWaitingRuns(hasLive, pathname);
   const active = (href: string) =>
     href === "/studio"
       ? pathname === "/studio" || pathname.startsWith("/personas")
@@ -110,6 +143,21 @@ export function StudioSidebar({
               <small>{count}</small>
             </Link>
           ))}
+        {hasLive && (
+          <Link
+            href="/runs"
+            className={cn("nav-item", active("/runs") && "active")}
+            aria-current={active("/runs") ? "page" : undefined}
+            // The name starts with the visible text ("Runs 2"), as axe requires.
+            aria-label={waiting ? `Runs ${waiting} waiting for you` : undefined}
+            onClick={onNavigate}
+          >
+            <CalendarClock />
+            {/* Name: "Runs, 2 waiting for you", built from the visible text (009 a11y). */}
+            Runs{waiting ? " " : null}
+            {waiting ? <small>{waiting}</small> : null}
+          </Link>
+        )}
       </nav>
       <div className="nav-section-label recent-label">
         YOUR PERSONAS

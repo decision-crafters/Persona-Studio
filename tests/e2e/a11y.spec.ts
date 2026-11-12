@@ -72,6 +72,7 @@ test("axe: primary screens have no serious or critical violations", async ({
     "knowledge",
     "memory",
     "tools",
+    "schedules",
     "boundaries",
     "versions",
   ]) {
@@ -81,6 +82,11 @@ test("axe: primary screens have no serious or critical violations", async ({
     ).toBeVisible();
     await serious(page, `editor ${tab}`);
   }
+
+  // 012 SC-008: the Runs inbox, at both widths.
+  await page.goto("/runs");
+  await expect(page.getByRole("heading", { name: "Runs" })).toBeVisible();
+  await serious(page, "runs inbox");
 
   await page.goto("/settings");
   await expect(

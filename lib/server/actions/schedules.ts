@@ -8,6 +8,9 @@ import * as proposals from "../schedules/proposals";
  * Schedule Server Actions (012 contracts/schedules.md). Each re-checks the owner
  * (FR-029); inputs are validated in `schedules/service.ts`.
  */
+export async function scheduleSettings() {
+  return withOwner(async () => core.scheduleSettings());
+}
 export async function listSchedules(input: { personaId: string }) {
   return withOwner(async (o) =>
     core.listSchedules(await getDb(), o.ownerId, input),

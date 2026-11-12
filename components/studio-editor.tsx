@@ -20,6 +20,7 @@ import { personaStyle } from "@/lib/persona-context";
 import { KnowledgePanel } from "./knowledge-panel";
 import { ToolsPanel } from "./tools-panel";
 import { MemoryPanel } from "./memory-panel";
+import { SchedulesPanel } from "./schedules-panel";
 import type {
   EditorTab,
   KnowledgeSource,
@@ -39,6 +40,7 @@ export const editorTabs: EditorTab[] = [
   "knowledge",
   "memory",
   "tools",
+  "schedules",
   "boundaries",
   "versions",
 ];
@@ -559,6 +561,19 @@ export function PersonaEditor({
                     server.
                   </p>
                 )}
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="schedules">
+            {data.live ? (
+              <SchedulesPanel personaId={persona.id} />
+            ) : (
+              <div className="editor-surface">
+                <h3>Schedules</h3>
+                <p>
+                  Save this persona first, then put it on a schedule so it can
+                  do recurring work while you&apos;re away.
+                </p>
               </div>
             )}
           </TabsContent>

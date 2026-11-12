@@ -34,7 +34,7 @@
 ## Sidebar
 
 A "Runs" link with a count badge of `awaiting_approval` runs. The accessible name reads
-"Runs, 2 waiting for you" when there are any. The count refreshes on navigation and every 60
+"Runs 2 waiting for you" (no comma, so it starts with the visible "Runs 2") when there are any. The count refreshes on navigation and every 60
 seconds while the page is visible.
 
 ## Run conversation

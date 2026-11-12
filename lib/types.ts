@@ -130,7 +130,13 @@ export type RoomTurn = {
   approval?: boolean;
 };
 export type EditorTab =
-  "soul" | "knowledge" | "memory" | "tools" | "boundaries" | "versions";
+  | "soul"
+  | "knowledge"
+  | "memory"
+  | "tools"
+  | "schedules"
+  | "boundaries"
+  | "versions";
 export type PersonaData = {
   persona: Persona;
   knowledge: KnowledgeSource[];

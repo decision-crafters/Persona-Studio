@@ -285,33 +285,8 @@ export function localDateLabel(at: Date, tz: string): string {
   }).format(at);
 }
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** A cadence in words, with its zone, e.g. "weekly on Mon, Fri at 09:00 (Europe/London)". */
-export function describeCadence(cadence: ScheduleCadence, tz: string): string {
-  const words = (() => {
-    switch (cadence.kind) {
-      case "every_hours":
-        return cadence.hours === 1
-          ? "every hour"
-          : `every ${cadence.hours} hours`;
-      case "daily":
-        return `daily at ${cadence.at}`;
-      case "weekdays":
-        return `weekdays at ${cadence.at}`;
-      case "weekly":
-        return `weekly on ${[...new Set(cadence.days)]
-          .sort((a, b) => a - b)
-          .map((d) => DAY_NAMES[d])
-          .join(", ")} at ${cadence.at}`;
-      case "once": {
-        const [date, time] = cadence.at.split("T");
-        return `once on ${date} at ${time}`;
-      }
-    }
-  })();
-  return `${words} (${tz})`;
-}
+/** The cadence in words lives in `lib/schedules/describe.ts`, shared with the UI. */
+export { describeCadence } from "@/lib/schedules/describe";
 
 /** A run's local time, e.g. "Thu 12 Nov 2026, 08:00", in the schedule's zone. */
 export function localTimeLabel(at: Date, tz: string): string {

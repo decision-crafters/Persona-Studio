@@ -130,6 +130,20 @@ function webhookSummary(s: ScheduleRow): ScheduleDTO["webhook"] {
   }
 }
 
+/**
+ * What the Schedules tab needs to know about this deployment (never a secret's value):
+ * whether scheduled times can run, and whether pre-approving tools has passed its review.
+ */
+export function scheduleSettings(): ActionResult<{
+  schedulerConfigured: boolean;
+  preapprovalReviewed: boolean;
+}> {
+  return ok({
+    schedulerConfigured: schedulerConfigured(),
+    preapprovalReviewed: SCHEDULE_PREAPPROVAL_REVIEWED,
+  });
+}
+
 export function toScheduleDTO(
   s: ScheduleRow,
   preapprovals: ScheduleDTO["preapprovals"] = [],

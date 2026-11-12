@@ -33,7 +33,9 @@ export function StudioTopbar({
               ? "Soul evolution"
               : pathname === "/settings"
                 ? "Settings"
-                : "Not found";
+                : pathname === "/runs"
+                  ? "Runs"
+                  : "Not found";
   return (
     <header className="topbar">
       <div className="flex items-center gap-3">

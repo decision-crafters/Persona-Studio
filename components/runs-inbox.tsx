@@ -1,0 +1,204 @@
+"use client";
+import { useEffect, useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { Inbox } from "lucide-react";
+import { listRuns, listSchedules } from "@/lib/server/actions/schedules";
+import type { RunDTO, ScheduleDTO } from "@/lib/server/schedules/service";
+import { reasonSentence, STATUS_LABEL } from "@/lib/schedules/reasons";
+import { useStudio } from "./studio-provider";
+
+/**
+ * The Runs inbox (012 US4; contracts/runs-inbox.md; T054): runs that need the owner (an
+ * approval with a deadline), problems (failed runs and paused schedules), and history.
+ * Every status is text with a fixed reason sentence, never colour alone.
+ */
+type Group = "all" | "needs_you" | "problems" | "history";
+
+const localTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+export function RunsInbox() {
+  const id = useId();
+  const personas = useStudio().data.personas;
+  const live = useMemo(
+    () => Object.values(personas).filter((p) => p.live),
+    [personas],
+  );
+  const [runs, setRuns] = useState<RunDTO[]>([]);
+  const [paused, setPaused] = useState<ScheduleDTO[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [persona, setPersona] = useState("all");
+  const [group, setGroup] = useState<Group>("all");
+
+  useEffect(() => {
+    let current = true;
+    void Promise.all([
+      listRuns({ filter: "all" }),
+      Promise.all(live.map((p) => listSchedules({ personaId: p.persona.id }))),
+    ]).then(([r, lists]) => {
+      if (!current) return;
+      if (r.ok) setRuns(r.data);
+      else setError(r.error.message);
+      setPaused(
+        lists.flatMap((l) =>
+          l.ok ? l.data.filter((s) => s.pausedReason === "failures") : [],
+        ),
+      );
+      setLoaded(true);
+    });
+    return () => {
+      current = false;
+    };
+  }, [live]);
+
+  const name = (personaId: string) =>
+    personas[personaId]?.persona.name ?? "A persona";
+  const shown = runs.filter(
+    (r) => persona === "all" || r.personaId === persona,
+  );
+  const needsYou = shown
+    .filter((r) => r.status === "awaiting_approval")
+    .sort((a, b) =>
+      (a.approvalDeadline ?? "").localeCompare(b.approvalDeadline ?? ""),
+    );
+  const problems = shown.filter((r) => r.status === "failed");
+  const pausedShown = paused.filter(
+    (s) => persona === "all" || s.personaId === persona,
+  );
+  const history = shown.filter(
+    (r) => r.status !== "awaiting_approval" && r.status !== "failed",
+  );
+
+  const row = (r: RunDTO) => {
+    const reason = reasonSentence(r.reason, r.reasonDetail);
+    return (
+      <li key={r.id}>
+        <b>{name(r.personaId)}</b> · {r.scheduleName} · Run {r.runNumber} ·{" "}
+        {STATUS_LABEL[r.status]}
+        {reason && <> · {reason}</>} ·{" "}
+        <time dateTime={r.scheduledFor}>{localTime(r.scheduledFor)}</time>
+        {r.status === "awaiting_approval" && r.approvalDeadline && (
+          <>
+            {" "}
+            · Waiting for your approval until{" "}
+            <time dateTime={r.approvalDeadline}>
+              {localTime(r.approvalDeadline)}
+            </time>
+          </>
+        )}
+        {r.summary && <p>{r.summary}</p>}
+        {r.conversationId && (
+          <>
+            {" "}
+            <Link href={`/personas/${r.personaId}/chat/${r.conversationId}`}>
+              Open conversation
+            </Link>
+          </>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <div className="editor-surface">
+      <Inbox size={28} aria-hidden />
+      <h1>Runs</h1>
+      <p>
+        What your scheduled personas did, what&apos;s waiting for you, and what
+        went wrong.
+      </p>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-4" role="group" aria-label="Filters">
+        <label htmlFor={`${id}-persona`}>
+          Persona{" "}
+          <select
+            id={`${id}-persona`}
+            value={persona}
+            onChange={(e) => setPersona(e.target.value)}
+          >
+            <option value="all">All personas</option>
+            {live.map((p) => (
+              <option key={p.persona.id} value={p.persona.id}>
+                {p.persona.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label htmlFor={`${id}-group`}>
+          Show{" "}
+          <select
+            id={`${id}-group`}
+            value={group}
+            onChange={(e) => setGroup(e.target.value as Group)}
+          >
+            <option value="all">Everything</option>
+            <option value="needs_you">Needs you</option>
+            <option value="problems">Problems</option>
+            <option value="history">History</option>
+          </select>
+        </label>
+      </div>
+
+      {loaded && runs.length === 0 && paused.length === 0 ? (
+        <p>No runs yet. Put a persona on a schedule from its Schedules tab.</p>
+      ) : (
+        <>
+          {(group === "all" || group === "needs_you") && (
+            <section aria-label="Needs you">
+              <h2>Needs you</h2>
+              {needsYou.length ? (
+                <ul>{needsYou.map(row)}</ul>
+              ) : (
+                <p>Nothing is waiting for you.</p>
+              )}
+            </section>
+          )}
+          {(group === "all" || group === "problems") && (
+            <section aria-label="Problems">
+              <h2>Problems</h2>
+              {problems.length || pausedShown.length ? (
+                <ul>
+                  {pausedShown.map((s) => (
+                    <li key={s.id}>
+                      <b>{name(s.personaId)}</b> · {s.name} · Paused after 3
+                      failed runs.{" "}
+                      <Link
+                        href={`/personas/${s.personaId}/edit?tab=schedules`}
+                      >
+                        Open schedules
+                      </Link>
+                    </li>
+                  ))}
+                  {problems.map(row)}
+                </ul>
+              ) : (
+                <p>No problems.</p>
+              )}
+            </section>
+          )}
+          {(group === "all" || group === "history") && (
+            <section aria-label="History">
+              <h2>History</h2>
+              {history.length ? (
+                <ul>{history.map(row)}</ul>
+              ) : (
+                <p>No finished runs yet.</p>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
