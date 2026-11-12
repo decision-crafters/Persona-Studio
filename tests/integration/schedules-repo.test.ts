@@ -19,6 +19,7 @@ import {
 import { deletePersona } from "@/lib/server/persona-delete";
 import {
   activeRunFor,
+  attachConversation,
   advanceNextRun,
   claimOccurrence,
   countRunsAwaitingOwner,
@@ -287,6 +288,24 @@ describe("claiming and running (SR2, SR3)", () => {
     expect(
       (await pastApprovalDeadline(db, ownerId, minutes(61))).map((r) => r.id),
     ).toEqual([run.id]);
+  });
+
+  it("links a run to one conversation and never replaces it", async () => {
+    const { db, ownerId, schedule, persona } = ctx;
+    const run = (await claim(db, ownerId, schedule))!;
+    await startRun(db, ownerId, run.id, T0, minutes(6));
+    const first = await createConversation(db, ownerId, persona.id);
+    const other = await createConversation(db, ownerId, persona.id);
+    expect(await attachConversation(db, ownerId, run.id, first.id)).toBe(true);
+    expect(await attachConversation(db, ownerId, run.id, other.id)).toBe(false);
+    expect(
+      await setAwaitingApproval(db, ownerId, run.id, other.id, minutes(60)),
+    ).toBe(false);
+    expect((await runForConversation(db, ownerId, first.id))?.id).toBe(run.id);
+    expect(await runForConversation(db, ownerId, other.id)).toBeNull();
+    expect(
+      await setAwaitingApproval(db, ownerId, run.id, first.id, minutes(60)),
+    ).toBe(true);
   });
 
   it("counts runs since a time, ignoring skipped ones", async () => {

@@ -6,8 +6,10 @@ import {
   eq,
   gte,
   inArray,
+  isNull,
   lt,
   notInArray,
+  or,
   sql,
 } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -244,7 +246,7 @@ export async function startRun(
   return rows.length > 0;
 }
 
-/** Links a run to the conversation it created. */
+/** Links a run to the conversation it created, once: an existing link is never replaced. */
 export async function attachConversation(
   db: Db,
   ownerId: string,
@@ -254,7 +256,13 @@ export async function attachConversation(
   const rows = await db
     .update(scheduledRuns)
     .set({ conversationId })
-    .where(and(eq(scheduledRuns.ownerId, ownerId), eq(scheduledRuns.id, runId)))
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        isNull(scheduledRuns.conversationId),
+      ),
+    )
     .returning({ id: scheduledRuns.id });
   return rows.length > 0;
 }
@@ -280,6 +288,11 @@ export async function setAwaitingApproval(
         eq(scheduledRuns.ownerId, ownerId),
         eq(scheduledRuns.id, runId),
         eq(scheduledRuns.status, "running"),
+        // The run keeps the conversation it was linked to (one run, one conversation).
+        or(
+          isNull(scheduledRuns.conversationId),
+          eq(scheduledRuns.conversationId, conversationId),
+        ),
       ),
     )
     .returning({ id: scheduledRuns.id });
