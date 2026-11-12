@@ -2,7 +2,7 @@
 
 Project principles: `.specify/memory/constitution.md` (v1.0.0). Specs live under `specs/`.
 
-Roadmap: `ROADMAP.md` (spec ledger and stages, managed by the Spec Roadmap extension). To
+Roadmap: `.specify/memory/roadmap.md` (spec ledger and stages, managed by the Spec Roadmap extension). To
 resume work, read the handoff packet first: `specs/001-grounded-persona-chat/handoff.md`
 (its §4 has the order of work, and the log at the end has the latest state and test
 baselines). Spec Kit commands are installed for Claude Code (`/speckit-*` skills, default)

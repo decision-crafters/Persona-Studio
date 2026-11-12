@@ -558,7 +558,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
 - [ ] T062 Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
 - [ ] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.
 - [ ] T064 Live check on lumina (quickstart "Live check"). The owner sets `CRON_SECRET`. Record a once-schedule with the real model, then a tool approval from the inbox, in `specs/012-scheduled-runs/checklists/live-check.md`.
-- [ ] T065 Update `ROADMAP.md` via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.
+- [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.
 
 ---
 

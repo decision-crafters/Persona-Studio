@@ -2,7 +2,7 @@
 
 This is the one file a receiving agent trusts. If anything in the repo disagrees with it,
 **STOP and report**; don't guess. Only committed files cross a handoff. A decision that
-isn't in `spec.md`, `plan.md`, `tasks.md`, `ROADMAP.md` or this packet doesn't exist for
+isn't in `spec.md`, `plan.md`, `tasks.md`, the roadmap (`.specify/memory/roadmap.md`) or this packet doesn't exist for
 the next agent.
 
 ## 1. Pins
@@ -137,7 +137,7 @@ of an old version is out of scope (FR-005). If a task seems to need more, STOP.
 - Tick `[X]` in `tasks.md`, only after a green run of the related tests.
 - Append to the Log in this file.
 - Add decisions to `plan.md` under a dated "Implementation decisions" bullet.
-- Ask for a status change in `ROADMAP.md` via `/speckit-roadmap-write` (Claude) or
+- Ask for a status change in the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (Claude) or
   `/speckit.roadmap.write` (opencode). Don't hand-edit the ledger.
 
 ## 6. Frozen

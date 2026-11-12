@@ -7,7 +7,7 @@ roadmap:
   # Where the roadmap artifact lives. Default keeps it beside the constitution
   # as a durable, project-level governance document.
   # Env override: SPECKIT_ROADMAP_PATH
-  path: "ROADMAP.md"
+  path: ".specify/memory/roadmap.md"
 
 adr:
   # Directory where Architecture Decision Records live, IF the project uses them.
