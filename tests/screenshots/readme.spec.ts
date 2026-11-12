@@ -5,6 +5,9 @@ import { fakeMcp, signIn } from "../e2e/helpers";
  * R12: the README screenshots, taken with the synthetic example personas in `examples/`
  * and the mock model (C-13: no real people, documents or accounts).
  */
+// Schedules show times in the viewer's zone; London matches the schedule in shot 5.
+test.use({ timezoneId: "Europe/London" });
+
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `docs/images/${name}.png` });
 
@@ -94,4 +97,29 @@ test("README screenshots", async ({ page }) => {
     page.getByRole("region", { name: /^Memory proposal from / }),
   ).toBeVisible({ timeout: 20_000 });
   await shot(page, "memory-proposal");
+
+  // 5. A schedule with a completed run (012 T061). Run now starts it; the mock model answers.
+  await page.goto(pip.replace("tab=soul", "tab=schedules"));
+  await page.getByRole("button", { name: "New schedule" }).click();
+  const dialog = page.getByRole("dialog", { name: "New schedule" });
+  await dialog.getByLabel("Name").fill("Morning briefing");
+  await dialog
+    .getByLabel("Instructions")
+    .fill("Summarise how note syncing works, with citations.");
+  await dialog.getByRole("radio", { name: "Weekdays" }).check();
+  await dialog.getByLabel("Time", { exact: true }).fill("08:00");
+  await dialog.getByLabel("Time zone").selectOption("Europe/London");
+  await dialog.getByRole("button", { name: "Save schedule" }).click();
+  await expect(dialog).toBeHidden();
+  const schedule = page.getByRole("region", {
+    name: "Schedule Morning briefing",
+  });
+  await schedule.getByRole("button", { name: "Run now" }).click();
+  await expect(schedule.getByRole("listitem").first()).toContainText(
+    "Run 1 · Completed",
+    { timeout: 30_000 },
+  );
+  await schedule.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 160));
+  await shot(page, "schedules");
 });

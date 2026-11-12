@@ -21,5 +21,11 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   projects: [base.projects![0]],
-  webServer: servers.map((s) => ({ ...s, reuseExistingServer: false })),
+  // A placeholder CRON_SECRET (screenshots only, never a real value) so the Schedules tab
+  // shows a configured scheduler instead of its setup notice. The fake MCP servers ignore it.
+  webServer: servers.map((s) => ({
+    ...s,
+    reuseExistingServer: false,
+    env: { ...s.env, CRON_SECRET: "readme-screenshots-placeholder" },
+  })),
 });

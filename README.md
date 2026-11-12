@@ -25,12 +25,38 @@ your database, your model provider.
 - **Setup and portability.** Quick create, persona import and export
   ([persona file format](docs/persona-format.md)), a read-only Versions tab and permanent
   delete.
+- **Schedules.** Put a persona on a schedule, and it runs while you're away. Tool calls
+  still wait for your approval in a Runs inbox. See [Schedules and runs](#schedules-and-runs).
 - **Model choice.** Ollama (Cloud or self-hosted) by default, or any OpenAI-compatible chat
   endpoint, chosen in Settings.
 - **Security hardening.** Outbound requests pinned to checked addresses, encrypted secrets
   with key rotation, rate limits, redacted logs. See [SECURITY.md](SECURITY.md).
 
 The studio lives under `/studio`.
+
+## Schedules and runs
+
+A persona's **Schedules** tab sets when it runs: once, every few hours, daily, on weekdays or
+weekly, in your time zone. A run is a fresh conversation with the schedule's instructions,
+answered from the persona's knowledge with citations, like any chat.
+
+- **Approvals still apply.** A tool call in a run pauses with a deadline (24 hours by
+  default) and waits in the **Runs inbox**; the sidebar shows how many runs need you. Approve
+  or decline there. Nothing runs after the deadline. Write and unknown tools always wait.
+- **Pre-approving read tools** lets one schedule use chosen read-only tools without a card.
+  It is switched off until the owner's review of that change is recorded.
+- **Bounded.** Each schedule has a daily cap, runs have a step limit and a time limit, missed
+  times aren't caught up in a burst, and a schedule pauses itself after 3 failures in a row.
+- **Continuity.** A persona sees its previous run's summary and its own note for the next
+  run, which you can edit on the run's banner until that run starts. It can also propose a
+  schedule in a chat; you accept, edit or reject it.
+- **Goal mode** repeats a schedule until the persona reports the goal met, within a maximum
+  you set (1–20 runs) and an optional end date.
+- **Webhooks** can send a run's result to Slack, Discord or your own endpoint, signed.
+
+Scheduled times need `CRON_SECRET` and a scheduler calling the tick every 15 minutes. On
+Vercel's Hobby plan a run can start up to about 30 minutes late. See
+[Scheduled runs](docs/deploy.md#scheduled-runs) in the deploy guide.
 
 ## Coming soon
 
@@ -64,6 +90,10 @@ Regenerate them with `pnpm screenshots`.
 **A memory proposal**: nothing is remembered until you accept it.
 
 ![A card proposing to remember a stated preference](docs/images/memory-proposal.png)
+
+**A schedule**: a persona runs on its own, and its runs are listed with their outcome.
+
+![The Schedules tab with a weekday schedule and a completed run](docs/images/schedules.png)
 
 ## Quickstart
 

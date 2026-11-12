@@ -1,6 +1,32 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.15.2 → 1.15.3
+Bump rationale: PATCH. Stale progress text corrected (Openpersona's review of #71). No
+status, decision or scope changed.
+
+Changes this revision:
+  - 012 notes: #68 merged; the owner's Q14 review of #62, #63, #65 and #67 is recorded
+    (on Openpersona's review, not Grok App's); T048 now records it and turns pre-approval
+    on; PR10b numbered (#71); deployment names removed here, in R14 and in 010 (C-13)
+  - R14 row: PR1–PR9b merged
+  - 001 notes: 125 of 126 tasks (T115 moved to R12); the outcome line is left for the owner
+
+Specs affected: 001 (notes), 012, R14
+Open questions added/resolved: none
+
+Previous revisions: 1.15.2 (2026-11-12) PR10 progress. Before that:
+Version change: 1.15.1 → 1.15.2
+Bump rationale: PATCH. Progress note only (012 PR10a #70 and PR10b). No status, decision or
+scope changed.
+
+Changes this revision:
+  - 012 notes: PR10 progress; threat-model gate now blocks on L2, SR5, SR6; remaining tasks
+
+Specs affected: 012
+Open questions added/resolved: none
+
+Previous revisions: 1.15.1 (2026-11-12) sync F3–F6. Before that:
 Version change: 1.15.0 → 1.15.1
 Bump rationale: PATCH. Status transitions and progress notes from the 2026-11-12 sync
 (F3–F6), plus one owner clarification of 010's dependency field. No decision, scope or
@@ -481,7 +507,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1               | Implementer (review: Tosin) | done        |
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5            | Implementer (review: Tosin) | done        |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review   | Implementer (review: Tosin) | done        |
-| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; PR1–PR9a merged)    | R6, R11          | Implementer (review: Tosin) | in-progress |
+| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; PR1–PR9b merged)    | R6, R11          | Implementer (review: Tosin) | in-progress |
 | R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6               | Implementer (review: Tosin) | planned     |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7               | —                           | undecided   |
@@ -694,7 +720,7 @@ for R12; its arrangement is still open (Q11).
 - **Exit evidence:**
   - quickstart Q1–Q21 recorded;
   - SR1–SR14 closed with removal checks and merged into 009's threat model;
-  - a live run on lumina with the real model, including an approval from the inbox.
+  - a live run on the owner's deployment with the real model, including an approval from the inbox.
 
 ### R12 — Open-source release readiness
 
@@ -920,7 +946,8 @@ for R12; its arrangement is still open (Q11).
 - **Spec dir:** specs/001-grounded-persona-chat/
 - **Notes:** ~~US1 and US2 are done (71 of 121 tasks). US3 (R3) is in progress under C-11.~~
   ~~US1–US3 are done (87 of 121 tasks, 2026-11-03); US3 shipped under C-11. R4 (US4) in
-  progress under C-12 (2026-11-05).~~ US1–US4 are done (97 of 121 tasks, 2026-11-06); US4
+  progress under C-12 (2026-11-05).~~ ~~US1–US4 are done (97 of 121 tasks, 2026-11-06).~~ 125 of 126
+  tasks done (2026-11-12); the one open task, T115 (the Deploy button), moved to R12. US4
   shipped under C-12 and was verified live on 2026-11-06. `components/room-chat.tsx` stays hidden behind
   `features.rooms=false` until 002.
 
@@ -1014,7 +1041,7 @@ for R12; its arrangement is still open (Q11).
   call whose source can't open (any source, header tokens included) is recorded as failed
   instead of staying "approved" (#37). Becomes `verified` after a manual check against one
   real provider (quickstart; debrief F2). **Verified 2026-11-08** against Notion's MCP
-  server on lumina (`specs/001-grounded-persona-chat/checklists/r6-release-check.md`):
+  server on the owner's deployment (`specs/001-grounded-persona-chat/checklists/r6-release-check.md`):
   sign-in with automatic registration and an approved read call pass. Sign-out sent the
   revocation and deleted the app's tokens; Notion still listed the connection afterwards,
   and its revocation can't be observed from outside (its admin docs treat tokens and the
@@ -1151,12 +1178,21 @@ for R12; its arrangement is still open (Q11).
   webhook delivery in scope; all four awareness levels, including goal mode.
   The database is the source of truth, with one tick every 15 minutes, which works on
   Vercel's Hobby plan (runs up to about 30 minutes late there). No new dependency.
-  **In progress (2026-11-12):** the spec (#57), PR1–PR8 (#58–#65), PR9a (#66)
-  and the review fixes (#67) are merged; PR9b (#68) is open. `tasks.md` on main: 69 of 86
-  checked (74 with #68). **Waiting on the owner's Q14 review:** #62 (per-schedule read
-  pre-approval, which ships switched off until T048 records the review), #63 (run
-  awareness), #65 (proposals and goal mode) and #67 (fixes from Grok App's review, relay
-  [internal ref]). The C-11 amendment stays "pending review" until T048 passes.
+  **In progress (2026-11-12):** the spec (#57), PR1–PR8 (#58–#65), PR9a (#66), the review
+  fixes (#67) and PR9b (#68) are merged. **Owner's Q14 review recorded (2026-11-12)** on #62
+  (per-schedule read pre-approval), #63 (run awareness), #65 (proposals and goal mode) and
+  #67 (the fixes), based on Openpersona's independent review; Grok App didn't reply to relay
+  [internal ref]. One defect was found and fixed in #67. Pre-approval still ships switched off
+  until T048 records the review as passed and turns it on; the C-11 amendment takes effect
+  then.
+  **PR10 (2026-11-12):** PR10a (#70) moves SR1–SR14 into 009's threat model (SR8 and SR9
+  removal-checked; the status script now reads two-letter row IDs) and records SR-A1 (run
+  lateness, signed by the owner) and SR-A2 (pre-approval arguments, accepted on #62); `pnpm threat-model:status` then blocks on L2,
+  SR5 and SR6 only. PR10b (#71) documents scheduling in `docs/deploy.md` and the README,
+  with a screenshot (T060, T061), and lets the tick accept GET for Vercel's legacy `crons`
+  fallback. Remaining: T048 (record the passed review and turn pre-approval on, which closes
+  SR5 and SR6), T038, T063 (quickstart Q1–Q21), T064 (live check on the owner's
+  deployment), T065.
 
 ## Open Questions
 
@@ -1227,4 +1263,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.15.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12
+**Version**: 1.15.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12

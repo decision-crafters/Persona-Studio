@@ -35,7 +35,10 @@ import {
 import { executeScheduledRun } from "@/lib/server/schedules/run";
 import { recordRunOutcome } from "@/lib/server/schedules/outcome";
 import { runTick } from "@/lib/server/schedules/tick";
-import { POST as tickRoute } from "@/app/api/schedules/tick/route";
+import {
+  GET as tickGet,
+  POST as tickPost,
+} from "@/app/api/schedules/tick/route";
 import { startFakeMcpServer } from "../fake-mcp/server";
 import { chatRequest, seedUser } from "./helpers";
 
@@ -96,7 +99,11 @@ async function runsOf(s: ScheduleRow): Promise<RunRow[]> {
     .orderBy(scheduledRuns.scheduledFor);
 }
 
-describe("the tick route (SR1, FR-028)", () => {
+// POST is the documented call; GET is what Vercel's legacy `crons` fallback sends (T060).
+describe.each([
+  ["POST", tickPost],
+  ["GET", tickGet],
+] as const)("the tick route by %s (SR1, FR-028)", (method, tickRoute) => {
   const saved = process.env.CRON_SECRET;
   afterEach(() => {
     if (saved === undefined) delete process.env.CRON_SECRET;
@@ -105,7 +112,7 @@ describe("the tick route (SR1, FR-028)", () => {
   const call = (auth?: string) =>
     tickRoute(
       new Request("http://localhost/api/schedules/tick", {
-        method: "POST",
+        method,
         headers: auth ? { authorization: auth } : {},
       }),
     );
