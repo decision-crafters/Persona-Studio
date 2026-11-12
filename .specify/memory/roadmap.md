@@ -1,6 +1,81 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.15.0 → 1.15.1
+Bump rationale: PATCH. Status transitions and progress notes from the 2026-11-12 sync
+(F3–F6), plus one owner clarification of 010's dependency field. No decision, scope or
+outcome changed.
+
+Changes this revision:
+  - R12 planned → in-progress: #53, #54 and #55 recorded; remaining steps listed; final
+    steps unscheduled under the revised Q10
+  - 009 notes: threat model now 63 rows (60 closed, 2 accepted, L2 open); I6–I8 added in #54;
+    open tasks T079–T081
+  - 012 notes: #62, #63, #65 and #67 merged and waiting on the owner's Q14 review;
+    pre-approval off until T048
+  - 010 Depends on → none (owner, 2026-11-12): it built only on finished parts of 001, 009
+    and R11; the old list is kept, struck through, in Notes. Clears spec-status's
+    SS_VERIFIED_DEPENDENCY_CONTRADICTION.
+  - 001 stays in-progress (owner, 2026-11-12); T115 tracked under R12
+
+Specs affected: 009, 010, 012, R12
+Open questions added/resolved: none
+
+Previous revisions: 1.15.0 (2026-11-12) Q10 revised, R13 unblocked. Before that:
+Version change: 1.14.2 → 1.15.0
+Bump rationale: MINOR. A revised owner decision (Q10, interim for the current phase) and a
+dependency change (R13 no longer waits for R12). Not MAJOR: the public release is deferred,
+not abandoned, and its mechanics (keep this repo, rewrite history last) stay valid for when
+it happens, so no existing entry is invalidated. Source: relay [internal ref] (2026-11-11),
+confirmed by the owner 2026-11-12.
+
+Changes this revision:
+  - Q10 revised: the repo stays private for now; the private downstream version (R13) is
+    built on it now; the public open-core release waits for the demand gate. The
+    2026-11-11 resolution is struck through, not deleted.
+  - Sequencing: "R13 follows R12" struck; R12 stays the public-release definition but is
+    not scheduled
+  - R13: depends on Q11 (owner) instead of R12; gate no longer needs R12 done; repository
+    and sync arrangement being planned with Grok Bot ([internal ref])
+  - R12 history-rewrite step and 009 notes: the rewrite happens only before a future
+    public release
+
+Specs affected: R12, R13, 009 (notes)
+Open questions added/resolved: Q10 revised (interim); Q11 still open
+
+Previous revisions: 1.14.2 (2026-11-12) 012 and R14 in progress. Before that:
+Version change: 1.14.1 → 1.14.2
+Bump rationale: PATCH. Status transitions only (sync report 2026-11-12T0016, F1 and F2).
+No decision, scope or outcome changed.
+
+Changes this revision:
+  - 012 specced → in-progress: spec #57, PR1–PR8 #58–#65, PR9a #66 and review fixes #67
+    merged; PR9b #68 open; tasks.md 69 of 86 on main
+  - R14 planned → in-progress; stage table row updated
+
+Specs affected: 012, R14
+Open questions added/resolved: none
+
+Previous revisions: 1.14.1 (2026-11-12) moved to .specify/memory, formatting. Before that:
+Version change: 1.14.0 → 1.14.1
+Bump rationale: PATCH. Location and formatting only. No decision, status, scope, outcome or
+dependency changed.
+
+Changes this revision:
+  - Moved from ROADMAP.md to .specify/memory/roadmap.md, the extension's default path
+    (roadmap-config.yml reset to the default; AGENTS.md, README, CONTRIBUTING, the release
+    inventory, the handoff and open tasks now point here). Relative links rebased.
+  - Planned Specs entries now use only the template's fields, so spec-status 0.1.2 can
+    read them: nested bullets flattened (009, 012); "Progress" (009) and "Artifacts" (007)
+    folded into Notes; Depends on lists only item IDs with a short note each, and the rest
+    moved to Notes (003, 008, 010's R11 stage, 012); Spec dir holds only the path, with its
+    description moved to Notes (009, 010, 012).
+  - Stage R14: "Depends on" relabelled "Builds on" (stages are not ledger items).
+
+Specs affected: none in substance (formatting in 003, 004, 006, 007, 008, 009, 010, 011, 012)
+Open questions added/resolved: none
+
+Previous revisions: 1.14.0 (2026-11-11) 012 and R14 added. Before that:
 Version change: 1.13.0 → 1.14.0
 Bump rationale: MINOR. Structural additions:
 - a new planned spec, 012 (Scheduled persona runs, specced);
@@ -379,7 +454,7 @@ Living, non-binding map of the specs planned for Persona Studio. It is **not a
 commitment to order or scope**. It keeps the decisions, outcomes and constraints
 from the constitution and spec discussions so they are not lost before the spec that
 needs them is written. Specs are scoped and clarified when they are started.
-Foundations: the project [constitution](.specify/memory/constitution.md) (v1.0.0).
+Foundations: the project [constitution](constitution.md) (v1.0.0).
 
 Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 **specced** · **in-progress** · **implemented** · **verified** · **deferred** ·
@@ -388,7 +463,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** ·
 How agents use this file: run `/speckit-roadmap-brief` (Claude) or
 `/speckit.roadmap.brief` (opencode) before implementing a stage, and the matching
 `debrief` after. Only `speckit.roadmap.write` edits this file. The resume packet for
-the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grounded-persona-chat/handoff.md).
+the active spec is [`specs/001-grounded-persona-chat/handoff.md`](../../specs/001-grounded-persona-chat/handoff.md).
 
 ---
 
@@ -396,23 +471,23 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](specs/001-grou
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on          | Owner                       | Status    |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------- | --------------------------- | --------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                   | Implementer (review: Tosin) | done      |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0                  | Implementer (review: Tosin) | done      |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1                  | Implementer (review: Tosin) | done      |
-| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1                  | Implementer (review: Tosin) | done      |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1                  | Implementer (review: Tosin) | verified  |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1                  | Implementer (review: Tosin) | done      |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5               | Implementer (review: Tosin) | done      |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review      | Implementer (review: Tosin) | done      |
-| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (specced; 86 tasks, 10 PRs)       | R6, R11             | Implementer (review: Tosin) | planned   |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11, R14    | Implementer (review: Tosin) | planned   |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6                  | Implementer (review: Tosin) | planned   |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7                  | —                           | undecided |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3                  | Implementer (review: Tosin) | planned   |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9                  | Implementer (review: Tosin) | planned   |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | R12, owner decision | Tosin                       | undecided |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                          | Depends on       | Owner                       | Status      |
+| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------- | --------------------------- | ----------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)  | —                | Implementer (review: Tosin) | done        |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                   | R0               | Implementer (review: Tosin) | done        |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)             | R1               | Implementer (review: Tosin) | done        |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                   | R1               | Implementer (review: Tosin) | done        |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                   | R1               | Implementer (review: Tosin) | verified    |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121) | R1               | Implementer (review: Tosin) | done        |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)               | R2–R5            | Implementer (review: Tosin) | done        |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)    | R3, 009 review   | Implementer (review: Tosin) | done        |
+| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; PR1–PR9a merged)    | R6, R11          | Implementer (review: Tosin) | in-progress |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                     | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                 | R6               | Implementer (review: Tosin) | planned     |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                               | R7               | —                           | undecided   |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)             | R3               | Implementer (review: Tosin) | planned     |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)            | R9               | Implementer (review: Tosin) | planned     |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)              | Q11 (owner)      | Tosin                       | undecided   |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -421,9 +496,14 @@ comes before R12's remaining release checks, so the first release includes sched
 R11 and R12: grounded single-persona chat with citations, saved chats, memory, MCP tool
 integrations with approval cards including write tools, docs and synthetic examples. MCP
 integrations land before the repo goes public. R11 ships in that release but is enabled
-only after the spec 009 security review passes. The private downstream fork (R13) follows
-R12. Rooms (R7), later phases (R8), research runs (R9) and books (R10) come after the
+only after the spec 009 security review passes. ~~The private downstream fork (R13) follows
+R12.~~ Rooms (R7), later phases (R8), research runs (R9) and books (R10) come after the
 first release.
+
+**Revised 2026-11-11 (owner, Q10 interim):** the repo stays private and the public release
+waits for the demand gate. R12 still defines what a public release needs, but it is not
+scheduled. R13 (the private downstream version, built on this private repo) no longer waits
+for R12; its arrangement is still open (Q11).
 
 ### R0 — Foundation
 
@@ -583,7 +663,7 @@ first release.
 
 - **Gate:** the spec 009 security review of write-tool execution has passed and is linked
   here (Q8). R11 is part of the first public release (Q9) and sits inside the R12 gate.
-- **Gate met (2026-11-07):** [`reviews/write-tools.md`](specs/009-security-hardening/reviews/write-tools.md)
+- **Gate met (2026-11-07):** [`reviews/write-tools.md`](../../specs/009-security-hardening/reviews/write-tools.md)
   says `passed` (owner comment reviews of #27 and #29). R11 starts with a separate PR that
   sets `WRITE_TOOLS_REVIEWED = true` in `lib/server/mcp/policy.ts` and adds the P7 tests.
 - **Result (2026-11-07):** done. Write and unknown tools can be set to "Needs approval",
@@ -610,7 +690,7 @@ first release.
   - awareness: a new cardless tool;
   - pre-approval: amends C-11;
   - proposals and goal mode.
-- **Depends on:** R6, R11 (done). **Before:** R12's remaining release checks.
+- **Builds on:** R6, R11 (done). **Before:** R12's remaining release checks.
 - **Exit evidence:**
   - quickstart Q1–Q21 recorded;
   - SR1–SR14 closed with removal checks and merged into 009's threat model;
@@ -618,6 +698,12 @@ first release.
 
 ### R12 — Open-source release readiness
 
+- **Progress (2026-11-12):** in progress. Done: the R12 brief and the "Connecting MCP
+  servers" guide (#53), safe Markdown replies with threat rows I6–I8 (#54), and the README
+  screenshots with the mock model recorded (#55). Remaining: the Deploy button (001 T115),
+  the timed deploy (SC-011), the end-to-end release check, the landing demo and, last, the
+  history rewrite. Under the revised Q10 (2026-11-11) the public release itself waits for
+  the demand gate, so R12's final steps are not scheduled.
 - **Scope (in):** R11 write tools, enabled only after the 009 review passes; generic MCP
   tool-source support and its docs (no service-specific presets); spec `specs/009-security-hardening` (spec, plan, tasks) with a threat model
   covering outbound requests (SSRF, DNS rebinding, connection IP pinning), owner sign-in and
@@ -681,7 +767,9 @@ first release.
     resolved 2026-11-11): keep this repo and clean its git history (L2: private emails
     and a deploy URL in 2 commits). The rewrite needs the owner's explicit go for the
     force-push. Every open PR and clone must then be rebased or re-cloned. This revision
-    records the decision only; the rewrite itself is not done here.
+    records the decision only; the rewrite itself is not done here. (Q10 revised
+    2026-11-11: the repo stays private for now, so the rewrite happens only before a
+    future public release, after the demand gate.)
 - **Scope (out):** changing repository visibility, the licence or publishing a release
   (owner actions after the history rewrite; Q10 resolved 2026-11-11); the owner's own
   connector setups, accounts, tokens and private prompts, and any service presets in
@@ -698,7 +786,11 @@ first release.
 
 ### R13 — Private downstream fork
 
-- **Intent:** after R12, the owner may keep a private fork (for example on Bitbucket) for
+- **Revised 2026-11-11 (owner, Q10 interim):** R13 no longer waits for R12. The Decision
+  Crafters version is built on this private repo now; the public release waits for the
+  demand gate. The repository and sync arrangement is being planned with Grok Bot (relay
+  [internal ref]) and stays open under Q11. Release and security gates (009, C-13) still apply.
+- **Intent:** ~~after R12,~~ the owner may keep a private fork (for example on Bitbucket) for
   personal projects and several brands. It pulls from the public repo and adds private
   integrations on top of the public interfaces. It is not tied to a single brand. The
   owner's own Notion, Google Drive and GitHub setups (accounts, tokens, private prompts) are
@@ -707,7 +799,7 @@ first release.
 - **Boundary:** nothing from the fork flows back except generic, reviewed changes through the
   normal public contribution path (C-13). This roadmap records only that the fork exists as
   an option; its contents are tracked privately.
-- **Gate:** R12 done and the owner confirms the fork model (Q11; recommended: Bitbucket,
+- **Gate:** ~~R12 done and~~ the owner confirms the fork model (Q11; recommended: Bitbucket,
   one-way sync from upstream, generic fixes returned as upstream PRs).
 
 ### R9 — Research runs
@@ -853,7 +945,7 @@ first release.
 - **Description:** Personas work through a task together without a turn from the user, on durable workflows.
 - **Outcome:** _to be defined_
 - **Scope (in):** _to be defined_
-- **Depends on:** 002, and the durable run engine built in 007 (C-10).
+- **Depends on:** 002, 007 (the durable run engine it builds under C-10).
 - **Notes:** The constitution names durable workflows for multi-persona runs. How approvals
   pause a run is open (Q2).
 
@@ -862,7 +954,7 @@ first release.
 - **Description:** Memory shared across personas, and persona changes proposed by the persona itself.
 - **Outcome:** _to be defined_
 - **Scope (in):** _to be defined_
-- **Depends on:** 001 US4.
+- **Depends on:** 001 (US4).
 - **Governed by:** C-02.
 
 ### 005 — Multi-user accounts, sharing and roles [status: undecided]
@@ -878,7 +970,7 @@ first release.
 - **Description:** Notion, Google Drive and similar as indexed knowledge, not only as live tools.
 - **Outcome:** _to be defined_
 - **Scope (in):** _to be defined_
-- **Depends on:** 001 US3.
+- **Depends on:** 001 (US3).
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
@@ -897,12 +989,16 @@ first release.
   request through the 009 guarded outbound path.
 - **Scope (out):** OAuth for model providers; multi-user (005); service presets in code
   (Q12); stdio servers; separate sign-ins to one server per persona.
-- **Depends on:** 001 US3 (tool sources), 009 (credential storage, key rotation, outbound
-  rules), R11 (write tools behind approval).
+- **Depends on:** none.
 - **Governed by:** C-02, C-06, C-11.
-- **Spec dir:** `specs/010-oauth-tool-sources/` (spec, plan, research, data model, threat
-  model T1–T11, contract, quickstart, 50 tasks in 6 PRs).
-- **Notes:** added 2026-11-07 with the Q12 revision; specced the same day. Owner
+- **Spec dir:** specs/010-oauth-tool-sources/
+- **Notes:** ~~Previously listed as needing 001 (US3 tool sources), 009 (credential storage, key rotation,
+  outbound rules), R11.~~ Revised 2026-11-12 (owner): 010 built only on parts that were
+  already finished when it was verified: 001 US3 (tool sources), 009's credential storage,
+  key rotation and guarded outbound path, and stage R11 (write tools behind approval). It
+  does not wait for 001 or 009 as a whole, so the dependency field is now "none". The spec dir holds
+  spec, plan, research, data model, threat model T1–T11, contract, quickstart, and 50 tasks
+  in 6 PRs. Added 2026-11-07 with the Q12 revision; specced the same day. Owner
   clarifications 2026-11-07: shared sign-in per MCP server, one auth method per source,
   owner-entered clients in scope. No new dependency. Each PR changes tool behaviour, so it
   needs the owner's recorded comment review (Q14). **Order (owner, 2026-11-07): next,
@@ -939,30 +1035,35 @@ first release.
   planted instructions in documents, tool results and memory, upload limits, deletion and
   logging; file/history inventory and secrets scan; licence and dependency review.
 - **Scope (out):** service-specific connector configuration (R13); multi-user (005).
-- **Depends on:** 001 (R3, R4).
+- **Depends on:** 001 (R3 and R4).
 - **Governed by:** C-02, C-06, C-11, C-13.
-- **Spec dir:** [specs/009-security-hardening/](specs/009-security-hardening/spec.md). The
-  release decision is `threat-model.md` (50 rows); there are 88 tasks, test-first, and the
-  write-tool review record (T078) comes last.
-- **Notes:** gates R11 and R12; resolves Q8. The author of the code under review is not
+- **Spec dir:** specs/009-security-hardening/
+- **Notes:** [Spec](../../specs/009-security-hardening/spec.md). The release decision is
+  `threat-model.md` (~~50~~ 63 rows on 2026-11-12); there are 88 tasks, test-first, and the write-tool review
+  record (T078) comes last. Gates R11 and R12; resolves Q8. The author of the code under review is not
   the reviewer (constitution). Owner clarifications 2026-11-07: the owner's recorded PR
   review counts as the non-author review while the code is agent-written (Q14); encryption-key
   rotation is built before release, not accepted as a risk; the history review covers this
   repo's full history~~, plus the published tree if Q10 picks a fresh repo~~ (Q10 resolved
-  2026-11-11: keep this repo and rewrite its history before going public). No hardening code
+  2026-11-11: keep this repo and rewrite its history before going public; revised the same
+  day: the repo stays private for now and going public waits for the demand gate). No hardening code
   until the owner reviews the spec (handoff §4).
-- **Progress (2026-11-07):**
-  - Built in PRs #21–#25, #27, #28 and the part 8 PR (write-tool gate). Every closed row has
-    a test shown to fail with its control removed (`reviews/removal-checks.md`).
-  - Threat model: 46 rows closed and 2 accepted (I4, D4). L2 stays open for history: author
-    emails and a deploy URL in 2 commits, ~~pending **Q10**~~ waiting on the history
-    rewrite step in the R12 checklist (Q10 resolved 2026-11-11). P7 is deferred to R11.
-  - Release checks run in CI (`.github/workflows/security.yml`): secrets scan, licence
-    check and dependency audit.
-  - **Review passed (2026-11-07):** the owner's comment reviews of #27 and #29 are recorded
-    in `reviews/write-tools.md`; R11 is unlocked.
-  - **Remaining:** ~~Q10, which decides L2 (history).~~ L2 (history), waiting on the
-    history rewrite step in the R12 checklist (Q10 resolved 2026-11-11).
+  **Progress (2026-11-07):** (1) Built in PRs #21–#25, #27, #28 and the part 8 PR
+  (write-tool gate). Every closed row has a test shown to fail with its control removed
+  (`reviews/removal-checks.md`). (2) Threat model: 46 rows closed and 2 accepted (I4, D4).
+  L2 stays open for history: author emails and a deploy URL in 2 commits, ~~pending
+  **Q10**~~ waiting on the history rewrite step in the R12 checklist (Q10 resolved
+  2026-11-11). P7 is deferred to R11. (3) Release checks run in CI
+  (`.github/workflows/security.yml`): secrets scan, licence check and dependency audit.
+  (4) **Review passed (2026-11-07):** the owner's comment reviews of #27 and #29 are
+  recorded in `reviews/write-tools.md`; R11 is unlocked. (5) **Remaining:** ~~Q10, which
+  decides L2 (history).~~ L2 (history), waiting on the history rewrite step in the R12
+  checklist (Q10 resolved 2026-11-11).
+  **Progress (2026-11-12):** `pnpm threat-model:status` reports 63 rows: 60 closed, 2
+  accepted (I4, D4), 1 open (L2). Rows I6–I8 (safe Markdown replies) were added and closed
+  in #54. 012's rows SR1–SR14 are not merged in yet (012 T062). Open tasks: T079 (quickstart
+  S-V1–S-V11), T080 (roadmap update to `implemented`), T081 (threat-model status must exit
+  0, which needs L2 closed, so it waits on a future public release under the revised Q10).
 
 ### Research and writing
 
@@ -975,11 +1076,11 @@ first release.
 - **Scope (in):** start/stop runs, visible steps, captured pages, cited brief, per-run
   limits, promote sources to knowledge with approval, durable runs, run history.
 - **Scope (out):** several personas researching together (003), images/video, non-English.
-- **Depends on:** 001 (US3 live tools). Builds the durable run engine itself (C-10).
+- **Depends on:** 001 (US3 live tools).
 - **Governed by:** C-01, C-02, C-06, C-08, C-10.
 - **Spec dir:** specs/007-research-runs/
-- **Artifacts:** research briefs are stored as artifacts (011, added 2026-11-07).
-- **Notes:** Defaults chosen while the owner was undecided are listed in the spec's
+- **Notes:** Builds the durable run engine itself (C-10). Artifacts: research briefs are
+  stored as artifacts (011, added 2026-11-07). Defaults chosen while the owner was undecided are listed in the spec's
   Clarifications and can be revisited with `/speckit-clarify`.
   Plan (2026-10-24): `plan.md` starts with the one-day spike (research R1); tasks wait for
   the spike result and for R3. Run-scoped search grants are recorded in the plan's
@@ -995,10 +1096,10 @@ first release.
 - **Scope (in):** books, outlines, chapter drafts and revisions as proposals, version
   history, Markdown export, story bible with continuity flags, characters from personas.
 - **Scope (out):** publishing, covers, EPUB/PDF/Word export, sharing with other people (005).
-- **Depends on:** 007, 001; US4 (several personas) depends on 002 rooms and 003.
+- **Depends on:** 007, 001.
 - **Governed by:** C-01, C-02, C-04, C-09.
 - **Spec dir:** specs/008-book-writing/
-- **Notes:** Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
+- **Notes:** US4 (several personas) depends on 002 rooms and 003. Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
   Chapters are stored as artifacts (011, added 2026-11-07).
 
 ### 011 — Artifacts [status: planned]
@@ -1014,54 +1115,48 @@ first release.
   R11); a data model that 007 reports and 008 chapters can store into.
 - **Scope (out):** sharing with other people (005); publishing; editing artifacts in place
   beyond creating a new version (_to be defined_ when specced).
-- **Depends on:** 001 (R11 write tools, storage).
+- **Depends on:** 001 (R11 write tools and storage).
 - **Notes:** Added 2026-11-07 (owner). 007 and 008 depend on it, so their data models
   should leave room for artifacts. Not part of the first release unless the owner decides
   otherwise. Spec dir to be created when specced.
 
-### 012 — Scheduled persona runs [status: specced]
+### 012 — Scheduled persona runs [status: in-progress]
 
 - **Description:** let the owner put a persona on a schedule, so it does recurring or
   goal-directed work while the owner is away. Later, groups (rooms) can be scheduled too.
-- **Outcome:** scheduled personas run unattended and safely:
-  - each scheduled time runs at most once, with no catch-up bursts, and crashed runs never
-    block a schedule;
-  - every tool call pauses with a deadline in a Runs inbox, with optional per-schedule
-    pre-approval of read tools;
-  - cost is bounded (turn cap, daily cap, its own rate limit, auto-pause);
-  - each run ends in a named state with a reason;
-  - the persona knows its schedule and continues from its previous run, can propose
-    schedules for the owner to accept, and can work toward a goal bounded at 1–20 runs;
-  - results reach the owner through an optional signed webhook.
-- **Scope (in):**
-  - schedules (cadence presets in an IANA zone, approval deadline, daily cap, Run now);
-  - a secret-protected tick for Vercel and self-hosting;
-  - runs as fresh conversations with grounding and citations;
-  - the Runs inbox, sidebar count and run banner;
-  - per-schedule read pre-approval (C-11 amendment, pending review);
-  - run awareness and continuity (`record_run_notes`);
-  - self-scheduling proposals (`propose_schedule`);
-  - goal mode;
-  - signed webhook delivery;
-  - threat-model rows SR1–SR14.
+- **Outcome:** scheduled personas run unattended and safely: (1) each scheduled time runs
+  at most once, with no catch-up bursts, and crashed runs never block a schedule; (2) every
+  tool call pauses with a deadline in a Runs inbox, with optional per-schedule pre-approval
+  of read tools; (3) cost is bounded (turn cap, daily cap, its own rate limit, auto-pause);
+  (4) each run ends in a named state with a reason; (5) the persona knows its schedule and
+  continues from its previous run, can propose schedules for the owner to accept, and can
+  work toward a goal bounded at 1–20 runs; (6) results reach the owner through an optional
+  signed webhook.
+- **Scope (in):** schedules (cadence presets in an IANA zone, approval deadline, daily cap,
+  Run now); a secret-protected tick for Vercel and self-hosting; runs as fresh
+  conversations with grounding and citations; the Runs inbox, sidebar count and run banner;
+  per-schedule read pre-approval (C-11 amendment, pending review); run awareness and
+  continuity (`record_run_notes`); self-scheduling proposals (`propose_schedule`); goal
+  mode; signed webhook delivery; threat-model rows SR1–SR14.
 - **Scope (out):** built-in email or push; group schedules until rooms (R7) ship (the model
   reserves a room target); research runs on a schedule (after 007); service presets in code
   (Q12).
-- **Depends on:** 001 (chat, citations, approvals), 009 (threat model, rate limits, secrets,
-  guarded outbound), 010 (reconnect state).
+- **Depends on:** 001, 009, 010.
 - **Governed by:** C-02, C-11 (pending amendment), C-12, C-13; constitution IV, VII.
-- **Spec dir:** `specs/012-scheduled-runs/`: spec, plan, research R1–R17 (an external gap
-  analysis of agent schedulers), data model, contracts, threat-model rows SR1–SR14,
-  quickstart Q1–Q21, and 86 tasks in 10 PRs.
-- **Notes:** Owner decisions 2026-11-11:
-  - pre-approval of read tools per schedule;
-  - build now, before R12's remaining items (stage R14);
-  - personas now, rooms later;
-  - webhook delivery in scope;
-  - all four awareness levels, including goal mode.
-
+- **Spec dir:** specs/012-scheduled-runs/
+- **Notes:** Depends on 001 for chat, citations and approvals; on 009 for the threat model, rate limits, secrets and guarded outbound; and on 010 for reconnect state. The spec dir holds spec, plan, research R1–R17 (an external gap analysis of
+  agent schedulers), data model, contracts, threat-model rows SR1–SR14, quickstart Q1–Q21,
+  and 86 tasks in 10 PRs. Owner decisions 2026-11-11: pre-approval of read tools per
+  schedule; build now, before R12's remaining items (stage R14); personas now, rooms later;
+  webhook delivery in scope; all four awareness levels, including goal mode.
   The database is the source of truth, with one tick every 15 minutes, which works on
   Vercel's Hobby plan (runs up to about 30 minutes late there). No new dependency.
+  **In progress (2026-11-12):** the spec (#57), PR1–PR8 (#58–#65), PR9a (#66)
+  and the review fixes (#67) are merged; PR9b (#68) is open. `tasks.md` on main: 69 of 86
+  checked (74 with #68). **Waiting on the owner's Q14 review:** #62 (per-schedule read
+  pre-approval, which ships switched off until T048 records the review), #63 (run
+  awareness), #65 (proposals and goal mode) and #67 (fixes from Grok App's review, relay
+  [internal ref]). The C-11 amendment stays "pending review" until T048 passes.
 
 ## Open Questions
 
@@ -1087,12 +1182,19 @@ first release.
   research and books come later.
 - ~~**Q10** — Release mechanics: make this repo public after a history review, or publish a
   fresh repo from a reviewed tree? Who approves the visibility change? **Recommended,
-  awaiting owner:** publish a fresh repo from a reviewed tree.~~ **Resolved 2026-11-11
+  awaiting owner:** publish a fresh repo from a reviewed tree.~~ ~~**Resolved 2026-11-11
   (owner):** keep this repo and clean (rewrite) its git history before making it public,
   rather than publishing a fresh repo. The rewrite is a step in the R12 release checklist,
   done last before going public, and needs the owner's explicit go for the force-push.
   Every open PR and clone must then be rebased or re-cloned. The owner approves the
-  visibility change.
+  visibility change.~~ **Revised 2026-11-11 (owner, interim for the current phase; relay
+  [internal ref], confirmed 2026-11-12):** "we'll just keep it private for right now." This repo
+  stays private. The private downstream version is built on it now (R13), without waiting
+  for a public release. The public open-core release is deferred, not abandoned: it waits
+  for the demand gate (customers defined and found). If and when it goes public, the
+  earlier mechanics still apply: keep this repo, rewrite its history last (owner's explicit
+  go for the force-push), and the owner approves the visibility change. Still open: Q11,
+  C-13's text, the written 009 hosting exception and the spend cap.
 - **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
   Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
@@ -1125,4 +1227,4 @@ first release.
 
 ---
 
-**Version**: 1.14.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-11
+**Version**: 1.15.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12

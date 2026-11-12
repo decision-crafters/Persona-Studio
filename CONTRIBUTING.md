@@ -17,7 +17,7 @@ Code PRs implement tasks from an agreed `tasks.md`. The project
 
 ## The roadmap
 
-[ROADMAP.md](ROADMAP.md) is changed only through the roadmap-write skill
+The [roadmap](.specify/memory/roadmap.md) is changed only through the roadmap-write skill
 (`.claude/skills/speckit-roadmap-write/SKILL.md`), which keeps its history and bumps its
 version. Don't edit it by hand.
 

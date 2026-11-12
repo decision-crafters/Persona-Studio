@@ -42,7 +42,7 @@ The studio lives under `/studio`.
   approved.
 - **Artifacts** (spec 011, backlog): one place for the files personas produce.
 
-See [ROADMAP.md](ROADMAP.md) for the full plan.
+See the [roadmap](.specify/memory/roadmap.md) for the full plan.
 
 ## Screenshots
 
