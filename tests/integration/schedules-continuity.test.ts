@@ -187,6 +187,30 @@ describe("run awareness and continuity (US8)", () => {
     expect(row.nextNote).toBeNull();
   });
 
+  it("a finished run's conversation is a normal chat again (Grok review)", async () => {
+    const { row } = await runAt(
+      FIRST,
+      scriptedModel("All quiet.", { summary: "Quiet." }),
+    );
+    expect(row.status).toBe("completed");
+    const model = scriptedModel("Hello.");
+    const res = await handleChat(
+      chatRequest({
+        conversationId: row.conversationId,
+        personaId,
+        message: {
+          id: `u-${randomUUID()}`,
+          role: "user",
+          parts: [{ type: "text", text: "Thanks" }],
+        },
+      }),
+      { db, ownerId, model },
+    );
+    await res.text();
+    expect(model.seen[0].tools).not.toContain("record_run_notes");
+    expect(model.seen[0].prompt).not.toContain("<scheduled_run>");
+  });
+
   it("record_run_notes isn't offered in a normal chat", async () => {
     const model = scriptedModel("Hello.");
     const conversationId = (await createConversation(db, ownerId, personaId))

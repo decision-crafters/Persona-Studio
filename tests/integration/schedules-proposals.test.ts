@@ -222,6 +222,82 @@ describe("schedule proposals (US9, SR13)", () => {
     );
   });
 
+  it("an update changes only what it sends: a goal stays a goal (Grok review, defect 2)", async () => {
+    const endsAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    const s = await createSchedule(db, ownerId, {
+      personaId,
+      name: "Index",
+      instructions: "Index the archive.",
+      cadence: { kind: "daily", at: "08:00" },
+      timeZone: "Europe/London",
+      mode: "goal",
+      goalText: "Finish the index.",
+      maxRuns: 5,
+      endsAt,
+    });
+    if (!s.ok) throw new Error(s.error.message);
+    // "Move it to 9am": only the cadence is sent.
+    const t = tool();
+    await t.tools.propose_schedule.execute!(
+      {
+        action: "update",
+        scheduleId: s.data.id,
+        cadence: { kind: "daily", at: "09:00" },
+      } as never,
+      { toolCallId: "call-move", messages: [] } as never,
+    );
+    const part = t.proposals.get("call-move")!;
+    expect(part.proposed).toEqual({ cadence: { kind: "daily", at: "09:00" } });
+    // The card's "before" shows what could change, the end date included.
+    expect(part.current).toMatchObject({
+      mode: "goal",
+      goalText: "Finish the index.",
+      maxRuns: 5,
+      endsAt,
+    });
+    const r = await decideScheduleProposal(db, ownerId, {
+      proposalId: part.proposalId,
+      decision: "accept",
+    });
+    expect(r.ok).toBe(true);
+    const [after] = await schedules();
+    expect(after).toMatchObject({
+      cadence: { kind: "daily", at: "09:00" },
+      mode: "goal",
+      goalText: "Finish the index.",
+      maxRuns: 5,
+      name: "Index",
+      instructions: "Index the archive.",
+    });
+    expect(after.endsAt?.toISOString()).toBe(endsAt);
+  });
+
+  it("refuses extra fields through the real chat path too", async () => {
+    const model = scriptedModel("I'll set that up.", {
+      toolName: "propose_schedule",
+      input: proposal({ toolIds: ["t1"] }),
+    });
+    const res = await handleChat(
+      chatRequest({
+        conversationId,
+        personaId,
+        message: {
+          id: `u-${randomUUID()}`,
+          role: "user",
+          parts: [{ type: "text", text: "Schedule it." }],
+        },
+      }),
+      { db, ownerId, model },
+    );
+    await res.text();
+    expect(
+      await db
+        .select()
+        .from(scheduleProposals)
+        .where(eq(scheduleProposals.personaId, personaId)),
+    ).toHaveLength(0);
+  });
+
   it("refuses an update to another persona's schedule", async () => {
     const other = (await createPersona(db, ownerId, { name: "Ash" })).id;
     const s = await createSchedule(db, ownerId, {

@@ -8,11 +8,11 @@ import { ToolCallError } from "../chat/tools";
 import { PROPOSE_SCHEDULE_TOOL } from "../mcp/policy";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import {
-  countScheduleProposalsSince,
   getSchedule,
   getScheduleProposal,
-  insertScheduleProposal,
+  insertScheduleProposalWithinLimit,
   moveScheduleProposal,
+  type ScheduleRow,
 } from "../repos/schedules";
 import { nextOccurrence } from "./cadence";
 import { now as clockNow } from "./clock";
@@ -32,7 +32,7 @@ import {
  * `propose_memory` pattern, C-12). A proposal carries a schedule's settings only, never
  * pre-approved tools or a webhook (strict validation refuses any other field), can only
  * change this persona's own schedules, and is limited to 5 per persona a day plus a
- * deployment-wide backstop. Accepting runs the normal schedule validation.
+ * per-owner backstop. Accepting runs the normal schedule validation.
  */
 export const PROPOSALS_PER_PERSONA_PER_DAY = 5;
 const DAY_MS = 86_400_000;
@@ -53,24 +53,43 @@ const cadenceInput = z.discriminatedUnion("kind", [
   }),
 ]);
 
-const toolInput = z.object({
-  action: z.enum(["create", "update"]),
-  scheduleId: z
-    .string()
-    .optional()
-    .describe("For an update: the id of one of your own schedules."),
-  name: z.string().describe("Short name, up to 80 characters."),
-  instructions: z.string().describe("What you should do on each run."),
-  cadence: cadenceInput.describe("Times are HH:MM in the time zone."),
-  timeZone: z.string().describe("IANA time zone, e.g. Europe/London."),
-  mode: z.enum(["recurring", "goal"]).optional(),
-  goalText: z.string().optional(),
-  maxRuns: z.number().int().optional().describe("Goal mode: 1–20."),
-  endsAt: z.string().optional().describe("Goal mode: optional ISO end date."),
-});
+/**
+ * The model-facing schema. Strict, so extra fields (pre-approved tools, a webhook, the
+ * owner's limits) fail the call in the chat path too, not just when `execute` is called
+ * directly (Grok review). Every setting is optional here: a create must send the four
+ * basics, and an update sends only what it changes.
+ */
+const toolInput = z
+  .object({
+    action: z.enum(["create", "update"]),
+    scheduleId: z
+      .string()
+      .optional()
+      .describe("For an update: the id of one of your own schedules."),
+    name: z
+      .string()
+      .optional()
+      .describe("Short name, up to 80 characters (required to create)."),
+    instructions: z
+      .string()
+      .optional()
+      .describe("What you should do on each run (required to create)."),
+    cadence: cadenceInput
+      .optional()
+      .describe("Times are HH:MM in the time zone (required to create)."),
+    timeZone: z
+      .string()
+      .optional()
+      .describe("IANA time zone, e.g. Europe/London (required to create)."),
+    mode: z.enum(["recurring", "goal"]).optional(),
+    goalText: z.string().optional(),
+    maxRuns: z.number().int().optional().describe("Goal mode: 1–20."),
+    endsAt: z.string().optional().describe("Goal mode: optional ISO end date."),
+  })
+  .strict();
 
 /**
- * The real check: the schedule rules, and nothing but a schedule's settings. The approval
+ * The real checks: the schedule rules, and nothing but a schedule's settings. The approval
  * deadline and daily cap are the owner's alone: a proposal can't set them (the owner can,
  * in the edits), so an update keeps the owner's values.
  */
@@ -79,24 +98,50 @@ const {
   maxRunsPerDay: _cap,
   ...proposableShape
 } = scheduleFieldShape;
-const proposalSchema = z
-  .object({
-    action: z.enum(["create", "update"]),
-    scheduleId: z.string().min(1).optional(),
-    ...proposableShape,
-  })
+const createSchema = z
+  .object({ action: z.literal("create"), ...proposableShape })
   .strict()
-  .refine(...goalModeRule)
-  .refine((v) => v.action === "create" || !!v.scheduleId, {
-    message: "An update needs the id of the schedule to change.",
-  });
+  .refine(...goalModeRule);
+/** An update names only what it changes; nothing it leaves out gets a default. */
+const updateSchema = z
+  .object({
+    action: z.literal("update"),
+    scheduleId: z.string().min(1),
+    name: scheduleFieldShape.name.optional(),
+    instructions: scheduleFieldShape.instructions.optional(),
+    cadence: scheduleFieldShape.cadence.optional(),
+    timeZone: scheduleFieldShape.timeZone.optional(),
+    mode: z.enum(["recurring", "goal"]).optional(),
+    goalText: z.string().trim().min(1).max(2000).nullable().optional(),
+    maxRuns: z.number().int().min(1).max(20).nullable().optional(),
+    endsAt: z.coerce.date().nullable().optional(),
+  })
+  .strict();
 
 const editsSchema = z.object(scheduleFieldShape).partial().strict();
 
-type Fields = Omit<z.infer<typeof proposalSchema>, "action" | "scheduleId">;
+const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 
-function storable(fields: Fields): Record<string, unknown> {
-  return { ...fields, endsAt: fields.endsAt?.toISOString() ?? null };
+/** A schedule's current settings, as the card's "before" and as the base of an update. */
+function currentSettings(s: ScheduleRow) {
+  return {
+    name: s.name,
+    instructions: s.instructions,
+    cadence: s.cadence,
+    timeZone: s.timeZone,
+    mode: s.mode,
+    goalText: s.goalText,
+    maxRuns: s.maxRuns,
+    endsAt: iso(s.endsAt),
+  };
+}
+
+function storable(fields: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(fields)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]),
+  );
 }
 
 export function createScheduleProposalTool(
@@ -107,62 +152,83 @@ export function createScheduleProposalTool(
   const proposals = new Map<string, ScheduleProposalPartData>();
   const proposeSchedule = tool({
     description:
-      "Propose a schedule for yourself (a new one, or a change to one of yours), for example to check something again later. The owner sees the exact settings on a card and decides; nothing runs until they accept.",
+      "Propose a schedule for yourself (a new one, or a change to one of yours), for example to check something again later. For a change, send only the settings that change. The owner sees the exact settings on a card and decides; nothing runs until they accept.",
     inputSchema: toolInput,
     execute: async (input, { toolCallId }) => {
-      const parsed = proposalSchema.safeParse(input);
+      const action = (input as { action?: unknown }).action;
+      const parsed =
+        action === "update"
+          ? updateSchema.safeParse(input)
+          : createSchema.safeParse(input);
       if (!parsed.success)
         throw new ToolCallError(
           parsed.error.issues[0]?.message ?? "Invalid schedule proposal.",
         );
-      const { action, scheduleId, ...fields } = parsed.data;
       const now = clockNow();
-      if (!nextOccurrence(fields.cadence, fields.timeZone, now, now))
-        throw new ToolCallError("That time has already passed.");
+      let proposed: Record<string, unknown>;
       let current: Record<string, unknown> | undefined;
-      if (action === "update") {
-        const s = await getSchedule(db, ownerId, scheduleId!);
+      let scheduleId: string | null = null;
+      if (parsed.data.action === "update") {
+        const { action: _a, scheduleId: id, ...sent } = parsed.data;
+        const s = await getSchedule(db, ownerId, id);
         if (!s || s.personaId !== ctx.personaId)
           throw new ToolCallError(
             "That schedule isn't one of this persona's schedules.",
           );
-        current = {
-          name: s.name,
-          instructions: s.instructions,
-          cadence: s.cadence,
-          timeZone: s.timeZone,
-          mode: s.mode,
-          goalText: s.goalText,
-          maxRuns: s.maxRuns,
+        proposed = storable(sent);
+        if (!Object.keys(proposed).length)
+          throw new ToolCallError("Say which settings should change.");
+        current = currentSettings(s);
+        scheduleId = s.id;
+        // Check the schedule as it would be after the change.
+        const pick = <K extends keyof typeof sent>(k: K, fallback: unknown) =>
+          sent[k] !== undefined ? sent[k] : fallback;
+        const after = {
+          mode: pick("mode", s.mode) as "recurring" | "goal",
+          goalText: pick("goalText", s.goalText) as string | null,
+          maxRuns: pick("maxRuns", s.maxRuns) as number | null,
+          cadence: pick("cadence", s.cadence) as ScheduleRow["cadence"],
+          timeZone: pick("timeZone", s.timeZone) as string,
         };
+        if (!goalModeRule[0](after))
+          throw new ToolCallError(goalModeRule[1].message);
+        if (!nextOccurrence(after.cadence, after.timeZone, now, now))
+          throw new ToolCallError("That time has already passed.");
+      } else {
+        const { action: _a, ...fields } = parsed.data;
+        if (!nextOccurrence(fields.cadence, fields.timeZone, now, now))
+          throw new ToolCallError("That time has already passed.");
+        proposed = storable(fields);
       }
-      const today = await countScheduleProposalsSince(
-        db,
-        ownerId,
-        ctx.personaId,
-        new Date(now.getTime() - DAY_MS),
-      );
-      if (today >= PROPOSALS_PER_PERSONA_PER_DAY)
-        throw new ToolCallError(
-          "Too many schedule proposals today; try again tomorrow.",
-        );
       const limited = await consumeRateLimit(db, ownerId, "schedule_proposal");
       if (!limited.ok)
         throw new ToolCallError(
           rateLimitMessage("schedule_proposal", limited.retryAfterSeconds),
         );
-      const proposed = storable(fields);
-      const row = await insertScheduleProposal(db, ownerId, {
-        personaId: ctx.personaId,
-        conversationId: ctx.conversationId,
-        messageId: ctx.messageId,
-        action,
-        scheduleId: scheduleId ?? null,
-        proposed,
-      });
+      // The per-persona count and the insert happen under one lock (Grok review).
+      const row = await insertScheduleProposalWithinLimit(
+        db,
+        ownerId,
+        {
+          personaId: ctx.personaId,
+          conversationId: ctx.conversationId,
+          messageId: ctx.messageId,
+          action: parsed.data.action,
+          scheduleId,
+          proposed,
+        },
+        {
+          limit: PROPOSALS_PER_PERSONA_PER_DAY,
+          since: new Date(now.getTime() - DAY_MS),
+        },
+      );
+      if (!row)
+        throw new ToolCallError(
+          "Too many schedule proposals today; try again tomorrow.",
+        );
       proposals.set(toolCallId, {
         proposalId: row.id,
-        action,
+        action: parsed.data.action,
         status: "proposed",
         ...(scheduleId ? { scheduleId } : {}),
         proposed,
@@ -232,13 +298,20 @@ export async function decideScheduleProposal(
     return fail("conflict", "This proposal was already decided");
 
   const settings = { ...proposal.proposed, ...(parsed.data.edits ?? {}) };
-  const result =
-    proposal.action === "create"
-      ? await createSchedule(db, ownerId, {
-          ...settings,
-          personaId: proposal.personaId,
-        })
-      : await updateOwnSchedule(db, ownerId, proposal, settings);
+  let result: ActionResult<ScheduleDTO>;
+  try {
+    result =
+      proposal.action === "create"
+        ? await createSchedule(db, ownerId, {
+            ...settings,
+            personaId: proposal.personaId,
+          })
+        : await updateOwnSchedule(db, ownerId, proposal, settings);
+  } catch (e) {
+    // Never leave a proposal "accepted" with nothing behind it (Grok review).
+    await moveScheduleProposal(db, ownerId, proposalId, "accepted", "proposed");
+    throw e;
+  }
   if (!result.ok) {
     await moveScheduleProposal(db, ownerId, proposalId, "accepted", "proposed");
     return result;
@@ -257,8 +330,9 @@ async function updateOwnSchedule(
     : null;
   if (!target || target.personaId !== proposal.personaId)
     return fail("not_found", "Schedule not found");
-  // Settings the proposal didn't mention keep their current values.
+  // Settings the proposal didn't mention keep their current values (Grok review, defect 2).
   return updateSchedule(db, ownerId, {
+    ...currentSettings(target),
     approvalDeadlineHours: target.approvalDeadlineHours,
     maxRunsPerDay: target.maxRunsPerDay,
     ...settings,

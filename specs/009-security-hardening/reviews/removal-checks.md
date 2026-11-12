@@ -364,3 +364,20 @@ checksummed before and after each check, and was identical.
 | SR14 | Started runs aren't counted (`schedules/run.ts`)                                    | `schedules-goal.test.ts`      | 4 failed: the count stayed at 0, so the maximum never applied           |
 | SR14 | `goalMet` also stops recurring schedules (`repos/schedules.ts`)                     | `schedules-goal.test.ts`      | 1 failed: a recurring schedule was stopped by a "goal met" report       |
 | SR14 | The tick ignores a passed end date (`schedules/tick.ts`)                            | `schedules-goal.test.ts`      | 1 failed: a goal past its end date started another run                  |
+
+### 2026-11-12, base `02f1437`, branch `012-review-fixes`
+
+Fixes from Grok App's ([agent]) review of #62, #63 and #65 (relay [internal ref]). Each touched file
+was checksummed before and after each check, and was identical. First pass: the Run now check
+was masked by the "goal finished" check; a test with the outcome cleared but the count used
+up now isolates it.
+
+| Row  | Control disabled                                                                          | Tests run                       | Result: failing tests                                                                     |
+| ---- | ----------------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| SR5  | `preapprovalsForConversation` doesn't require an active run (`repos/schedules.ts`)        | `schedules-preapproval.test.ts` | 1 failed: a pre-approved tool ran without a card in a finished run's conversation         |
+| SR12 | `scheduledRunContext` doesn't require an active run (`schedules/context.ts`)              | `schedules-continuity.test.ts`  | 1 failed: a finished run's conversation still got the block and the notes tool            |
+| SR13 | An update proposal fills in defaults for fields it didn't send (`schedules/proposals.ts`) | `schedules-proposals.test.ts`   | 1 failed: "move it to 9am" turned a goal into an endless recurring schedule               |
+| SR13 | The model-facing proposal schema isn't strict                                             | `schedules-proposals.test.ts`   | 1 failed: tool ids sent through the chat were dropped silently and a proposal was written |
+| SR14 | The tick starts runs for a goal that used its maximum (`schedules/tick.ts`)               | `schedules-goal.test.ts`        | 1 failed: a re-enabled, maxed-out goal ran again                                          |
+| SR14 | Run now ignores a used-up goal (`schedules/service.ts`)                                   | `schedules-goal.test.ts`        | 1 failed: Run now started a run past the maximum                                          |
+| SR14 | Re-enabling ignores a used-up goal                                                        | `schedules-goal.test.ts`        | 1 failed: a maxed-out goal was re-enabled                                                 |

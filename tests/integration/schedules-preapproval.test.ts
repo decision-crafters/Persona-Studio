@@ -21,6 +21,7 @@ import { createPersona } from "@/lib/server/repos/personas";
 import {
   attachConversation,
   claimOccurrence,
+  startRun,
 } from "@/lib/server/repos/schedules";
 import { insertAutoCall, listCalls } from "@/lib/server/repos/tool-calls";
 import { executeScheduledRun } from "@/lib/server/schedules/run";
@@ -308,6 +309,30 @@ describe("pre-approved read tools (SR5, SR6)", () => {
     expect((await dto(s.id)).preapprovals[0].state).toBe("needs_review");
   });
 
+  it("stops applying once the run has finished (Grok review, defect 1)", async () => {
+    const s = await schedule("Morning lookups", [lookupId]);
+    const { outcome, row } = await run(s);
+    expect(outcome).toBe("completed");
+    const before = lookups();
+    // The owner types into the finished run's conversation: that's a normal chat now.
+    const res = await handleChat(
+      chatRequest({
+        conversationId: row.conversationId,
+        personaId,
+        message: {
+          id: `u-${randomUUID()}`,
+          role: "user",
+          parts: [{ type: "text", text: ASK }],
+        },
+      }),
+      { db, ownerId, model },
+    );
+    await res.text();
+    expect(lookups()).toBe(before);
+    const calls = await listCalls(db, ownerId, row.conversationId!);
+    expect(calls.some((c) => c.status === "pending")).toBe(true);
+  });
+
   it("with the review literal off, every call pauses and pre-approval is refused", async () => {
     const s = await schedule("Morning lookups", [lookupId]);
     flag.on = false;
@@ -345,6 +370,14 @@ describe("pre-approved read tools (SR5, SR6)", () => {
       });
       const conversationId = (await createConversation(db, ownerId, personaId))
         .id;
+      // Pre-approval applies only while the run is going (Grok review, defect 1).
+      await startRun(
+        db,
+        ownerId,
+        claimed!.id,
+        NOW,
+        new Date(NOW.getTime() + 300_000),
+      );
       await attachConversation(db, ownerId, claimed!.id, conversationId);
       return conversationId;
     }

@@ -15,6 +15,7 @@ import {
   skipRun,
   type ScheduleRow,
   endGoal,
+  goalExhausted,
 } from "../repos/schedules";
 import { resolveDue, startOfLocalDay } from "./cadence";
 import { now as clockNow } from "./clock";
@@ -126,6 +127,11 @@ async function claimDue(
   // FR-042: a goal whose end date has passed stops here, with no catch-up run.
   if (s.mode === "goal" && s.endsAt && s.endsAt <= now) {
     await endGoal(db, ownerId, s.id);
+    return;
+  }
+  // A goal that has used its maximum never starts another run (Grok review, defect 3).
+  if (goalExhausted(s)) {
+    await endGoal(db, ownerId, s.id, "max_runs");
     return;
   }
   const due = resolveDue(s.cadence, s.timeZone, s.nextRunAt, now, s.createdAt);

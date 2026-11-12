@@ -55,6 +55,16 @@ for the owner's card.
 7. **Removal checks** for SR5 and SR6 are in
    [removal-checks.md](../../009-security-hardening/reviews/removal-checks.md).
 
+## Accepted risks
+
+- **Arguments can carry data out (Grok review, 2026-11-12).** A pre-approved read tool still
+  receives whatever arguments the model chooses, so planted text could make it put
+  something from the conversation into a lookup query sent to that tool's server. This
+  comes with letting any tool run without a card. It is limited to read tools the owner
+  chose for one schedule, on servers the owner connected. Every call is recorded
+  (`decided_by = 'schedule'`) and shown in the conversation. Pre-approve only tools whose
+  server you trust with what the persona knows.
+
 ## Record
 
 | Field    | Value                                                                                                 |

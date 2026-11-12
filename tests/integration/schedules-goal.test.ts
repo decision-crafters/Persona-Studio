@@ -203,6 +203,64 @@ describe("goal mode (US10, SR14)", () => {
     });
   });
 
+  it("a goal that used its maximum never starts another run (Grok review, defect 3)", async () => {
+    const s = await goalSchedule({ maxRuns: 1 });
+    await run(s, notes());
+    expect(await row(s.id)).toMatchObject({
+      runsCount: 1,
+      goalOutcome: "max_runs",
+    });
+    // Run now refuses.
+    const now = await runScheduleNow(
+      db,
+      ownerId,
+      { id: s.id },
+      { now: () => NOW, dispatch: async () => {} },
+    );
+    expect(now.ok).toBe(false);
+    if (!now.ok) expect(now.error.code).toBe("limit_exceeded");
+    // The count alone is enough, even with no outcome recorded.
+    await db
+      .update(personaSchedules)
+      .set({ goalOutcome: null })
+      .where(eq(personaSchedules.id, s.id));
+    const byCount = await runScheduleNow(
+      db,
+      ownerId,
+      { id: s.id },
+      { now: () => NOW, dispatch: async () => {} },
+    );
+    expect(byCount.ok).toBe(false);
+    if (!byCount.ok) expect(byCount.error.message).toMatch(/used all 1/);
+    // Re-enabling refuses until the maximum is raised.
+    const enable = await setScheduleEnabled(
+      db,
+      ownerId,
+      { id: s.id, enabled: true },
+      { now: () => NOW },
+    );
+    expect(enable.ok).toBe(false);
+    if (!enable.ok) expect(enable.error.code).toBe("limit_exceeded");
+    // Even if the row were enabled, the tick won't claim another run.
+    await db
+      .update(personaSchedules)
+      .set({ enabled: true, goalOutcome: null, nextRunAt: NOW })
+      .where(eq(personaSchedules.id, s.id));
+    await runTick(db, {
+      now: () => new Date(NOW.getTime() + DAY),
+      dispatch: async () => {},
+    });
+    const runs = await db
+      .select()
+      .from(scheduledRuns)
+      .where(eq(scheduledRuns.scheduleId, s.id));
+    expect(runs.filter((r) => r.status !== "skipped")).toHaveLength(1);
+    expect(await row(s.id)).toMatchObject({
+      enabled: false,
+      goalOutcome: "max_runs",
+    });
+  });
+
   it("re-enabling clears the outcome and keeps the count", async () => {
     const s = await goalSchedule();
     await run(s, notes(true));
