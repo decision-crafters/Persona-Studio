@@ -313,3 +313,20 @@ pre-approved schedule had no run yet; they now run it first.
 Per-use removal of the review literal (only the query, or only the approval) doesn't fail a
 test on its own: each use backs up the others, which is intended. The check above removes all of
 them together.
+
+### 2026-11-12, base `9561738`, branch `012-part6-awareness`
+
+Spec 012 row SR12 (planted text in a run's notes) and the FR-038 note lock. Each touched file
+was checksummed before and after each check, and was identical.
+
+Before these checks, the memory case in `schedules-continuity.test.ts` would have passed with no
+memory proposed at all (`every` on an empty list). It now also requires that a proposal was made.
+
+| Row    | Control disabled                                                                          | Tests run                                       | Result: failing tests                                                          |
+| ------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| SR12   | The "next time" note isn't escaped in `<scheduled_run>` (`lib/server/ai/instructions.ts`) | `schedules-continuity.test.ts`                  | 1 failed: a note's `</previous_notes>` reached the next run's prompt unescaped |
+| SR12   | The summary isn't escaped in `<scheduled_run>`                                            | `tests/unit/instructions-scheduled-run.test.ts` | 1 failed: a planted summary closed the fence and opened `<rules>`              |
+| SR12   | `record_run_notes` doesn't cut notes to 1,000 characters (`ai/run-notes-tool.ts`)         | `schedules-continuity.test.ts`                  | 1 failed: a 1,500-character summary wasn't stored as 1,000                     |
+| SR12   | `approvalFor` approves exposed tools without a card (`mcp/policy.ts`)                     | `schedules-continuity.test.ts`                  | 1 failed: a note telling the next run to write made it write a note            |
+| SR12   | Memory proposals are inserted as accepted (`repos/memory.ts`)                             | `schedules-continuity.test.ts`                  | 1 failed: a planted note's memory was accepted without the owner               |
+| FR-038 | `updateNextNote` doesn't check for a later started run (`repos/schedules.ts`)             | `schedules-continuity.test.ts`                  | 1 failed: a note was edited after the next run had already used it             |

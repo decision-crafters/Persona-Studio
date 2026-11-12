@@ -1,0 +1,54 @@
+import "server-only";
+import type { Db } from "../db/client";
+import type { ScheduledRunBlock } from "../ai/instructions";
+import {
+  getSchedule,
+  previousStartedRun,
+  runForConversation,
+  type RunRow,
+} from "../repos/schedules";
+import { describeCadence, localTimeLabel } from "./cadence";
+
+/**
+ * What a scheduled run is told about itself (012 FR-036, FR-038; T069). Found only through
+ * the run that owns the conversation, so a normal chat gets nothing. The previous notes are
+ * the last run of the same schedule that actually started.
+ */
+export type ScheduledRunContext = { run: RunRow; block: ScheduledRunBlock };
+
+export async function scheduledRunContext(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+): Promise<ScheduledRunContext | null> {
+  const run = await runForConversation(db, ownerId, conversationId);
+  if (!run) return null;
+  const schedule = run.scheduleId
+    ? await getSchedule(db, ownerId, run.scheduleId)
+    : null;
+  const tz = schedule?.timeZone ?? "UTC";
+  const previous = run.scheduleId
+    ? await previousStartedRun(db, ownerId, run.scheduleId, run.runNumber)
+    : null;
+  return {
+    run,
+    block: {
+      scheduleName: schedule?.name ?? run.scheduleName,
+      cadence: schedule
+        ? describeCadence(schedule.cadence, tz)
+        : "schedule deleted",
+      runNumber: run.runNumber,
+      // Goal mode (maximum runs, goal text, goalMet) arrives with 012 PR8.
+      maxRuns: null,
+      goalText: null,
+      previous: previous
+        ? {
+            at: localTimeLabel(previous.scheduledFor, tz),
+            status: previous.status.replace(/_/g, " "),
+            summary: previous.summary,
+            nextNote: previous.nextNote,
+          }
+        : null,
+    },
+  };
+}

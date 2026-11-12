@@ -48,6 +48,14 @@ export async function setSchedulePreapprovals(input: {
     core.setSchedulePreapprovals(await getDb(), o.ownerId, input),
   );
 }
+export async function updateRunNote(input: {
+  runId: string;
+  nextNote: string | null;
+}) {
+  return withOwner(async (o) =>
+    core.updateRunNote(await getDb(), o.ownerId, input),
+  );
+}
 export async function listRuns(input: {
   filter?: "needs_you" | "problems" | "all";
   personaId?: string;

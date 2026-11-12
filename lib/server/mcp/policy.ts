@@ -154,18 +154,28 @@ export function scheduleApprovalFor(
 export const PROPOSE_MEMORY_TOOL = "propose_memory";
 
 /**
+ * The internal run-notes tool (012 FR-037). Offered only in a scheduled run; it writes that
+ * run's own summary and note, which the next run reads as untrusted notes (SR12).
+ */
+export const RECORD_RUN_NOTES_TOOL = "record_run_notes";
+
+/** Built-in tools that need no card: they change nothing the owner hasn't seen. */
+const CARDLESS_TOOLS = new Set([PROPOSE_MEMORY_TOOL, RECORD_RUN_NOTES_TOOL]);
+
+/**
  * Approval for any tool the model calls in chat (roadmap C-12). `propose_memory` needs
  * no tool card: it only writes a `proposed` row with no effect until the owner accepts
- * the memory proposal card, which is its approval. It is matched by exact name and only
- * when no MCP policy claims that name; every other tool goes through `approvalFor`,
- * so a tool without a policy stays denied.
+ * the memory proposal card, which is its approval. `record_run_notes` (012) only writes
+ * the current run's notes, and is offered only in scheduled runs. Both are matched by
+ * exact name and only when no MCP policy claims that name; every other tool goes through
+ * `approvalFor`, so a tool without a policy stays denied.
  */
 export function chatApprovalFor(
   toolName: string,
   policy: PolicyTool | undefined,
   schedule?: { pre: SchedulePreapproval | undefined; reviewed: boolean },
 ): ToolApprovalStatus {
-  if (toolName === PROPOSE_MEMORY_TOOL && !policy) return "not-applicable";
+  if (CARDLESS_TOOLS.has(toolName) && !policy) return "not-applicable";
   if (schedule)
     return scheduleApprovalFor(policy, schedule.pre, schedule.reviewed);
   return approvalFor(policy);

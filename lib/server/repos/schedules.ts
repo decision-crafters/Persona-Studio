@@ -337,6 +337,104 @@ export async function finishRun(
   return rows.length > 0;
 }
 
+/**
+ * The run before `runNumber` that actually started, for the next run's notes (012 FR-038).
+ * Skipped runs never started, so they have no notes and are passed over.
+ */
+export async function previousStartedRun(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  runNumber: number,
+) {
+  const [row] = await db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.scheduleId, scheduleId),
+        lt(scheduledRuns.runNumber, runNumber),
+        sql`${scheduledRuns.startedAt} is not null`,
+      ),
+    )
+    .orderBy(desc(scheduledRuns.runNumber))
+    .limit(1);
+  return row ?? null;
+}
+
+/** `record_run_notes`: only while the run is going or waiting for the owner. */
+export async function setRunNotes(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  notes: { summary: string; nextNote: string | null },
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set(notes)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        inArray(scheduledRuns.status, ["running", "awaiting_approval"]),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+/** A summary from the reply when the run recorded none (FR-037). */
+export async function setRunSummaryIfEmpty(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  summary: string,
+) {
+  await db
+    .update(scheduledRuns)
+    .set({ summary })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        isNull(scheduledRuns.summary),
+      ),
+    );
+}
+
+/**
+ * The owner edits or clears a run's "next time" note (FR-038), only until a later run of
+ * the same schedule has started: after that the note has already been used. One
+ * conditional update, so a run starting at the same moment can't be missed.
+ */
+export async function updateNextNote(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  nextNote: string | null,
+): Promise<RunRow | "not_found" | "conflict"> {
+  const [run] = await db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(eq(scheduledRuns.ownerId, ownerId), eq(scheduledRuns.id, runId)),
+    );
+  if (!run) return "not_found";
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ nextNote })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        sql`not exists (select 1 from scheduled_runs later where later.schedule_id = ${scheduledRuns.scheduleId} and later.run_number > ${scheduledRuns.runNumber} and later.started_at is not null)`,
+      ),
+    )
+    .returning();
+  return rows[0] ?? "conflict";
+}
+
 /** The schedule's run that still holds it, if any (FR-013). */
 export async function activeRunFor(
   db: Db,
