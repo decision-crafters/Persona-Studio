@@ -57,7 +57,7 @@ A single Next.js app at the repo root:
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `CRON_SECRET` (commented, placeholder only) and `RATE_LIMIT_SCHEDULED_RUN=30` with comments to `.env.example`; document both in the env table of `README.md` as optional (PR1)
+- [x] T001 _(Done in PR1: `CRON_SECRET` and the two new limits in `.env.example`, and the README env row. The env name is `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.)_ Add `CRON_SECRET` (commented, placeholder only) and `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR=30` with comments to `.env.example`; document both in the env table of `README.md` as optional (PR1)
 - [ ] T002 [P] Add an injectable clock helper for tests (`now()` override), used by schedules code and tests, in `lib/server/schedules/clock.ts` (PR1)
 - [ ] T003 [P] Extend the fake MCP server with a switch that changes `lookup_note`'s description at runtime (for fingerprint-change tests) in `tests/fake-mcp/server.ts` (PR5 prerequisite, can land in PR1)
 
@@ -69,16 +69,16 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T004 [P] Write `tests/integration/schedules-schema.test.ts`. It covers:
+- [x] T004 _(Done in PR1 as `tests/integration/schedules-repo.test.ts`. There is no `conversations.scheduled_run_id`: the run links to its conversation through a unique `scheduled_runs.conversation_id`, set null on delete, which avoids a circular foreign key.)_ [P] Write `tests/integration/schedules-schema.test.ts`. It covers:
   - `persona_schedules` checks: `target_kind = 'persona'` requires `persona_id`, and `room_id` must be null (US6 reservation);
   - name unique per persona, case-insensitive;
   - the unique (`schedule_id`, `occurrence`) on `scheduled_runs` rejects a second insert;
-  - `conversations.scheduled_run_id` unique;
+  - `scheduled_runs.conversation_id` unique;
   - the rate-limit action check accepts `scheduled_run`.
 
   (PR1)
 
-- [ ] T005 [P] Write the cascade cases in `tests/integration/deletion.test.ts`:
+- [x] T005 _(Done in PR1, in `tests/integration/schedules-repo.test.ts`. The existing `deletion.test.ts` already checks every table with `persona_id` after a persona delete.)_ [P] Write the cascade cases in `tests/integration/deletion.test.ts`:
   - deleting a persona removes its schedules, pre-approvals, runs and run conversations;
   - deleting a schedule cancels its queued runs (`cancelled`, `schedule_deleted`) and keeps past runs with `schedule_id` null;
   - deleting a tool removes its pre-approvals.
@@ -103,7 +103,7 @@ A single Next.js app at the repo root:
 
 ### Implementation
 
-- [ ] T008 Add to `lib/server/db/schema.ts`:
+- [x] T008 _(Done in PR1: migration `drizzle/0007_scheduled_runs.sql`. All feature tables land now, including `schedule_proposals` and the delivery columns, which are registered in `SECRET_COLUMNS`.)_ Add to `lib/server/db/schema.ts`:
   - `persona_schedules`:
     - `id` text pk, `owner_id` text fk `user` cascade;
     - `target_kind` enum `persona|room`, with a check that `persona` requires `persona_id` and `room_id` is null;
@@ -122,12 +122,12 @@ A single Next.js app at the repo root:
     - `scheduled_for`, `started_at`, `finished_at`, `lease_until`, `approval_deadline`;
     - indexes (`owner_id`, `status`) and (`schedule_id`, `scheduled_for` desc).
   - `tool_calls.decided_by` enum `owner|schedule` nullable; `tool_calls.schedule_id` fk set null.
-  - `conversations.scheduled_run_id` unique fk set null.
+  - unique `scheduled_runs.conversation_id`, set null on conversation delete (no column on `conversations`).
   - Add `scheduled_run` to the rate-limit action check.
 
   Then `pnpm db:generate` to `drizzle/0007_scheduled_runs.sql`, keeping the journal tag in sync. (PR1)
 
-- [ ] T009 Implement the owner-scoped repo `lib/server/repos/schedules.ts` (`ownerId` first):
+- [x] T009 _(Done in PR1: `lib/server/repos/schedules.ts`.)_ Implement the owner-scoped repo `lib/server/repos/schedules.ts` (`ownerId` first):
   - schedule CRUD;
   - `claimOccurrence` (`INSERT … ON CONFLICT DO NOTHING RETURNING`);
   - `advanceNextRun` (`UPDATE … WHERE next_run_at = $old`);
@@ -139,8 +139,8 @@ A single Next.js app at the repo root:
 
   (PR1)
 
-- [ ] T010 Extend `lib/server/persona-delete.ts` so schedules, runs and run conversations are deleted with the persona. Add schedule deletion (cancel queued runs) to the repo. (PR1)
-- [ ] T011 Add `scheduled_run` (default 30 per hour, `RATE_LIMIT_SCHEDULED_RUN`) to `lib/server/rate-limit.ts`. (PR1)
+- [x] T010 _(Done in PR1 with no code change: personas cascade to schedules, runs and run conversations, as the test proves. Schedule deletion with cancellation is `deleteSchedule` in the repo.)_ Extend `lib/server/persona-delete.ts` so schedules, runs and run conversations are deleted with the persona. Add schedule deletion (cancel queued runs) to the repo. (PR1)
+- [x] T011 _(Done in PR1: `scheduled_run` (30 an hour) and a deployment-wide `schedule_proposal` backstop (20 a day). The per-persona limit of 5 a day is counted from proposals in PR8.)_ Add `scheduled_run` (default 30 per hour, `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`) to `lib/server/rate-limit.ts`. (PR1)
 - [ ] T012 Implement `lib/server/schedules/cadence.ts` with `Intl.DateTimeFormat` offsets and no dependency. Rules:
   - DST gap: first valid minute after it;
   - DST overlap: first instance only;
@@ -183,7 +183,7 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
   (PR3)
 
 - [ ] T015 [P] [US1] Write `tests/integration/schedules-run.test.ts`:
-  - `executeScheduledRun` with the mock model creates the conversation (title, `scheduled_run_id`), the first message is the instructions with `trigger: 'schedule'`, the reply cites [1], and the status is `completed`;
+  - `executeScheduledRun` with the mock model creates the conversation (title, linked as the run's `conversation_id`), the first message is the instructions with `trigger: 'schedule'`, the reply cites [1], and the status is `completed`;
   - a second call for the same run does nothing (conditional start);
   - a missing model key gives `failed: provider_not_configured`.
 
@@ -201,7 +201,7 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
 - [ ] T018 [US1] Implement `executeScheduledRun(db, runId)` in `lib/server/schedules/run.ts`:
   1. owner from `getDeploymentOwnerId`;
   2. `startRun`;
-  3. `createConversation` titled "Scheduled · {schedule_name} · {local date}" with `scheduled_run_id`;
+  3. `createConversation` titled "Scheduled · {schedule_name} · {local date}" and links it as the run's `conversation_id`;
   4. `runChatTurn` with `AbortSignal.timeout(300_000)`, reading the stream to the end;
   5. status from the database;
   6. fixed reasons only.
@@ -306,7 +306,7 @@ completes it, while a second run expires with zero tool executions (quickstart Q
 ### Implementation
 
 - [ ] T034 [US2] In `lib/server/schedules/run.ts`, set `awaiting_approval` and `approval_deadline` when the turn ends with pending calls. (PR3)
-- [ ] T035 [US2] In `runChatTurn` (`lib/server/chat/handle-chat.ts`): when the conversation has `scheduled_run_id` and a resumed turn ends, call `finishRun` (completed or failed). Never touch other runs. (PR3)
+- [ ] T035 [US2] In `runChatTurn` (`lib/server/chat/handle-chat.ts`): when the conversation belongs to a run (`scheduled_runs.conversation_id`) and a resumed turn ends, call `finishRun` (completed or failed). Never touch other runs. (PR3)
 - [ ] T036 [US2] Implement the expiry sweep in `lib/server/schedules/tick.ts`, reusing the decline path's part rewrite from `lib/server/chat/handle-chat.ts`. Extract a shared `declinePendingApprovals(db, ownerId, conversationId, reason)` if needed. (PR4)
 
 **Checkpoint**: unattended runs never stall silently and never act without approval.
@@ -369,7 +369,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 ### Implementation
 
 - [ ] T045 [US3] Add `scheduleApprovalFor(policy, preApproval)` and `SCHEDULE_PREAPPROVAL_REVIEWED = false` in `lib/server/mcp/policy.ts`. Update the comments that say every call stops for approval. (PR5)
-- [ ] T046 [US3] In `lib/server/chat/tools.ts` and `runChatTurn`: build the pre-approved set on the server from `conversations.scheduled_run_id` → schedule → `schedule_tool_preapprovals` (current fingerprints). Use `scheduleApprovalFor` in `toolApproval`. In `execute`, when no row exists and the call is pre-approved, call `insertAutoCall` in `lib/server/repos/tool-calls.ts` (`running`, `decided_by = 'schedule'`, `schedule_id`, `ON CONFLICT DO NOTHING`); only the inserter runs the tool. Set `decided_by = 'owner'` in `decideCall`. (PR5)
+- [ ] T046 [US3] In `lib/server/chat/tools.ts` and `runChatTurn`: build the pre-approved set on the server from the run found by `scheduled_runs.conversation_id` → schedule → `schedule_tool_preapprovals` (current fingerprints). Use `scheduleApprovalFor` in `toolApproval`. In `execute`, when no row exists and the call is pre-approved, call `insertAutoCall` in `lib/server/repos/tool-calls.ts` (`running`, `decided_by = 'schedule'`, `schedule_id`, `ON CONFLICT DO NOTHING`); only the inserter runs the tool. Set `decided_by = 'owner'` in `decideCall`. (PR5)
 - [ ] T047 [US3] Add `setSchedulePreapprovals` to the service and actions: read tools of that persona only, refusing drifted ones, `forbidden` while the flag is false, storing current fingerprints. (PR5)
 - [ ] T048 [US3] Create `specs/012-scheduled-runs/reviews/preapproval.md` (the review record: scope, threat rows SR5–SR7, links to the tests, the owner's GitHub review link and date). Set `SCHEDULE_PREAPPROVAL_REVIEWED = true` only after the owner's recorded review says passed. (PR5)
 
@@ -403,7 +403,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 - [ ] T053 [US3] Add the pre-approval checklist (enabled read tools with their source, "Needs review" for changed ones) to `components/schedules-panel.tsx`. Hide it, with a note, while the flag is false.
 - [ ] T054 [US4] Build `app/(studio)/runs/page.tsx` and `components/runs-inbox.tsx`: "Needs you", "Problems", "History"; persona and status filters; fixed reason sentences; conversation links; the empty state.
 - [ ] T055 [US2] Add the sidebar "Runs" link with the waiting count in `components/studio-sidebar.tsx`. Its accessible name reads "Runs, N waiting for you". It refreshes on navigation and every 60 seconds while the page is visible.
-- [ ] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations with `scheduled_run_id`. Add the "Scheduled" label in the chat history list.
+- [ ] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations that belong to a run. Add the "Scheduled" label in the chat history list.
 - [ ] T057 [US3] Render "Pre-approved by schedule {name}" (`decided_by = 'schedule'`) and "Expired, not run" (no buttons) on approval cards in `components/chat/tool-call-card.tsx`.
 
 - [ ] T080 [P] [US10] Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
@@ -447,7 +447,7 @@ Q17).
 ### Implementation
 
 - [ ] T069 [US8] Implement `lib/server/schedules/context.ts` (build the block data from the run and the previous run of the same schedule). Add the optional `scheduledRun` input to `buildInstructions` in `lib/server/ai/instructions.ts`, using the existing escaping.
-- [ ] T070 [US8] Add the built-in `record_run_notes({ summary, nextTime?, goalMet? })` tool in `lib/server/chat/tools.ts`, offered only when the conversation has `scheduled_run_id`. It has no card (the `propose_memory` pattern in `lib/server/mcp/policy.ts`) and writes the run's notes. Set `run_number` at claim time in `lib/server/schedules/tick.ts` and for Run now.
+- [ ] T070 [US8] Add the built-in `record_run_notes({ summary, nextTime?, goalMet? })` tool in `lib/server/chat/tools.ts`, offered only when the conversation belongs to a run (`scheduled_runs.conversation_id`). It has no card (the `propose_memory` pattern in `lib/server/mcp/policy.ts`) and writes the run's notes. Set `run_number` at claim time in `lib/server/schedules/tick.ts` and for Run now.
 - [ ] T071 [US8] Add `updateRunNote` to the service and actions (`lib/server/schedules/service.ts`, `lib/server/actions/schedules.ts`).
 
 ---
@@ -553,7 +553,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
   - the `vercel.json` schedule and the legacy `crons` fallback;
   - Hobby limits (every 15 minutes, up to about 30 minutes late);
   - self-hosting: any scheduler sending `POST /api/schedules/tick` with the bearer;
-  - `RATE_LIMIT_SCHEDULED_RUN`.
+  - `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.
 - [ ] T061 [P] Add "Schedules and runs" to `README.md` (what it does, the approval behaviour, pre-approval of read tools) and a screenshot regenerated with `pnpm screenshots` (`tests/screenshots/readme.spec.ts`, synthetic data).
 - [ ] T062 Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
 - [ ] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.

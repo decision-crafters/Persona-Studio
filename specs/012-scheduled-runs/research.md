@@ -123,7 +123,7 @@ Sources:
   - per-run: the chat turn's 5-step cap and `AbortSignal.timeout(5 min)`;
   - per-schedule: `max_runs_per_day`, counted in the schedule's time zone;
   - deployment-wide: a new rate-limit action `scheduled_run` (default 30 per hour,
-    `RATE_LIMIT_SCHEDULED_RUN`), checked when a run is claimed;
+    `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`), checked when a run is claimed;
   - auto-pause after 3 consecutive `failed` or `expired` runs, with the reason stored.
 - **Rationale**: LangSmith's warning about forgotten crons; constitution VII (budgets enforced
   on the server); keeping the interactive `chat_reply` allowance for the owner.
@@ -166,7 +166,7 @@ Sources:
   `executeScheduledRun(db, runId)`:
   1. gets the owner (`getDeploymentOwnerId`);
   2. creates the conversation (`createConversation`, title "Scheduled · {name} · {date}",
-     `scheduled_run_id` set);
+     linked as the run's `conversation_id`);
   3. calls `runChatTurn` with the instructions as the user message (metadata `trigger:
 'schedule'`) and `AbortSignal.timeout(5 min)`;
   4. reads the stream to the end;
@@ -186,7 +186,7 @@ Sources:
     `claimCall` keeps it at most once. Tests also assert:
     - approving in an old run's conversation affects only that run;
     - a mutated argument set is refused.
-  - **Finishing the run**: `runChatTurn` sees `conversations.scheduled_run_id` and finishes
+  - **Finishing the run**: `runChatTurn` sees the run found by `scheduled_runs.conversation_id` and finishes
     the run when the resumed turn ends.
 - **Rationale**: arXiv 2609.21081's defences: show the canonical operation, compare at use
   time, serialise continuations.

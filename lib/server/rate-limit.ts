@@ -10,7 +10,12 @@ import { rateLimitCounters } from "./db/schema";
  * the update only applies while the count is below the limit.
  */
 export type RateAction =
-  "chat_reply" | "tool_execution" | "source_ingest" | "oauth_sign_in";
+  | "chat_reply"
+  | "tool_execution"
+  | "source_ingest"
+  | "oauth_sign_in"
+  | "scheduled_run"
+  | "schedule_proposal";
 
 const CONFIG: Record<
   RateAction,
@@ -40,6 +45,22 @@ const CONFIG: Record<
     limit: 10,
     windowMs: 60 * 60_000,
     label: "sign-ins",
+  },
+  // 012 FR-017, threat-model SR4: scheduled runs have their own allowance, so they never
+  // use up the owner's interactive chat replies.
+  scheduled_run: {
+    env: "RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR",
+    limit: 30,
+    windowMs: 60 * 60_000,
+    label: "scheduled runs",
+  },
+  // 012 FR-040, SR13: a deployment-wide backstop on schedule proposals (the per-persona
+  // limit of 5 a day is counted from the proposals themselves).
+  schedule_proposal: {
+    env: "RATE_LIMIT_SCHEDULE_PROPOSALS_PER_DAY",
+    limit: 20,
+    windowMs: 24 * 60 * 60_000,
+    label: "schedule proposals",
   },
 };
 

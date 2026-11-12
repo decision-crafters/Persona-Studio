@@ -74,7 +74,7 @@ Response body (counts only, no ids or names):
 1. Conditional `queued → running`, setting `started_at` and `lease_until`. If no row changed,
    it returns: another delivery won.
 2. Create the conversation (title "Scheduled · {schedule_name} · {local date}",
-   `scheduled_run_id`).
+   linked as the run's `conversation_id`).
 3. `runChatTurn` with the instructions as the user message (`metadata.trigger = 'schedule'`),
    `AbortSignal.timeout(300_000)`. Read the stream to the end.
 4. Set the outcome from the database:

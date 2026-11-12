@@ -86,18 +86,19 @@ a setup message until the webhook key is present.
 
 All variables are listed with comments in [.env.example](.env.example). The main ones:
 
-| Variable                                                                            | Required                | Purpose                                      |
-| ----------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------- |
-| `OLLAMA_API_KEY`                                                                    | yes (with Ollama Cloud) | Model provider key (server only)             |
-| `BETTER_AUTH_SECRET`                                                                | yes                     | Session signing (`openssl rand -base64 32`)  |
-| `APP_ENCRYPTION_KEY`                                                                | yes                     | Encrypts stored tool-source credentials      |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | production              | Neon Postgres (empty = local PGlite)         |
-| `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY`                                          | production              | Private Vercel Blob store                    |
-| `OWNER_EMAIL`                                                                       | recommended             | Only this email may complete first-run setup |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                                                   | optional                | Model endpoint and default model             |
-| `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_NAME` | optional                | An OpenAI-compatible chat endpoint           |
-| `EMBEDDING_MODEL`, `AI_GATEWAY_API_KEY`, `EMBEDDING_BASE_URL`                       | optional                | Embeddings (`none` = full-text only)         |
-| `INGESTION_MODE`, `KNOWLEDGE_MAX_*`, `RATE_LIMIT_*`                                 | optional                | Ingestion mode and limits                    |
+| Variable                                                                            | Required                | Purpose                                                    |
+| ----------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| `OLLAMA_API_KEY`                                                                    | yes (with Ollama Cloud) | Model provider key (server only)                           |
+| `BETTER_AUTH_SECRET`                                                                | yes                     | Session signing (`openssl rand -base64 32`)                |
+| `APP_ENCRYPTION_KEY`                                                                | yes                     | Encrypts stored tool-source credentials                    |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | production              | Neon Postgres (empty = local PGlite)                       |
+| `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY`                                          | production              | Private Vercel Blob store                                  |
+| `OWNER_EMAIL`                                                                       | recommended             | Only this email may complete first-run setup               |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                                                   | optional                | Model endpoint and default model                           |
+| `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_NAME` | optional                | An OpenAI-compatible chat endpoint                         |
+| `EMBEDDING_MODEL`, `AI_GATEWAY_API_KEY`, `EMBEDDING_BASE_URL`                       | optional                | Embeddings (`none` = full-text only)                       |
+| `INGESTION_MODE`, `KNOWLEDGE_MAX_*`, `RATE_LIMIT_*`                                 | optional                | Ingestion mode and limits                                  |
+| `CRON_SECRET`                                                                       | optional                | Lets the scheduler start scheduled persona runs (spec 012) |
 
 Never commit real values.
 

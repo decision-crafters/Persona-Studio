@@ -1,0 +1,491 @@
+import "server-only";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notInArray,
+  sql,
+} from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import type { Db } from "../db/client";
+import {
+  personaSchedules,
+  scheduledRuns,
+  scheduleToolPreapprovals,
+  type ScheduleCadence,
+} from "../db/schema";
+
+/**
+ * Owner-scoped schedules and runs (012 data-model.md). Every write that the tick or a
+ * duplicate delivery could race is conditional, so repeating it is harmless (SR2):
+ * claims rely on the unique (schedule, occurrence) key, and status changes only move
+ * forward from the states the data model allows.
+ */
+export type ScheduleRow = typeof personaSchedules.$inferSelect;
+export type RunRow = typeof scheduledRuns.$inferSelect;
+export type RunStatus = RunRow["status"];
+export type RunReason = NonNullable<RunRow["reason"]>;
+
+/** Runs that still hold their schedule (FR-013). */
+export const ACTIVE_STATUSES = [
+  "queued",
+  "running",
+  "awaiting_approval",
+] as const;
+
+export type NewSchedule = {
+  personaId: string;
+  name: string;
+  instructions: string;
+  cadence: ScheduleCadence;
+  timeZone: string;
+  approvalDeadlineHours?: number;
+  maxRunsPerDay?: number | null;
+  nextRunAt?: Date | null;
+  mode?: "recurring" | "goal";
+  goalText?: string | null;
+  maxRuns?: number | null;
+  endsAt?: Date | null;
+};
+
+export async function insertSchedule(
+  db: Db,
+  ownerId: string,
+  input: NewSchedule,
+): Promise<ScheduleRow> {
+  const [row] = await db
+    .insert(personaSchedules)
+    .values({
+      id: randomUUID(),
+      ownerId,
+      targetKind: "persona",
+      personaId: input.personaId,
+      name: input.name,
+      instructions: input.instructions,
+      cadence: input.cadence,
+      timeZone: input.timeZone,
+      approvalDeadlineHours: input.approvalDeadlineHours ?? 24,
+      maxRunsPerDay: input.maxRunsPerDay ?? null,
+      nextRunAt: input.nextRunAt ?? null,
+      mode: input.mode ?? "recurring",
+      goalText: input.goalText ?? null,
+      maxRuns: input.maxRuns ?? null,
+      endsAt: input.endsAt ?? null,
+    })
+    .returning();
+  return row;
+}
+
+export async function getSchedule(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(personaSchedules)
+    .where(
+      and(eq(personaSchedules.ownerId, ownerId), eq(personaSchedules.id, id)),
+    );
+  return row ?? null;
+}
+
+export async function listSchedules(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+) {
+  return db
+    .select()
+    .from(personaSchedules)
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.personaId, personaId),
+      ),
+    )
+    .orderBy(personaSchedules.createdAt);
+}
+
+export async function updateScheduleRow(
+  db: Db,
+  ownerId: string,
+  id: string,
+  patch: Partial<Omit<typeof personaSchedules.$inferInsert, "id" | "ownerId">>,
+) {
+  const [row] = await db
+    .update(personaSchedules)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(
+      and(eq(personaSchedules.ownerId, ownerId), eq(personaSchedules.id, id)),
+    )
+    .returning();
+  return row ?? null;
+}
+
+/**
+ * Deletes a schedule (FR-030): its queued runs are cancelled first, its pre-approvals
+ * cascade, and past runs and their conversations stay, with `schedule_id` set null.
+ */
+export async function deleteSchedule(
+  db: Db,
+  ownerId: string,
+  id: string,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx
+      .update(scheduledRuns)
+      .set({
+        status: "cancelled",
+        reason: "schedule_deleted",
+        finishedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(scheduledRuns.ownerId, ownerId),
+          eq(scheduledRuns.scheduleId, id),
+          eq(scheduledRuns.status, "queued"),
+        ),
+      );
+    const deleted = await tx
+      .delete(personaSchedules)
+      .where(
+        and(eq(personaSchedules.ownerId, ownerId), eq(personaSchedules.id, id)),
+      )
+      .returning({ id: personaSchedules.id });
+    return deleted.length > 0;
+  });
+}
+
+/**
+ * Claims one scheduled time (R4, SR2). Returns the new run, or null when the time was
+ * already claimed or the schedule isn't the owner's. The run number counts every row of
+ * the schedule, so it's shown to the persona as "run N" (FR-036).
+ */
+export async function claimOccurrence(
+  db: Db,
+  ownerId: string,
+  input: {
+    scheduleId: string;
+    scheduleName: string;
+    personaId: string;
+    occurrence: string;
+    scheduledFor: Date;
+    status?: "queued" | "skipped";
+    reason?: RunReason;
+  },
+): Promise<RunRow | null> {
+  if (!(await getSchedule(db, ownerId, input.scheduleId))) return null;
+  const [row] = await db
+    .insert(scheduledRuns)
+    .values({
+      id: randomUUID(),
+      ownerId,
+      scheduleId: input.scheduleId,
+      scheduleName: input.scheduleName,
+      personaId: input.personaId,
+      occurrence: input.occurrence,
+      runNumber: sql`(select coalesce(max(r.run_number), 0) + 1 from scheduled_runs r where r.schedule_id = ${input.scheduleId})`,
+      status: input.status ?? "queued",
+      reason: input.reason ?? null,
+      scheduledFor: input.scheduledFor,
+      finishedAt: input.status === "skipped" ? new Date() : null,
+    })
+    .onConflictDoNothing({
+      target: [scheduledRuns.scheduleId, scheduledRuns.occurrence],
+    })
+    .returning();
+  return row ?? null;
+}
+
+/** Moves `next_run_at` only if it still holds the value this tick read (R4). */
+export async function advanceNextRun(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  expected: Date | null,
+  next: Date | null,
+): Promise<boolean> {
+  const rows = await db
+    .update(personaSchedules)
+    .set({ nextRunAt: next, updatedAt: new Date() })
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.id, scheduleId),
+        expected === null
+          ? sql`${personaSchedules.nextRunAt} is null`
+          : eq(personaSchedules.nextRunAt, expected),
+      ),
+    )
+    .returning({ id: personaSchedules.id });
+  return rows.length > 0;
+}
+
+/** queued → running, once, with a lease (R6, SR3). */
+export async function startRun(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  now: Date,
+  leaseUntil: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ status: "running", startedAt: now, leaseUntil })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.status, "queued"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+/** Links a run to the conversation it created. */
+export async function attachConversation(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  conversationId: string,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ conversationId })
+    .where(and(eq(scheduledRuns.ownerId, ownerId), eq(scheduledRuns.id, runId)))
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+/** running → awaiting_approval, with the approval deadline (R8). */
+export async function setAwaitingApproval(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  conversationId: string,
+  deadline: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({
+      status: "awaiting_approval",
+      conversationId,
+      approvalDeadline: deadline,
+      leaseUntil: null,
+    })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.status, "running"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+/** Ends a run. Terminal states never change again (data-model state machine). */
+export async function finishRun(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  now: Date,
+  outcome: {
+    status: "completed" | "failed" | "expired" | "cancelled";
+    reason?: RunReason;
+    reasonDetail?: string | null;
+  },
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({
+      status: outcome.status,
+      reason: outcome.reason ?? null,
+      reasonDetail: outcome.reasonDetail ?? null,
+      finishedAt: now,
+      leaseUntil: null,
+      approvalDeadline: null,
+    })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        inArray(scheduledRuns.status, [...ACTIVE_STATUSES]),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
+/** The schedule's run that still holds it, if any (FR-013). */
+export async function activeRunFor(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.scheduleId, scheduleId),
+        inArray(scheduledRuns.status, [...ACTIVE_STATUSES]),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** Runs of a schedule since a time that count toward its daily cap (skipped ones don't). */
+export async function countRunsSince(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.scheduleId, scheduleId),
+        gte(scheduledRuns.scheduledFor, since),
+        notInArray(scheduledRuns.status, ["skipped", "cancelled"]),
+      ),
+    );
+  return row.n;
+}
+
+/** Running runs whose lease has passed: crashed or hung (SR3). */
+export async function expiredLeases(db: Db, ownerId: string, now: Date) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.status, "running"),
+        lt(scheduledRuns.leaseUntil, now),
+      ),
+    );
+}
+
+/** Waiting runs whose approval deadline has passed (R8). */
+export async function pastApprovalDeadline(db: Db, ownerId: string, now: Date) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.status, "awaiting_approval"),
+        lt(scheduledRuns.approvalDeadline, now),
+      ),
+    );
+}
+
+/** The run behind a conversation, if it is a run's conversation. */
+export async function runForConversation(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.conversationId, conversationId),
+      ),
+    );
+  return row ?? null;
+}
+
+/** How many runs are waiting for the owner (the sidebar count, FR-026). */
+export async function countRunsAwaitingOwner(db: Db, ownerId: string) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.status, "awaiting_approval"),
+      ),
+    );
+  return row.n;
+}
+
+/** Recent runs, newest first (the inbox builds its groups on this). */
+export async function listRuns(
+  db: Db,
+  ownerId: string,
+  opts: { personaId?: string; statuses?: RunStatus[]; limit?: number } = {},
+) {
+  return db
+    .select()
+    .from(scheduledRuns)
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        opts.personaId
+          ? eq(scheduledRuns.personaId, opts.personaId)
+          : undefined,
+        opts.statuses?.length
+          ? inArray(scheduledRuns.status, opts.statuses)
+          : undefined,
+      ),
+    )
+    .orderBy(desc(scheduledRuns.scheduledFor))
+    .limit(opts.limit ?? 50);
+}
+
+/** Replaces a schedule's pre-approvals (the service checks each tool first, FR-022). */
+export async function setPreapprovals(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  items: { toolId: string; fingerprint: string }[],
+): Promise<boolean> {
+  if (!(await getSchedule(db, ownerId, scheduleId))) return false;
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(scheduleToolPreapprovals)
+      .where(
+        and(
+          eq(scheduleToolPreapprovals.ownerId, ownerId),
+          eq(scheduleToolPreapprovals.scheduleId, scheduleId),
+        ),
+      );
+    if (items.length)
+      await tx.insert(scheduleToolPreapprovals).values(
+        items.map((i) => ({
+          ownerId,
+          scheduleId,
+          toolId: i.toolId,
+          fingerprint: i.fingerprint,
+        })),
+      );
+  });
+  return true;
+}
+
+export async function listPreapprovals(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+) {
+  return db
+    .select()
+    .from(scheduleToolPreapprovals)
+    .where(
+      and(
+        eq(scheduleToolPreapprovals.ownerId, ownerId),
+        eq(scheduleToolPreapprovals.scheduleId, scheduleId),
+      ),
+    );
+}

@@ -116,8 +116,9 @@ Indexes:
   A pre-approved call is inserted as `running` with `decided_by = 'schedule'`. Owner decisions
   set `decided_by = 'owner'`.
 
-- **`conversations`**: `scheduled_run_id` text, nullable, unique, fk scheduled_runs, set null.
-  This marks run conversations for the banner, the "Scheduled" label and resume handling.
+- **`conversations`**: unchanged. A run's conversation is found through the unique
+  `scheduled_runs.conversation_id` (set null when the conversation is deleted, so the run's
+  history stays). One link avoids a circular foreign key (decided in PR1).
 - **`rate_limit_counters`** action check: add `scheduled_run` and `schedule_proposal`.
 
 ## Run state machine
