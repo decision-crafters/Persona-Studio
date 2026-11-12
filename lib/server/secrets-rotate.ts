@@ -14,6 +14,7 @@ import {
   oauthConnections,
   oauthPendingSignIns,
   toolSources,
+  personaSchedules,
 } from "./db/schema";
 
 /**
@@ -91,6 +92,21 @@ export const SECRET_COLUMNS: SecretColumn[] = [
     table: oauthClients,
     id: oauthClients.id,
     column: oauthClients.clientSecretCiphertext,
+  },
+  // 012 FR-033: a schedule's webhook address and signing secret.
+  {
+    label: "persona_schedules.delivery_url_ciphertext",
+    key: "deliveryUrlCiphertext",
+    table: personaSchedules,
+    id: personaSchedules.id,
+    column: personaSchedules.deliveryUrlCiphertext,
+  },
+  {
+    label: "persona_schedules.delivery_secret_ciphertext",
+    key: "deliverySecretCiphertext",
+    table: personaSchedules,
+    id: personaSchedules.id,
+    column: personaSchedules.deliverySecretCiphertext,
   },
 ];
 

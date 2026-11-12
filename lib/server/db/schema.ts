@@ -20,6 +20,7 @@ import {
   timestamp,
   uniqueIndex,
   vector,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const tsvector = customType<{ data: string }>({
@@ -177,6 +178,65 @@ export const memoryStatus = pgEnum("memory_status", [
   "accepted",
   "rejected",
   "deleted",
+]);
+// --- 012 scheduled runs ---
+export const scheduleTargetKind = pgEnum("schedule_target_kind", [
+  "persona",
+  "room",
+]);
+export const scheduleMode = pgEnum("schedule_mode", ["recurring", "goal"]);
+export const schedulePausedReason = pgEnum("schedule_paused_reason", [
+  "failures",
+]);
+export const scheduleGoalOutcome = pgEnum("schedule_goal_outcome", [
+  "met",
+  "max_runs",
+  "ended",
+]);
+export const scheduleDeliveryContent = pgEnum("schedule_delivery_content", [
+  "link",
+  "summary",
+]);
+export const scheduledRunStatus = pgEnum("scheduled_run_status", [
+  "queued",
+  "running",
+  "awaiting_approval",
+  "completed",
+  "failed",
+  "skipped",
+  "expired",
+  "cancelled",
+]);
+export const scheduledRunReason = pgEnum("scheduled_run_reason", [
+  "missed",
+  "previous_active",
+  "daily_limit",
+  "rate_limited",
+  "did_not_finish",
+  "needs_sign_in",
+  "provider_not_configured",
+  "model_error",
+  "deadline_passed",
+  "schedule_deleted",
+]);
+export const scheduledRunDelivery = pgEnum("scheduled_run_delivery", [
+  "none",
+  "pending",
+  "sent",
+  "failed",
+]);
+export const toolCallDecidedBy = pgEnum("tool_call_decided_by", [
+  "owner",
+  "schedule",
+]);
+export const scheduleProposalAction = pgEnum("schedule_proposal_action", [
+  "create",
+  "update",
+]);
+export const scheduleProposalStatus = pgEnum("schedule_proposal_status", [
+  "proposed",
+  "accepted",
+  "rejected",
 ]);
 
 const ownerId = () =>
@@ -516,6 +576,12 @@ export const toolCalls = pgTable(
     decidedAt: ts("decided_at"),
     startedAt: ts("started_at"),
     finishedAt: ts("finished_at"),
+    /** 012 FR-021: who decided the call (the owner, or a schedule's pre-approval). */
+    decidedBy: toolCallDecidedBy("decided_by"),
+    scheduleId: text("schedule_id").references(
+      (): AnyPgColumn => personaSchedules.id,
+      { onDelete: "set null" },
+    ),
   },
   (t) => [index("tool_calls_owner_idx").on(t.ownerId, t.conversationId)],
 );
@@ -610,7 +676,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
@@ -744,6 +810,191 @@ export const oauthPendingSignIns = pgTable(
     check(
       "oauth_pending_ttl",
       sql`${t.expiresAt} <= ${t.createdAt} + interval '10 minutes'`,
+    ),
+  ],
+);
+
+// --- 012 scheduled runs (specs/012-scheduled-runs/data-model.md) ---
+
+/** Cadence presets, interpreted in the schedule's IANA time zone (012 FR-003). */
+export type ScheduleCadence =
+  | { kind: "every_hours"; hours: number }
+  | { kind: "daily"; at: string }
+  | { kind: "weekdays"; at: string }
+  | { kind: "weekly"; days: number[]; at: string }
+  | { kind: "once"; at: string };
+
+/** A persona (later a room) put on a schedule by the owner. */
+export const personaSchedules = pgTable(
+  "persona_schedules",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    targetKind: scheduleTargetKind("target_kind").notNull().default("persona"),
+    personaId: text("persona_id").references(() => personas.id, {
+      onDelete: "cascade",
+    }),
+    /** Reserved for rooms (R7); no foreign key until rooms exist. */
+    roomId: text("room_id"),
+    name: text("name").notNull(),
+    instructions: text("instructions").notNull(),
+    cadence: jsonb("cadence").$type<ScheduleCadence>().notNull(),
+    timeZone: text("time_zone").notNull(),
+    approvalDeadlineHours: integer("approval_deadline_hours")
+      .notNull()
+      .default(24),
+    maxRunsPerDay: integer("max_runs_per_day"),
+    enabled: boolean("enabled").notNull().default(true),
+    pausedReason: schedulePausedReason("paused_reason"),
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    nextRunAt: ts("next_run_at"),
+    mode: scheduleMode("mode").notNull().default("recurring"),
+    goalText: text("goal_text"),
+    maxRuns: integer("max_runs"),
+    endsAt: ts("ends_at"),
+    runsCount: integer("runs_count").notNull().default(0),
+    goalOutcome: scheduleGoalOutcome("goal_outcome"),
+    deliveryUrlCiphertext: bytea("delivery_url_ciphertext"),
+    deliverySecretCiphertext: bytea("delivery_secret_ciphertext"),
+    deliveryEvents: text("delivery_events").array().notNull().default([]),
+    deliveryContent: scheduleDeliveryContent("delivery_content")
+      .notNull()
+      .default("link"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("persona_schedules_name_uq").on(
+      t.personaId,
+      sql`lower(${t.name})`,
+    ),
+    index("persona_schedules_due_idx").on(t.ownerId, t.enabled, t.nextRunAt),
+    check(
+      "persona_schedules_target",
+      sql`(${t.targetKind} = 'persona' and ${t.personaId} is not null and ${t.roomId} is null)
+        or (${t.targetKind} = 'room' and ${t.roomId} is not null and ${t.personaId} is null)`,
+    ),
+    check(
+      "persona_schedules_text_len",
+      sql`char_length(${t.name}) between 1 and 80 and char_length(${t.instructions}) between 1 and 4000`,
+    ),
+    check(
+      "persona_schedules_limits",
+      sql`${t.approvalDeadlineHours} between 1 and 168
+        and (${t.maxRunsPerDay} is null or ${t.maxRunsPerDay} between 1 and 24)
+        and ${t.consecutiveFailures} >= 0 and ${t.runsCount} >= 0`,
+    ),
+    check(
+      "persona_schedules_goal",
+      sql`${t.mode} = 'recurring'
+        or (${t.goalText} is not null and char_length(${t.goalText}) between 1 and 2000
+            and ${t.maxRuns} between 1 and 20)`,
+    ),
+    check(
+      "persona_schedules_delivery_events",
+      sql`${t.deliveryEvents} <@ array['completed', 'needs_you', 'failed']::text[]`,
+    ),
+  ],
+);
+
+/** Read tools the owner lets one schedule use without a card (012 FR-021, R12). */
+export const scheduleToolPreapprovals = pgTable(
+  "schedule_tool_preapprovals",
+  {
+    ownerId: ownerId(),
+    scheduleId: text("schedule_id")
+      .notNull()
+      .references(() => personaSchedules.id, { onDelete: "cascade" }),
+    toolId: text("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    /** The tool's fingerprint when the pre-approval was granted. */
+    fingerprint: text("fingerprint").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.scheduleId, t.toolId] })],
+);
+
+/** One scheduled time (or a Run now) of a schedule (012 FR-010, data-model state machine). */
+export const scheduledRuns = pgTable(
+  "scheduled_runs",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    scheduleId: text("schedule_id").references(() => personaSchedules.id, {
+      onDelete: "set null",
+    }),
+    /** Copied when claimed, so history still reads well after the schedule is deleted. */
+    scheduleName: text("schedule_name").notNull(),
+    personaId: personaId(),
+    /** The scheduled UTC instant (ISO), or `manual:{id}` for Run now. */
+    occurrence: text("occurrence").notNull(),
+    runNumber: integer("run_number").notNull(),
+    status: scheduledRunStatus("status").notNull(),
+    reason: scheduledRunReason("reason"),
+    reasonDetail: text("reason_detail"),
+    /** Set null, not cascade: deleting a run's chat keeps the run's history. */
+    conversationId: text("conversation_id").references(() => conversations.id, {
+      onDelete: "set null",
+    }),
+    scheduledFor: ts("scheduled_for").notNull(),
+    startedAt: ts("started_at"),
+    finishedAt: ts("finished_at"),
+    leaseUntil: ts("lease_until"),
+    approvalDeadline: ts("approval_deadline"),
+    summary: text("summary"),
+    nextNote: text("next_note"),
+    deliveryStatus: scheduledRunDelivery("delivery_status")
+      .notNull()
+      .default("none"),
+    deliveryAttempts: integer("delivery_attempts").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("scheduled_runs_occurrence_uq").on(t.scheduleId, t.occurrence),
+    uniqueIndex("scheduled_runs_conversation_uq").on(t.conversationId),
+    index("scheduled_runs_owner_status_idx").on(t.ownerId, t.status),
+    index("scheduled_runs_schedule_idx").on(t.scheduleId, t.scheduledFor),
+    check(
+      "scheduled_runs_reason",
+      sql`${t.status} not in ('skipped', 'expired', 'cancelled') or ${t.reason} is not null`,
+    ),
+    check(
+      "scheduled_runs_notes_len",
+      sql`coalesce(char_length(${t.summary}), 0) <= 1000 and coalesce(char_length(${t.nextNote}), 0) <= 1000`,
+    ),
+    check(
+      "scheduled_runs_delivery_attempts",
+      sql`${t.deliveryAttempts} between 0 and 3`,
+    ),
+  ],
+);
+
+/** A schedule a persona proposed; nothing changes until the owner accepts (012 FR-039). */
+export const scheduleProposals = pgTable(
+  "schedule_proposals",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: text("message_id").notNull(),
+    action: scheduleProposalAction("action").notNull(),
+    scheduleId: text("schedule_id").references(() => personaSchedules.id, {
+      onDelete: "cascade",
+    }),
+    proposed: jsonb("proposed").$type<Record<string, unknown>>().notNull(),
+    status: scheduleProposalStatus("status").notNull().default("proposed"),
+    createdAt: createdAt(),
+    decidedAt: ts("decided_at"),
+  },
+  (t) => [
+    index("schedule_proposals_owner_idx").on(t.ownerId, t.status),
+    check(
+      "schedule_proposals_update_target",
+      sql`${t.action} = 'create' or ${t.scheduleId} is not null`,
     ),
   ],
 );

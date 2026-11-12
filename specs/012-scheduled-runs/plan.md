@@ -65,7 +65,7 @@ approvals), `@ai-sdk/mcp`, `drizzle-orm`, `@vercel/queue` (optional dispatch, ex
 - Migration `0007_scheduled_runs`:
   - new tables `persona_schedules`, `schedule_tool_preapprovals` and `scheduled_runs`;
   - `tool_calls` gains `decided_by` and `schedule_id`;
-  - `conversations` gains `scheduled_run_id`;
+  - `scheduled_runs.conversation_id` is unique and set null when a conversation is deleted;
   - the rate-limit action check gains `scheduled_run`.
 
   See [data-model.md](./data-model.md).
@@ -157,7 +157,7 @@ specs/012-scheduled-runs/
 
 ```text
 lib/server/
-├── db/schema.ts                    # + persona_schedules, schedule_tool_preapprovals, scheduled_runs; tool_calls.decided_by/schedule_id; conversations.scheduled_run_id
+├── db/schema.ts                    # + persona_schedules, schedule_tool_preapprovals, scheduled_runs; tool_calls.decided_by/schedule_id
 ├── schedules/
 │   ├── cadence.ts                  # next occurrence and grace window in an IANA zone (Intl)
 │   ├── tick.ts                     # claim, skip, lease, caps, auto-pause, expiry sweep
@@ -227,11 +227,11 @@ through a new owner-scoped repo, like the other repos. The chat turn stays in
      FR-025 to FR-027).
   10. Docs (README, `docs/deploy.md`: `CRON_SECRET`, Hobby limits, self-host scheduler,
       webhook verification), threat-model merge into 009, and the live check on lumina.
-- **Run conversations are ordinary conversations** with `scheduled_run_id` set. The chat
+- **Run conversations are ordinary conversations** linked from `scheduled_runs.conversation_id`. The chat
   history list shows them with a "Scheduled" label. The owner can continue chatting in one
   after the run ends; that turn is a normal chat turn, outside the run.
-- **What happens when the owner approves later:** `runChatTurn` sees `scheduled_run_id` on the
-  conversation. It builds the pre-approved set from the run's schedule, then finishes the run
+- **What happens when the owner approves later:** `runChatTurn` finds the conversation's run through
+  `scheduled_runs.conversation_id`. It builds the pre-approved set from the run's schedule, then finishes the run
   (completed or failed) when the turn ends.
 - **Run now** creates a run with occurrence `manual:{id}`. It counts toward the daily cap
   and the rate limit, and doesn't move `next_run_at`.
