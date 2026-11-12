@@ -209,7 +209,7 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
   Then `enqueueScheduledRun` in `lib/server/queue.ts` (inline `after()` with at most 3 concurrent, or the queue topic `scheduled-run`). (PR3)
 
 - [x] T019 _(Done in PR3: `lib/server/actions/schedules.ts`, all `withOwner`.)_ [US1] Add thin `withOwner` actions in `lib/server/actions/schedules.ts`: list, create, update, set enabled, delete, run now, list runs, count. Confirm `tests/integration/route-sweep.test.ts` discovers them as owner-only. (PR3)
-- [ ] T020 _(Moved to PR4, with the tick that dispatches runs.)_ [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
+- [ ] T020 _(Optional, deferred: runs execute inside the tick's own invocation (`after()`) and a lost dispatch is retried by the next tick, so no queue consumer is needed yet.)_ [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
 
 **Checkpoint**: Run now works end to end from the server. The UI lands in Phase 8.
 
@@ -224,7 +224,7 @@ outages, cleans up crashed runs, enforces caps, auto-pauses and refuses forged r
 
 ### Tests first
 
-- [ ] T021 [P] [US5] Write `tests/integration/schedules-tick-forgery.test.ts`:
+- [x] T021 _(Done in PR4: route cases in `tests/integration/schedules-tick.test.ts`.)_ [P] [US5] Write `tests/integration/schedules-tick-forgery.test.ts`:
   - `CRON_SECRET` unset gives 503 and nothing is claimed;
   - a missing or wrong bearer gives 401 and nothing is claimed;
   - a valid bearer gives 200 with counts only;
@@ -232,22 +232,22 @@ outages, cleans up crashed runs, enforces caps, auto-pauses and refuses forged r
 
   Row SR1. (PR4)
 
-- [ ] T022 [P] [US5] Write `tests/integration/schedules-tick-dedupe.test.ts`:
+- [x] T022 _(Done in PR4, in `schedules-tick.test.ts`.)_ [P] [US5] Write `tests/integration/schedules-tick-dedupe.test.ts`:
   - two ticks for the same time (sequential and concurrent) give one run;
   - the same tick delivered twice gives one run;
   - `next_run_at` advances once.
 
   Row SR2, SC-002. (PR4)
 
-- [ ] T023 [P] [US5] Write the overlap and burst cases in `tests/integration/schedules-tick-dedupe.test.ts`:
+- [x] T023 _(Done in PR4, in `schedules-tick.test.ts`.)_ [P] [US5] Write the overlap and burst cases in `tests/integration/schedules-tick-dedupe.test.ts`:
   - an active run gives `skipped: previous_active`;
   - a 5-hour gap on an hourly schedule gives one run plus older `skipped: missed`, capped at 24 rows;
   - an occurrence 34 minutes late still runs (Hobby jitter).
 
   FR-013, FR-014, SC-007. (PR4)
 
-- [ ] T024 [P] [US5] Write `tests/integration/schedules-lease.test.ts`: a `running` run past `lease_until` becomes `failed: did_not_finish`, and the schedule's next time runs. Row SR3. (PR4)
-- [ ] T025 [P] [US5] Write `tests/integration/schedules-limits.test.ts`:
+- [x] T024 _(Done in PR4, in `schedules-tick.test.ts`.)_ [P] [US5] Write `tests/integration/schedules-lease.test.ts`: a `running` run past `lease_until` becomes `failed: did_not_finish`, and the schedule's next time runs. Row SR3. (PR4)
+- [x] T025 _(Done in PR4, in `schedules-tick.test.ts`.)_ [P] [US5] Write `tests/integration/schedules-limits.test.ts`:
   - the daily cap gives `skipped: daily_limit`;
   - the `scheduled_run` rate limit gives `skipped: rate_limited` and doesn't consume `chat_reply`;
   - 3 failed or expired runs pause the schedule (`paused_reason = failures`);
@@ -255,11 +255,11 @@ outages, cleans up crashed runs, enforces caps, auto-pauses and refuses forged r
 
   Row SR4, FR-016, FR-017. (PR4)
 
-- [ ] T026 [P] [US5] Extend `tests/integration/secrets-sweep.test.ts`: `CRON_SECRET` and the tick's `Authorization` header never appear in logs, DTOs or responses. Row SR10. (PR4)
+- [x] T026 _(Done in PR4: `tests/unit/log.test.ts` (the existing 009 redaction already covers `CRON_SECRET` and Bearer headers).)_ [P] [US5] Extend `tests/integration/secrets-sweep.test.ts`: `CRON_SECRET` and the tick's `Authorization` header never appear in logs, DTOs or responses. Row SR10. (PR4)
 
 ### Implementation
 
-- [ ] T027 [US5] Implement `lib/server/schedules/tick.ts` in the contracts/tick.md order:
+- [x] T027 _(Done in PR4: `lib/server/schedules/tick.ts`, with the failure streak in `outcome.ts`. The tick runs across owners with owner-scoped writes; the rate limit is charged only after the claim wins.)_ [US5] Implement `lib/server/schedules/tick.ts` in the contracts/tick.md order:
   1. lease cleanup;
   2. expiry sweep (stubbed until T036);
   3. claim per schedule in one transaction: missed → skipped, active → skipped, daily cap, rate limit, insert queued, conditional advance;
@@ -268,15 +268,15 @@ outages, cleans up crashed runs, enforces caps, auto-pauses and refuses forged r
 
   (PR4)
 
-- [ ] T028 [US5] Add `app/api/schedules/tick/route.ts`:
+- [x] T028 _(Done in PR4: `app/api/schedules/tick/route.ts`.)_ [US5] Add `app/api/schedules/tick/route.ts`:
   - `POST`, `maxDuration = 300`, Node runtime;
   - constant-time bearer check; 503 when unset; no body or query read;
   - log the `ce-id` and `ce-vssscheduledat` headers when present.
 
   Add it to `PUBLIC_ROUTES` in `tests/integration/route-sweep.test.ts` with the reason "machine-to-machine bearer; schedules-tick-forgery.test.ts". (PR4)
 
-- [ ] T029 [US5] Add redaction of `CRON_SECRET` values and `Authorization: Bearer` headers to `lib/server/log.ts`. Row SR10. (PR4)
-- [ ] T030 [US5] Add the static schedule to `vercel.json`: `"schedules": { "tick": { "schedule": "*/15 * * * *", "path": "/api/schedules/tick" } }`. Note the legacy `crons` fallback in `docs/deploy.md` (T060). (PR4)
+- [x] T029 _(Done: already covered by `lib/server/log.ts`; test added in PR4.)_ [US5] Add redaction of `CRON_SECRET` values and `Authorization: Bearer` headers to `lib/server/log.ts`. Row SR10. (PR4)
+- [x] T030 _(Done in PR4: `vercel.json` `schedules.tick`.)_ [US5] Add the static schedule to `vercel.json`: `"schedules": { "tick": { "schedule": "*/15 * * * *", "path": "/api/schedules/tick" } }`. Note the legacy `crons` fallback in `docs/deploy.md` (T060). (PR4)
 
 **Checkpoint**: scheduled times run once and on time.
 
@@ -301,13 +301,13 @@ completes it, while a second run expires with zero tool executions (quickstart Q
 
   Row SR8. (PR3)
 
-- [ ] T033 [P] [US2] Write `tests/integration/schedules-expiry.test.ts`: past the deadline, a tick declines the pending calls, rewrites the assistant parts so the card reads "Expired, not run" (no `approval-requested` part remains), marks the run `expired: deadline_passed`, and runs the tool zero times. A later approve attempt returns the existing "no longer pending" error. Row SR9. (PR4)
+- [x] T033 _(Done in PR4, in `schedules-tick.test.ts`.)_ [P] [US2] Write `tests/integration/schedules-expiry.test.ts`: past the deadline, a tick declines the pending calls, rewrites the assistant parts so the card reads "Expired, not run" (no `approval-requested` part remains), marks the run `expired: deadline_passed`, and runs the tool zero times. A later approve attempt returns the existing "no longer pending" error. Row SR9. (PR4)
 
 ### Implementation
 
 - [x] T034 _(Done in PR3, in `settle.ts`.)_ [US2] In `lib/server/schedules/run.ts`, set `awaiting_approval` and `approval_deadline` when the turn ends with pending calls. (PR3)
 - [x] T035 _(Done in PR3: a resumed turn settles its own run in `onEnd` (`settleRunForConversation`).)_ [US2] In `runChatTurn` (`lib/server/chat/handle-chat.ts`): when the conversation belongs to a run (`scheduled_runs.conversation_id`) and a resumed turn ends, call `finishRun` (completed or failed). Never touch other runs. (PR3)
-- [ ] T036 [US2] Implement the expiry sweep in `lib/server/schedules/tick.ts`, reusing the decline path's part rewrite from `lib/server/chat/handle-chat.ts`. Extract a shared `declinePendingApprovals(db, ownerId, conversationId, reason)` if needed. (PR4)
+- [x] T036 _(Done in PR4: `lib/server/schedules/expire.ts`.)_ [US2] Implement the expiry sweep in `lib/server/schedules/tick.ts`, reusing the decline path's part rewrite from `lib/server/chat/handle-chat.ts`. Extract a shared `declinePendingApprovals(db, ownerId, conversationId, reason)` if needed. (PR4)
 
 **Checkpoint**: unattended runs never stall silently and never act without approval.
 

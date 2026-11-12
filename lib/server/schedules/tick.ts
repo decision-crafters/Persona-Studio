@@ -1,0 +1,162 @@
+import "server-only";
+import type { Db } from "../db/client";
+import { logError } from "../log";
+import { consumeRateLimit } from "../rate-limit";
+import {
+  activeRunFor,
+  advanceNextRun,
+  claimOccurrence,
+  countRunsSince,
+  finishRun,
+  listDueSchedules,
+  listExpiredLeasesAll,
+  listPastDeadlineAll,
+  listQueuedRuns,
+  skipRun,
+  type ScheduleRow,
+} from "../repos/schedules";
+import { resolveDue, startOfLocalDay } from "./cadence";
+import { now as clockNow } from "./clock";
+import { expireRun } from "./expire";
+import { recordRunOutcome } from "./outcome";
+
+/**
+ * One scheduler tick (012 contracts/tick.md; R4–R8; FR-012 to FR-017, FR-023).
+ *
+ * Every step is safe to repeat, so duplicate or overlapping ticks are harmless (SR2):
+ * 1. crashed runs (lease passed) fail as "did not finish" (SR3);
+ * 2. unanswered approvals past their deadline expire (SR9);
+ * 3. each due schedule: missed times are recorded, the newest time in its grace window
+ *    is claimed unless a run is still active, the daily cap is reached or the
+ *    scheduled-run allowance is used up; then `next_run_at` moves on, only from the
+ *    value this tick read (R4);
+ * 4. up to `DISPATCH_PER_TICK` queued runs are started (a lost dispatch is retried here).
+ * The failure streak and automatic pause are applied as runs end (`recordRunOutcome`).
+ */
+export const DISPATCH_PER_TICK = 3;
+
+export type TickSummary = {
+  ok: true;
+  claimed: number;
+  skipped: number;
+  expired: number;
+  failed: number;
+  paused: number;
+  dispatched: number;
+};
+
+export async function runTick(
+  db: Db,
+  opts: {
+    now?: () => Date;
+    dispatch?: (runId: string) => Promise<void>;
+  } = {},
+): Promise<TickSummary> {
+  const clock = opts.now ?? clockNow;
+  const dispatch =
+    opts.dispatch ?? (await import("../queue")).enqueueScheduledRun;
+  const summary: TickSummary = {
+    ok: true,
+    claimed: 0,
+    skipped: 0,
+    expired: 0,
+    failed: 0,
+    paused: 0,
+    dispatched: 0,
+  };
+  const now = clock();
+
+  // 1. Crashed or hung runs.
+  for (const run of await listExpiredLeasesAll(db, now)) {
+    const done = await finishRun(db, run.ownerId, run.id, now, {
+      status: "failed",
+      reason: "did_not_finish",
+    });
+    if (done) {
+      summary.failed++;
+      await recordRunOutcome(db, run.ownerId, run.scheduleId, "failed");
+    }
+  }
+
+  // 2. Approvals nobody answered in time.
+  for (const run of await listPastDeadlineAll(db, now))
+    if (await expireRun(db, run, now)) summary.expired++;
+
+  // 3. Due schedules.
+  for (const schedule of await listDueSchedules(db, now)) {
+    try {
+      await claimDue(db, schedule, now, summary);
+    } catch (e) {
+      logError("schedules.tick", e, { scheduleId: schedule.id });
+    }
+  }
+
+  // 4. Start queued runs.
+  for (const run of await listQueuedRuns(db, DISPATCH_PER_TICK)) {
+    try {
+      await dispatch(run.id);
+      summary.dispatched++;
+    } catch (e) {
+      logError("schedules.dispatch", e, { runId: run.id });
+    }
+  }
+  return summary;
+}
+
+async function claimDue(
+  db: Db,
+  s: ScheduleRow,
+  now: Date,
+  summary: TickSummary,
+) {
+  if (!s.nextRunAt || !s.personaId) return;
+  const ownerId = s.ownerId;
+  const due = resolveDue(s.cadence, s.timeZone, s.nextRunAt, now, s.createdAt);
+  const base = {
+    scheduleId: s.id,
+    scheduleName: s.name,
+    personaId: s.personaId,
+  };
+  for (const missed of due.missed) {
+    const row = await claimOccurrence(db, ownerId, {
+      ...base,
+      occurrence: missed.toISOString(),
+      scheduledFor: missed,
+      status: "skipped",
+      reason: "missed",
+    });
+    if (row) summary.skipped++;
+  }
+  if (due.run) {
+    const occurrence = due.run.toISOString();
+    let reason: "previous_active" | "daily_limit" | null = null;
+    if (await activeRunFor(db, ownerId, s.id)) reason = "previous_active";
+    else if (
+      s.maxRunsPerDay !== null &&
+      (await countRunsSince(
+        db,
+        ownerId,
+        s.id,
+        startOfLocalDay(due.run, s.timeZone),
+      )) >= s.maxRunsPerDay
+    )
+      reason = "daily_limit";
+    const row = await claimOccurrence(db, ownerId, {
+      ...base,
+      occurrence,
+      scheduledFor: due.run,
+      ...(reason ? { status: "skipped" as const, reason } : {}),
+    });
+    if (row && reason) summary.skipped++;
+    if (row && !reason) {
+      // Charged only once the time is ours, so a racing tick can't spend it twice.
+      const allowed = await consumeRateLimit(db, ownerId, "scheduled_run", {
+        now,
+      });
+      if (allowed.ok) summary.claimed++;
+      else if (await skipRun(db, ownerId, row.id, "rate_limited", now))
+        summary.skipped++;
+    }
+  }
+  await advanceNextRun(db, ownerId, s.id, s.nextRunAt, due.next);
+}

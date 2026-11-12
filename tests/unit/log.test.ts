@@ -80,6 +80,15 @@ describe("redacting logger (K4)", () => {
     ).toBe("not found ([storage path]) and [storage path]");
   });
 
+  test("012 SR10: the scheduler's secret and its Authorization header never reach a log", () => {
+    vi.stubEnv("CRON_SECRET", "scheduler-secret-0123456789abcdef");
+    const out = redact(
+      "tick refused: authorization: Bearer scheduler-secret-0123456789abcdef (raw scheduler-secret-0123456789abcdef)",
+    );
+    expect(out).not.toContain("scheduler-secret-0123456789abcdef");
+    expect(out).toContain("Bearer [redacted]");
+  });
+
   test("redact() is idempotent and keeps ordinary text", () => {
     expect(redact("source s-1 failed to parse")).toBe(
       "source s-1 failed to parse",

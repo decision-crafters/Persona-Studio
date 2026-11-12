@@ -41,6 +41,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "/app/api/auth/[...all]/route.ts": "the auth library's own endpoints",
   "/app/api/queues/knowledge-ingest/route.ts":
     "queue consumer; payload fetched from the queue service (queue-forgery.test.ts)",
+  "/app/api/schedules/tick/route.ts":
+    "machine-to-machine bearer (CRON_SECRET); schedules-tick.test.ts",
 };
 
 /**
