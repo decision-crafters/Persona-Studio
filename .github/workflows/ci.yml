@@ -37,3 +37,13 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      # Keep Playwright's traces and page snapshots when e2e fails, so a flake can be
+      # diagnosed instead of rerun (playwright.config.ts: trace "retain-on-failure").
+      # The run uses only the test-only keys above; no real secret is in these files.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
