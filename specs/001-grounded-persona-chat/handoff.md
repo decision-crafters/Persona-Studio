@@ -620,7 +620,7 @@ tool-permission behavior need a review from a maintainer other than the author
   live with the real model, V1 partial, owner accepted CI evidence for V7–V15. Setup
   findings fixed in #50 (`vercel.json` framework preset; clear message when
   `BLOB_WEBHOOK_PUBLIC_KEY` is missing; create the Blob store from the Storage tab). 010
-  verified against Notion's MCP server on lumina (ROADMAP 1.11.1); #51 fixed a sent
+  verified against Notion's MCP server on the owner's deployment (ROADMAP 1.11.1); #51 fixed a sent
   message's time moving on approval. Debrief `roadmap-reviews/debrief-2026-11-08T1756.md`;
   owner moved SC-011 (timed deploy) to R12 (ROADMAP 1.12.0). Baselines on main: unit 221,
   integration 264, desktop e2e 15 passed. Next: R12 (needs Q10, repo visibility).

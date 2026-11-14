@@ -226,7 +226,7 @@ through a new owner-scoped repo, like the other repos. The chat turn stays in
      banner with notes, proposal card, card labels; e2e with axe (US1, US2, US4, US7 to US10;
      FR-025 to FR-027).
   10. Docs (README, `docs/deploy.md`: `CRON_SECRET`, Hobby limits, self-host scheduler,
-      webhook verification), threat-model merge into 009, and the live check on lumina.
+      webhook verification), threat-model merge into 009, and the live check on the owner's deployment.
 - **Run conversations are ordinary conversations** linked from `scheduled_runs.conversation_id`. The chat
   history list shows them with a "Scheduled" label. The owner can continue chatting in one
   after the run ends; that turn is a normal chat turn, outside the run.
