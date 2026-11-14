@@ -67,7 +67,7 @@ Notes (2026-11-08, project created with the Vercel CLI rather than the dashboard
 
 ## 010 real-provider check (debrief F2)
 
-On lumina (the stable URL; the deploy-check project was deleted), with one public
+On the owner's deployment (the stable URL; the deploy-check project was deleted), with one public
 OAuth-only MCP server that supports
 automatic registration:
 
@@ -82,7 +82,7 @@ automatic registration:
 | Approved call ran once           | pass             | `notion-search` set to Needs approval; one card with the full request; owner approved; "completed"; answer cited the tool result                                                                                                                                                                                      |
 | Sign-out revoked at the provider | accepted (owner) | App showed "Access was revoked at mcp.notion.com" and deleted its tokens, but Notion's developers page (Connections) still listed "Persona Studio" (first connected and last used 2026-11-08); the owner removed it there. Accepted by the owner 2026-11-08 as "app side verified; provider behaviour not observable" |
 
-Session 2026-11-08 on lumina, persona "OAuth Check 010". Findings:
+Session 2026-11-08 on the owner's deployment, persona "OAuth Check 010". Findings:
 
 1. ~~After the Notion consent, the browser landed on the persona's chat.~~ Not a bug: the
    production logs show the callback (303 at 16:51:36 UTC) followed by the Tools tab

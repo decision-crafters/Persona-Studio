@@ -68,7 +68,7 @@ None. There are no `app/api` routes, route handlers, server actions, `fetch` cal
 
 ## 9. README / license / specs / Spec Kit
 
-There is **no README, no LICENSE, no CONTRIBUTING, no `.specify/` folder, no `specs/`, and no Spec Kit files**. The only product copy is in the UI and the `metadata` in `app/layout.tsx` (title "Persona Studio — Good company. Better thinking.", `generator: "v0.app"`). "Lumina" does not appear anywhere in the repo. The name mismatch comes only from the Vercel project or domain (a `*.vercel.app` deployment address, not recorded here) and the `package.json` name `my-project`.
+There is **no README, no LICENSE, no CONTRIBUTING, no `.specify/` folder, no `specs/`, and no Spec Kit files**. The only product copy is in the UI and the `metadata` in `app/layout.tsx` (title "Persona Studio — Good company. Better thinking.", `generator: "v0.app"`). The deployment's project name does not appear anywhere in the repo. The name mismatch comes only from the Vercel project or domain (a `*.vercel.app` deployment address, not recorded here) and the `package.json` name `my-project`.
 
 ## 10. Deploy config
 
@@ -97,4 +97,4 @@ The latest commits (`6ff54bd`, `77c824c`) appear to address several earlier find
 - Sidebar overflow at 1280×800: CSS fix present (`.sidebar` overflow, scrolling persona list, studio note hidden at `max-height:760px`).
 - Editor Memory tab and editable Boundaries: added.
 - Soul evolution: "Edit proposal" now edits, but "Roll back" only changes a label and the history is hardcoded.
-- Still open: there are no routes or deep links, the transcript is still one canned seed per chat (now with per-persona reply text), and the Persona Studio vs "Lumina" naming exists at the Vercel project level.
+- Still open: there are no routes or deep links, the transcript is still one canned seed per chat (now with per-persona reply text), and the Persona Studio vs the Vercel project's own name exists at the Vercel project level.

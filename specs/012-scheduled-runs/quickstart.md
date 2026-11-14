@@ -40,7 +40,7 @@
 | Q20 | Goal met (US10, SC-012)                           | Goal mode, maximum 3; the persona reports the goal met on run 2                                                                                            | Schedule disabled: "Goal met on run 2"                                                                                                                                |
 | Q21 | Goal bounded (US10, SC-012)                       | Goal mode, maximum 3; never reported met                                                                                                                   | Disabled after run 3: "Stopped: maximum runs reached"                                                                                                                 |
 
-## Live check (on lumina, real model)
+## Live check (on the owner's deployment, real model)
 
 1. Set `CRON_SECRET` on the deployment (the owner adds it) and deploy, so the
    `vercel.json` schedule registers.
