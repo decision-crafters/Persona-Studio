@@ -11,6 +11,9 @@ test.describe.configure({ mode: "serial" });
 test.use({ timezoneId: "Europe/London" });
 
 async function noSeriousViolations(page: Page, where: string) {
+  // Next streams the page title after the shell; check once it's there, so axe doesn't
+  // race it (CI saw `document-title` here). A page that never gets a title still fails.
+  await expect(page).toHaveTitle(/Persona Studio/);
   const r = await new AxeBuilder({ page }).analyze();
   const bad = r.violations
     .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
