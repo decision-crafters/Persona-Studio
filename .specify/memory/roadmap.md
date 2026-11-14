@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.15.6 → 1.15.7
+Bump rationale: PATCH. An already-recorded decision took effect: the C-11 amendment (owner
+decision 2026-11-11) is in force since #72, when its Q14 review passed. No new decision,
+no status change; 012 stays in-progress.
+
+Changes this revision:
+  - C-11: the amendment is marked in force (2026-11-12, #72); the "proposed, not yet in
+    force" wording is struck through
+  - R14 row and 012 Scope (in), Governed by: C-11 amendment in force
+  - 012 notes: #73 (T038, T080, debrief 2026-11-14) and #74 recorded; tasks 81/86; the
+    debrief's blockers to verified listed (C-13 deployment name, no live run, 009)
+
+Specs affected: 012 (scope wording, governed-by, notes); C-11
+Open questions added/resolved: none
+
+Previous revisions: 1.15.6 (2026-11-13) 001 verified. Before that:
 Version change: 1.15.5 → 1.15.6
 Bump rationale: PATCH. Status transition: 001 in-progress → verified (owner, 2026-11-13). No
 decision or scope changed.
@@ -753,7 +769,7 @@ for R12; its arrangement is still open (Q11).
 - **Spec:** `specs/012-scheduled-runs/` (86 tasks in 10 PRs). Three PRs need the owner's
   recorded review (Q14):
   - awareness: a new cardless tool;
-  - pre-approval: amends C-11;
+  - pre-approval: amends C-11 (review passed; in force since #72);
   - proposals and goal mode.
 - **Builds on:** R6, R11 (done). **Before:** R12's remaining release checks.
 - **Exit evidence:**
@@ -938,14 +954,16 @@ for R12; its arrangement is still open (Q11).
   `APP_ENCRYPTION_KEY` and never reach the client (FR-025). Tests use the mock model and a
   hand-written fake MCP server. Recorded in spec.md (clarification session 2026-11-03),
   tasks.md Phase 5 and plan.md Implementation decisions. Tightens C-02; does not reverse it.
-  **Proposed amendment (owner decision 2026-11-11, spec 012; pending the owner's recorded
-  review, Q14; not yet in force):** in a scheduled run, read-only tools may run without a card
+  ~~**Proposed amendment (owner decision 2026-11-11, spec 012; pending the owner's recorded
+  review, Q14; not yet in force):**~~ **Amendment (owner decision 2026-11-11, spec 012; in
+  force since 2026-11-12, #72, after the owner's recorded Q14 review passed):** in a scheduled run, read-only tools may run without a card
   only when the owner pre-approves them for that one schedule. Each such call is recorded and
   labelled "Pre-approved by schedule {name}". The pre-approval stops applying if the tool's
   definition changes or it stops being a read tool. Write and unknown tools always pause.
-  Gated in code by `SCHEDULE_PREAPPROVAL_REVIEWED`, which stays false until the review
-  record `specs/012-scheduled-runs/reviews/preapproval.md` says passed. Constitution IV
-  already allows allow-listed read tools.
+  Gated in code by `SCHEDULE_PREAPPROVAL_REVIEWED`, ~~which stays false until the review
+  record `specs/012-scheduled-runs/reviews/preapproval.md` says passed~~ now `true`: the
+  review record `specs/012-scheduled-runs/reviews/preapproval.md` says passed (2026-11-12).
+  Constitution IV already allows allow-listed read tools.
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -1214,14 +1232,14 @@ for R12; its arrangement is still open (Q11).
 - **Scope (in):** schedules (cadence presets in an IANA zone, approval deadline, daily cap,
   Run now); a secret-protected tick for Vercel and self-hosting; runs as fresh
   conversations with grounding and citations; the Runs inbox, sidebar count and run banner;
-  per-schedule read pre-approval (C-11 amendment, pending review); run awareness and
+  per-schedule read pre-approval (C-11 amendment, ~~pending review~~ in force since #72); run awareness and
   continuity (`record_run_notes`); self-scheduling proposals (`propose_schedule`); goal
   mode; signed webhook delivery; threat-model rows SR1–SR14.
 - **Scope (out):** built-in email or push; group schedules until rooms (R7) ship (the model
   reserves a room target); research runs on a schedule (after 007); service presets in code
   (Q12).
 - **Depends on:** 001, 009, 010.
-- **Governed by:** C-02, C-11 (pending amendment), C-12, C-13; constitution IV, VII.
+- **Governed by:** C-02, C-11 (~~pending amendment~~ as amended, #72), C-12, C-13; constitution IV, VII.
 - **Spec dir:** specs/012-scheduled-runs/
 - **Notes:** Depends on 001 for chat, citations and approvals; on 009 for the threat model, rate limits, secrets and guarded outbound; and on 010 for reconnect state. The spec dir holds spec, plan, research R1–R17 (an external gap analysis of
   agent schedulers), data model, contracts, threat-model rows SR1–SR14, quickstart Q1–Q21,
@@ -1234,17 +1252,26 @@ for R12; its arrangement is still open (Q11).
   fixes (#67) and PR9b (#68) are merged. **Owner's Q14 review recorded (2026-11-12)** on #62
   (per-schedule read pre-approval), #63 (run awareness), #65 (proposals and goal mode) and
   #67 (the fixes), based on Openpersona's independent review; Grok App didn't reply to relay
-  [internal ref]. One defect was found and fixed in #67. Pre-approval still ships switched off
+  [internal ref]. One defect was found and fixed in #67. ~~Pre-approval still ships switched off
   until T048 records the review as passed and turns it on; the C-11 amendment takes effect
-  then.
+  then.~~ T048 (#72) recorded the review as passed and turned pre-approval on; the C-11
+  amendment is in force and SR5 and SR6 are closed.
   **PR10 (2026-11-12):** PR10a (#70) moves SR1–SR14 into 009's threat model (SR8 and SR9
   removal-checked; the status script now reads two-letter row IDs) and records SR-A1 (run
   lateness, signed by the owner) and SR-A2 (pre-approval arguments, accepted on #62); `pnpm threat-model:status` then blocks on L2,
   SR5 and SR6 only. PR10b (#71) documents scheduling in `docs/deploy.md` and the README,
   with a screenshot (T060, T061), and lets the tick accept GET for Vercel's legacy `crons`
-  fallback. Remaining: T048 (record the passed review and turn pre-approval on, which closes
+  fallback. ~~Remaining: T048 (record the passed review and turn pre-approval on, which closes
   SR5 and SR6), T038, T063 (quickstart Q1–Q21), T064 (live check on the owner's
-  deployment), T065.
+  deployment), T065.~~
+  **2026-11-14:** #73 adds T038 (a reason-sentence test against the contract) and T080
+  (goal met, then re-enabled, end to end; the outcome now reads "Goal met on run N" as the
+  contract says) and the debrief `roadmap-reviews/debrief-2026-11-14T0900.md` (proceed with
+  updates). #74 keeps Playwright results when CI fails. Tasks 81/86. The debrief's
+  blockers to verified: the private deployment name in three 012 files (C-13), no live run
+  yet (T063 quickstart Q1–Q21, T064 live check on the owner's deployment, which needs
+  `CRON_SECRET`), and 009 not verified (L2 open). T020 and T058 stay deferred by their own
+  text. T065 continues with each status change.
 
 ## Open Questions
 
@@ -1315,4 +1342,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.15.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-13
+**Version**: 1.15.7 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-14
