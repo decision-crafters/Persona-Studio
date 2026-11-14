@@ -633,3 +633,12 @@ tool-permission behavior need a review from a maintainer other than the author
   PR10a: unit 274, integration 389. `pnpm threat-model:status` (after #70): 77 rows,
   blocking L2, SR5, SR6. Next: owner's Q14 review (T048) and SR-A1 signature; then 012
   T063/T064 and 009 T079 (live checks).
+- 2026-11-14 · Claude Code (Opus 5.5) · 012: #73 merged (T038 reason-sentence test, T080
+  goal met then re-enabled, "Goal met on run N"; debrief 2026-11-14, proceed with updates),
+  #74 merged (CI keeps Playwright results on failure; axe waits for the page title in the
+  schedules spec), #75 merged (spec-status 0.2.0 extension; roadmap 1.15.6, 001 verified
+  after the measured pass on a branch preview). Roadmap 1.15.7 records the C-11 amendment
+  in force since #72. Baselines on main: unit 286, integration 392.
+  `pnpm threat-model:status`: 77 rows, blocking L2 only. Next: scrub the private
+  deployment name from three 012 and three 001 files (C-13, helps L2); then 012 T063/T064
+  (needs `CRON_SECRET`) and 009 T079–T081.
