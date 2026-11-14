@@ -49,7 +49,7 @@ Single Next.js App Router project at the repository root (plan.md "Structure Dec
 - [x] T006 [P] Add Playwright 1.64 with `@axe-core/playwright` and an `AI_PROVIDER=mock` web server config in `playwright.config.ts`
 - [x] T007 [P] Write `.env.example` with every variable from quickstart.md (placeholders only), including `OLLAMA_API_KEY` and a commented note that `OLLAMA_CLOUD_API_KEY` is accepted as an alias (see T018), in `.env.example`
 - [x] T008 [P] Add CI running `pnpm install --frozen-lockfile`, format check, typecheck, lint, unit, integration and e2e (with axe) on Node 24 in `.github/workflows/ci.yml`
-- [x] T009 [P] Document the Vercel target in `docs/deploy.md`: team `decision-crafters-projects` is on Pro (Fluid compute, functions up to 800 s); the chat route keeps `maxDuration = 60` per plan.md, and the queue consumer may use up to 800 s with `visibilityTimeoutSeconds: 600`
+- [x] T009 [P] Document the Vercel target in `docs/deploy.md`: the owner's Vercel team is on Pro (Fluid compute, functions up to 800 s); the chat route keeps `maxDuration = 60` per plan.md, and the queue consumer may use up to 800 s with `visibilityTimeoutSeconds: 600`
 - [x] T010 [P] Install the backend dependencies from plan.md "Primary Dependencies" with pnpm (`ai`, `@ai-sdk/react`, `@ai-sdk/openai-compatible`, `@ai-sdk/mcp`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `better-auth`, `@better-auth/drizzle-adapter`, `@vercel/blob`, `@vercel/queue`, `unpdf`, `@mozilla/readability`, `linkedom`, `zod`, `server-only`) and commit `pnpm-lock.yaml`
 
 ---
@@ -346,7 +346,7 @@ Task: "T080 fingerprint in lib/server/mcp/fingerprint.ts"
 2. Phase 2 Foundational (T011–T031). Stop and verify owner scoping and sign-in.
 3. Phase 3 US1 (T032–T061). Stop and run quickstart V2–V5.
 4. Phase 4 US2 (T062–T070). Stop and run V6–V7. **This is the MVP**: one persona, its documents, durable cited answers.
-5. Deploy to the `decision-crafters-projects` Vercel team and demo.
+5. Deploy to the owner's Vercel team and demo.
 
 ### Incremental delivery
 

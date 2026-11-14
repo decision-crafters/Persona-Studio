@@ -2,7 +2,7 @@
 
 ## Vercel target
 
-- Team: `decision-crafters-projects`, on the **Pro** plan (Fluid compute, Node.js 24, functions up to **800 s**).
+- A Vercel team on the **Pro** plan (Fluid compute, Node.js 24, functions up to **800 s**).
 - `app/api/chat/route.ts` keeps `maxDuration = 60` (plan.md constraint). Long work never runs in the chat request.
 - `app/api/queues/knowledge-ingest/route.ts` (the private Vercel Queues consumer) may use up to 800 s; it uses `visibilityTimeoutSeconds: 600`, so a message is redelivered only after a consumer has had 10 minutes.
 - Integrations: Neon Postgres (Vercel Marketplace) injects `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (or `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, which the app accepts as aliases); a **private** Blob store injects `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` and authenticates with Vercel OIDC. Uploads use presigned URLs (`handleUploadPresigned` + `uploadPresigned`), so no `BLOB_READ_WRITE_TOKEN` is needed; if one is set, the SDK uses it as a fallback. Connect the store from the project's **Storage** tab: a store made with `vercel blob create-store` may connect only `BLOB_READ_WRITE_TOKEN`, and without `BLOB_WEBHOOK_PUBLIC_KEY` the upload routes answer 503 `storage_not_configured`.
