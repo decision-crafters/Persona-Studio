@@ -5,6 +5,7 @@ import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useStudio } from "@/components/studio-provider";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   getSettings,
   listChatModels,
@@ -228,6 +229,12 @@ export function SettingsPanel() {
           to your deployment&rsquo;s database. Sample personas, when shown in
           development, are synthetic and never saved.
         </p>
+      </section>
+
+      <section className="editor-surface" aria-labelledby={`${id}-account`}>
+        <h3 id={`${id}-account`}>Account</h3>
+        <p>Signed in as {data.viewer.name}. This studio has one owner.</p>
+        <SignOutButton />
       </section>
     </main>
   );

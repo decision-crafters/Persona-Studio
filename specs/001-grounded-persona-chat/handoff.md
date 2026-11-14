@@ -642,3 +642,10 @@ tool-permission behavior need a review from a maintainer other than the author
   `pnpm threat-model:status`: 77 rows, blocking L2 only. Next: scrub the private
   deployment name from three 012 and three 001 files (C-13, helps L2); then 012 T063/T064
   (needs `CRON_SECRET`) and 009 T079–T081.
+- 2026-11-14 · Claude Code (Opus 5.5) · 001 follow-up (FR-029): the owner can sign out, from
+  the sidebar's Account details dialog and a new Account section in Settings
+  (`components/auth/sign-out-button.tsx`, Better Auth `authClient.signOut()`). The session
+  ends on the server: an old session cookie no longer opens the studio
+  (`tests/e2e/sign-out.spec.ts`). No sign-up by design: one owner per deployment (FR-029);
+  accounts for other people are roadmap 005. Baselines: unit 295, integration 392, e2e 27
+  passed (21 mobile skips).

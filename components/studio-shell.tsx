@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { SignOutButton } from "./auth/sign-out-button";
 import { useStudio } from "./studio-provider";
 import { StudioSidebar } from "./studio-sidebar";
 import { StudioTopbar } from "./studio-topbar";
@@ -121,6 +122,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 ? `${data.viewer.name} · ${data.viewer.plan}. Your personas, knowledge and conversations are saved to your account.`
                 : "A quiet space for different perspectives, grounded in knowledge."}
           </p>
+          {dialog === "workspace" && <SignOutButton />}
         </DialogContent>
       </Dialog>
     </div>
