@@ -34,7 +34,7 @@ import { listToolSources } from "@/lib/server/actions/tools";
 import type { RunDTO, ScheduleDTO } from "@/lib/server/schedules/service";
 import { DAY_NAMES, describeCadence } from "@/lib/schedules/describe";
 import {
-  GOAL_OUTCOME_LABEL,
+  goalOutcomeLabel,
   reasonSentence,
   STATUS_LABEL,
 } from "@/lib/schedules/reasons";
@@ -384,7 +384,7 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
       {schedules.map((s) => {
         const mine = runs.filter((r) => r.scheduleId === s.id).slice(0, 5);
         const state = s.goalOutcome
-          ? GOAL_OUTCOME_LABEL[s.goalOutcome]
+          ? goalOutcomeLabel(s.goalOutcome, s.runsCount)
           : s.pausedReason === "failures"
             ? "Paused after 3 failed runs"
             : s.enabled

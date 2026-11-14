@@ -254,6 +254,54 @@ test("goal mode and a webhook", async ({ page }, testInfo) => {
   );
 });
 
+// T080 (quickstart Q20, FR-042): a run reports the goal met, the schedule stops and says
+// on which run, and the owner can re-enable it.
+test("goal met: the schedule stops, then the owner re-enables it", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  await signIn(page);
+  const editor = await createPersona(page, "Goal Reporter");
+  const tab = editor.replace("tab=knowledge", "tab=schedules");
+  await page.goto(tab);
+  // The mock model reports the goal met when the instructions ask it to.
+  const schedule = await newSchedule(page, {
+    name: "Finish the index",
+    instructions: "Index the last notes. Report the goal met.",
+    repeats: "Daily",
+    goal: { text: "Finish the archive index.", maxRuns: "3" },
+  });
+  await schedule.getByRole("button", { name: "Run now" }).click();
+  const run = schedule.getByRole("listitem").first();
+  await expect(run).toContainText("Run 1 · Completed", { timeout: 30_000 });
+
+  await run.getByRole("link", { name: "Open conversation" }).click();
+  await expect(
+    page.getByRole("region", { name: "Scheduled run" }),
+  ).toContainText("Run 1 of 3");
+
+  await page.goto(tab);
+  const stopped = page.getByRole("region", {
+    name: "Schedule Finish the index",
+  });
+  await expect(stopped).toContainText("Goal met on run 1");
+  await expect(stopped).toContainText("1 of 3 runs");
+  await expect(stopped).toContainText("No next run");
+  const enabled = stopped.getByRole("switch", { name: "Enabled" });
+  await expect(enabled).not.toBeChecked();
+
+  // Re-enable: the outcome clears and the run count stays.
+  await enabled.click();
+  await expect(enabled).toBeChecked();
+  await expect(stopped).not.toContainText("Goal met");
+  await expect(stopped).toContainText("1 of 3 runs");
+  await expect(stopped).toContainText(/Next run: about /);
+  await noSeriousViolations(page, "goal met and re-enabled");
+});
+
 test("keyboard only: create a schedule and reach the inbox", async ({
   page,
 }, testInfo) => {

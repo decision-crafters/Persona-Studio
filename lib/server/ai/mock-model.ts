@@ -62,6 +62,10 @@ export function mockToolStep(
     );
     const lines = results.map((r) => {
       const out = r.output;
+      if (r.toolName === "record_run_notes")
+        return out?.type === "error-text" || out?.type === "error-json"
+          ? "I couldn't record this run's notes."
+          : "I've recorded this run's notes. The goal is met.";
       if (r.toolName === "propose_schedule")
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't propose that schedule."
@@ -106,6 +110,17 @@ export function mockToolStep(
         cadence: { kind: "once", at: when },
         timeZone: "Europe/London",
       },
+    };
+  // 012 T080 (e2e): a scheduled run told to "Report the goal met" reports it, which stops
+  // its goal schedule. `record_run_notes` is offered only in scheduled runs.
+  if (
+    /report the goal met/i.test(userText) &&
+    tools?.some((t) => t.name === "record_run_notes")
+  )
+    return {
+      kind: "call",
+      toolName: "record_run_notes",
+      input: { summary: "Indexed the remaining notes.", goalMet: true },
     };
   const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
   if (!lookup || !/\bnote\b/i.test(userText)) return null;

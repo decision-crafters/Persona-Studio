@@ -324,7 +324,7 @@ Q11, Q12).
 ### Tests first
 
 - [x] T037 _(Done in PR3.)_ [P] [US4] Write the sign-in case in `tests/integration/schedules-run.test.ts`: a run reaching an OAuth source in "Reconnect needed" becomes `failed: needs_sign_in` with `reason_detail` = the source name. Provider text is never stored. FR-018. (PR3)
-- [ ] T038 [P] [US4] Write `tests/unit/run-reasons.test.ts`: every `reason` maps to the fixed sentence in contracts/runs-inbox.md, and no sentence interpolates anything except the source or schedule name. (PR9)
+- [x] T038 [P] [US4] Write `tests/unit/run-reasons.test.ts`: every `reason` maps to the fixed sentence in contracts/runs-inbox.md, and no sentence interpolates anything except the source or schedule name. (PR9)
 
 ### Implementation
 
@@ -406,7 +406,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 - [x] T056 [US2] Add `components/chat/run-banner.tsx` (schedule, status, deadline; a polite live region) and render it in the chat view for conversations that belong to a run. Add the "Scheduled" label in the chat history list.
 - [x] T057 [US3] Render "Pre-approved by schedule {name}" (`decided_by = 'schedule'`) and "Expired, not run" (no buttons) on approval cards in `components/chat/tool-call-card.tsx`.
 
-- [ ] T080 [P] [US10] (PR9a covers creating a goal schedule and its "0 of 3 runs" line; the goal-met display and Re-enable come in PR9b) Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
+- [x] T080 [P] [US10] (PR9a covers creating a goal schedule and its "0 of 3 runs" line; the goal-met display and Re-enable come in PR9b) Extend `tests/e2e/schedules.spec.ts`: create a goal-mode schedule (maximum runs required), see "Run 1 of 3", and see "Goal met on run N" with Re-enable.
 - [x] T081 [P] [US9] Extend `tests/e2e/schedules.spec.ts`: a proposal card appears in a chat; edit and accept creates the schedule; reject leaves none.
 - [x] T082 [P] [US7] Extend `tests/e2e/schedules.spec.ts`: add a webhook, see the signing secret once, Test, see the delivery status on a run.
 - [x] T083 [US8] Show the run number, summary and editable "Next time" note on run rows (`components/runs-inbox.tsx`) and in the banner (`components/chat/run-banner.tsx`).
