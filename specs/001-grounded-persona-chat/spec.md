@@ -265,7 +265,7 @@ persona's documents.
 - **SC-008**: A 20-page text document becomes ready to cite within 2 minutes of upload at least 90% of the time.
 - **SC-009**: 100% of conversations, including citations, restore exactly after reload or when opened through their address in a new session.
 - **SC-010**: Automated accessibility checks report zero critical or serious violations on every screen in this feature, and every acceptance scenario can be completed using only the keyboard.
-- **SC-011**: A new self-hoster can go from the project's one-click deploy to a first cited answer in under 15 minutes, providing only a single model provider key, a database, file storage, and an owner sign-in secret.
+- **SC-011** _(Moved to R12 by the owner on 2026-11-08, roadmap 1.12.0; not a 001 criterion. Kept here for the record.)_: A new self-hoster can go from the project's one-click deploy to a first cited answer in under 15 minutes, providing only a single model provider key, a database, file storage, and an owner sign-in secret.
 - **SC-012**: 100% of stored memories have a recorded individual acceptance by the owner, verified by automated tests. No memory is ever used in a reply while it is proposed or rejected.
 - **SC-013**: 100% of data requests made without a valid owner session are refused, verified by automated tests across every data operation.
 
