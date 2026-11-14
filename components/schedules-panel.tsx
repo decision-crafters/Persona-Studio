@@ -260,6 +260,11 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
 
   async function save(f: Form) {
     setFormError(null);
+    // The dialog isn't a <form>, so `required` alone doesn't stop the save; say it here.
+    if (f.kind === "once" && !f.onceAt) {
+      setFormError("Choose a date and time for a one-time schedule.");
+      return;
+    }
     setBusy("save");
     try {
       const fields = {
@@ -651,6 +656,7 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
                   <Input
                     id={`${id}-once`}
                     type="datetime-local"
+                    required
                     value={form.onceAt}
                     onChange={(e) => update({ onceAt: e.target.value })}
                   />

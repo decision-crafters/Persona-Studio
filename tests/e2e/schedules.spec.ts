@@ -305,6 +305,41 @@ test("goal met: the schedule stops, then the owner re-enables it", async ({
   await noSeriousViolations(page, "goal met and re-enabled");
 });
 
+// A one-time schedule from the form: an empty date is explained plainly (it used to read
+// "Invalid cadence"), and a picked date saves.
+test("a one-time schedule: an empty date is explained, a picked date saves", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  await signIn(page);
+  const editor = await createPersona(page, "Once Keeper");
+  await page.goto(editor.replace("tab=knowledge", "tab=schedules"));
+  await page.getByRole("button", { name: "New schedule" }).click();
+  const dialog = page.getByRole("dialog", { name: "New schedule" });
+  await dialog.getByLabel("Name").fill("Ferry check");
+  await dialog.getByLabel("Instructions").fill("Check the ferry timetable.");
+  await dialog.getByRole("radio", { name: "Once" }).check();
+  const when = dialog.getByLabel("Date and time");
+  await expect(when).toHaveAttribute("required", "");
+
+  await dialog.getByRole("button", { name: "Save schedule" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Choose a date and time for a one-time schedule.",
+  );
+  await expect(dialog).toBeVisible();
+
+  await when.fill("2027-03-01T09:30");
+  await dialog.getByLabel("Time zone").selectOption("Europe/London");
+  await dialog.getByRole("button", { name: "Save schedule" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Schedule Ferry check" }),
+  ).toContainText("Once on 2027-03-01 at 09:30");
+});
+
 test("keyboard only: create a schedule and reach the inbox", async ({
   page,
 }, testInfo) => {

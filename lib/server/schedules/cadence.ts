@@ -32,6 +32,19 @@ export function isValidTimeZone(tz: string): boolean {
   }
 }
 
+/**
+ * Why a cadence was refused, in words the owner can act on. A one-time schedule with no
+ * date (an empty picker) or a malformed one gets its own message instead of the generic one.
+ */
+export function cadenceError(c: unknown): string {
+  const v = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
+  if (v.kind === "once")
+    return typeof v.at === "string" && v.at.trim() !== ""
+      ? "That date and time isn't valid."
+      : "Choose a date and time for a one-time schedule.";
+  return "Invalid cadence";
+}
+
 export function isValidCadence(c: unknown): c is ScheduleCadence {
   if (!c || typeof c !== "object") return false;
   const v = c as Record<string, unknown>;

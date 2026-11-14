@@ -37,6 +37,7 @@ import {
   type ScheduleRow,
 } from "../repos/schedules";
 import {
+  cadenceError,
   isValidCadence,
   isValidTimeZone,
   nextOccurrence,
@@ -253,7 +254,9 @@ export function toRunDTO(r: RunRow): RunDTO {
 export const scheduleFieldShape = {
   name: z.string().trim().min(1).max(80),
   instructions: z.string().trim().min(1).max(4000),
-  cadence: z.custom<ScheduleCadence>(isValidCadence, "Invalid cadence"),
+  cadence: z.custom<ScheduleCadence>(isValidCadence, {
+    error: (issue) => cadenceError(issue.input),
+  }),
   timeZone: z.string().refine(isValidTimeZone, "Unknown time zone"),
   approvalDeadlineHours: z.number().int().min(1).max(168).default(24),
   maxRunsPerDay: z.number().int().min(1).max(24).nullable().default(null),

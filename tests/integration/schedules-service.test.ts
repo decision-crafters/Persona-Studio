@@ -59,6 +59,26 @@ describe("schedule actions", () => {
     expect(JSON.stringify(r.data)).not.toMatch(/cron_secret|CRON_SECRET/i);
   });
 
+  it("explains a one-time schedule with no or a broken date plainly (not 'Invalid cadence')", async () => {
+    for (const [at, message] of [
+      ["", "Choose a date and time for a one-time schedule."],
+      ["tomorrow at 9", "That date and time isn't valid."],
+      ["2026-13-40T09:00", "That date and time isn't valid."],
+    ] as const) {
+      const r = await createSchedule(
+        db,
+        ownerId,
+        { personaId, ...base, cadence: { kind: "once", at } } as never,
+        opts,
+      );
+      expect(r.ok, at).toBe(false);
+      if (!r.ok) {
+        expect(r.error.code).toBe("invalid_input");
+        expect(r.error.message, at).toBe(message);
+      }
+    }
+  });
+
   it("refuses invalid fields", async () => {
     const bad: Record<string, unknown>[] = [
       { name: "" },
