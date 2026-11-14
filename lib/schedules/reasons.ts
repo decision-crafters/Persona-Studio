@@ -72,3 +72,16 @@ export const GOAL_OUTCOME_LABEL = {
   max_runs: "Stopped: maximum runs reached",
   ended: "Stopped: end date passed",
 } as const;
+
+/**
+ * The goal outcome on the Schedules tab (contracts/awareness-and-delivery.md "Goal
+ * outcome"). A goal is reported met by the run that stops it, so that run is the last one.
+ */
+export function goalOutcomeLabel(
+  outcome: keyof typeof GOAL_OUTCOME_LABEL,
+  runsCount: number,
+): string {
+  return outcome === "met"
+    ? `Goal met on run ${runsCount}`
+    : GOAL_OUTCOME_LABEL[outcome];
+}
