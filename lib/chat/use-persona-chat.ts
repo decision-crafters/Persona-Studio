@@ -6,6 +6,7 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import type { ChatController } from "../types";
+import { chatErrorText } from "./chat-error";
 import { newUserMessage, toViewMessage } from "./to-view";
 import {
   pendingApprovalResponses,
@@ -82,11 +83,7 @@ export function usePersonaChat({
   );
   const lastFailed = messages.at(-1)?.metadata.status === "failed";
   const error = chat.error
-    ? /provider_not_configured/.test(chat.error.message)
-      ? "Add a model key (OLLAMA_API_KEY) in your deployment settings to chat."
-      : /unauthorized/.test(chat.error.message)
-        ? "Your session expired. Sign in again."
-        : "The response failed. Try again."
+    ? chatErrorText(chat.error.message)
     : lastFailed
       ? "The response failed. Try again."
       : null;
