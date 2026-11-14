@@ -58,6 +58,14 @@ test("sign out from Settings", async ({ page }, testInfo) => {
   await page.goto("/settings");
   const account = page.getByRole("region", { name: "Account" });
   await expect(account).toContainText("This studio has one owner.");
+  // Wait for Settings to finish loading: while it loads, the model section's Save and
+  // "Test this model" are disabled but focusable, and axe flags their dimmed contrast
+  // (CI run 43653059767). settings.spec.ts waits the same way before its axe check.
+  await expect(
+    page
+      .getByRole("region", { name: "Default chat model" })
+      .getByRole("button", { name: "Save" }),
+  ).toBeEnabled();
   await noSeriousViolations(page, "settings account");
   await account.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
