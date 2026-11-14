@@ -1,6 +1,45 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.15.5 → 1.15.6
+Bump rationale: PATCH. Status transition: 001 in-progress → verified (owner, 2026-11-13). No
+decision or scope changed.
+
+Changes this revision:
+  - 001 status: verified. Debrief 2026-11-13 F1 is closed: the owner accepted the scripted
+    SC-001 time, with the other four timed criteria measured on the preview. F2 (V1 only
+    partly live) is folded into that acceptance; F3 annotates SC-011 in spec.md as R12's.
+  - Unblocks the items that depended only on 001: 002, 004, 005, 006, 007, 009 and 011.
+
+Specs affected: 001 (status, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.15.5 (2026-11-13) measured pass recorded. Before that:
+Version change: 1.15.4 → 1.15.5
+Bump rationale: PATCH. Progress note only: debrief F1's measured pass recorded. No status,
+decision or scope changed; 001 stays in-progress.
+
+Changes this revision:
+  - 001 notes: measured pass on a branch preview met SC-002, SC-006, SC-007 and SC-008;
+    SC-001 timed by script (8.9 s; 2.7 s); F1 closes once the owner accepts scripted time
+
+Specs affected: 001 (notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.15.4 (2026-11-13) 001 outcome wording. Before that:
+Version change: 1.15.3 → 1.15.4
+Bump rationale: PATCH. 001's outcome line brought in line with decisions already recorded
+(SC-011 and T115 moved to R12 by the owner on 2026-11-08, roadmap 1.12.0). No status,
+decision or scope changed; 001 stays in-progress.
+
+Changes this revision:
+  - 001 outcome: the one-click-deploy wording struck through; SC-011 and T115 named as R12's
+  - 001 notes: T115 is out of 001's scope and tracked under R12
+
+Specs affected: 001 (outcome wording, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.15.3 (2026-11-12) stale progress text. Before that:
 Version change: 1.15.2 → 1.15.3
 Bump rationale: PATCH. Stale progress text corrected (Openpersona's review of #71). No
 status, decision or scope changed.
@@ -932,12 +971,15 @@ for R12; its arrangement is still open (Q11).
 
 ### Phase 1
 
-### 001 — Grounded persona chat [status: in-progress]
+### 001 — Grounded persona chat [status: verified]
 
 - **Description:** One-to-one chat with a single knowledge-grounded persona: knowledge
   ingestion, hybrid retrieval with citations, saved conversations, live MCP tools with
   approvals, private memory, import/export.
-- **Outcome:** quickstart V1–V16 pass and SC-001 to SC-013 are met on a one-click deploy.
+- **Outcome:** ~~quickstart V1–V16 pass and SC-001 to SC-013 are met on a one-click deploy.~~
+  quickstart V1–V16 pass and SC-001 to SC-010, SC-012 and SC-013 are met on a Vercel
+  deploy. SC-011 (timed one-click deploy) and T115 (the Deploy button) belong to R12
+  (owner, 2026-11-08, roadmap 1.12.0).
 - **Scope (in):** user stories US1–US5 and Polish (stages R0–R6).
 - **Scope (out):** rooms, persona-to-persona runs, shared memory, soul evolution,
   multi-user, Notion/Drive as indexed knowledge, localization.
@@ -949,7 +991,17 @@ for R12; its arrangement is still open (Q11).
   progress under C-12 (2026-11-05).~~ ~~US1–US4 are done (97 of 121 tasks, 2026-11-06).~~ 125 of 126
   tasks done (2026-11-12); the one open task, T115 (the Deploy button), moved to R12. US4
   shipped under C-12 and was verified live on 2026-11-06. `components/room-chat.tsx` stays hidden behind
-  `features.rooms=false` until 002.
+  `features.rooms=false` until 002. T115 is out of 001's scope and tracked under R12
+  (2026-11-13). Debrief 2026-11-13 F1 (timed criteria not evidenced), owner chose to measure:
+  the measured pass on a branch preview with the real model (2026-11-13, `001-measure-sc`
+  at 93932ea, `checklists/sc-measured-pass.md`) met SC-008 (5/5 ready in 2.8–3.3 s), SC-007
+  (p90 0.78 s), SC-006 (p95 47 ms) and SC-002 (19/20 replies cited, exactly 95%; 19/19
+  citations support). SC-001 was timed by script on the same preview, not by hand: 8.9 s
+  to a cited answer and 2.7 s for three name-only personas (system time, a lower bound on a
+  first-time person's). ~~F1 closes if the owner accepts scripted time for SC-001; until then
+  001 is not proposed verified.~~ The owner accepted the scripted SC-001 time and closed F1,
+  with V1's partial live run folded into that acceptance (debrief F2). SC-011 in `spec.md` is
+  annotated as R12's (F3). 001 recorded verified (owner, 2026-11-13).
 
 ### Phase 2
 
@@ -1263,4 +1315,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.15.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-12
+**Version**: 1.15.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-13

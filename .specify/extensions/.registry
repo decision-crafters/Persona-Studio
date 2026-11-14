@@ -23,6 +23,24 @@
       },
       "registered_skills": [],
       "installed_at": "2026-10-24T12:02:48.119663+00:00"
+    },
+    "spec-status": {
+      "version": "0.2.0",
+      "source": "local",
+      "manifest_hash": "sha256:7f641139a278dc7500f61e64542645e4cf648d0e72a98ab8bcbfe16f95f12a31",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.spec-status.review",
+          "speckit.spec-status.explain",
+          "speckit.spec-status.reconcile",
+          "speckit.spec-status.unblock",
+          "speckit.spec-status.verify-readiness"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-11-13T17:24:49.449922+00:00"
     }
   }
 }

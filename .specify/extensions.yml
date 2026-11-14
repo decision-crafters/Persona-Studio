@@ -1,5 +1,6 @@
 installed:
 - roadmap
+- spec-status
 settings:
   auto_execute_hooks: true
 hooks:
@@ -33,4 +34,13 @@ hooks:
     prompt: Check the implementation against the roadmap?
     description: Verify the implemented spec matches its roadmap entry's outcome and
       scope
+    condition: null
+  - extension: spec-status
+    command: speckit.spec-status.reconcile
+    enabled: true
+    optional: true
+    priority: 10
+    prompt: Check recorded statuses against tasks now?
+    description: Compare each roadmap item's recorded status with its tasks and files
+      after implementation, and propose corrections for approval
     condition: null
