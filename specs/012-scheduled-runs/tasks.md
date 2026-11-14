@@ -556,7 +556,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
   - `RATE_LIMIT_SCHEDULED_RUNS_PER_HOUR`.
 - [x] T061 [P] Add "Schedules and runs" to `README.md` (what it does, the approval behaviour, pre-approval of read tools) and a screenshot regenerated with `pnpm screenshots` (`tests/screenshots/readme.spec.ts`, synthetic data).
 - [x] T062 _(Done 2026-11-12; SR-A1 is in 009's Accepted risks, signed by the owner in the PR #70 review; SR5–SR6 close with T048.)_ Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
-- [ ] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.
+- [x] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.
 - [ ] T064 Live check on the owner's deployment (quickstart "Live check"). The owner sets `CRON_SECRET`. Record a once-schedule with the real model, then a tool approval from the inbox, in `specs/012-scheduled-runs/checklists/live-check.md`.
 - [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.
 
