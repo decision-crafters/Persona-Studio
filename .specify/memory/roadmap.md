@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.19.1 → 1.20.0
+Bump rationale: MINOR. A new stage (R15, owner-approved email notifications, proposed,
+undecided) and two new open questions (Q16, Q17). No decision reversed; no spec number
+claimed.
+
+Changes this revision:
+  - R15 added (owner, 2026-11-15): owner-approved email notifications for scheduled or
+    manual runs; stage row and entry; status undecided, not started; options C (interim
+    default), A and B; no spec number yet (assigned in owner-approval order)
+  - Q16 added: which notification option, and whether to build A
+  - Q17 added: email provider, account and spend for A
+
+Specs affected: none (R15 has no spec yet; 012's "no built-in email" scope is unchanged)
+Open questions added/resolved: Q16, Q17 added
+
+Previous revisions: 1.19.1 (2026-11-15) 006 in progress. Before that:
 Version change: 1.19.0 → 1.19.1
 Bump rationale: PATCH. A status transition: 006 specced → in-progress (PR1 of its tasks).
 
@@ -684,6 +700,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
 | R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | planned     |
+| R15 | Owner-approved email notifications for scheduled or manual runs (proposed)                               | none yet; number in approval order       | R14, 009 rows    | Tosin                       | undecided   |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -1001,6 +1018,44 @@ for R12; its arrangement is still open (Q11).
 - **Gate:** ~~R12 done and~~ the owner confirms the fork model (Q11; recommended: Bitbucket,
   one-way sync from upstream, generic fixes returned as upstream PRs). **Met 2026-11-15:**
   Q11 resolved as recommended.
+
+### R15 — Owner-approved email notifications (proposed)
+
+- **Added 2026-11-15 (owner):** record the request for email notifications so it isn't
+  lost. Proposed only: nothing is specced, planned or started, and no send capability is
+  authorized by this entry.
+- **Need:** scheduled or manual runs (012) sometimes need to notify the owner, or a
+  recipient the owner has approved, by email. Today the notifications are the Runs inbox,
+  the sidebar count and the optional signed webhook; 012 lists built-in email as out of
+  scope, and nothing in the code sends email.
+- **Options (owner decision, Q16):**
+  - **C — Draft only (interim default):** the run drafts the email; the owner sends it
+    from their own mail client, and a receipt is recorded. Studio sends nothing, so no new
+    send capability or threat rows. Little or no code.
+  - **A — Native outbox:** a notification is only proposed by the model; the server writes
+    an outbox row with a unique idempotency key on (source, revision, notification class,
+    recipient); every send needs its own approval card (C-02) showing recipient, subject
+    and body; recipients come from an owner-managed allow-list, never from model text; an
+    uncertain outcome (timeout, server error, crash after sending starts) goes to a HOLD
+    state for the owner to reconcile and is never retried automatically; an email never
+    counts as a decision or as approval to change any record. Rough effort: about 5–7
+    days, plus review.
+  - **B — Mail connector, drafts only:** a mail MCP server as a tool source (010) that may
+    only create drafts the owner sends; a write tool, so always behind a card (C-11). No
+    service preset in code (Q12).
+- **Builds on:** R14 (012 runs, inbox and approvals); 009 threat model.
+- **Gate:** before any option that lets Studio send (A, or B beyond drafts) ships: new 009
+  threat-model rows with removal tests (at least: sending to an address not on the
+  allow-list, duplicate sends, a resend after an uncertain outcome, planted text causing a
+  send, header injection, provider key exposure, email bodies leaking knowledge or tool
+  results, send-volume abuse), a review of the existing rows it touches (P1, P2, P7, I2,
+  I4, SR7, SR8, SR11, U4, L1), and the owner's recorded review (Q14). A provider account
+  and key need the owner's approval (Q17).
+- **Governed by:** C-02, C-04, C-06, C-11, C-13, Q12, Q14; constitution IV, V, IX.
+- **Number:** no spec number yet. One is assigned in owner-approval order when a spec is
+  approved; other pending proposals already claim the next free number.
+- **Boundary:** generic only. Private workflows that use notifications are configured in
+  the private copy (R13), not here (C-13).
 
 ### R9 — Research runs
 
@@ -1550,6 +1605,11 @@ for R12; its arrangement is still open (Q11).
 - **Q15** — Does the R12 "Try it" sandbox ever use a real model? **Default: no, mock model
   only** (no token cost, no abuse surface). Revisit only with the owner's approval and
   per-visitor limits beyond the 009 rate limits.
+- **Q16** — Email notifications (R15): which option, C (draft only, the interim default),
+  A (native outbox) or B (mail connector, drafts only), and is A built after C has been
+  tried?
+- **Q17** — If A is chosen: which email provider or SMTP service, who holds the account and
+  key, and what spend cap applies?
 
 ## Cross-Cutting Notes
 
@@ -1563,4 +1623,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.19.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.20.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
