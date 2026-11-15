@@ -20,6 +20,10 @@ import { splitMarkers, uniqueCitations } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
+import { useState } from "react";
+import { HardDrive } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
 export function MessageItem({
   message,
   persona,
@@ -38,6 +42,7 @@ export function MessageItem({
   onContext: () => void;
 }) {
   const human = message.role === "user";
+  const [savingToDrive, setSavingToDrive] = useState(false);
   const { createdAt, status, grounded, usage } = message.metadata;
   const usageText = formatUsage(usage);
   // Once each: a resumed or replayed turn must not show one source as two chips.
@@ -305,6 +310,26 @@ export function MessageItem({
           >
             {usageText}
           </small>
+        )}
+        {!human && !streaming && status === "complete" && (
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSavingToDrive(true)}
+            >
+              <HardDrive size={14} aria-hidden />
+              Save to Drive
+            </Button>
+            {savingToDrive && (
+              <SaveToDriveDialog
+                personaId={persona.id}
+                origin={{ kind: "reply", messageId: message.id }}
+                onOpenChange={(open) => !open && setSavingToDrive(false)}
+              />
+            )}
+          </div>
         )}
       </MessageContent>
     </MessageRoot>

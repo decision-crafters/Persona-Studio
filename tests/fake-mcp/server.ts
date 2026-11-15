@@ -690,7 +690,9 @@ export async function startFakeMcpServer(
       if (body.requireAuth !== undefined)
         options.requireAuth = body.requireAuth;
       res.writeHead(200, { "content-type": "application/json" });
-      res.end("{}");
+      res.end(
+        JSON.stringify({ created: fake.drive.created.map((f) => f.title) }),
+      );
       return;
     }
     const response =

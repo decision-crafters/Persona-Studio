@@ -92,7 +92,9 @@ test("axe: primary screens have no serious or critical violations", async ({
   await expect(
     page.getByRole("region", { name: "Model providers" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Save", exact: true }),
+  ).toBeEnabled();
   await serious(page, "settings");
 
   await page.goto(base.replace(/\/edit$/, ""));

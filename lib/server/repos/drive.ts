@@ -653,6 +653,24 @@ export async function claimCreation(
   return rows.length > 0;
 }
 
+/** Points a prepared creation at its stored content (written right after the row). */
+export async function setCreationContentPath(
+  db: Db,
+  ownerId: string,
+  id: string,
+  contentBlobPath: string,
+) {
+  await db
+    .update(driveDocumentCreations)
+    .set({ contentBlobPath })
+    .where(
+      and(
+        eq(driveDocumentCreations.ownerId, ownerId),
+        eq(driveDocumentCreations.id, id),
+      ),
+    );
+}
+
 export async function updateCreation(
   db: Db,
   ownerId: string,

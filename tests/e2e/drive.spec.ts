@@ -19,13 +19,16 @@ let editorUrl = "";
 let chatUrl = "";
 
 /** The fake Drive's test-only control (tests/fake-mcp/server.ts `/__drive`). */
-async function driveControl(body: Record<string, unknown>) {
+async function driveControl(
+  body: Record<string, unknown>,
+): Promise<{ created: string[] }> {
   const res = await fetch(fakeDrive.url.replace(/\/mcp$/, "/__drive"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
   expect(res.ok).toBe(true);
+  return (await res.json()) as { created: string[] };
 }
 
 const READ_TOOLS = [
@@ -302,4 +305,109 @@ test("add a Drive folder and review new files", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("list", { name: "Files waiting for you" }),
   ).toHaveCount(0);
+});
+
+/**
+ * 006 US5 (T046; quickstart D7): Save to Drive from a cited reply shows the name, folder
+ * and full content with its Sources section, then creates one new file. The same title
+ * twice makes two files; a failure says why and isn't retried. "New Drive document" saves
+ * the owner's own text.
+ */
+test("save a reply and owner text to Drive", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.skip(!editorUrl || !chatUrl, "needs the persona from the first test");
+  await signIn(page);
+  await page.goto(editorUrl.replace("tab=knowledge", "tab=tools"));
+  await page
+    .getByLabel("Fake Drive · create_file permission")
+    .selectOption("approval");
+  await page.reload();
+  await expect(
+    page.getByLabel("Fake Drive · create_file permission"),
+  ).toHaveValue("approval");
+
+  const before = (await driveControl({})).created.length;
+  await page.goto(chatUrl);
+  const saveReply = async () => {
+    await page.getByRole("button", { name: "Save to Drive" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Save to Drive" });
+    await expect(dialog.getByLabel("Name")).not.toHaveValue("", {
+      timeout: 20_000,
+    });
+    return dialog;
+  };
+
+  const dialog = await saveReply();
+  const content = dialog.getByRole("region", { name: "Document content" });
+  await expect(content).toContainText("## Sources");
+  await expect(content).toContainText(
+    "https://drive.google.com/file/d/docLighthouseLog01/view",
+  );
+  await noSeriousViolations(page, "Save to Drive dialog");
+  await dialog.getByLabel("Name").fill("Lamp answer");
+  await dialog
+    .getByLabel("Folder")
+    .selectOption({ label: "Lighthouse research" });
+  await dialog.getByRole("button", { name: "Save to Drive" }).click();
+  await expect(dialog.getByRole("status")).toContainText(
+    "Saved to Google Drive as a Google Doc",
+    { timeout: 20_000 },
+  );
+  await expect(
+    dialog.getByRole("link", { name: "Open in Google Drive" }),
+  ).toHaveAttribute("href", /^https:\/\/drive\.google\.com\//);
+  await dialog.getByRole("button", { name: "Done" }).click();
+
+  // The same name again makes a second, new file.
+  const again = await saveReply();
+  await again.getByLabel("Name").fill("Lamp answer");
+  await again.getByRole("button", { name: "Save to Drive" }).click();
+  await expect(again.getByRole("status")).toContainText(
+    "Saved to Google Drive",
+    {
+      timeout: 20_000,
+    },
+  );
+  await again.getByRole("button", { name: "Done" }).click();
+  const after = (await driveControl({})).created;
+  expect(after.length - before).toBe(2);
+  expect(after.filter((t) => t === "Lamp answer")).toHaveLength(2);
+
+  // A failure says why and isn't retried.
+  await driveControl({ fail: "unavailable" });
+  try {
+    const failing = await saveReply();
+    await failing.getByRole("button", { name: "Save to Drive" }).click();
+    await expect(failing.getByRole("alert")).toContainText(
+      "didn't confirm the file",
+      { timeout: 20_000 },
+    );
+    // Not retried: Save is off until a new save starts.
+    await expect(
+      failing.getByRole("button", { name: "Save to Drive" }),
+    ).toBeDisabled();
+    await failing.getByRole("button", { name: "Cancel" }).click();
+  } finally {
+    await driveControl({ fail: null });
+  }
+  expect((await driveControl({})).created.length - before).toBe(2);
+
+  // The owner's own text, from the Knowledge tab.
+  await page.goto(editorUrl);
+  await page.getByRole("button", { name: "New Drive document" }).click();
+  const own = page.getByRole("dialog", { name: "New Drive document" });
+  await own.getByLabel("Text").fill("Meeting notes: check the lamp on Friday.");
+  await own.getByRole("button", { name: "Preview" }).click();
+  await expect(own.getByLabel("Name")).toHaveValue(
+    "Meeting notes: check the lamp on Friday.",
+    { timeout: 20_000 },
+  );
+  await own.getByRole("button", { name: "Save to Drive" }).click();
+  await expect(own.getByRole("status")).toContainText("Saved to Google Drive", {
+    timeout: 20_000,
+  });
+  expect((await driveControl({})).created.length - before).toBe(3);
 });
