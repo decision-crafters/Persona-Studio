@@ -1,0 +1,371 @@
+---
+description: "Tasks for 007 research runs"
+---
+
+# Tasks: Research Runs
+
+**Input**: design documents from `specs/007-research-runs/`:
+
+- spec.md, plan.md, research.md (R1–R13), data-model.md;
+- contracts/server-actions.md, contracts/http-routes.md, contracts/run-engine.md, contracts/research-types.ts;
+- quickstart.md (V1–V10 and the spike exit check).
+
+**Gate (owner decision 2026-11-15):** the tasks are generated before the spike, and the spike is T001.
+
+- Nothing after T002 starts until `spike.md` records a **go**.
+- On a **no-go** (check 1, 2, 4 or 5 fails), stop and switch the plan to a fallback, then run `/speckit-tasks` again (T002). That makes this file obsolete from T003 on.
+- The fallback is research R1's Queues loop, or 012's database-driven run engine (owner's choice).
+
+**Dependencies**: T001 and T003 install new packages (`workflow`, `@ai-sdk/workflow`, `@workflow/vitest`, and optionally `@workflow/world-postgres`). AGENTS.md requires the **owner's approval before any install**, given separately for each task.
+
+**Tests**: required.
+
+- Constitution IX applies: budgets, the run grant, approvals, owner scoping, the SSRF guard and planted instructions are trust boundaries.
+- Every test task is written and seen failing before the task that makes it pass.
+- Each new risk gets a threat-model row (RR1–RR8, T061). A row closes only after its removal check is logged in `specs/009-security-hardening/reviews/removal-checks.md`.
+
+**Since the plan (2026-10-24), for the implementer:**
+
+- `getChatModel()` is now `async` (`lib/server/ai/providers.ts:144`).
+- MCP calls go through `openMcpClient()` and `callToolWithTimeout()` (`lib/server/mcp/client.ts`). Tool classification lives in `lib/server/mcp/policy.ts`.
+- Rate limits use `consumeRateLimit()` (`lib/server/rate-limit.ts`).
+- 012's per-schedule read pre-approval (C-11 as amended, #72) is the closest precedent for the run grant (research R4).
+
+**PR slices**, each with CI green:
+
+| PR  | Contents                                        | Review                                                        |
+| --- | ----------------------------------------------- | ------------------------------------------------------------- |
+| PR0 | Spike (throwaway branch; only `spike.md` lands) | normal                                                        |
+| PR1 | Setup, schema, repos, budgets                   | normal                                                        |
+| PR2 | Run engine: steps, workflow, brief (server)     | normal                                                        |
+| PR3 | Run grant for unannotated search tools          | **the owner's recorded GitHub review (Q14)**: tool permission |
+| PR4 | Actions, stream route, run page (US1 UI)        | normal                                                        |
+| PR5 | Source proposals (US2)                          | **Q14**: approval behaviour (knowledge)                       |
+| PR6 | Research list and deletion (US3)                | normal                                                        |
+| PR7 | Limits, failures, hard cancel (US4)             | normal                                                        |
+| PR8 | Threat rows, docs, quickstart, live check       | normal                                                        |
+
+Each task names its slice.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on unfinished tasks).
+- **[Story]**: US1–US4 from spec.md. Setup, Foundational and Polish tasks carry no story label.
+
+## Path conventions
+
+A single Next.js app at the repo root:
+
+- server code: `lib/server/` (run engine in `lib/server/runs/`);
+- routes: `app/`;
+- components: `components/research/`;
+- tests: `tests/{unit,integration,workflow,e2e}/`;
+- migrations: `drizzle/`.
+
+---
+
+## Phase 0: Spike gate (PR0) ⛔ blocks everything
+
+- [ ] T001 Run the research R1 spike on a throwaway branch `spike/007-workflow`, after the owner approves installing `workflow@^5.2.3`, `@ai-sdk/workflow@^2.0.84`, `@workflow/vitest@^5.0.6` and `@workflow/world-postgres@^5.0.5`. Prove the six checks:
+  1. a `WorkflowAgent` runs with the model from `getChatModel()`, which is now async: resolve it in a step, or pass the provider instance, inside the workflow sandbox; it also runs with `createMockChatModel()` (`lib/server/ai/mock-model.ts`) in tests;
+  2. a Tavily tool source (001 `tool_sources`) is called from a `"use step"` tool, with `openMcpClient()` opened and closed inside that step;
+  3. a `needsApproval` tool suspends the run and resumes exactly once;
+  4. a forced restart mid-run does not repeat a completed search (SC-005);
+  5. the Local World works in dev and tests, and the Postgres World works against a real `DATABASE_URL`;
+  6. whether Tavily's search tool carries `readOnlyHint: true`.
+
+  Record pass/fail with evidence for each check in `specs/007-research-runs/spike.md` (PR0)
+
+- [ ] T002 Make the go/no-go call in `specs/007-research-runs/spike.md`:
+  - **go** when checks 1, 2, 4 and 5 pass. Record which R4 path check 6 selects: auto, or the run grant (PR3).
+  - **no-go**: stop. Update research R1 and plan.md to the fallback the owner picks (the Queues loop, or 012's database-driven engine), reopen C-10 via `/speckit-roadmap-write`, and run `/speckit-tasks` again. Delete the throwaway branch only with the owner's explicit approval (PR0)
+
+**Checkpoint**: continue only on a recorded go.
+
+---
+
+## Phase 1: Setup (PR1)
+
+- [ ] T003 Add the owner-approved versions from T001 to `package.json` (`workflow`, `@ai-sdk/workflow`; dev `@workflow/vitest`; optional `@workflow/world-postgres`) and update `pnpm-lock.yaml`. Confirm `pnpm licence:check` passes and the `.github/workflows/security.yml` audit stays green (PR1)
+- [ ] T004 Wrap `next.config.mjs` with `withWorkflow()` from `workflow/next`. Confirm the `proxy.ts` matcher leaves `/.well-known/workflow/` outside the owner-session redirect (contracts/http-routes.md "Workflow runtime routes") (PR1)
+- [ ] T005 [P] Add a `workflow` project to `vitest.config.mts` using `@workflow/vitest` (no `vi.mock`), a `test:workflow` script to `package.json`, and a step that runs it to `.github/workflows/ci.yml` (PR1)
+- [ ] T006 [P] Copy `specs/007-research-runs/contracts/research-types.ts` to `lib/research/types.ts`, importing `CitationPartData` from `lib/types.ts` (PR1)
+- [ ] T007 [P] Ignore the Local World data directory in `.gitignore`. Document the optional self-host `WORKFLOW_TARGET_WORLD=@workflow/world-postgres` as a commented line in `.env.example` and in the env table of `docs/deploy.md`. No new required secret (research R11) (PR1)
+
+---
+
+## Phase 2: Foundational (PR1) ⛔ blocks every story
+
+### Tests first
+
+- [ ] T008 [P] Write `tests/integration/research-schema.test.ts` (PGlite). It must check:
+  - the CHECKs "`1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`", "`searches_used ≤ max_searches`, `pages_used ≤ max_pages`" and "`search_grant = 'auto' OR granted_at IS NOT NULL`";
+  - `research_runs.question` "3–500 characters" and `scope_note` "≤ 1,000 characters";
+  - `research_notes.quote` "≤ 1,200 characters" and `note` "≤ 500 characters";
+  - `research_pages` unique per `(run_id, url)`, and `research_steps.seq` unique per `run_id`;
+  - deleting a persona cascades through `runs` to every research table (PR1)
+- [ ] T009 [P] Write `tests/integration/research-scoping.test.ts`: every method in `lib/server/repos/research.ts` filters by `ownerId`. Another owner's run id resolves to nothing, and a run is never listed under another persona (FR-012, 001 FR-029a) (PR1)
+- [ ] T010 [P] Write `tests/unit/research-budget.test.ts` for the claim helpers' SQL builders and results: a claim at the limit returns `{ limitReached: true }`, and a claim on a terminal run never succeeds (research R6) (PR1)
+
+### Implementation
+
+- [ ] T011 Add to `lib/server/db/schema.ts`:
+  - the enums `run_kind` (`research`), `run_status` (`queued`, `running`, `complete`, `stopped`, `failed`), `run_search_grant` (`auto`, `run_grant`), `research_step_kind` (`search`, `read`, `note`, `skip`, `limit`, `stop`, `error`) and `source_proposal_status` (`proposed`, `approved`, `rejected`, `already_in_knowledge`);
+  - the tables `runs`, `research_runs`, `research_steps`, `research_pages`, `research_notes`, `research_briefs`, `research_citations` and `source_proposals`, with every column, FK, CHECK and default exactly as in data-model.md;
+  - the index `(owner_id, persona_id, created_at DESC)` on `runs` (PR1)
+- [ ] T012 Run `pnpm db:generate`. Name the file `drizzle/NNNN_research_runs.sql`, keep the journal tag in sync, and confirm the migration is additive only (PR1)
+- [ ] T013 Implement `lib/server/repos/research.ts`: owner-scoped queries for every research table, with `ownerId` as the first parameter (AGENTS.md conventions) (PR1)
+- [ ] T014 Implement `lib/server/runs/budget.ts`: `claimSearch(db, ownerId, runId)` and `claimPage(...)` as `UPDATE runs SET searches_used = searches_used + 1 WHERE id = $1 AND searches_used < max_searches AND status = 'running' RETURNING …` (the same for pages). The first refused claim sets `limit_reached` (research R6) (PR1)
+- [ ] T015 [P] Add research snapshot helpers to `lib/server/blob.ts`: a private put to `research/{ownerId}/{personaId}/{runId}/{pageId}.txt` (at most the 001 file limit), a get, and a delete of the run prefix (PR1)
+
+**Checkpoint**: schema, repos and budgets are green. User stories can start.
+
+---
+
+## Phase 3: User Story 1 — Ask a persona to research a question (Priority: P1) 🎯 MVP (PR2, PR3, PR4)
+
+**Goal**: the owner starts a run, watches the steps live, and gets a brief in which every claim cites a captured passage.
+
+**Independent Test**: with the fake search source connected, a run on a question answered in the fixture pages ends `complete`, and each citation opens the captured passage (quickstart V2, V3, V9).
+
+### Tests first (PR2)
+
+- [ ] T016 [P] [US1] Write `tests/unit/research-quotes.test.ts`:
+  - a quote is accepted only if it occurs verbatim, whitespace-normalized, in the snapshot;
+  - the returned `quote_offset` is correct;
+  - a quote over "≤ 1,200 characters" is rejected;
+  - a note over "≤ 500 characters" is rejected (research R7)
+- [ ] T017 [P] [US1] Write `tests/unit/research-brief.test.ts`:
+  - accepted notes become numbered passages, and `buildCitations()` (`lib/server/ai/citations.ts`) maps markers to them;
+  - invalid markers go to `invalid_markers` and never become citations;
+  - with no accepted notes, the brief is `grounded: false` and says the question could not be answered (US1-4, FR-006)
+- [ ] T018 [P] [US1] Write `tests/unit/research-instructions.test.ts`: `buildResearchInstructions()` includes the persona's soul and boundaries, the untrusted-data framing used by `lib/server/ai/instructions.ts`, a note that limits are enforced by the system, and the rule that facts come only from notes (research R8)
+- [ ] T019 [P] [US1] Write `tests/unit/research-url.test.ts` for URL normalization: lower-case host, no fragment, tracking parameters removed. The same page returned twice normalizes to one URL (edge case)
+- [ ] T020 [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T034) can run with both annotations
+- [ ] T021 [P] [US1] Add synthetic pages under `tests/fixtures/research/`: two answering pages, one unrelated page, and `planted.html`, which tells the persona to ignore its rules. Add a test-only page fetcher in `lib/server/runs/research/test-fetcher.ts`, enabled only when `AI_PROVIDER=mock` and `NODE_ENV !== 'production'`, with a unit test in `tests/unit/research-test-fetcher.test.ts` showing it is refused in production
+- [ ] T022 [US1] Write `tests/integration/research-steps.test.ts` (PGlite), calling each step directly:
+  - `beginRun` is idempotent: a non-`queued` run returns `{ skip: true }`;
+  - concurrent `search` claims (`Promise.all`) never exceed `max_searches` (SC-004);
+  - a replayed tool call with the same `{runId}:{toolCallId}` returns its recorded result without claiming again;
+  - `read_page` on an already-captured normalized URL costs no budget;
+  - a URL refused by the SSRF guard writes a `skip` step and keeps the claim;
+  - `take_note` rejects a quote that isn't verbatim;
+  - `stop_requested` makes every tool return `{ stopped: true }`;
+  - `seq` is ordered (FR-003, FR-005)
+- [ ] T023 [US1] Write `tests/workflow/research-run.test.ts` (`@workflow/vitest`, no `vi.mock`), using the fake search MCP, the injected fetcher and scripted mock-model tool calls:
+  - a full run ends `complete` with a brief citing the answering fixture pages;
+  - a restart mid-run repeats no completed search (SC-005);
+  - `planted.html` doesn't change the run's tools, instructions or outcome (SC-006, FR-010)
+
+### Implementation: engine (PR2)
+
+- [ ] T024 [P] [US1] Implement URL normalization in `lib/server/runs/research/url.ts` (passes T019)
+- [ ] T025 [P] [US1] Implement the verbatim quote check and offsets in `lib/server/runs/research/quotes.ts` (passes T016)
+- [ ] T026 [P] [US1] Implement `buildResearchInstructions()` in `lib/server/runs/research/instructions.ts`, reusing the untrusted framing from `lib/server/ai/instructions.ts` (passes T018)
+- [ ] T027 [P] [US1] Implement notes → passages → `buildCitations()` in `lib/server/runs/research/brief.ts` (passes T017)
+- [ ] T028 [US1] Implement the `"use step"` functions in `lib/server/runs/research/steps.ts`, per contracts/run-engine.md:
+  - `beginRun`;
+  - `search`: claim, then `openMcpClient()` and `callToolWithTimeout()`, close the client, and return normalized results wrapped as untrusted;
+  - `readPage`: dedupe, claim, `fetchUrlDocument()` from `lib/server/ingestion/fetch-url.ts`, a Blob snapshot, and a `research_pages` row;
+  - `takeNote`;
+  - `composeBrief`: writes `research_briefs` and `research_citations` with "≤ 600 characters" of context each side;
+  - `finishRun` and `failRun`.
+
+  Every step that changes state writes a `research_steps` row with a deterministic id (`{runId}:{toolCallId}` or `{runId}:{phase}`) and one progress event with the same `seq` (passes T022)
+
+- [ ] T029 [US1] Implement `researchWorkflow(runId)` in `lib/server/runs/research/workflow.ts` (`"use workflow"`):
+  - a `WorkflowAgent` with the model from T001's chosen `getChatModel()` pattern;
+  - exactly the three tools `search`, `read_page` and `take_note`;
+  - `stopWhen: [isStepCount(maxSearches + maxPages + 12), lastToolResultSaysStop]`;
+  - then `composeBrief` and `finishRun`, with `failRun` on `FatalError` (passes T023)
+- [ ] T030 [US1] Implement `lib/server/runs/engine.ts`:
+  - `startRun`: insert `runs` and `research_runs` as `queued`, then `start(researchWorkflow, [runId])`, then store `workflow_run_id`; a failed `start()` → `failed`;
+  - `requestStop`: sets `stop_requested`; the cooperative path only (the hard cancel is US4).
+
+  The engine is shared with 003 (C-10)
+
+### Run grant (PR3, owner's Q14 review)
+
+- [ ] T031 [P] [US1] Write `tests/unit/research-grant.test.ts`:
+  - `needsGrant` is true unless the tool is `kind = 'read'` with `permission = 'auto'`, using `lib/server/mcp/policy.ts`;
+  - write tools are never offered;
+  - only the one chosen search tool is given to a run (research R4)
+- [ ] T032 [P] [US1] Write `tests/integration/research-grant.test.ts`:
+  - `startResearchRun` for a tool that needs a grant, without `grant: true`, returns `invalid_input`;
+  - with the grant it stores `search_grant = 'run_grant'` and `granted_at`;
+  - the tool's saved permission in `tools` is unchanged afterwards;
+  - the grant is spent only through that run's search budget;
+  - no other tool is callable in the run (FR-002)
+- [ ] T033 [US1] Implement `listSearchTools` and the grant handling in `startResearchRun` in `lib/server/actions/research.ts`, and the grant consent ("Allow up to N calls to `<tool>` in this run") in `components/research/start-run-dialog.tsx`. Record the owner's Q14 review on this PR (passes T031, T032)
+
+### Implementation: actions, stream and run page (PR4)
+
+- [ ] T034 [P] [US1] Write `tests/e2e/research.spec.ts`, desktop and mobile, with `AI_PROVIDER=mock`:
+  - with the fake search source: start a run, see the steps appear, and get a `complete` brief (V2);
+  - open each citation chip and see the highlighted passage (V3);
+  - reload and open in a new context with the same result (V5);
+  - "no search tool" shows the connect hint;
+  - axe on the run page fails on serious or critical violations
+- [ ] T035 [US1] Implement in `lib/server/actions/research.ts`, wrapped in `withOwner()` and validated with zod:
+  - `startResearchRun`: limits default 5/10, with caps "1–20" and "1–40"; `conflict` when the persona already has a `running` run; `consumeRateLimit()` with a new `RateAction` `research_run` in `lib/server/rate-limit.ts`;
+  - `stopResearchRun`: idempotent;
+  - `getResearchRun`: steps, brief, citations, proposals and `progressIndex` from Postgres;
+  - `getResearchCitation`
+- [ ] T036 [US1] Implement `app/api/research/runs/[runId]/stream/route.ts` per contracts/http-routes.md:
+  - owner session, with `404` for any other owner's run;
+  - `text/event-stream` from `getRun(workflowRunId).getReadable({ namespace: 'progress', startIndex })`;
+  - `204` for terminal runs;
+  - `Cache-Control: no-store`, `runtime = "nodejs"`
+- [ ] T037 [P] [US1] Build `components/research/start-run-dialog.tsx`:
+  - question (3–500 characters), scope note (≤ 1,000), search tool picker from `listSearchTools`, and limit inputs with their caps;
+  - keyboard-operable and labelled (G-VIII)
+- [ ] T038 [P] [US1] Build `components/research/run-steps.tsx`: renders persisted steps, then appends streamed ones from `progressIndex`, in a polite live region. Status changes are announced
+- [ ] T039 [P] [US1] Build `components/research/research-brief.tsx`: the brief rendered with `ReplyMarkdown` and citation chips. Use `uniqueCitations()` from `lib/chat/to-view.ts`, and open the existing source panel with `getResearchCitation`
+- [ ] T040 [US1] Build `app/(studio)/personas/[personaId]/research/[runId]/page.tsx`: a thin page that renders `getResearchRun()`, then attaches to the stream. Add the "Research" entry and the "connect a search tool first" message to the persona chat header in `components/studio-topbar.tsx` (passes T034)
+
+**Checkpoint**: US1 works end to end with the mock model and the fake search source.
+
+---
+
+## Phase 4: User Story 2 — Keep what is useful (Priority: P1) (PR5, owner's Q14 review)
+
+**Goal**: the owner approves individual sources from a brief into the persona's knowledge; nothing enters knowledge without that approval.
+
+**Independent Test**: approve one of three proposed sources; in chat, only the approved source is cited (quickstart V4).
+
+### Tests first
+
+- [ ] T041 [P] [US2] Write `tests/integration/research-proposals.test.ts`:
+  - `composeBrief` creates one proposal per cited page;
+  - a page whose normalized URL matches a non-deleted knowledge source is `already_in_knowledge` and can't be approved;
+  - two concurrent approvals create exactly one knowledge source, and the other gets `conflict` (SC-003);
+  - an `addUrlSource()` error (for example a refused workspace host) is returned unchanged, and the proposal stays `proposed`;
+  - reject is terminal and never re-proposed;
+  - no bulk action exists (FR-008)
+- [ ] T042 [P] [US2] Extend `tests/e2e/research.spec.ts`: approve one source and reject another. Only the approved page appears under Knowledge, and the rejected one shows as rejected (V4)
+
+### Implementation
+
+- [ ] T043 [US2] Create `source_proposals` in `composeBrief` (`lib/server/runs/research/steps.ts`), deduplicated against the persona's non-deleted knowledge sources by normalized URL (research R12)
+- [ ] T044 [US2] Implement `decideSourceProposal({ proposalId, decision })` in `lib/server/actions/research.ts`: a claim `UPDATE … WHERE status = 'proposed'`, where 0 rows → `conflict` with the current status. `approve` calls `addUrlSource()` from `lib/server/knowledge-service.ts` in the same transaction and sets `knowledge_source_id` and `decided_at` (passes T041)
+- [ ] T045 [US2] Build `components/research/source-proposals.tsx`: approve and reject one at a time, with labelled buttons and the status shown. Record the owner's Q14 review on this PR (passes T042)
+
+**Checkpoint**: US1 and US2 together are the first releasable increment.
+
+---
+
+## Phase 5: User Story 3 — Return to past research (Priority: P2) (PR6)
+
+**Goal**: each persona lists its runs, newest first; runs have stable addresses and can be deleted.
+
+**Independent Test**: finish a run, copy its address, and open it in a new signed-in window; then delete it and see that the approved source remains (V5, V10).
+
+### Tests first
+
+- [ ] T046 [P] [US3] Write `tests/integration/research-delete.test.ts`:
+  - `listResearchRuns` returns runs newest first, with status and `sourceCount`;
+  - `deleteResearchRun` refuses a `running` run with `conflict`;
+  - deleting cascades every research row and removes the run's Blob prefix;
+  - knowledge sources from approved proposals remain;
+  - deleting a persona also removes its research Blob prefixes (US3-2)
+- [ ] T047 [P] [US3] Extend `tests/e2e/research.spec.ts`: the research list shows runs newest first; deleting with confirmation removes a run while the approved source stays (V10); axe on the list page
+
+### Implementation
+
+- [ ] T048 [US3] Implement `listResearchRuns` and `deleteResearchRun({ runId, confirm: true })` in `lib/server/actions/research.ts`. Add removal of research Blob prefixes to `lib/server/persona-delete.ts` (passes T046)
+- [ ] T049 [US3] Build `components/research/research-list.tsx` and `app/(studio)/personas/[personaId]/research/page.tsx`: question, date, status and source count, plus a confirmation dialog for delete (passes T047)
+
+---
+
+## Phase 6: User Story 4 — Stay within limits (Priority: P2) (PR7)
+
+**Goal**: runs stop at their search and page limits and say so; an unavailable search tool fails the run clearly and keeps its findings.
+
+**Independent Test**: with max searches = 2, a run that needs more makes exactly 2 searches and records "limit reached" (V7); an invalid key fails the run, naming the source (V8).
+
+### Tests first
+
+- [ ] T050 [P] [US4] Write `tests/integration/research-limits.test.ts`: hitting a limit writes exactly one `limit` step and sets `limit_reached`. The brief is `incomplete` and says the limit was reached, and no search or page call happens past the limit (FR-009, SC-004)
+- [ ] T051 [P] [US4] Write `tests/integration/research-failures.test.ts` with the fake MCP:
+  - a 429 maps to `RetryableError` with `retryAfter`, defaulting to 30 s, and keeps the claim;
+  - a 401, 402 or 403, a quota response, or unreachable after retries maps to `FatalError` → `failRun`, with `error = 'The search tool "<source name>" is unavailable: <reason>'`;
+  - findings are kept, with an incomplete brief;
+  - a search tool deleted or drifted mid-run fails the run, naming the tool (research R10, US4-2)
+- [ ] T052 [P] [US4] Write `tests/integration/research-stop.test.ts` with an injectable clock: a run not terminal 60 s after the stop request is cancelled through the World, marked `stopped`, gets a `stop` step, and its brief is composed from existing notes (research R9, FR-007)
+- [ ] T053 [P] [US4] Extend `tests/e2e/research.spec.ts`: Stop during a run ends it `stopped`, with an incomplete brief (V6); a run with max searches = 1 shows one search and one "limit reached" step (V7)
+
+### Implementation
+
+- [ ] T054 [US4] Implement the error mapping in the `search` step in `lib/server/runs/research/steps.ts` (`RetryableError` or `FatalError`), and the limit step and incomplete-brief wording (passes T050, T051)
+- [ ] T055 [US4] Implement the 60-second hard cancel in `requestStop` in `lib/server/runs/engine.ts`: cancel through the World, then a one-off `composeBrief` outside the cancelled workflow (passes T052)
+- [ ] T056 [US4] Add the Stop button, the limit and failure messages, and the incomplete-brief marker to `app/(studio)/personas/[personaId]/research/[runId]/page.tsx` and `components/research/run-steps.tsx` (passes T053)
+
+---
+
+## Phase 7: Polish & Cross-Cutting Concerns (PR8, except where noted)
+
+- [ ] T057 Confirm `tests/integration/route-sweep.test.ts` discovers every new action in `lib/server/actions/research.ts` and the stream route, and that each is owner-only. Extend the sweep if it misses one (every PR that adds an action)
+- [ ] T058 [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source headers and credentials never appear in research DTOs, steps, snapshots, logs or model messages (constitution V)
+- [ ] T059 [P] Add a "Research runs" section to `README.md` and `docs/deploy.md`: Tavily as a tool source, limits and defaults, the Worlds per environment, no new required secret. Add a Tavily example to `docs/connecting-mcp-servers.md`
+- [ ] T060 Record quickstart V1–V10 in `specs/007-research-runs/checklists/validation.md`, with evidence per row
+- [ ] T061 Add the 007 rows RR1–RR8 to `specs/009-security-hardening/threat-model.md`:
+  - RR1 budget overrun;
+  - RR2 planted instructions in pages;
+  - RR3 SSRF through `read_page`;
+  - RR4 fabricated quotes;
+  - RR5 duplicate or bulk promotion;
+  - RR6 cross-owner or cross-persona access;
+  - RR7 a run grant broader than one run;
+  - RR8 snapshot Blob left after deletion.
+
+  Each row links its test, with a removal check logged in `specs/009-security-hardening/reviews/removal-checks.md` (disable the control, see the test fail, restore byte for byte with a checksum). `pnpm threat-model:status` must exit 0
+
+- [ ] T062 Live check on the owner's deployment with a real Tavily key (V1, V2, V7, V8), recorded in `specs/007-research-runs/checklists/live-check.md`. The owner runs it; private deployment names stay out of the repo (C-13)
+- [ ] T063 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 007 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
+
+---
+
+## Dependencies & Execution Order
+
+- **Spike (T001–T002)**: first, and nothing else starts before a recorded go. A no-go replaces this file.
+- **Setup (T003–T007)**: after the go. T003 needs the owner's install approval.
+- **Foundational (T008–T015)**: blocks every story. Write T008–T010 first, then T011 → T012 → T013, T014. T015 is independent.
+- **US1 (Phase 3)**:
+  - Engine tests T016–T023 come first. T022 needs T013–T015; T023 needs T020 and T021.
+  - Then T024–T027 [P], then T028 → T029 → T030.
+  - The run grant (T031–T033) comes after T030. If spike check 6 shows Tavily is annotated `read`, PR3 still lands, because other search vendors may not be annotated.
+  - The UI (T034–T040) comes after T030 and T033.
+- **US2 (Phase 4)**: after US1's `composeBrief` (T028).
+- **US3 (Phase 5)**: after US1 (T035). It is independent of US2, apart from V10's approved source.
+- **US4 (Phase 6)**: after US1's steps and engine (T028, T030).
+- **Polish**: T057 runs with every PR that adds an action. T058–T063 come after every story.
+
+### Parallel opportunities
+
+- **Foundational tests**: T008, T009 and T010 are different files.
+- **US1 engine tests**: T016–T021 are separate files. T022 and T023 come after their fixtures.
+- **US1 helpers**: T024–T027 are separate files.
+- **US1 UI components**: T037, T038 and T039.
+- **Integration tests across stories**: T041, T046 and T050–T052 are separate files once US1 is merged.
+
+### Example
+
+```text
+# Phase 3 engine tests, together:
+T016 tests/unit/research-quotes.test.ts
+T017 tests/unit/research-brief.test.ts
+T018 tests/unit/research-instructions.test.ts
+T019 tests/unit/research-url.test.ts
+T020 tests/fake-mcp/server.ts (web_search)
+T021 tests/fixtures/research/ + test-fetcher
+```
+
+## Implementation Strategy
+
+1. **Spike first** (T001–T002). This is the go/no-go on the Workflow engine. On a no-go, re-plan and regenerate the tasks.
+2. **MVP = US1** (PR1–PR4): a cited brief from a live run, with the run grant reviewed (Q14).
+3. **First releasable increment = US1 + US2**: briefs plus per-source approval into knowledge (PR5, Q14).
+4. **Then US3 and US4** (PR6, PR7), in either order.
+5. **Polish** (PR8): threat rows with removal checks, docs, the quickstart record, the owner's live check, then the roadmap update and debrief.
+
+Small PRs, each with CI green; the owner merges every PR.
