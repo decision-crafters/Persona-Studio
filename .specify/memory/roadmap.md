@@ -1185,14 +1185,19 @@ for R12; its arrangement is still open (Q11).
 - **Outcome:** the owner picks Drive files or folders for a persona, approving each
   addition; their text is indexed through the existing knowledge pipeline, kept in step as
   files change, removed when a file is deleted or access is lost, and cited like any
-  source, with a link back to the file. Nothing is written to Drive.
+  source, with a link back to the file. ~~Nothing is written to Drive.~~ Indexing never
+  writes to Drive; the owner can also create new Drive documents from persona replies and
+  research briefs, one approved document at a time (owner, 2026-11-15).
 - **Scope (in):** Drive connected as a tool source through Google's Drive MCP server
   (`drivemcp.googleapis.com`, OAuth through 010); choosing files and folders; ingestion
   into persona knowledge; change detection and re-sync; removal on deletion or lost
   access; citations with the file's link; an end-to-end check of Drive's live read and
-  approved write tools as documented in `docs/connecting-mcp-servers.md`.
-- **Scope (out):** Notion and other workspaces (later, under this item); writing to Drive
-  beyond the existing approved write tools (R11); the downstream organization's own Google account,
+  approved write tools as documented in `docs/connecting-mcp-servers.md`; creating new
+  Drive documents from persona replies, research briefs (007) or the owner's own text,
+  each approved, never editing or replacing existing files; spreadsheets, presentations
+  and PDFs where Google's Drive server supports them (the plan researches which).
+- **Scope (out):** Notion and other workspaces (later, under this item); editing,
+  overwriting, moving or deleting existing Drive files; the downstream organization's own Google account,
   OAuth app and folders (private copy, R13); sharing with other people (005); editing
   Google Docs in place.
 - **Depends on:** 001 (US3), 010 (OAuth sign-in for tool sources).
@@ -1205,7 +1210,8 @@ for R12; its arrangement is still open (Q11).
   lives in the private copy (R13). ~~Next: `/speckit-specify`.~~
   **Specced 2026-11-15:** [spec](../../specs/006-workspace-knowledge-sources/spec.md), 4
   stories (add files P1, keep in step P1, folders P2, live Drive check P3), FR-001–FR-018,
-  SC-001–SC-007. Owner decision: files that appear later in a selected folder are proposed
+  SC-001–SC-007; then US5 (P2) create documents in Drive, FR-019–FR-025, SC-008–SC-009
+  (owner, same day). Owner decision: files that appear later in a selected folder are proposed
   and wait for confirmation (FR-010). Lifts 001 FR-007's "live tools only" for Drive; Drive
   links stay refused as web sources. Next: `/speckit-plan`.
 

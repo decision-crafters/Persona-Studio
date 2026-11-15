@@ -33,4 +33,5 @@
 
 - **Resolved 2026-11-15:** FR-010 (new files in a selected folder) uses the owner's option A: they are proposed and wait for confirmation.
 - **Named products:** Google Drive, Google Docs and Google's Drive server are named because they are the product scope (roadmap 006, Q12), not implementation choices. The Assumptions name existing product parts (the 001 pipeline, 010 sign-in, 012's scheduler) only as dependencies.
+- **US5 added 2026-11-15 (owner):** create new Drive documents from persona replies, research briefs or the owner's own text, each approved, new files only (FR-019–FR-025, SC-008–SC-009). Which file types beyond text documents are possible is left to the plan to research (FR-025), as the owner asked.
 - **Defaults to revisit with `/speckit-clarify`:** the supported types, the daily check, and the 200-file folder limit (Clarifications, Session 2026-11-15).

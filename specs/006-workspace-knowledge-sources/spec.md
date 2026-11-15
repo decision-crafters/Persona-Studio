@@ -25,6 +25,8 @@ Defaults chosen while writing the spec; each can be changed during `/speckit-cla
 - Q: How does Drive content reach the product? → A: Only through the Drive tool source the owner connected and signed in to (Google's Drive server, spec 010 sign-in). The product never asks for a Drive password or a separate Google key.
 - Q: Which Drive file types are indexed in the first version? → A: Google Docs (as text), PDF, plain text and Markdown. Other types (Sheets, Slides, images, video) are listed as not supported and skipped with a reason.
 - Q: How often are Drive sources checked for changes? → A: Automatically about once a day, and whenever the owner presses "Check now". Checking can be turned off per persona.
+- Q: Can personas create documents in Drive? → A: Yes (owner, 2026-11-15), as US5. Each new file needs the owner's approval: a "Save to Drive" action the owner takes, or an approval card when the persona proposes it in chat. Only new files are created; nothing existing is edited, overwritten or deleted.
+- Q: What can be created? → A: (owner, 2026-11-15) Content from a persona reply, a research brief (007) or text the owner writes. Text documents first (a Google Doc, or Markdown or plain text). Spreadsheets, presentations and PDFs too where Google's Drive server supports them; the plan researches what it supports, and "the more the better".
 - Q: After a folder is approved, does a file added to it later need its own approval? → A: Yes (owner, option A). New files are proposed as pending additions and wait for the owner's confirmation; nothing enters knowledge unseen (Constitution IV, C-02; FR-010).
 
 ## User Scenarios & Testing _(mandatory)_
@@ -96,6 +98,25 @@ Separately from indexing, the owner can still use Drive live during a chat: the 
 2. **Given** the owner left the Drive write tools at "needs approval", **When** the persona proposes creating a file, **Then** an approval card shows the exact request, and the file is created once only if the owner approves.
 3. **Given** the guide's steps were followed, **When** the check passes, **Then** the guide's Google Drive row is marked tested, with the date.
 
+---
+
+### User Story 5 - Create documents in Drive (Priority: P2)
+
+The owner can create a new Drive document from a persona's reply, a finished research brief (spec 007), or text they write themselves. The owner presses "Save to Drive", sees the document name, the destination folder and a preview of the content, and confirms. A persona can also propose creating a document during a chat; that waits on an approval card showing the same details. The new file appears in Drive, with its sources listed at the end, and the product records what was created and links to it.
+
+**Why this priority**: Owners want persona work to land where they already work, without copying and pasting. It builds on the Drive connection from US1, and on the approved write tools the product already has (stage R11).
+
+**Independent Test**: With a test Drive connected, press "Save to Drive" on a cited persona reply, confirm, and check that exactly one new document exists in the chosen folder, containing the reply and its sources with links. Then have a persona propose a document in chat and decline it: no file is created.
+
+**Acceptance Scenarios**:
+
+1. **Given** a persona reply, a finished research brief, or text the owner typed into "New Drive document", **When** the owner presses "Save to Drive", **Then** they see the document name (editable), the destination folder (selectable) and a content preview, and nothing is created until they confirm.
+2. **Given** the owner confirms, **When** the document is created, **Then** exactly one new file exists in Drive with the content and a "Sources" section listing each cited source and its link, and the product shows a link to the new file.
+3. **Given** a persona proposes creating a document in chat, **When** the approval card appears, **Then** it shows the name, folder and full content, the file is created once only if the owner approves, and declining creates nothing.
+4. **Given** a document with the same name already exists in the folder, **When** the owner confirms, **Then** a new file is created alongside it; the existing file is never changed or replaced.
+5. **Given** creation fails (sign-in expired, quota, Drive unavailable), **When** the owner is told, **Then** the error says why, nothing is retried automatically, and the owner can try again.
+6. **Given** the Drive service supports spreadsheets, presentations or PDFs, **When** the owner (or a persona's proposal) chooses one of those types for suitable content (for example a table as a spreadsheet), **Then** the preview shows the content in that shape and the file is created in that type after approval; an unsupported type isn't offered.
+
 ### Edge Cases
 
 - **Very large document**: a file over the size limit is skipped with the reason; nothing partial is indexed.
@@ -109,6 +130,9 @@ Separately from indexing, the owner can still use Drive live during a chat: the 
 - **Drive rate limits or quota**: the check stops for now, keeps what it has, and retries at the next check; it never retries in a tight loop.
 - **Planted instructions inside a Drive document**: treated as untrusted content and never change the persona's instructions or boundaries (as for any knowledge in 001).
 - **Another persona**: a Drive source belongs to one persona; another persona doesn't see it unless the owner adds the file there too.
+- **Creating from content with planted instructions**: the content to save is shown in full before approval; nothing in it can choose the destination, change the name or create more than one file.
+- **A created file and knowledge**: a document created in Drive isn't added to any persona's knowledge automatically; the owner can add it like any other file (US1).
+- **Very long content**: a document over the size limit isn't created; the owner is told the limit.
 
 ## Requirements _(mandatory)_
 
@@ -127,11 +151,18 @@ Separately from indexing, the owner can still use Drive live during a chat: the 
 - **FR-011**: When the Drive tool source needs signing in again, is deleted, or has drifted, checks MUST pause without removing any source, and the owner MUST be told how to fix it.
 - **FR-012**: A folder selection MUST show what will be added and skipped, with reasons, before confirmation. It MUST be refused above a folder limit (default 200 supported files), with the limit stated.
 - **FR-013**: A Drive file MUST be indexed at most once per persona, however many selections include it, and MUST stay while any selection still includes it.
-- **FR-014**: This feature MUST NOT write to Drive. Live Drive writes remain the existing write tools, each behind an approval card (C-11, R11).
+- **FR-014**: Adding, indexing and checking Drive sources (US1–US3) MUST NOT write to Drive. The only writes are the document creation in FR-019 and the existing live write tools, each approved by the owner (C-11, R11).
 - **FR-015**: Drive content MUST be treated as untrusted data and MUST NOT change the persona's instructions or boundaries (Constitution, as for 001 knowledge and tool results).
 - **FR-016**: All Drive sources, selections and check records MUST be owner-scoped and belong to one persona (001 FR-029a). The Drive sign-in credentials MUST stay encrypted on the server and never reach the model, the browser, logs or exports (Constitution V, spec 010).
 - **FR-017**: Checking MUST respect the Drive service's rate limits: on a limit or quota error it stops for that run, keeps what it has, and retries at the next scheduled check.
 - **FR-018**: The documented Google Drive setup MUST be verified end to end (live read, and an approved write that runs once and a declined write that doesn't), and the setup guide MUST record the result and date.
+- **FR-019**: The owner MUST be able to create a new Drive document from a persona reply, a finished research brief (007), or text they write themselves, and a persona MAY propose creating one in chat. Each document MUST be created only after the owner's approval of that one document: their confirmed "Save to Drive", or their approval of the card. There MUST be no bulk creation.
+- **FR-020**: Before approval the owner MUST see the document name, the destination folder and the full content. The persona or the content MUST NOT be able to change these after approval (the approval binds to what was shown, as in 001).
+- **FR-021**: Document creation MUST only create new files. It MUST NOT edit, overwrite, move or delete any existing Drive file, even when a file with the same name exists.
+- **FR-022**: A created document MUST include a "Sources" section listing each cited source with its link (or its name for an uploaded file), so the document stays traceable outside the product. It MUST never include secrets, sign-in data or internal identifiers.
+- **FR-023**: Each creation MUST run at most once per approval (001's at-most-once rule) and MUST be recorded with who approved it, when, and the new file's link. A failure MUST NOT be retried automatically.
+- **FR-024**: A text document MUST be created as a Google Doc when the Drive service supports it; otherwise as a Markdown or plain-text file. The product MUST tell the owner which one it created.
+- **FR-025**: Where the Drive service supports them, the owner MUST also be able to create spreadsheets (from tables), presentations (from outlined sections) and PDFs, with the same approval, preview and new-file-only rules (FR-019–FR-023). Types the service doesn't support MUST NOT be offered. The plan determines which types are supported and how content maps to each.
 
 ### Key Entities
 
@@ -139,6 +170,7 @@ Separately from indexing, the owner can still use Drive live during a chat: the 
 - **Pending Drive Addition**: a new file found in a selected folder, waiting for the owner to confirm or decline it (FR-010).
 - **Drive Selection**: what the owner chose for a persona, a single file or a folder, with the time and the owner's confirmation. A folder selection determines which files belong to the persona over time.
 - **Drive Check**: one run of change detection for a persona (daily or "Check now"): when it ran, what it found (changed, removed, new, skipped), and why it stopped early if it did.
+- **Drive Document Creation**: one approved creation of a new Drive document: the source content (reply or brief), the name and folder as approved, who approved it and when, the result (created with link, or failed with reason).
 - **Source Version** (from 001): each indexed version of a Drive file, so older citations keep resolving.
 
 ## Success Criteria _(mandatory)_
@@ -152,11 +184,13 @@ Separately from indexing, the owner can still use Drive live during a chat: the 
 - **SC-005**: No Drive content is written, changed or deleted by this feature, verified by automated tests that the indexing path makes no write calls.
 - **SC-006**: Instructions planted in a Drive document never change a persona's behavior, verified by an automated test with a fake Drive document.
 - **SC-007**: The Google Drive setup guide is verified end to end and marked tested, with the date.
+- **SC-008**: 100% of documents created in Drive have a recorded individual owner approval, each approval creates exactly one file, and no existing Drive file is ever changed by creation, verified by automated tests.
+- **SC-009**: An owner can save a persona reply or research brief to Drive in under 1 minute, and the document lists every source the original cited.
 
 ## Assumptions
 
 - Depends on 001 US3 (tool sources, permissions, approvals, the knowledge pipeline) and 010 (OAuth sign-in for tool sources, including providers that need a registered app).
-- Google's Drive server (`drivemcp.googleapis.com`, Workspace Developer Preview) offers reading tools such as `search_files` and `read_file_content`, as `docs/connecting-mcp-servers.md` describes. If its tools can't list a folder's contents or report a file's version, the plan says how change detection works instead. Either way it is still read only through the tool source.
+- Google's Drive server (`drivemcp.googleapis.com`, Workspace Developer Preview) lists eight tools: `search_files`, `read_file_content`, `get_file_metadata`, `download_file_content`, `create_file`, `copy_file`, `get_file_permissions` and `list_recent_files` (Google's configuration guide, checked 2026-11-15). Their parameters aren't documented there. No tool for listing a folder's contents or editing a file is listed. The plan must confirm three things: how a folder's files are found (US3), how a file's change is detected (US2), and what `create_file` can make (Google Docs, spreadsheets, presentations, PDFs, plain files) and whether it can choose a folder (US5, FR-024, FR-025). The owner asked for as much as it supports. Whatever it finds, Drive is still used only through the tool source. Its sign-in uses the `drive.readonly` and `drive.file` permissions.
 - The owner registers their own Google sign-in app, as the setup guide describes. The product ships no Google app or key.
 - The daily check reuses the scheduler the product already has (012's tick), so it adds no new required deployment setting.
 - English text, as in the rest of phase 1. Images and scanned text inside documents are out of scope.
