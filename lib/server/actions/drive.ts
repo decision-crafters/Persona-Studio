@@ -62,3 +62,46 @@ export async function dismissRemovedDriveSource(input: { sourceId: string }) {
     status.dismissRemovedDriveSource(await getDb(), o.ownerId, input),
   );
 }
+
+export async function previewDriveFolder(input: {
+  personaId: string;
+  toolSourceId: string;
+  folderId: string;
+}) {
+  return withOwner(async (o) =>
+    selections.previewDriveFolder(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function addDriveFolder(input: {
+  personaId: string;
+  toolSourceId: string;
+  folderId: string;
+  confirm: true;
+}) {
+  return withOwner(async (o) =>
+    selections.addDriveFolder(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function removeDriveSelection(input: { selectionId: string }) {
+  return withOwner(async (o) =>
+    selections.removeDriveSelection(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function listPendingDriveFiles(input: { personaId: string }) {
+  return withOwner(async (o) =>
+    selections.listPendingDriveFiles(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function decidePendingDriveFiles(input: {
+  personaId: string;
+  ids: string[];
+  decision: "confirm" | "decline";
+}) {
+  return withOwner(async (o) =>
+    selections.decidePendingDriveFiles(await getDb(), o.ownerId, input),
+  );
+}

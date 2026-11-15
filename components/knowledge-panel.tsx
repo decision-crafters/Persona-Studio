@@ -26,6 +26,7 @@ import type { DriveToolSourceOption } from "@/lib/drive/types";
 import type { KnowledgeSource } from "@/lib/types";
 import { DrivePickerDialog } from "./drive/drive-picker-dialog";
 import { DriveStatus } from "./drive/drive-status";
+import { DrivePendingList } from "./drive/drive-pending-list";
 
 /**
  * G6 (T051): real knowledge ingestion for a saved persona. Files go to private Blob
@@ -120,6 +121,7 @@ export function KnowledgePanel({
   >(null);
   const [driveOpen, setDriveOpen] = useState(false);
   const [driveHint, setDriveHint] = useState<string | null>(null);
+  const [driveVersion, setDriveVersion] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
@@ -158,6 +160,7 @@ export function KnowledgePanel({
   }
 
   async function reload() {
+    setDriveVersion((v) => v + 1);
     const r = await listSources({ personaId });
     if (r.ok) {
       const next = r.data.map((d) => ({ ...d }) as KnowledgeSource);
@@ -353,6 +356,11 @@ export function KnowledgePanel({
         hasDrive={sources.some(
           (s) => s.kind === "drive" && s.status !== "deleted",
         )}
+        onChanged={() => void reload()}
+      />
+      <DrivePendingList
+        personaId={personaId}
+        version={driveVersion}
         onChanged={() => void reload()}
       />
       {sources

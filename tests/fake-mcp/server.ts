@@ -4,6 +4,7 @@ import {
   createDriveState,
   driveCall,
   driveToolList,
+  type FakeDriveFile,
   type FakeDriveOptions,
   type FakeDriveState,
 } from "./drive";
@@ -678,7 +679,9 @@ export async function startFakeMcpServer(
         patch?: Record<string, unknown>;
         fail?: FakeDriveState["fail"];
         requireAuth?: string;
+        create?: FakeDriveFile;
       };
+      if (body.create) fake.drive.files.set(body.create.id, body.create);
       if (body.fileId && body.patch) {
         const file = fake.drive.files.get(body.fileId);
         if (file) Object.assign(file, body.patch);

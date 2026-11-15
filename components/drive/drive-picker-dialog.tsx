@@ -11,7 +11,12 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { addDriveFiles, browseDrive } from "@/lib/server/actions/drive";
+import {
+  addDriveFiles,
+  addDriveFolder,
+  browseDrive,
+  previewDriveFolder,
+} from "@/lib/server/actions/drive";
 import type { DriveItemDTO, DriveToolSourceOption } from "@/lib/drive/types";
 
 /**
@@ -120,6 +125,52 @@ export function DrivePickerDialog({
       return nextSet;
     });
 
+  const [preview, setPreview] = useState<{
+    add: DriveItemDTO[];
+    skip: DriveItemDTO[];
+  } | null>(null);
+
+  /** US3-1: what adding the open folder would do, before the owner confirms. */
+  async function previewFolder() {
+    if (!toolSourceId || !folder) return;
+    setBusy(true);
+    setError(null);
+    const r = await previewDriveFolder({
+      personaId,
+      toolSourceId,
+      folderId: folder.id,
+    });
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error.message);
+      return;
+    }
+    setPreview(r.data);
+    setStatus(
+      `${r.data.add.length} to add, ${r.data.skip.length} skipped. Review, then add the folder.`,
+    );
+  }
+
+  async function addFolder() {
+    if (!toolSourceId || !folder) return;
+    setBusy(true);
+    setError(null);
+    const r = await addDriveFolder({
+      personaId,
+      toolSourceId,
+      folderId: folder.id,
+      confirm: true,
+    });
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error.message);
+      return;
+    }
+    setPreview(null);
+    onAdded();
+    onOpenChange(false);
+  }
+
   async function add() {
     if (!toolSourceId || !selected.size) return;
     setBusy(true);
@@ -217,6 +268,7 @@ export function DrivePickerDialog({
                 onClick={() => {
                   const up = path.slice(0, -1);
                   setPath(up);
+                  setPreview(null);
                   void load({
                     sourceId: toolSourceId,
                     folderId: up.at(-1)?.id,
@@ -228,11 +280,75 @@ export function DrivePickerDialog({
                 Back
               </Button>
               <b>{folder.title}</b>
+              {!preview && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void previewFolder()}
+                >
+                  Add this folder
+                </Button>
+              )}
             </>
           ) : (
             <b>{searched ? `Results for “${searched}”` : "Recent files"}</b>
           )}
         </div>
+
+        {preview && folder && (
+          <section
+            aria-label={`Add folder ${folder.title}`}
+            className="grid gap-2 rounded-md border p-2"
+          >
+            <p>
+              <b>{preview.add.length}</b>{" "}
+              {preview.add.length === 1 ? "file" : "files"} will be added. New
+              files that appear in this folder later wait for you to confirm
+              them.
+            </p>
+            <ul aria-label="Files to add" className="grid gap-1">
+              {preview.add.map((i) => (
+                <li key={i.driveId}>
+                  {i.title}
+                  {i.alreadyAdded ? " (already added)" : ""}
+                </li>
+              ))}
+            </ul>
+            {preview.skip.length > 0 && (
+              <>
+                <p>Skipped:</p>
+                <ul aria-label="Files skipped" className="grid gap-1">
+                  {preview.skip.map((i) => (
+                    <li key={i.driveId}>
+                      {i.title}:{" "}
+                      {i.skipReason
+                        ? SKIP_LABEL[i.skipReason]
+                        : "Not supported yet"}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPreview(null)}
+              >
+                Back to files
+              </Button>
+              <Button
+                type="button"
+                disabled={busy || !preview.add.length}
+                onClick={() => void addFolder()}
+              >
+                Add folder
+              </Button>
+            </div>
+          </section>
+        )}
 
         <ul
           aria-label="Drive files"
@@ -247,6 +363,7 @@ export function DrivePickerDialog({
                   className="w-full justify-start"
                   aria-label={`Open folder ${item.title}`}
                   onClick={() => {
+                    setPreview(null);
                     setPath((p) => [
                       ...p,
                       { id: item.driveId, title: item.title },
