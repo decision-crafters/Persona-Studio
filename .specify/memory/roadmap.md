@@ -3,8 +3,10 @@ SYNC IMPACT REPORT
 ==================
 Version change: 1.19.1 → 1.20.0
 Bump rationale: MINOR. A new stage (R15, owner-approved email notifications, proposed,
-undecided) and two new open questions (Q16, Q17). No decision reversed; no spec number
-claimed.
+undecided), two new open questions (Q16, Q17) and a material scope addition to 002 (owner
+decision: meetings are rooms). No decision reversed; no spec number claimed. The 002
+change is folded into 1.20.0 because 1.20.0 is still unmerged (same pull request), and a
+scope change is itself MINOR.
 
 Changes this revision:
   - R15 added (owner, 2026-11-15): owner-approved email notifications for scheduled or
@@ -12,8 +14,14 @@ Changes this revision:
     default), A and B; no spec number yet (assigned in owner-approval order)
   - Q16 added: which notification option, and whether to build A
   - Q17 added: email provider, account and spend for A
+  - 002 (owner, 2026-11-15): meetings are rooms, with no meeting type in the app; scope in
+    adds persona facilitation, a durable revisioned outcome and a HOLD outcome; scope out
+    adds use-case-specific app code and privately configured domain setups; C-13 added to
+    governed by; notes record the decision and design inputs; R7 row wording; R15 links
+    room outcomes to R7
 
-Specs affected: none (R15 has no spec yet; 012's "no built-in email" scope is unchanged)
+Specs affected: 002 (roadmap entry only; not yet specced). R15 has no spec yet; 012's
+"no built-in email" scope is unchanged
 Open questions added/resolved: Q16, Q17 added
 
 Previous revisions: 1.19.1 (2026-11-15) 006 in progress. Before that:
@@ -695,7 +703,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)       | R3, 009 review   | Implementer (review: Tosin) | done        |
 | R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (verified; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | done        |
 | R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                    | R6               | Implementer (review: Tosin) | planned     |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms; meetings are rooms            | 002 (not yet specced)                    | R6               | Implementer (review: Tosin) | planned     |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                  | R7               | —                           | undecided   |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
@@ -1043,7 +1051,8 @@ for R12; its arrangement is still open (Q11).
   - **B — Mail connector, drafts only:** a mail MCP server as a tool source (010) that may
     only create drafts the owner sends; a write tool, so always behind a card (C-11). No
     service preset in code (Q12).
-- **Builds on:** R14 (012 runs, inbox and approvals); 009 threat model.
+- **Builds on:** R14 (012 runs, inbox and approvals); 009 threat model. Notifying the
+  owner of a room's outcome builds on R7 (002) once rooms exist.
 - **Gate:** before any option that lets Studio send (A, or B beyond drafts) ships: new 009
   threat-model rows with removal tests (at least: sending to an address not on the
   allow-list, duplicate sends, a resend after an uncertain outcome, planted text causing a
@@ -1209,11 +1218,23 @@ for R12; its arrangement is still open (Q11).
 - **Outcome:** a user can open a room with two or more personas; each reply is grounded
   in that persona's own knowledge, and tool calls use the same per-call approval cards as 001.
 - **Scope (in):** room model and routes, turn-taking, moving `room-chat.tsx` from its single
-  approval flag to per-tool-call approvals.
+  approval flag to per-tool-call approvals. **Added 2026-11-15 (owner):** a persona can
+  facilitate (conduct) a room across turns; a room's outcome or summary is captured durably
+  with a revision; an uncertain or contested outcome is held (HOLD), not acted on.
 - **Scope (out):** autonomous runs without the user (003), shared memory (004).
+  **Added 2026-11-15 (owner):** use-case-specific meeting types or app code (structured
+  multi-persona sessions are just rooms, and their behavior lives in the personas);
+  domain-specific setups such as governance meetings, which owners configure privately
+  (R13, C-13) and which aren't shipped.
 - **Depends on:** 001.
-- **Governed by:** C-01, C-02, C-06.
-- **Notes:** deferred from 001 (tasks.md Notes, spec.md Assumptions).
+- **Governed by:** C-01, C-02, C-06, C-13.
+- **Notes:** deferred from 001 (tasks.md Notes, spec.md Assumptions). **Owner decision
+  2026-11-15:** meetings use rooms; no meeting type is defined in the app, only personas in
+  a room. Design inputs for the 002 spec: facilitation is a persona's role, not a room
+  feature; the durable outcome is a revisioned record of the room, not a memory or a
+  persona change (C-02, C-12 still apply); a HOLD outcome needs the owner before anything
+  acts on it. Any notification of an outcome goes through R15, and a notification is
+  never a decision or an approval.
 
 ### Later phases
 
