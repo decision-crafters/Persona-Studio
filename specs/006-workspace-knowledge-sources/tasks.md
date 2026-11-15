@@ -244,9 +244,9 @@ A single Next.js app at the repo root:
 
 ### Tests first (PR5)
 
-- [ ] T043 [P] [US5] Write `tests/unit/drive-sources-section.test.ts`: the "## Sources" section lists each citation in marker order, deduplicated by source and location, with the URL or Drive link when present and the title for uploads. It never includes ids, tokens or internal URLs (FR-022)
-- [ ] T044 [P] [US5] Write `tests/unit/drive-csv.test.ts`: a Markdown table becomes CSV with RFC 4180 quoting, and content without a table can't be a `sheet`
-- [ ] T045 [P] [US5] Write `tests/integration/drive-documents.test.ts` (fake Drive server):
+- [x] T043 [P] [US5] Write `tests/unit/drive-sources-section.test.ts`: the "## Sources" section lists each citation in marker order, deduplicated by source and location, with the URL or Drive link when present and the title for uploads. It never includes ids, tokens or internal URLs (FR-022)
+- [x] T044 [P] [US5] Write `tests/unit/drive-csv.test.ts`: a Markdown table becomes CSV with RFC 4180 quoting, and content without a table can't be a `sheet`
+- [x] T045 [P] [US5] Write `tests/integration/drive-documents.test.ts` (fake Drive server):
   - `prepareDriveDocument` builds the content from a reply, a brief or owner text (owner text "≤ 50,000 characters"), adds the Sources section, stores it with its sha256 as `prepared`, and creates nothing;
   - `confirmDriveDocument` claims `prepared → creating` once, sends the stored content to `create_file` exactly once, and records `created` with `created_file_id`, `created_view_url` and `created_mime_type`;
   - a second confirm returns `conflict`, with no second call;
@@ -255,7 +255,7 @@ A single Next.js app at the repo root:
   - a failure or timeout records `failed` with the reason, and the call isn't retried (FR-023);
   - `create_file` set to `off` refuses with `drive_tool_off`;
   - `create_file` is the only write tool ever sent (SC-008)
-- [ ] T046 [P] [US5] Extend `tests/e2e/drive.spec.ts`:
+- [x] T046 [P] [US5] Extend `tests/e2e/drive.spec.ts`:
   - Save to Drive on a reply opens the dialog with the name, folder picker and full preview; confirming shows the link (D7);
   - saving twice with the same title creates two fake files;
   - a fake failure shows the reason and no automatic retry;
@@ -264,10 +264,10 @@ A single Next.js app at the repo root:
 
 ### Implementation (PR5)
 
-- [ ] T047 [P] [US5] Implement the Sources-section builder and Markdown-table-to-CSV in `lib/server/drive/documents.ts` (passes T043, T044)
-- [ ] T048 [US5] Implement `prepareDriveDocument` and `confirmDriveDocument` in `lib/server/drive/documents.ts`, storing content at `drive-docs/{ownerId}/{creationId}.md`. Use the text-document fallback order from contracts/drive-tools.md, and offer `sheet` only when `DRIVE_SHEETS_ENABLED` is true (default false until L9) (passes T045)
-- [ ] T049 [US5] Add `prepareDriveDocument`, `confirmDriveDocument` and `listDriveFolders` to `lib/server/actions/drive.ts`
-- [ ] T050 [US5] Build `components/drive/save-to-drive-dialog.tsx`: name, folder picker, full content preview, type (doc, or sheet when offered), a confirm button, the result link and the error. Add "Save to Drive" to persona replies in `components/chat/message-item.tsx` and "New Drive document" to `components/knowledge-panel.tsx`. Leave a research brief hook (007) as a prop for when 007's brief UI exists (passes T046)
+- [x] T047 [P] [US5] Implement the Sources-section builder and Markdown-table-to-CSV in `lib/server/drive/documents.ts` (passes T043, T044)
+- [x] T048 [US5] _(Done in PR5. `DRIVE_SHEETS_ENABLED` is a constant (false) rather than an environment setting, keeping 006 free of new settings; `origin: 'brief'` is refused until 007's briefs exist. Confirm re-reads the stored content and checks its hash before claiming, so content changed after preparing is refused.)_ Implement `prepareDriveDocument` and `confirmDriveDocument` in `lib/server/drive/documents.ts`, storing content at `drive-docs/{ownerId}/{creationId}.md`. Use the text-document fallback order from contracts/drive-tools.md, and offer `sheet` only when `DRIVE_SHEETS_ENABLED` is true (default false until L9) (passes T045)
+- [x] T049 [US5] Add `prepareDriveDocument`, `confirmDriveDocument` and `listDriveFolders` to `lib/server/actions/drive.ts`
+- [x] T050 [US5] Build `components/drive/save-to-drive-dialog.tsx`: name, folder picker, full content preview, type (doc, or sheet when offered), a confirm button, the result link and the error. Add "Save to Drive" to persona replies in `components/chat/message-item.tsx` and "New Drive document" to `components/knowledge-panel.tsx`. Leave a research brief hook (007) as a prop for when 007's brief UI exists (passes T046)
 
 ### Persona proposals (PR6, owner's Q14 review)
 

@@ -27,6 +27,7 @@ import type { KnowledgeSource } from "@/lib/types";
 import { DrivePickerDialog } from "./drive/drive-picker-dialog";
 import { DriveStatus } from "./drive/drive-status";
 import { DrivePendingList } from "./drive/drive-pending-list";
+import { SaveToDriveDialog } from "./drive/save-to-drive-dialog";
 
 /**
  * G6 (T051): real knowledge ingestion for a saved persona. Files go to private Blob
@@ -122,6 +123,7 @@ export function KnowledgePanel({
   const [driveOpen, setDriveOpen] = useState(false);
   const [driveHint, setDriveHint] = useState<string | null>(null);
   const [driveVersion, setDriveVersion] = useState(0);
+  const [newDriveDoc, setNewDriveDoc] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
@@ -296,6 +298,21 @@ export function KnowledgePanel({
         <HardDrive />
         Add from Google Drive
       </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setNewDriveDoc(true)}
+      >
+        <Plus />
+        New Drive document
+      </Button>
+      {newDriveDoc && (
+        <SaveToDriveDialog
+          personaId={personaId}
+          origin={{ kind: "owner_text" }}
+          onOpenChange={(open) => !open && setNewDriveDoc(false)}
+        />
+      )}
       {driveHint === "connect" ? (
         <p role="note">
           Connect Google Drive as a tool source first, in the{" "}

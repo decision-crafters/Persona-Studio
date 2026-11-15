@@ -3,6 +3,7 @@ import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as selections from "../drive/selections";
 import * as status from "../drive/status";
+import * as documents from "../drive/documents";
 
 /**
  * 006 Drive Server Actions (contracts/server-actions.md). Thin wrappers: each re-checks
@@ -103,5 +104,40 @@ export async function decidePendingDriveFiles(input: {
 }) {
   return withOwner(async (o) =>
     selections.decidePendingDriveFiles(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function prepareDriveDocument(input: {
+  personaId: string;
+  toolSourceId: string;
+  origin: "reply" | "brief" | "owner_text";
+  messageId?: string;
+  runId?: string;
+  text?: string;
+  docType?: "doc" | "sheet";
+}) {
+  return withOwner(async (o) =>
+    documents.prepareDriveDocument(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function confirmDriveDocument(input: {
+  creationId: string;
+  title: string;
+  parentId?: string | null;
+}) {
+  return withOwner(async (o) =>
+    documents.confirmDriveDocument(await getDb(), o.ownerId, input),
+  );
+}
+
+export async function listDriveFolders(input: {
+  personaId: string;
+  toolSourceId: string;
+  parentId?: string;
+  pageToken?: string;
+}) {
+  return withOwner(async (o) =>
+    documents.listDriveFolders(await getDb(), o.ownerId, input),
   );
 }

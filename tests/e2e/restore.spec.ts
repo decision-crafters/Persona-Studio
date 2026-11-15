@@ -112,7 +112,7 @@ test("conversations restore by address", async ({
     .getByRole("button", { name: /^Rename When was the lamp relit/ })
     .click();
   await page.getByLabel("Conversation title").fill("Lamp history");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("link", { name: "Lamp history" })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Conversations" }).click();
