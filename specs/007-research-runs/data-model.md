@@ -186,7 +186,8 @@ through `runs`.
 
 ## Hooks for later specs
 
-| Spec      | Planned change                                                                          |
-| --------- | --------------------------------------------------------------------------------------- |
-| 003 runs  | new `run_kind` values; `runs.parent_run_id` NULL for child runs; `messages.run_id` NULL |
-| 008 books | `book_materials.run_id` → `runs` (a brief is linked, not copied)                        |
+| Spec          | Planned change                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 003 runs      | new `run_kind` values; `runs.parent_run_id` NULL for child runs; `messages.run_id` NULL                                                                                                                                                                                         |
+| 008 books     | `book_materials.run_id` → `runs` (a brief is linked, not copied)                                                                                                                                                                                                                |
+| 011 artifacts | a finished brief becomes an artifact by **linking** to its run (`run_id` → `runs`), as 008 does; `research_briefs` and `research_citations` stay where they are, so citations keep resolving. 011 decides versions and download. 007 does not depend on 011 (owner, 2026-11-15) |

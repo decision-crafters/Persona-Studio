@@ -9,7 +9,8 @@ material scope addition to 007 (US5, FR-014, FR-015, SC-007), plus 007's task li
 Changes this revision:
   - C-08: amendment 2026-11-15 (Tavily and Firecrawl; source finder and fallback reader;
     report text never the brief)
-  - 007 notes: tasks (73, spike-gated), spike check 6 answered, US5 added
+  - 007 notes: tasks (73, spike-gated), spike check 6 answered, US5 added; artifact hook
+    for 011 (007 stays independent of 011)
 
 Specs affected: 007 (spec, plan, research R2/R14, data model, contracts, quickstart, tasks)
 Open questions added/resolved: none
@@ -1311,6 +1312,10 @@ for R12; its arrangement is still open (Q11).
   don't. Spec amended the same day (owner, option A): US5 (P3) adds an optional source
   finder (`tavily_research`, `firecrawl_agent`) and fallback reader (FR-014, FR-015,
   SC-007, research R14). New dependencies still need the owner's approval at T001 and T003.
+  **Artifacts (owner, 2026-11-15):** the brief is the persona's own report, written only
+  from verified notes; a vendor's research text is never used. 007 does not depend on 011:
+  its data model leaves an artifact hook (011 links a finished brief by `run_id`, as 008
+  does), which satisfies 011's note that 007 leaves room for artifacts.
 
 ### 008 — Book writing [status: specced]
 
