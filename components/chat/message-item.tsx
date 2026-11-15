@@ -16,7 +16,7 @@ import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
 import { ScheduleProposalCard } from "./schedule-proposal-card";
-import { splitMarkers } from "@/lib/chat/to-view";
+import { splitMarkers, uniqueCitations } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
@@ -40,9 +40,8 @@ export function MessageItem({
   const human = message.role === "user";
   const { createdAt, status, grounded, usage } = message.metadata;
   const usageText = formatUsage(usage);
-  const citations = message.parts.flatMap((p) =>
-    p.type === "data-citation" ? [p.data] : [],
-  );
+  // Once each: a resumed or replayed turn must not show one source as two chips.
+  const citations = uniqueCitations(message.parts);
   const byLabel = new Map(citations.map((c) => [c.n, c]));
   const known = new Set(byLabel.keys());
   const text = message.parts
