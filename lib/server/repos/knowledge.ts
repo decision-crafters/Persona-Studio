@@ -62,6 +62,8 @@ export async function insertSource(
   db: Db,
   ownerId: string,
   input: {
+    /** 006: a pre-chosen id, so a Drive version file can live under its source id. */
+    id?: string;
     personaId: string;
     kind: SourceKind;
     title: string;
@@ -73,7 +75,7 @@ export async function insertSource(
   const [row] = await db
     .insert(knowledgeSources)
     .values({
-      id: randomUUID(),
+      id: input.id ?? randomUUID(),
       ownerId,
       personaId: input.personaId,
       kind: input.kind,

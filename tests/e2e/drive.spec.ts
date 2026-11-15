@@ -1,0 +1,113 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { addFakeDriveSource, createPersona, signIn } from "./helpers";
+
+/**
+ * 006 US1 (T019; quickstart D1–D3): with no Drive source the Knowledge tab says to
+ * connect one; with the fake Drive server connected, the owner adds two files, they
+ * become ready, and a cited answer's source panel links back to the file in Drive.
+ */
+test.describe.configure({ mode: "serial" });
+
+const READ_TOOLS = [
+  "search_files",
+  "get_file_metadata",
+  "read_file_content",
+  "list_recent_files",
+];
+
+async function noSeriousViolations(page: Page, where: string) {
+  await expect(page).toHaveTitle(/Persona Studio/);
+  const r = await new AxeBuilder({ page }).analyze();
+  const bad = r.violations
+    .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+    .map((v) => ({ where, id: v.id, nodes: v.nodes.map((n) => n.html) }));
+  expect(bad, JSON.stringify(bad, null, 2)).toEqual([]);
+}
+
+test("add Drive files as knowledge and open a citation in Drive", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  await signIn(page);
+  const editor = await createPersona(page, "Drive Keeper");
+
+  // D1: no Drive source yet.
+  await page.getByRole("button", { name: "Add from Google Drive" }).click();
+  const hint = page
+    .getByRole("note")
+    .filter({ hasText: "Connect Google Drive" });
+  await expect(hint).toBeVisible();
+  await expect(hint.getByRole("link", { name: "Tools tab" })).toHaveAttribute(
+    "href",
+    /\/edit\?tab=tools$/,
+  );
+
+  // Connect the fake Drive and turn its read tools on.
+  await page.goto(editor.replace("tab=knowledge", "tab=tools"));
+  await addFakeDriveSource(page);
+  const source = page.getByRole("region", { name: "Tool source Fake Drive" });
+  for (const name of READ_TOOLS)
+    await source
+      .getByLabel(`Fake Drive · ${name} permission`)
+      .selectOption("approval");
+  await page.reload();
+  for (const name of READ_TOOLS)
+    await expect(
+      page.getByLabel(`Fake Drive · ${name} permission`),
+    ).toHaveValue("approval");
+
+  // D2: pick two files; the spreadsheet can't be ticked.
+  await page.goto(editor);
+  await page.getByRole("button", { name: "Add from Google Drive" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add from Google Drive" });
+  await expect(dialog.getByRole("list", { name: "Drive files" })).toBeVisible();
+  await expect(dialog.getByLabel("Keeper's log")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(dialog.getByLabel("Visitor counts")).toBeDisabled();
+  await expect(dialog.getByText("Not supported yet").first()).toBeVisible();
+  await noSeriousViolations(page, "Drive picker");
+  await dialog.getByLabel("Keeper's log").check();
+  await dialog.getByLabel("Orchard notes.txt").check();
+  await dialog.getByRole("button", { name: "Add 2 files" }).click();
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+
+  for (const title of ["Keeper's log", "Orchard notes.txt"]) {
+    const row = page.locator(".source-row").filter({ hasText: title });
+    await expect(row.getByText(/^Ready/)).toBeVisible({ timeout: 30_000 });
+    await expect(
+      row.getByRole("link", { name: `Open ${title} in Google Drive` }),
+    ).toHaveAttribute("href", /^https:\/\/drive\.google\.com\//);
+    await expect(row.getByRole("button", { name: "Replace" })).toHaveCount(0);
+  }
+  await noSeriousViolations(page, "Knowledge tab with Drive sources");
+
+  // D3: the same file shows as already added.
+  await page.getByRole("button", { name: "Add from Google Drive" }).click();
+  await expect(dialog.getByLabel("Keeper's log")).toBeDisabled({
+    timeout: 20_000,
+  });
+  await expect(dialog.getByText("Already added").first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // A cited answer links back to Drive (FR-006).
+  await page.goto(editor.replace(/\/edit\?tab=knowledge$/, ""));
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await page
+    .getByRole("textbox", { name: "Message" })
+    .fill("When was the lamp relit?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const chip = page.getByRole("button", { name: /^Citation 1: Keeper's log/ });
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  await chip.click();
+  await expect(
+    page.getByRole("link", { name: "Open in Google Drive" }),
+  ).toHaveAttribute(
+    "href",
+    "https://drive.google.com/file/d/docLighthouseLog01/view",
+  );
+});

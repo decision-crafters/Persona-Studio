@@ -26,6 +26,7 @@ import {
 } from "./repos/knowledge";
 import { assertPublicHttpsUrl, UrlRefusedError } from "./ssrf";
 import type { KnowledgeIngestMessage } from "./ingestion/ingest";
+import { listDriveFiles } from "./repos/drive";
 
 /** Knowledge actions' core logic (contracts/server-actions.md › Knowledge), owner passed in. */
 export type KnowledgeSourceDTO = {
@@ -40,6 +41,8 @@ export type KnowledgeSourceDTO = {
   createdAt: string;
   lastFetchedAt?: string;
   url?: string;
+  /** 006: a Drive source's link to the file. */
+  driveViewUrl?: string;
 };
 
 export function toSourceDTO(r: SourceRow): KnowledgeSourceDTO {
@@ -72,7 +75,7 @@ const enqueue = (r: SourceRow, reason: KnowledgeIngestMessage["reason"]) =>
  * 009 U3/U4: a new source must fit the persona's source limit and the owner's ingestion
  * rate limit. Returns a failed result, or null when the source may be added.
  */
-async function newSourceRefusal(
+export async function newSourceRefusal(
   db: Db,
   ownerId: string,
   personaId: string,
@@ -256,7 +259,23 @@ export async function listSourceDTOs(
   ownerId: string,
   personaId: string,
 ) {
-  return (await listSources(db, ownerId, personaId)).map(toSourceDTO);
+  return withDriveLinks(
+    (await listSources(db, ownerId, personaId)).map(toSourceDTO),
+    await listDriveFiles(db, ownerId, personaId),
+  );
+}
+
+/** 006: adds each Drive source's file link (FR-006) from its drive_files row. */
+export function withDriveLinks(
+  dtos: KnowledgeSourceDTO[],
+  files: { sourceId: string; viewUrl: string }[],
+): KnowledgeSourceDTO[] {
+  const links = new Map(files.map((f) => [f.sourceId, f.viewUrl]));
+  return dtos.map((d) =>
+    d.kind === "drive" && links.has(d.id)
+      ? { ...d, driveViewUrl: links.get(d.id) }
+      : d,
+  );
 }
 
 /** getSourceSnapshot (FR-011): works after removal so old citations still open. */

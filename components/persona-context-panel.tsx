@@ -1,7 +1,14 @@
 "use client";
 import { useEffect } from "react";
 import Link from "next/link";
-import { FileText, Lock, TriangleAlert, Wrench, X } from "lucide-react";
+import {
+  ExternalLink,
+  FileText,
+  Lock,
+  TriangleAlert,
+  Wrench,
+  X,
+} from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,6 +93,17 @@ export function PersonaContextPanel({
           </div>
           <h3>{citation.sourceTitle}</h3>
           <small>{citation.location}</small>
+          {citation.sourceLink && (
+            <a
+              className="inline-flex items-center gap-1 underline"
+              href={citation.sourceLink}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={14} aria-hidden />
+              Open in Google Drive
+            </a>
+          )}
           {citation.status === "changed" && (
             <div className="source-banner" role="status">
               <TriangleAlert size={14} aria-hidden />

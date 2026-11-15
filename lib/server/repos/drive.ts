@@ -84,6 +84,11 @@ export async function listDriveFiles(
     );
 }
 
+/** Every Drive file of the owner (the studio's first load, across personas). */
+export async function listDriveFilesForOwner(db: Db, ownerId: string) {
+  return db.select().from(driveFiles).where(eq(driveFiles.ownerId, ownerId));
+}
+
 export async function updateDriveFile(
   db: Db,
   ownerId: string,
@@ -110,6 +115,22 @@ export async function updateDriveFile(
     );
 }
 
+/**
+ * Deletes a Drive file row (its memberships cascade). Used when the owner adds a file
+ * again after its source was removed; the removed source keeps its snapshots (001).
+ */
+export async function deleteDriveFile(
+  db: Db,
+  ownerId: string,
+  sourceId: string,
+) {
+  await db
+    .delete(driveFiles)
+    .where(
+      and(eq(driveFiles.ownerId, ownerId), eq(driveFiles.sourceId, sourceId)),
+    );
+}
+
 // --- drive_selections and memberships ---
 
 export async function insertSelection(
@@ -124,15 +145,26 @@ export async function insertSelection(
     confirmedAt?: Date;
   },
 ) {
+  const confirmedAt = input.confirmedAt ?? new Date();
+  // Selecting the same file or folder again is a fresh confirmation of the same row.
   const [row] = await db
     .insert(driveSelections)
-    .values({
-      id: randomUUID(),
-      ownerId,
-      ...input,
-      confirmedAt: input.confirmedAt ?? new Date(),
+    .values({ id: randomUUID(), ownerId, ...input, confirmedAt })
+    .onConflictDoUpdate({
+      target: [
+        driveSelections.personaId,
+        driveSelections.kind,
+        driveSelections.driveId,
+      ],
+      set: {
+        confirmedAt,
+        title: input.title,
+        toolSourceId: input.toolSourceId,
+      },
+      setWhere: eq(driveSelections.ownerId, ownerId),
     })
     .returning();
+  if (!row) throw new Error("Selection belongs to another owner");
   return row;
 }
 

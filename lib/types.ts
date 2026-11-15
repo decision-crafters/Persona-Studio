@@ -23,6 +23,8 @@ export type KnowledgeSource = {
   personaId: string;
   title: string;
   kind: "pdf" | "text" | "markdown" | "url" | "drive";
+  /** 006: a Drive source's link to the file. */
+  driveViewUrl?: string;
   status: "queued" | "processing" | "ready" | "failed" | "deleted";
   error?: string;
   passageCount: number;

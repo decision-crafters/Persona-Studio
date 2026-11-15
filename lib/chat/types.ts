@@ -122,6 +122,8 @@ export type CitationDTO = CitationPartData & {
   conversationId: string;
   messageId: string;
   liveChunkAvailable: boolean; // whether "view whole document" can load the live source
+  /** 006 FR-006: the Drive file's link, for "Open in Google Drive" (Drive sources only). */
+  sourceLink?: string;
 };
 
 const sourceKind = z.enum(["pdf", "text", "markdown", "url", "drive", "tool"]);

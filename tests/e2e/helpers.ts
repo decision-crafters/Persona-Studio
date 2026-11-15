@@ -80,7 +80,6 @@ export async function createPersona(page: Page, name: string) {
   return page.url();
 }
 
-/** Adds the fake MCP server as a tool source on the open editor's Tools tab. */
 /** 006: adds the fake Drive server to the open persona's Tools tab. */
 export async function addFakeDriveSource(page: Page) {
   await page.getByRole("button", { name: "Add server" }).click();
@@ -93,6 +92,7 @@ export async function addFakeDriveSource(page: Page) {
   ).toBeVisible({ timeout: 20_000 });
 }
 
+/** Adds the fake MCP server as a tool source on the open editor's Tools tab. */
 export async function addFakeToolSource(page: Page) {
   await page.getByRole("button", { name: "Add server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake notes");

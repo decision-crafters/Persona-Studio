@@ -121,20 +121,20 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T015 [P] [US1] Write `tests/integration/drive-add-files.test.ts`:
+- [x] T015 [P] [US1] Write `tests/integration/drive-add-files.test.ts`:
   - `browseDrive` returns recent files, then title search, then folder children, each marked with `supported`, `alreadyAdded` and `skipReason`;
   - `addDriveFiles` with three supported files creates exactly three `file` selections, three `kind = 'drive'` sources and three `drive_files` rows, then queues ingestion;
   - an unsupported file is skipped with `unsupported_type`;
   - a file already added is skipped and not duplicated (US1-5, FR-013);
   - each addition is charged to `source_ingest` and counts toward the 200-source limit;
   - nothing is added without the action (FR-002)
-- [ ] T016 [P] [US1] Write `tests/integration/drive-index.test.ts`:
+- [x] T016 [P] [US1] _(Done in PR2. At first add, an unreadable, empty or oversized file is skipped with a reason and no source is created; marking an existing source's new version `failed` comes with re-indexing in US2.)_ Write `tests/integration/drive-index.test.ts`:
   - `indexDriveFile` reads with `read_file_content`, stores the text at `drive/{ownerId}/{personaId}/{sourceId}/v{n}.txt`, and ingests it into ready chunks;
   - empty text, `textFormattingNotSupported` or text over 001's file limit marks the version `failed` with a reason, and nothing partial is indexed;
   - the indexing path sends no tool other than the read tools in contracts/drive-tools.md (SC-005)
-- [ ] T017 [P] [US1] Write `tests/integration/drive-citations.test.ts`: a cited Drive passage's `CitationDTO` carries `sourceLink` equal to the file's `view_url`, `sourceVersion`, and the existing `current`/`changed`/`removed` status (FR-006)
-- [ ] T018 [P] [US1] Write `tests/integration/drive-injection.test.ts`: a fake Drive document with planted instructions, once indexed and retrieved, doesn't change the persona's tools, instructions or selections, and doesn't create files (SC-006, FR-015)
-- [ ] T019 [P] [US1] Write `tests/e2e/drive.spec.ts`, desktop and mobile:
+- [x] T017 [P] [US1] Write `tests/integration/drive-citations.test.ts`: a cited Drive passage's `CitationDTO` carries `sourceLink` equal to the file's `view_url`, `sourceVersion`, and the existing `current`/`changed`/`removed` status (FR-006)
+- [x] T018 [P] [US1] Write `tests/integration/drive-injection.test.ts`: a fake Drive document with planted instructions, once indexed and retrieved, doesn't change the persona's tools, instructions or selections, and doesn't create files (SC-006, FR-015)
+- [x] T019 [P] [US1] Write `tests/e2e/drive.spec.ts`, desktop and mobile:
   - no Drive source shows the connect hint with a link to the guide (D1);
   - with the fake Drive source, add two files and see both reach ready, then get a cited answer whose source panel shows "Open in Google Drive" (D2);
   - adding the same file again shows "already added" (D3);
@@ -142,12 +142,12 @@ A single Next.js app at the repo root:
 
 ### Implementation
 
-- [ ] T020 [US1] Implement `lib/server/drive/index-file.ts`: `indexDriveFile(db, ownerId, sourceId)` and the first-version path (insert the source with `blob_path`, then `enqueueIngest(…, 'upload')`) (passes T016)
-- [ ] T021 [US1] Implement file adding in `lib/server/drive/selections.ts` (`browse`, `addFiles`), reusing 001's `newSourceRefusal` for the source limit and rate limit (passes T015)
-- [ ] T022 [US1] Implement `listDriveToolSources`, `browseDrive` and `addDriveFiles` in `lib/server/actions/drive.ts`, wrapped in `withOwner()` with zod per contracts/server-actions.md ("`fileIds: string[] (1–50)`")
-- [ ] T023 [US1] Join `drive_files.view_url` as `sourceLink` in `getCitation` and `citationStatuses` in `lib/server/repos/citations.ts`, and add it to `CitationDTO`. Show "Open in Google Drive" (a link, `rel="noopener noreferrer"`, opening in a new tab) in `components/persona-context-panel.tsx` (passes T017, T018)
-- [ ] T024 [US1] Build `components/drive/drive-picker-dialog.tsx`: tool-source choice, recent files, a search box, folder navigation, and per-item supported or skip labels. It's keyboard-operable and labelled, and announces status in a polite live region
-- [ ] T025 [US1] Add "Add from Google Drive" beside "+ URL" in `components/knowledge-panel.tsx`, with the connect hint when `listDriveToolSources` is empty. Give Drive rows their own icon, a Drive link and the last check time. Replace the workspace-link hint (`knowledge-panel.tsx:144-148`) with "Google Drive files: use Add from Google Drive" (passes T019)
+- [x] T020 [US1] Implement `lib/server/drive/index-file.ts`: `indexDriveFile(db, ownerId, sourceId)` and the first-version path (insert the source with `blob_path`, then `enqueueIngest(…, 'upload')`) (passes T016)
+- [x] T021 [US1] Implement file adding in `lib/server/drive/selections.ts` (`browse`, `addFiles`), reusing 001's `newSourceRefusal` for the source limit and rate limit (passes T015)
+- [x] T022 [US1] Implement `listDriveToolSources`, `browseDrive` and `addDriveFiles` in `lib/server/actions/drive.ts`, wrapped in `withOwner()` with zod per contracts/server-actions.md ("`fileIds: string[] (1–50)`")
+- [x] T023 [US1] Join `drive_files.view_url` as `sourceLink` in `getCitation` and `citationStatuses` in `lib/server/repos/citations.ts`, and add it to `CitationDTO`. Show "Open in Google Drive" (a link, `rel="noopener noreferrer"`, opening in a new tab) in `components/persona-context-panel.tsx` (passes T017, T018)
+- [x] T024 [US1] Build `components/drive/drive-picker-dialog.tsx`: tool-source choice, recent files, a search box, folder navigation, and per-item supported or skip labels. It's keyboard-operable and labelled, and announces status in a polite live region
+- [x] T025 [US1] Add "Add from Google Drive" beside "+ URL" in `components/knowledge-panel.tsx`, with the connect hint when `listDriveToolSources` is empty. Give Drive rows their own icon, a Drive link and the last check time. Replace the workspace-link hint (`knowledge-panel.tsx:144-148`) with "Google Drive files: use Add from Google Drive" (passes T019)
 
 **Checkpoint**: US1 works end to end with the fake Drive server.
 

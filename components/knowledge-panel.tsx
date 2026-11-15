@@ -1,6 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FileText, Globe, Plus, RefreshCw, Upload } from "lucide-react";
+import Link from "next/link";
+import {
+  ExternalLink,
+  FileText,
+  Globe,
+  HardDrive,
+  Plus,
+  RefreshCw,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,7 +21,10 @@ import {
   replaceSource,
   retrySource,
 } from "@/lib/server/actions/knowledge";
+import { listDriveToolSources } from "@/lib/server/actions/drive";
+import type { DriveToolSourceOption } from "@/lib/drive/types";
 import type { KnowledgeSource } from "@/lib/types";
+import { DrivePickerDialog } from "./drive/drive-picker-dialog";
 
 /**
  * G6 (T051): real knowledge ingestion for a saved persona. Files go to private Blob
@@ -102,6 +114,11 @@ export function KnowledgePanel({
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
   const [showUrl, setShowUrl] = useState(false);
+  const [driveSources, setDriveSources] = useState<
+    DriveToolSourceOption[] | null
+  >(null);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [driveHint, setDriveHint] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
@@ -109,6 +126,35 @@ export function KnowledgePanel({
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+
+  async function openDrive() {
+    setDriveHint(null);
+    const r = await listDriveToolSources({ personaId });
+    if (!r.ok) {
+      setError(r.error.message);
+      return;
+    }
+    setDriveSources(r.data.sources);
+    if (!r.data.sources.length) {
+      setDriveHint("connect");
+      return;
+    }
+    if (!r.data.sources.some((s) => s.toolsOff.length === 0)) {
+      // Every connection's turned-off tools, named by connection when there are several.
+      const off = r.data.sources
+        .map((d) =>
+          r.data.sources.length > 1
+            ? `${d.name}: ${d.toolsOff.join(", ")}`
+            : d.toolsOff.join(", "),
+        )
+        .join("; ");
+      setDriveHint(
+        `Turn on these Google Drive tools in the Tools tab: ${off}.`,
+      );
+      return;
+    }
+    setDriveOpen(true);
+  }
 
   async function reload() {
     const r = await listSources({ personaId });
@@ -144,7 +190,7 @@ export function KnowledgePanel({
         const issues = r.error.issues as { hint?: string } | undefined;
         if (issues?.hint === "use_tool_source")
           setHint(
-            "Workspace links (Notion, Google Docs, …) need sign-in. Add them later as a tool source.",
+            "Workspace links need sign-in. For Google Drive files, use Add from Google Drive. Other workspaces can be connected as tool sources.",
           );
       }
       await reload();
@@ -242,6 +288,33 @@ export function KnowledgePanel({
         <Plus />
         URL
       </Button>
+      <Button type="button" variant="outline" onClick={() => void openDrive()}>
+        <HardDrive />
+        Add from Google Drive
+      </Button>
+      {driveHint === "connect" ? (
+        <p role="note">
+          Connect Google Drive as a tool source first, in the{" "}
+          <Link
+            href={`/personas/${personaId}/edit?tab=tools`}
+            className="underline"
+          >
+            Tools tab
+          </Link>
+          . The &ldquo;Connecting MCP servers&rdquo; guide has the steps.
+        </p>
+      ) : driveHint ? (
+        <p role="note">{driveHint}</p>
+      ) : null}
+      {driveSources && driveOpen && (
+        <DrivePickerDialog
+          personaId={personaId}
+          sources={driveSources}
+          open={driveOpen}
+          onOpenChange={setDriveOpen}
+          onAdded={() => void reload()}
+        />
+      )}
       {showUrl && (
         <div className="flex gap-2">
           <Input
@@ -280,6 +353,8 @@ export function KnowledgePanel({
           <div className="source-row" key={source.id}>
             {source.kind === "url" ? (
               <Globe size={18} />
+            ) : source.kind === "drive" ? (
+              <HardDrive size={18} aria-label="Google Drive" />
             ) : (
               <FileText size={18} />
             )}
@@ -317,7 +392,19 @@ export function KnowledgePanel({
                     <RefreshCw size={14} />
                   </Button>
                 )}
-              {source.kind !== "url" && (
+              {source.kind === "drive" && source.driveViewUrl && (
+                <a
+                  className="inline-flex items-center gap-1 px-2 text-sm underline"
+                  href={source.driveViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${source.title} in Google Drive`}
+                >
+                  <ExternalLink size={14} aria-hidden />
+                  Drive
+                </a>
+              )}
+              {source.kind !== "url" && source.kind !== "drive" && (
                 <Button
                   type="button"
                   variant="ghost"
