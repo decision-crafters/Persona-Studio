@@ -411,3 +411,76 @@ test("save a reply and owner text to Drive", async ({ page }, testInfo) => {
   });
   expect((await driveControl({})).created.length - before).toBe(3);
 });
+
+/**
+ * 006 US5-3 (T053; quickstart D8): the persona proposes a Drive document as a card with
+ * the full content and its Sources. Approving opens the save dialog, where one confirm
+ * creates one file; declining creates nothing. The decisions survive a reload.
+ */
+test("approve and decline a persona's Drive document proposal", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.skip(!chatUrl, "needs the conversation from the first test");
+  await signIn(page);
+  const before = (await driveControl({})).created.length;
+  await page.goto(chatUrl);
+  const propose = async (title: string) => {
+    await page
+      .getByRole("textbox", { name: "Message" })
+      .fill(`Propose a Drive document titled ${title}.`);
+    await page.getByRole("button", { name: "Send message" }).click();
+    const card = page
+      .getByRole("region", { name: /proposes a Drive document/ })
+      .filter({ hasText: title });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    return card;
+  };
+
+  const kept = await propose("Lamp history");
+  const content = kept.getByLabel("Proposed document content");
+  await expect(content).toContainText("The keeper relit the lamp");
+  await expect(content).toContainText("## Sources");
+  await noSeriousViolations(page, "Drive document proposal card");
+  // Nothing is created by the proposal itself.
+  expect((await driveControl({})).created.length).toBe(before);
+
+  await kept.getByRole("button", { name: "Approve" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save to Drive" });
+  await expect(dialog.getByLabel("Name")).toHaveValue("Lamp history", {
+    timeout: 20_000,
+  });
+  await expect(
+    dialog.getByRole("region", { name: "Document content" }),
+  ).toContainText("## Sources");
+  await dialog.getByRole("button", { name: "Save to Drive" }).click();
+  await expect(dialog.getByRole("status")).toContainText(
+    "Saved to Google Drive",
+    { timeout: 20_000 },
+  );
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(kept).toContainText("Saved to Google Drive.");
+  const created = (await driveControl({})).created;
+  expect(created.length - before).toBe(1);
+  expect(created.at(-1)).toBe("Lamp history");
+
+  const dropped = await propose("Lamp summary");
+  await dropped.getByRole("button", { name: "Decline" }).click();
+  await expect(dropped).toContainText("Declined. Nothing was created.");
+  expect((await driveControl({})).created.length - before).toBe(1);
+
+  // The decisions show after a reload, with no buttons left to press.
+  await page.reload();
+  const cards = page.getByRole("region", { name: /Drive document/ });
+  await expect(cards.filter({ hasText: "Lamp history" })).toContainText(
+    "Saved to Google Drive.",
+    { timeout: 20_000 },
+  );
+  await expect(cards.filter({ hasText: "Lamp summary" })).toContainText(
+    "Declined. Nothing was created.",
+  );
+  await expect(cards.getByRole("button", { name: "Approve" })).toHaveCount(0);
+});

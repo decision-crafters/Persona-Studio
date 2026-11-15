@@ -27,16 +27,22 @@ import type { DriveDocumentPreviewDTO, DriveItemDTO } from "@/lib/drive/types";
  * failure says why and isn't retried. Mounted only while open.
  */
 export type SaveToDriveOrigin =
-  { kind: "reply"; messageId: string } | { kind: "owner_text" };
+  | { kind: "reply"; messageId: string }
+  | { kind: "owner_text" }
+  /** 006 US5-3: a persona's proposal the owner approved, already prepared. */
+  | { kind: "proposal"; preview: DriveDocumentPreviewDTO };
 
 export function SaveToDriveDialog({
   personaId,
   origin,
   onOpenChange,
+  onCreated,
 }: {
   personaId: string;
   origin: SaveToDriveOrigin;
   onOpenChange: (open: boolean) => void;
+  /** Told the outcome of the one confirm, so a proposal card can show it. */
+  onCreated?: (status: "created" | "failed") => void;
 }) {
   const [toolSourceId, setToolSourceId] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -87,7 +93,13 @@ export function SaveToDriveDialog({
         toolSourceId: usable.toolSourceId,
       });
       if (live && folderList.ok) setFolders(folderList.data.folders);
-      if (origin.kind === "reply") {
+      if (origin.kind === "proposal") {
+        if (live) {
+          setBusy(false);
+          setPreview(origin.preview);
+          setTitle(origin.preview.title);
+        }
+      } else if (origin.kind === "reply") {
         const r = await prepareDriveDocument({
           personaId,
           toolSourceId: usable.toolSourceId,
@@ -133,6 +145,7 @@ export function SaveToDriveDialog({
       if (r.error.code === "conflict") setSpent(true);
       return;
     }
+    onCreated?.(r.data.status);
     if (r.data.status === "failed") {
       setSpent(true);
       setError(
@@ -149,7 +162,9 @@ export function SaveToDriveDialog({
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogTitle>
-          {origin.kind === "reply" ? "Save to Drive" : "New Drive document"}
+          {origin.kind === "owner_text"
+            ? "New Drive document"
+            : "Save to Drive"}
         </DialogTitle>
         <DialogDescription>
           This creates one new file in your Google Drive. Nothing existing is

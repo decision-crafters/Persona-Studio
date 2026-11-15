@@ -70,6 +70,7 @@ export type Conversation = {
 import type {
   CitationDTO,
   CitationPartData,
+  DriveDocumentProposalPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
   ScheduleProposalPartData,
@@ -77,6 +78,7 @@ import type {
 export type {
   CitationDTO,
   CitationPartData,
+  DriveDocumentProposalPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
   ScheduleProposalPartData,
@@ -97,7 +99,11 @@ export type MessagePart =
       data: { sourceName: string; message: string; signIn?: boolean };
     }
   | { type: "data-memory-proposal"; data: MemoryProposalPartData }
-  | { type: "data-schedule-proposal"; data: ScheduleProposalPartData };
+  | { type: "data-schedule-proposal"; data: ScheduleProposalPartData }
+  | {
+      type: "data-drive-document-proposal";
+      data: DriveDocumentProposalPartData;
+    };
 export type Message = {
   id: string;
   role: "user" | "assistant" | "system";

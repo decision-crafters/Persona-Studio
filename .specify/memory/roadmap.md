@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.20.0 → 1.20.1
+Bump rationale: PATCH. A progress note on an in-progress item; no status, scope or
+decision changes.
+
+Changes this revision:
+  - 006: notes record PR2–PR5 merged (T001–T050) and the owner's post-merge Q14 review of
+    #100 (recorded comment, 2026-11-15); PR6 needs a Q14 review before merge
+
+Specs affected: 006 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.20.0 (2026-11-15) R15, Q16, Q17; 002 meetings are rooms. Before that:
 Version change: 1.19.1 → 1.20.0
 Bump rationale: MINOR. A new stage (R15, owner-approved email notifications, proposed,
 undecided), two new open questions (Q16, Q17) and a material scope addition to 002 (owner
@@ -1302,7 +1314,15 @@ for R12; its arrangement is still open (Q11).
   links stay refused as web sources. ~~Next: `/speckit-plan`.~~
   **In progress (2026-11-15):** plan (#94) and 65 tasks (#95) merged. PR1 (T001–T014):
   a fake Google Drive MCP server, the `drive` source kind and `drive_*` tables (migration
-  0009), owner-scoped repos, and the model-free Drive client. Next: PR2 (US1, add files).
+  0009), owner-scoped repos, and the model-free Drive client. ~~Next: PR2 (US1, add files).~~
+  PR2 (#97, add files), PR3 (#99, keep in step), PR4 (#100, folders and pending
+  additions) and PR5 (#101, Save to Drive) merged: T001–T050. **Q14:** the owner reviewed
+  #100 after merging it, in a recorded comment
+  ([#100 comment](https://github.com/decision-crafters/Persona-Studio/pull/100#issuecomment-6897096160),
+  2026-11-15); a post-merge review, recorded here as the non-author review for its
+  approval behaviour (pending additions wait for the owner's confirmation). PR6
+  (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review before
+  merge. Next: PR7 (US4 live check, threat rows, docs).
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1644,4 +1664,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.20.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.20.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15

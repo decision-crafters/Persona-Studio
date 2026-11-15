@@ -72,11 +72,22 @@ export type ScheduleProposalPartData = {
   current?: Record<string, unknown>;
 };
 
+/** 006 US5: a Drive document the persona proposed; the owner approves or declines it. */
+export type DriveDocumentProposalPartData = {
+  creationId: string;
+  title: string;
+  /** The exact content that would be saved, Sources section included. */
+  content: string;
+  sourceCount: number;
+  status: "proposed" | "prepared" | "created" | "failed" | "declined";
+};
+
 export type PersonaDataParts = {
   citation: CitationPartData;
   retrieval: RetrievalPartData;
   "memory-proposal": MemoryProposalPartData;
   "schedule-proposal": ScheduleProposalPartData;
+  "drive-document-proposal": DriveDocumentProposalPartData;
   "tool-source-error": ToolSourceErrorPartData;
 };
 
@@ -167,6 +178,13 @@ export const dataSchemas = {
     scheduleId: z.string().optional(),
     proposed: z.record(z.string(), z.unknown()),
     current: z.record(z.string(), z.unknown()).optional(),
+  }),
+  "drive-document-proposal": z.object({
+    creationId: z.string(),
+    title: z.string().max(200),
+    content: z.string(),
+    sourceCount: z.number().int().min(0),
+    status: z.enum(["proposed", "prepared", "created", "failed", "declined"]),
   }),
   "tool-source-error": z.object({
     sourceName: z.string(),

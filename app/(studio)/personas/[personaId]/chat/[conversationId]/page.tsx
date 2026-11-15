@@ -8,6 +8,7 @@ import {
 import { citationStatuses } from "@/lib/server/repos/citations";
 import { memoryStatuses } from "@/lib/server/repos/memory";
 import { scheduleProposalStatuses } from "@/lib/server/repos/schedules";
+import { driveProposalStatuses } from "@/lib/server/drive/documents";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /** Loads a saved conversation from Postgres so its URL reopens it exactly (US1/US2). */
@@ -40,6 +41,16 @@ async function loadMessages(personaId: string, conversationId: string) {
     db,
     owner.ownerId,
     proposalIds,
+  );
+  // 006: Drive document proposal cards show the owner's decision too.
+  const driveProposals = await driveProposalStatuses(
+    db,
+    owner.ownerId,
+    rows.flatMap((r) =>
+      (r.parts as PersonaUIMessage["parts"]).flatMap((p) =>
+        p.type === "data-drive-document-proposal" ? [p.data.creationId] : [],
+      ),
+    ),
   );
   return rows.map((r): PersonaUIMessage => ({
     id: r.id,
@@ -76,7 +87,16 @@ async function loadMessages(personaId: string, conversationId: string) {
                   status: proposals.get(p.data.proposalId) ?? p.data.status,
                 },
               }
-            : p,
+            : p.type === "data-drive-document-proposal"
+              ? {
+                  ...p,
+                  data: {
+                    ...p.data,
+                    status:
+                      driveProposals.get(p.data.creationId) ?? p.data.status,
+                  },
+                }
+              : p,
     ),
   }));
 }

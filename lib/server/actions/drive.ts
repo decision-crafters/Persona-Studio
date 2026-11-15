@@ -131,6 +131,15 @@ export async function confirmDriveDocument(input: {
   );
 }
 
+export async function decideDriveDocumentProposal(input: {
+  creationId: string;
+  decision: "approve" | "decline";
+}) {
+  return withOwner(async (o) =>
+    documents.decideDriveDocumentProposal(await getDb(), o.ownerId, input),
+  );
+}
+
 export async function listDriveFolders(input: {
   personaId: string;
   toolSourceId: string;
