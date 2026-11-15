@@ -11,7 +11,17 @@ call directly (research R13).
    It returns `{ personaId, question, scopeNote, searchTool: { id, name, inputSchema }, limits }`.
    A run that isn't `queued` returns `{ skip: true }`, and the workflow ends (start is
    idempotent).
-2. **Build the agent** (workflow code): a `WorkflowAgent` with
+2. **`findSources(runId)`** (step, only when `finder_tool_id` is set; US5, research R14).
+   Claim `finder_used` once (a replay returns the recorded result). Open the MCP client,
+   call the finder with the question and scope note, and for an async finder poll its
+   status tool with a durable sleep and backoff for at most 5 minutes. Extract the `https`
+   URLs from the result, normalize and deduplicate them, drop private, internal and
+   non-HTTPS addresses (`assertPublicHttpsUrl`), and keep at most `max_pages`. Write one
+   `finder` step `{toolName, urlCount}`. **The report text is discarded.** On failure,
+   timeout or no URLs, write a `finder` step with the reason and continue with search
+   alone. It returns `{ suggestedUrls }`, which go into the agent's first message as
+   untrusted "suggested pages".
+3. **Build the agent** (workflow code): a `WorkflowAgent` with
    - `model`: `getChatModel(persona.chatModel ?? default)` (001 providers; the mock model
      when `AI_PROVIDER=mock`);
    - `instructions`: `buildResearchInstructions({ persona, question, scopeNote, limits })`.
@@ -19,14 +29,14 @@ call directly (research R13).
      that limits are enforced by the system, and the rule that facts must come from notes;
    - `tools`: exactly the three below;
    - `stopWhen`: `[isStepCount(maxSearches + maxPages + 12), lastToolResultSaysStop]`.
-3. **`agent.stream({ messages: [question], writable: getWritable({ namespace: 'agent' }) })`**.
+4. **`agent.stream({ messages: [question], writable: getWritable({ namespace: 'agent' }) })`**.
    The agent stream is internal; it isn't exposed to the UI in v1.
-4. **`composeBrief(runId, { incomplete })`** (step). It turns the accepted notes into
+5. **`composeBrief(runId, { incomplete })`** (step). It turns the accepted notes into
    numbered passages, generates the brief, runs `buildCitations()`, writes
    `research_briefs` and `research_citations`, and creates `source_proposals` (one per
    cited page, deduplicated against the persona's knowledge). `incomplete` is true if the
    run stopped or hit a limit.
-5. **`finishRun(runId, status)`** (step): `complete` or `stopped`, `finished_at`, and a
+6. **`finishRun(runId, status)`** (step): `complete` or `stopped`, `finished_at`, and a
    final `progress` event.
 
 A `FatalError` anywhere goes to **`failRun(runId, error)`** (step). It sets status
@@ -38,11 +48,11 @@ so far (FR-007's "keep findings", also for failures).
 All three `execute` functions are steps. Each first checks `stop_requested` and returns
 `{ stopped: true }` if it is set.
 
-| Tool        | Input                                                                    | Behavior                                                                                                                                                                                                                                                                                                                                   | Output to the model                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search`    | the search tool's own input schema (from `beginRun`, via `jsonSchema()`) | Claim one search (research R6). Then open the MCP client for the tool's source (001 `lib/server/mcp/client.ts`), call the tool, close the client. Write a `search` step                                                                                                                                                                    | normalized `{ results: [{ url, title, snippet }] }`, wrapped as untrusted, or `{ limitReached: true }`                                                           |
-| `read_page` | `{ url }`                                                                | If the normalized URL was already captured in this run, return it without claiming budget. Otherwise claim one page, then `fetchUrlDocument()` (SSRF guard, Readability), store the snapshot in Blob, insert `research_pages`, and write a `read` step. A fetch failure writes a `skip` step with its reason and does not refund the claim | `{ pageId, title, text }` (text truncated for the model; the full snapshot is stored), wrapped as untrusted, or `{ skipped, reason }` / `{ limitReached: true }` |
-| `take_note` | `{ pageId; quote; note? }`                                               | Verify that `quote` occurs verbatim (whitespace-normalized) in that page's snapshot (research R7). If so, upsert the `research_notes` row (id `{runId}:{toolCallId}`) and write a `note` step                                                                                                                                              | `{ noteId }` or `{ rejected: 'quote not found in page' }`                                                                                                        |
+| Tool        | Input                                                                    | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Output to the model                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search`    | the search tool's own input schema (from `beginRun`, via `jsonSchema()`) | Claim one search (research R6). Then open the MCP client for the tool's source (001 `lib/server/mcp/client.ts`), call the tool, close the client. Write a `search` step                                                                                                                                                                                                                                                                                                                                                                                                                                        | normalized `{ results: [{ url, title, snippet }] }`, wrapped as untrusted, or `{ limitReached: true }`                                                           |
+| `read_page` | `{ url }`                                                                | If the normalized URL was already captured in this run, return it without claiming budget. Otherwise claim one page, then `fetchUrlDocument()` (SSRF guard, Readability), store the snapshot in Blob, insert `research_pages`, and write a `read` step. A fetch failure writes a `skip` step with its reason and does not refund the claim. **US5:** with a `reader_tool_id`, a page the built-in reader skipped is read with that tool (after the public-HTTPS check) under the same claim, captured with `fetched_via = 'reader_tool'`, and logged as a `read` step `{via: 'reader_tool'}` instead of a skip | `{ pageId, title, text }` (text truncated for the model; the full snapshot is stored), wrapped as untrusted, or `{ skipped, reason }` / `{ limitReached: true }` |
+| `take_note` | `{ pageId; quote; note? }`                                               | Verify that `quote` occurs verbatim (whitespace-normalized) in that page's snapshot (research R7). If so, upsert the `research_notes` row (id `{runId}:{toolCallId}`) and write a `note` step                                                                                                                                                                                                                                                                                                                                                                                                                  | `{ noteId }` or `{ rejected: 'quote not found in page' }`                                                                                                        |
 
 ## Budgets (FR-009, SC-004)
 

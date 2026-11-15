@@ -25,6 +25,12 @@ keeps individual sources as knowledge, approving each one.
   so every claim points at captured text.
 - Postgres is the source of truth for the run page; the workflow stream only carries live
   updates.
+- **Optional (US5, research R14, owner 2026-11-15):** a run may also use a service's own
+  research tool (`tavily_research`, `firecrawl_agent`) once, as a **source finder** whose
+  page addresses become suggestions (its report text is discarded), and a service's page
+  reader (`firecrawl_scrape`, `tavily_extract`) as a **fallback reader** for pages the
+  built-in reader skips. The documented services are Tavily and Firecrawl; both mark their
+  tools read-only (research R2).
 
 **Gate**: the plan's first task is a one-day spike (research R1, six checks). If check 1,
 2, 4 or 5 fails, 007 switches to the Queues fallback before tasks are generated.
@@ -145,7 +151,7 @@ app/
 
 components/research/
 ├── start-run-dialog.tsx                 # question, scope, search tool, limits, grant consent
-├── run-steps.tsx                        # live step log (polite live region)
+├── run-steps.tsx                        # live step log (polite live region); start-run-dialog also offers the optional finder and reader (US5)
 ├── research-brief.tsx                   # brief text with citation chips → existing source panel
 ├── source-proposals.tsx                 # approve / reject one at a time
 └── research-list.tsx
@@ -158,7 +164,8 @@ lib/
     │   ├── engine.ts                    # startRun, requestStop, hard cancel (World), shared by 003
     │   └── research/
     │       ├── workflow.ts              # "use workflow" (contracts/run-engine.md)
-    │       ├── steps.ts                 # "use step": beginRun, search, readPage, takeNote, composeBrief, finishRun, failRun
+    │       ├── steps.ts                 # "use step": beginRun, findSources (US5), search, readPage (+ fallback reader), takeNote, composeBrief, finishRun, failRun
+    │       ├── finder.ts                # URL extraction from a finder result (research R14)
     │       ├── instructions.ts          # buildResearchInstructions (research R8)
     │       ├── quotes.ts                # verbatim quote check + offsets (research R7)
     │       └── brief.ts                 # notes → passages → buildCitations
@@ -202,7 +209,8 @@ Delivery order, which `/speckit-tasks` should keep:
 4. **US2 (P1)**: proposals: tests, the claim, `addUrlSource` reuse, UI.
 5. **US3 (P2)**: the list page, deletion, and e2e restore.
 6. **US4 (P2)**: limit and failure UX, quota errors, the hard-cancel path.
-7. **Polish**: axe on the new pages, quickstart V1–V10, docs, and a roadmap debrief.
+7. **US5 (P3)**: the source finder and fallback reader (research R14), after spike checks 7–9.
+8. **Polish**: axe on the new pages, quickstart V1–V12, docs, and a roadmap debrief.
 
 ## Complexity Tracking
 

@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.17.3 → 1.18.0
+Bump rationale: MINOR. An amended decision (C-08: Firecrawl joins Tavily as a documented
+search service; vendor research tools allowed only as an optional source finder) and a
+material scope addition to 007 (US5, FR-014, FR-015, SC-007), plus 007's task list.
+
+Changes this revision:
+  - C-08: amendment 2026-11-15 (Tavily and Firecrawl; source finder and fallback reader;
+    report text never the brief)
+  - 007 notes: tasks (73, spike-gated), spike check 6 answered, US5 added
+
+Specs affected: 007 (spec, plan, research R2/R14, data model, contracts, quickstart, tasks)
+Open questions added/resolved: none
+
+Previous revisions: 1.17.3 (2026-11-15) 012 verified. Before that:
 Version change: 1.17.2 → 1.17.3
 Bump rationale: PATCH. A status transition: 012 implemented → verified (owner agreement
 2026-11-15, after the second debrief and a consistent verify-readiness check).
@@ -1011,6 +1025,12 @@ for R12; its arrangement is still open (Q11).
   API key is a tool-source credential, stored encrypted like any 001 tool source, never a
   deployment env var. The 007 plan confirms current Tavily limits on tavily.com. Other
   services (Exa, Brave Search) still work by connecting them as a tool source instead.
+  **Amended 2026-11-15 (owner):** Tavily and **Firecrawl** (`https://mcp.firecrawl.dev/v2/mcp`)
+  are both documented services. Both mark their tools read-only (checked live, 007
+  research R2). Their own research tools (`tavily_research`, `firecrawl_agent`) may serve
+  only as an optional **source finder**: their page addresses are read and verified like
+  search results, and their report text never becomes the brief (Constitution III; 007
+  research R14, US5). A service's page reader may be an optional fallback reader.
 - **C-09 — Fiction is grounded by its story bible:** for fiction books (008) the story
   bible is the book's knowledge; drafts may invent, and contradictions with the bible are
   flagged. Nonfiction keeps full citation grounding. Constitution III needs no amendment.
@@ -1285,6 +1305,12 @@ for R12; its arrangement is still open (Q11).
   Plan (2026-10-24): `plan.md` starts with the one-day spike (research R1); tasks wait for
   the spike result and for R3. Run-scoped search grants are recorded in the plan's
   Complexity Tracking (research R4).
+  **Tasks (2026-11-15):** `tasks.md` has 73 tasks; the research R1 spike is T001 and gates
+  everything after T002 (owner decision). Spike check 6 is already answered: Tavily and
+  Firecrawl mark their tools read-only, so the run grant is needed only for services that
+  don't. Spec amended the same day (owner, option A): US5 (P3) adds an optional source
+  finder (`tavily_research`, `firecrawl_agent`) and fallback reader (FR-014, FR-015,
+  SC-007, research R14). New dependencies still need the owner's approval at T001 and T003.
 
 ### 008 — Book writing [status: specced]
 
@@ -1470,4 +1496,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.17.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.18.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15

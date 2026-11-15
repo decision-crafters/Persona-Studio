@@ -49,6 +49,17 @@ shows progress (FR-003). Roadmap entry 003 (persona-to-persona runs) needs the s
   5. The Local World works in dev and tests; the Postgres World works against a real
      Postgres (`DATABASE_URL`).
   6. Whether Tavily's search tool carries `readOnlyHint: true` (decides the R4 path).
+     **Answered 2026-11-15 (live `tools/list`, keyless):** yes. Tavily (`tavily-mcp` 4.1.5)
+     marks all five tools `readOnlyHint: true`, and Firecrawl (`firecrawl-fastmcp` 3.40.0)
+     marks its keyless tools the same way (R2). Neither needs the run grant; R4 stays for
+     services that don't annotate.
+  7. `tavily_research` called through MCP from a step: whether it returns within the call
+     (the REST API queues a task) and whether its result carries page addresses (R14).
+  8. `firecrawl_agent` started and polled with `firecrawl_agent_status` from steps,
+     within a bounded wait (R14).
+  9. The exact Tavily header format for an API key, and whether 010's OAuth sign-in
+     connects either service without a pasted key.
+     Checks 7–9 shape US5 only; they don't decide go/no-go.
 - **Fallback**: if 1, 2, 4 or 5 fails, 007 uses option B, and C-10 is reopened for 003.
 - **Alternatives rejected**: waiting for 003 (delays research with no design benefit).
 
@@ -60,8 +71,26 @@ shows progress (FR-003). Roadmap entry 003 (persona-to-persona runs) needs the s
 - **Alternatives**: Exa, Brave Search. Both still work because research only needs "a
   connected tool the owner picked as the search tool" (FR-013).
 - **To confirm in the spike**: current free-tier credits and the search tool's name and schema.
+- **Update 2026-11-15 (owner):** Tavily **and Firecrawl** are the documented services.
+  Checked live with each keyless endpoint (`tools/list`):
+
+  |             | Tavily `https://mcp.tavily.com/mcp/`                                                                                            | Firecrawl `https://mcp.firecrawl.dev/v2/mcp`                                                               |
+  | ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+  | Search      | `tavily_search` (snippets and URLs; domain, date, topic filters)                                                                | `firecrawl_search` (title, URL, description; domain and category filters)                                  |
+  | Read        | `tavily_extract`, `tavily_crawl`, `tavily_map`                                                                                  | `firecrawl_scrape` (also script-heavy pages), `firecrawl_parse` (PDF, documents); crawl and map need a key |
+  | Research    | `tavily_research` (`input`, `model`: mini/pro/auto; 20 requests a minute)                                                       | `firecrawl_agent` + `firecrawl_agent_status` (async job)                                                   |
+  | Annotations | all `readOnlyHint: true`                                                                                                        | keyless tools `readOnlyHint: true`                                                                         |
+  | Auth        | `Authorization` header, `?tavilyApiKey=` in the URL, or OAuth                                                                   | `Authorization: Bearer` ("never in the server URL"), or OAuth (`/v2/mcp-oauth`)                            |
+  | Free use    | keyless header `X-Tavily-Access-Mode: keyless` (search, extract; rate-limited, for exploration); free key 1,000 credits a month | keyless (scrape, search, parse; rate-limited); Agent 5 free runs a day                                     |
+
+  Keys go in the encrypted `Authorization` header, never in the URL. Keyless modes are
+  for trying the services, not for production. Sources: docs.tavily.com/documentation/mcp,
+  /keyless, /api-reference/endpoint/research; docs.firecrawl.dev/mcp-server/tools,
+  /features/agent; github.com/firecrawl/firecrawl-mcp-server.
 
 ## R3. Reading pages: built-in reader, not the search vendor's extract tool
+
+_(2026-11-15: the built-in reader stays the default; a vendor reader is an optional fallback for skipped pages, R14.)_
 
 - **Decision**: an internal `read_page` tool (like 001's internal `propose_memory`) that
   calls the existing `fetchUrlDocument()` (`lib/server/ingestion/fetch-url.ts`): the SSRF
@@ -234,3 +263,41 @@ tools); 003 or 008 will decide on it when they need signed approvals.
 [Tavily MCP](https://github.com/mcp/tavily-ai/tavily-mcp) ·
 installed docs: `node_modules/ai/docs/03-agents/07-workflow-agent.mdx` (model accepts a
 provider instance; `needsApproval`; `experimental_toolApprovalSecret`; no default step limit).
+
+## R14. Using the services' own research and reading tools (owner, 2026-11-15, option A)
+
+**Question.** Tavily (`tavily_research`) and Firecrawl (`firecrawl_agent`) can research a
+question themselves, and both can read pages the built-in reader can't. Should runs use them?
+
+- **Decision**:
+  - **Source finder (optional, per run).** The owner may pick one read-only research tool.
+    After `beginRun`, a `findSources` step calls it once with the question and scope note,
+    then extracts the `https` URLs from its result (text and structured fields),
+    normalizes and deduplicates them, drops private, internal and non-HTTPS addresses
+    (`assertPublicHttpsUrl`), and keeps at most `max_pages` of them. They are given to the
+    agent as untrusted "suggested pages"; the agent still calls `read_page` and `take_note`.
+    The report text is discarded: not stored, not shown, never part of the brief. The call
+    is claimed once (`finder_used`), so a replay never calls it twice.
+  - **Async finders.** If the chosen finder returns a job id (Firecrawl's agent), the owner
+    also picks its status tool. The step polls it with a durable sleep and backoff, for at
+    most 5 minutes; on timeout the run continues with search alone (a `finder` step with
+    the reason).
+  - **Fallback reader (optional, per run).** The owner may pick one read-only reading tool.
+    When the built-in reader skips a page (non-HTML, empty extraction, script-only), and
+    the page is under the limit, `read_page` calls the reader tool with the URL, after the
+    public-HTTPS check. The same page claim covers it (no second charge). Its text is
+    captured as the snapshot (`research_pages.fetched_via = 'reader_tool'`) and quotes are
+    verified as for any page.
+  - Both tools follow R4's rules: read-only and `auto`, or the run grant. Write tools are
+    never offered. Each is its own optional choice; none is required.
+- **Rationale**: the services find strong sources fast and can read pages we can't, but
+  their reports can't be traced claim by claim to captured passages. Using only their
+  addresses keeps every brief claim verified (Constitution III, FR-006, SC-007), while
+  still gaining their search quality.
+- **Alternatives rejected**: showing the vendor report as the brief or labelled
+  "unverified" (option C: needs a Constitution III decision, and mixes grounded and
+  ungrounded text); ignoring the features (option B: leaves source quality on the table).
+- **Costs**: one finder call per run. Tavily research reportedly costs about 4–250
+  credits (third-party figures; confirm on tavily.com); Firecrawl's agent typically uses a
+  few hundred credits, with 5 free runs a day. The start dialog says the finder spends the
+  service's credits.
