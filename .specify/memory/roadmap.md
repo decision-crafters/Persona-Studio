@@ -1,6 +1,36 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.18.0 → 1.19.0
+Bump rationale: MINOR. A resolved open question (Q11: private Bitbucket copy, one-way
+sync) and a material scope definition for 006 (undecided → planned: Google Drive first,
+as indexed knowledge).
+
+Changes this revision:
+  - Q11: resolved (owner, 2026-11-15)
+  - R13: gate met; stage row undecided → planned
+  - 006: undecided → planned → specced; description, outcome, scope in/out, dependencies
+    (001, 010), governing rules, spec dir, notes (FR-010 owner decision)
+
+Specs affected: 006 (roadmap and new spec), R13
+Open questions added/resolved: Q11 resolved
+
+Previous revisions: 1.18.0 (2026-11-15) C-08 amended, 007 tasks and US5. Before that:
+Version change: 1.17.3 → 1.18.0
+Bump rationale: MINOR. An amended decision (C-08: Firecrawl joins Tavily as a documented
+search service; vendor research tools allowed only as an optional source finder) and a
+material scope addition to 007 (US5, FR-014, FR-015, SC-007), plus 007's task list.
+
+Changes this revision:
+  - C-08: amendment 2026-11-15 (Tavily and Firecrawl; source finder and fallback reader;
+    report text never the brief)
+  - 007 notes: tasks (73, spike-gated), spike check 6 answered, US5 added; artifact hook
+    for 011 (007 stays independent of 011)
+
+Specs affected: 007 (spec, plan, research R2/R14, data model, contracts, quickstart, tasks)
+Open questions added/resolved: none
+
+Previous revisions: 1.17.3 (2026-11-15) 012 verified. Before that:
 Version change: 1.17.2 → 1.17.3
 Bump rationale: PATCH. A status transition: 012 implemented → verified (owner agreement
 2026-11-15, after the second debrief and a consistent verify-readiness check).
@@ -643,7 +673,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                  | R7               | —                           | undecided   |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | undecided   |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | planned     |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -959,7 +989,8 @@ for R12; its arrangement is still open (Q11).
   normal public contribution path (C-13). This roadmap records only that the fork exists as
   an option; its contents are tracked privately.
 - **Gate:** ~~R12 done and~~ the owner confirms the fork model (Q11; recommended: Bitbucket,
-  one-way sync from upstream, generic fixes returned as upstream PRs).
+  one-way sync from upstream, generic fixes returned as upstream PRs). **Met 2026-11-15:**
+  Q11 resolved as recommended.
 
 ### R9 — Research runs
 
@@ -1011,6 +1042,12 @@ for R12; its arrangement is still open (Q11).
   API key is a tool-source credential, stored encrypted like any 001 tool source, never a
   deployment env var. The 007 plan confirms current Tavily limits on tavily.com. Other
   services (Exa, Brave Search) still work by connecting them as a tool source instead.
+  **Amended 2026-11-15 (owner):** Tavily and **Firecrawl** (`https://mcp.firecrawl.dev/v2/mcp`)
+  are both documented services. Both mark their tools read-only (checked live, 007
+  research R2). Their own research tools (`tavily_research`, `firecrawl_agent`) may serve
+  only as an optional **source finder**: their page addresses are read and verified like
+  search results, and their report text never becomes the brief (Constitution III; 007
+  research R14, US5). A service's page reader may be an optional fallback reader.
 - **C-09 — Fiction is grounded by its story bible:** for fiction books (008) the story
   bible is the book's knowledge; drafts may invent, and contradictions with the bible are
   flagged. Nonfiction keeps full citation grounding. Constitution III needs no amendment.
@@ -1140,13 +1177,43 @@ for R12; its arrangement is still open (Q11).
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: undecided]
+### 006 — Workspace knowledge sources [status: specced]
 
-- **Description:** Notion, Google Drive and similar as indexed knowledge, not only as live tools.
-- **Outcome:** _to be defined_
-- **Scope (in):** _to be defined_
-- **Depends on:** 001 (US3).
+- **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
+  Google Drive files and folders as indexed, cited persona knowledge, not only as live
+  tools. Google Drive first; Notion and similar later (owner, 2026-11-15).
+- **Outcome:** the owner picks Drive files or folders for a persona, approving each
+  addition; their text is indexed through the existing knowledge pipeline, kept in step as
+  files change, removed when a file is deleted or access is lost, and cited like any
+  source, with a link back to the file. ~~Nothing is written to Drive.~~ Indexing never
+  writes to Drive; the owner can also create new Drive documents from persona replies and
+  research briefs, one approved document at a time (owner, 2026-11-15).
+- **Scope (in):** Drive connected as a tool source through Google's Drive MCP server
+  (`drivemcp.googleapis.com`, OAuth through 010); choosing files and folders; ingestion
+  into persona knowledge; change detection and re-sync; removal on deletion or lost
+  access; citations with the file's link; an end-to-end check of Drive's live read and
+  approved write tools as documented in `docs/connecting-mcp-servers.md`; creating new
+  Drive documents from persona replies, research briefs (007) or the owner's own text,
+  each approved, never editing or replacing existing files; spreadsheets, presentations
+  and PDFs where Google's Drive server supports them (the plan researches which).
+- **Scope (out):** Notion and other workspaces (later, under this item); editing,
+  overwriting, moving or deleting existing Drive files; the downstream organization's own Google account,
+  OAuth app and folders (private copy, R13); sharing with other people (005); editing
+  Google Docs in place.
+- **Depends on:** 001 (US3), 010 (OAuth sign-in for tool sources).
+- **Governed by:** C-02, C-06, C-13; Q12 (no service presets in code: Drive is a tool
+  source configured by the owner).
+- **Spec dir:** specs/006-workspace-knowledge-sources/
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
+  **Planned 2026-11-15 (owner):** Drive first, as indexing; the owner has a project that
+  needs it. Generic Drive support lives in this repo; the downstream organization's configuration
+  lives in the private copy (R13). ~~Next: `/speckit-specify`.~~
+  **Specced 2026-11-15:** [spec](../../specs/006-workspace-knowledge-sources/spec.md), 4
+  stories (add files P1, keep in step P1, folders P2, live Drive check P3), FR-001–FR-018,
+  SC-001–SC-007; then US5 (P2) create documents in Drive, FR-019–FR-025, SC-008–SC-009
+  (owner, same day). Owner decision: files that appear later in a selected folder are proposed
+  and wait for confirmation (FR-010). Lifts 001 FR-007's "live tools only" for Drive; Drive
+  links stay refused as web sources. Next: `/speckit-plan`.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1285,6 +1352,16 @@ for R12; its arrangement is still open (Q11).
   Plan (2026-10-24): `plan.md` starts with the one-day spike (research R1); tasks wait for
   the spike result and for R3. Run-scoped search grants are recorded in the plan's
   Complexity Tracking (research R4).
+  **Tasks (2026-11-15):** `tasks.md` has 73 tasks; the research R1 spike is T001 and gates
+  everything after T002 (owner decision). Spike check 6 is already answered: Tavily and
+  Firecrawl mark their tools read-only, so the run grant is needed only for services that
+  don't. Spec amended the same day (owner, option A): US5 (P3) adds an optional source
+  finder (`tavily_research`, `firecrawl_agent`) and fallback reader (FR-014, FR-015,
+  SC-007, research R14). New dependencies still need the owner's approval at T001 and T003.
+  **Artifacts (owner, 2026-11-15):** the brief is the persona's own report, written only
+  from verified notes; a vendor's research text is never used. 007 does not depend on 011:
+  its data model leaves an artifact hook (011 links a finished brief by `run_id`, as 008
+  does), which satisfies 011's note that 007 leaves room for artifacts.
 
 ### 008 — Book writing [status: specced]
 
@@ -1438,9 +1515,12 @@ for R12; its arrangement is still open (Q11).
   **deferred to R12**: it blocks only the release check (`threat-model:status --release`),
   not 009, because it can't arise while the repo is private. The history rewrite stays the
   last step before any public release.
-- **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
+- ~~**Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
-  Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
+  Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.~~
+  **Resolved 2026-11-15 (owner):** as recommended. A private Bitbucket copy pulls one way
+  from this repo; the downstream organization's configuration lives there; generic fixes come back
+  as PRs to this repo (C-13).
 - ~~**Q12** — Do Notion, Google Drive or GitHub connectors ship publicly?~~ ~~**Resolved
   2026-11-06 (owner):** no. The public repo gets generic MCP support and docs only; Notion,
   Drive and read-only GitHub are configured in the private fork (R13).~~ **Revised
@@ -1470,4 +1550,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.17.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.19.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15

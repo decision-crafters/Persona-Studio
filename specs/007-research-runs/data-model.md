@@ -12,34 +12,39 @@ it later. Everything else is research-specific and hangs off `run_id`.
 
 ## Enums (new)
 
-| Enum                     | Values                                                           |
-| ------------------------ | ---------------------------------------------------------------- |
-| `run_kind`               | `research` _(003 adds `persona_dialogue`, etc.)_                 |
-| `run_status`             | `queued` · `running` · `complete` · `stopped` · `failed`         |
-| `run_search_grant`       | `auto` · `run_grant`                                             |
-| `research_step_kind`     | `search` · `read` · `note` · `skip` · `limit` · `stop` · `error` |
-| `source_proposal_status` | `proposed` · `approved` · `rejected` · `already_in_knowledge`    |
+| Enum                     | Values                                                                      |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `run_kind`               | `research` _(003 adds `persona_dialogue`, etc.)_                            |
+| `run_status`             | `queued` · `running` · `complete` · `stopped` · `failed`                    |
+| `run_search_grant`       | `auto` · `run_grant`                                                        |
+| `research_step_kind`     | `search` · `read` · `note` · `skip` · `limit` · `stop` · `error` · `finder` |
+| `research_page_source`   | `built_in` · `reader_tool` _(US5, research R14)_                            |
+| `source_proposal_status` | `proposed` · `approved` · `rejected` · `already_in_knowledge`               |
 
 ## Entities
 
 ### `runs`
 
-| Field                                     | Type               | Rules                                                                                              |
-| ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                                      |
-| `owner_id`, `persona_id`                  | `text` NOT NULL    | `persona_id` FK → `personas` ON DELETE CASCADE                                                     |
-| `kind`                                    | `run_kind`         | `research` in 007                                                                                  |
-| `status`                                  | `run_status`       | see transitions                                                                                    |
-| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel                                                        |
-| `search_tool_id`                          | `text` NOT NULL    | FK → `tools` ON DELETE RESTRICT while running. The one search tool this run may call (research R4) |
-| `search_grant`                            | `run_search_grant` | `auto` when the tool is `read` + `auto`; otherwise `run_grant`, which needs `granted_at`           |
-| `granted_at`                              | `timestamptz` NULL | CHECK `search_grant = 'auto' OR granted_at IS NOT NULL`                                            |
-| `max_searches`, `max_pages`               | `integer` NOT NULL | defaults 5 and 10; CHECK `1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`                             |
-| `searches_used`, `pages_used`             | `integer` NOT NULL | default 0; CHECK `searches_used ≤ max_searches`, `pages_used ≤ max_pages` (research R6)            |
-| `limit_reached`                           | `boolean`          | default false                                                                                      |
-| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                                   |
-| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                              |
-| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                                        |
+| Field                                     | Type               | Rules                                                                                                                          |
+| ----------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                                                                  |
+| `owner_id`, `persona_id`                  | `text` NOT NULL    | `persona_id` FK → `personas` ON DELETE CASCADE                                                                                 |
+| `kind`                                    | `run_kind`         | `research` in 007                                                                                                              |
+| `status`                                  | `run_status`       | see transitions                                                                                                                |
+| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel                                                                                    |
+| `search_tool_id`                          | `text` NOT NULL    | FK → `tools` ON DELETE RESTRICT while running. The one search tool this run may call (research R4)                             |
+| `search_grant`                            | `run_search_grant` | `auto` when the tool is `read` + `auto`; otherwise `run_grant`, which needs `granted_at`                                       |
+| `granted_at`                              | `timestamptz` NULL | CHECK `search_grant = 'auto' OR granted_at IS NOT NULL`                                                                        |
+| `finder_tool_id`                          | `text` NULL        | FK → `tools` ON DELETE SET NULL. Optional source finder (US5, research R14); same read-only rules as `search_tool_id`          |
+| `finder_status_tool_id`                   | `text` NULL        | FK → `tools` ON DELETE SET NULL. Only for an async finder; CHECK `finder_status_tool_id IS NULL OR finder_tool_id IS NOT NULL` |
+| `reader_tool_id`                          | `text` NULL        | FK → `tools` ON DELETE SET NULL. Optional fallback reader (US5)                                                                |
+| `finder_used`                             | `boolean`          | default false; set by the one finder claim (`UPDATE … WHERE finder_used = false`)                                              |
+| `max_searches`, `max_pages`               | `integer` NOT NULL | defaults 5 and 10; CHECK `1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`                                                         |
+| `searches_used`, `pages_used`             | `integer` NOT NULL | default 0; CHECK `searches_used ≤ max_searches`, `pages_used ≤ max_pages` (research R6)                                        |
+| `limit_reached`                           | `boolean`          | default false                                                                                                                  |
+| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                                                               |
+| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                                                          |
+| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                                                                    |
 
 Index `(owner_id, persona_id, created_at DESC)` for the persona's research list (US3).
 
@@ -69,28 +74,29 @@ One row per research run (1:1 with `runs` where `kind = 'research'`).
 
 The visible log (FR-003). It is the source of truth for the run page (research R5).
 
-| Field                | Type                 | Rules                                                                                                                                                            |
-| -------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | `text` PK            | deterministic: `{runId}:{toolCallId}` or `{runId}:{phase}`, so a retried step upserts instead of duplicating                                                     |
-| `owner_id`, `run_id` | `text` NOT NULL      | FK → `runs` ON DELETE CASCADE                                                                                                                                    |
-| `seq`                | `integer` NOT NULL   | unique per `run_id`; assigned on insert                                                                                                                          |
-| `kind`               | `research_step_kind` |                                                                                                                                                                  |
-| `detail`             | `jsonb` NOT NULL     | by kind: `search {query, resultCount}` · `read {url, pageId}` · `note {pageId, noteId}` · `skip {url, reason}` · `limit {which}` · `stop {}` · `error {message}` |
-| `created_at`         | `timestamptz`        |                                                                                                                                                                  |
+| Field                | Type                 | Rules                                                                                                                                                                                                                                 |
+| -------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | `text` PK            | deterministic: `{runId}:{toolCallId}` or `{runId}:{phase}`, so a retried step upserts instead of duplicating                                                                                                                          |
+| `owner_id`, `run_id` | `text` NOT NULL      | FK → `runs` ON DELETE CASCADE                                                                                                                                                                                                         |
+| `seq`                | `integer` NOT NULL   | unique per `run_id`; assigned on insert                                                                                                                                                                                               |
+| `kind`               | `research_step_kind` |                                                                                                                                                                                                                                       |
+| `detail`             | `jsonb` NOT NULL     | by kind: `search {query, resultCount}` · `read {url, pageId}` · `note {pageId, noteId}` · `skip {url, reason}` · `limit {which}` · `stop {}` · `error {message}` · `finder {toolName, urlCount, reason?}` (`read` also carries `via`) |
+| `created_at`         | `timestamptz`        |                                                                                                                                                                                                                                       |
 
 ### `research_pages`
 
 Captured pages (FR-005). The text lives in private Blob, like 001's source snapshots.
 
-| Field                | Type               | Rules                                                                                                                           |
-| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | `text` PK          |                                                                                                                                 |
-| `owner_id`, `run_id` | `text` NOT NULL    | FK → `runs` ON DELETE CASCADE                                                                                                   |
-| `url`                | `text` NOT NULL    | normalized (lower-case host, no fragment, no tracking params); unique per `(run_id, url)` (edge case: same page returned twice) |
-| `title`              | `text` NOT NULL    | Readability title, or the URL                                                                                                   |
-| `snapshot_blob_path` | `text` NOT NULL    | `research/{ownerId}/{personaId}/{runId}/{pageId}.txt`                                                                           |
-| `snapshot_bytes`     | `integer` NOT NULL | ≤ the 001 file limit                                                                                                            |
-| `fetched_at`         | `timestamptz`      |                                                                                                                                 |
+| Field                | Type                   | Rules                                                                                                                           |
+| -------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                 | `text` PK              |                                                                                                                                 |
+| `owner_id`, `run_id` | `text` NOT NULL        | FK → `runs` ON DELETE CASCADE                                                                                                   |
+| `url`                | `text` NOT NULL        | normalized (lower-case host, no fragment, no tracking params); unique per `(run_id, url)` (edge case: same page returned twice) |
+| `title`              | `text` NOT NULL        | Readability title, or the URL                                                                                                   |
+| `snapshot_blob_path` | `text` NOT NULL        | `research/{ownerId}/{personaId}/{runId}/{pageId}.txt`                                                                           |
+| `snapshot_bytes`     | `integer` NOT NULL     | ≤ the 001 file limit                                                                                                            |
+| `fetched_via`        | `research_page_source` | default `built_in`; `reader_tool` when the fallback reader captured it (US5)                                                    |
+| `fetched_at`         | `timestamptz`          |                                                                                                                                 |
 
 ### `research_notes`
 
@@ -175,10 +181,13 @@ through `runs`.
 | FR-008 / SC-003     | `source_proposals` claim update + `decided_at`                                             |
 | FR-009 / SC-004     | `runs` budget CHECKs + claim updates                                                       |
 | FR-012              | `owner_id` filters; runs are listed per persona                                            |
+| FR-014 / SC-007     | `finder_used` claim; only URLs kept (no column holds report text)                          |
+| FR-015              | `reader_tool_id`; same page claim; `research_pages.fetched_via`                            |
 
 ## Hooks for later specs
 
-| Spec      | Planned change                                                                          |
-| --------- | --------------------------------------------------------------------------------------- |
-| 003 runs  | new `run_kind` values; `runs.parent_run_id` NULL for child runs; `messages.run_id` NULL |
-| 008 books | `book_materials.run_id` → `runs` (a brief is linked, not copied)                        |
+| Spec          | Planned change                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 003 runs      | new `run_kind` values; `runs.parent_run_id` NULL for child runs; `messages.run_id` NULL                                                                                                                                                                                         |
+| 008 books     | `book_materials.run_id` → `runs` (a brief is linked, not copied)                                                                                                                                                                                                                |
+| 011 artifacts | a finished brief becomes an artifact by **linking** to its run (`run_id` → `runs`), as 008 does; `research_briefs` and `research_citations` stay where they are, so citations keep resolving. 011 decides versions and download. 007 does not depend on 011 (owner, 2026-11-15) |

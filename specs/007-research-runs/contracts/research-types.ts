@@ -45,6 +45,8 @@ export type ResearchStepDTO =
       url: string;
       pageId: string;
       title: string;
+      /** US5: "reader_tool" when the fallback reader captured the page. */
+      via: "built_in" | "reader_tool";
       at: string;
     }
   | {
@@ -58,7 +60,15 @@ export type ResearchStepDTO =
   | { seq: number; kind: "skip"; url: string; reason: string; at: string }
   | { seq: number; kind: "limit"; which: "searches" | "pages"; at: string }
   | { seq: number; kind: "stop"; at: string }
-  | { seq: number; kind: "error"; message: string; at: string };
+  | { seq: number; kind: "error"; message: string; at: string }
+  | {
+      seq: number;
+      kind: "finder";
+      toolName: string;
+      urlCount: number;
+      reason?: string;
+      at: string;
+    };
 
 export type ResearchCitationDTO = CitationPartData & {
   kind: "passage";
@@ -97,6 +107,14 @@ export type ResearchRunDTO = ResearchRunSummaryDTO & {
     pagesUsed: number;
     limitReached: boolean;
   };
+  /** US5 (research R14): optional source finder and fallback reader. */
+  finderTool?: {
+    toolId: string;
+    toolName: string;
+    sourceName: string;
+    used: boolean;
+  };
+  readerTool?: { toolId: string; toolName: string; sourceName: string };
   stopRequested: boolean;
   error?: string;
   steps: ResearchStepDTO[];

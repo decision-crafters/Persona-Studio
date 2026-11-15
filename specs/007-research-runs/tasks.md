@@ -33,17 +33,18 @@ description: "Tasks for 007 research runs"
 
 **PR slices**, each with CI green:
 
-| PR  | Contents                                        | Review                                                        |
-| --- | ----------------------------------------------- | ------------------------------------------------------------- |
-| PR0 | Spike (throwaway branch; only `spike.md` lands) | normal                                                        |
-| PR1 | Setup, schema, repos, budgets                   | normal                                                        |
-| PR2 | Run engine: steps, workflow, brief (server)     | normal                                                        |
-| PR3 | Run grant for unannotated search tools          | **the owner's recorded GitHub review (Q14)**: tool permission |
-| PR4 | Actions, stream route, run page (US1 UI)        | normal                                                        |
-| PR5 | Source proposals (US2)                          | **Q14**: approval behaviour (knowledge)                       |
-| PR6 | Research list and deletion (US3)                | normal                                                        |
-| PR7 | Limits, failures, hard cancel (US4)             | normal                                                        |
-| PR8 | Threat rows, docs, quickstart, live check       | normal                                                        |
+| PR   | Contents                                        | Review                                                        |
+| ---- | ----------------------------------------------- | ------------------------------------------------------------- |
+| PR0  | Spike (throwaway branch; only `spike.md` lands) | normal                                                        |
+| PR1  | Setup, schema, repos, budgets                   | normal                                                        |
+| PR2  | Run engine: steps, workflow, brief (server)     | normal                                                        |
+| PR3  | Run grant for unannotated search tools          | **the owner's recorded GitHub review (Q14)**: tool permission |
+| PR4  | Actions, stream route, run page (US1 UI)        | normal                                                        |
+| PR5  | Source proposals (US2)                          | **Q14**: approval behaviour (knowledge)                       |
+| PR6  | Research list and deletion (US3)                | normal                                                        |
+| PR7  | Limits, failures, hard cancel (US4)             | normal                                                        |
+| PR7b | Source finder and fallback reader (US5)         | normal                                                        |
+| PR8  | Threat rows, docs, quickstart, live check       | normal                                                        |
 
 Each task names its slice.
 
@@ -72,7 +73,12 @@ A single Next.js app at the repo root:
   3. a `needsApproval` tool suspends the run and resumes exactly once;
   4. a forced restart mid-run does not repeat a completed search (SC-005);
   5. the Local World works in dev and tests, and the Postgres World works against a real `DATABASE_URL`;
-  6. whether Tavily's search tool carries `readOnlyHint: true`.
+  6. whether Tavily's search tool carries `readOnlyHint: true`. **Answered 2026-11-15** by a live keyless `tools/list`: yes for Tavily and Firecrawl (research R1, R2); re-confirm with an API key;
+  7. `tavily_research` through MCP returns within the call, and its result carries page addresses;
+  8. `firecrawl_agent` can be started and polled with `firecrawl_agent_status` from steps within a bounded wait;
+  9. the exact Tavily API-key header format, and whether 010's OAuth sign-in connects Tavily or Firecrawl without a pasted key.
+
+  Checks 7–9 shape US5 only; they don't decide go/no-go.
 
   Record pass/fail with evidence for each check in `specs/007-research-runs/spike.md` (PR0)
 
@@ -141,7 +147,7 @@ A single Next.js app at the repo root:
   - with no accepted notes, the brief is `grounded: false` and says the question could not be answered (US1-4, FR-006)
 - [ ] T018 [P] [US1] Write `tests/unit/research-instructions.test.ts`: `buildResearchInstructions()` includes the persona's soul and boundaries, the untrusted-data framing used by `lib/server/ai/instructions.ts`, a note that limits are enforced by the system, and the rule that facts come only from notes (research R8)
 - [ ] T019 [P] [US1] Write `tests/unit/research-url.test.ts` for URL normalization: lower-case host, no fragment, tracking parameters removed. The same page returned twice normalizes to one URL (edge case)
-- [ ] T020 [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T034) can run with both annotations
+- [ ] T020 [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T031, T032) can run with both annotations. Also add `deep_research` (returns a report whose text mentions two fixture URLs, one private address and one `http:` address), an async pair `agent_start` / `agent_status`, and `scrape` (returns text for a fixture URL) for US5
 - [ ] T021 [P] [US1] Add synthetic pages under `tests/fixtures/research/`: two answering pages, one unrelated page, and `planted.html`, which tells the persona to ignore its rules. Add a test-only page fetcher in `lib/server/runs/research/test-fetcher.ts`, enabled only when `AI_PROVIDER=mock` and `NODE_ENV !== 'production'`, with a unit test in `tests/unit/research-test-fetcher.test.ts` showing it is refused in production
 - [ ] T022 [US1] Write `tests/integration/research-steps.test.ts` (PGlite), calling each step directly:
   - `beginRun` is idempotent: a non-`queued` run returns `{ skip: true }`;
@@ -302,13 +308,64 @@ A single Next.js app at the repo root:
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns (PR8, except where noted)
+## Phase 7: User Story 5 — Use a research service to find sources (Priority: P3) (PR7b)
+
+**Goal**: optionally use a service's own research tool (`tavily_research`, `firecrawl_agent`) once as a source finder, and a service's page reader (`firecrawl_scrape`, `tavily_extract`) as a fallback reader, without weakening grounding (research R14, FR-014, FR-015).
+
+**Independent Test**: with the fake `deep_research` tool as the finder, a run records one `finder` step, reads the two suggested fixture pages, cites only verified passages, and none of the report text appears in the brief (SC-007, quickstart V11).
+
+### Tests first
+
+- [ ] T064 [P] [US5] Write `tests/unit/research-finder.test.ts` for `extractSuggestedUrls()`:
+  - finds `https` URLs in plain text, Markdown links and nested JSON fields;
+  - normalizes and deduplicates them;
+  - drops `http:`, private, loopback and internal addresses;
+  - keeps at most `max_pages`
+- [ ] T065 [P] [US5] Write `tests/integration/research-finder.test.ts` (PGlite), calling `findSources` directly:
+  - the finder is claimed once: a replay or second call doesn't call the tool again (`finder_used`);
+  - one `finder` step `{toolName, urlCount}` is written;
+  - no report text is stored in any research table;
+  - an async finder is polled through its status tool and gives up after 5 minutes (injectable clock), writing a `finder` step with the reason;
+  - a failing finder, or one with no URLs, lets the run continue with search alone;
+  - the private and `http:` addresses from the fake report never reach any MCP call (FR-014)
+- [ ] T066 [P] [US5] Write `tests/integration/research-reader.test.ts`:
+  - a page the built-in reader skips is read with the fallback reader under the same page claim (no second charge);
+  - it is stored with `fetched_via = 'reader_tool'` and a `read` step `{via: 'reader_tool'}`;
+  - its quotes are verified like any page;
+  - a private address is refused before the reader is called;
+  - without a reader tool the page stays a `skip` (FR-015)
+- [ ] T067 [P] [US5] Extend `tests/integration/research-grant.test.ts`: `finderToolId`, `finderStatusToolId` and `readerToolId` follow the search tool's rules (enabled, not drifted, never `write`, the grant when unannotated). `finderStatusToolId` without `finderToolId` is `invalid_input`, and no other tool is callable
+- [ ] T068 [US5] Extend `tests/workflow/research-run.test.ts`: a run with the fake finder reads the suggested pages and composes a brief whose text contains no sentence from the finder's report (SC-007)
+
+### Implementation
+
+- [ ] T069 [US5] Add to `lib/server/db/schema.ts`:
+  - `runs.finder_tool_id`, `finder_status_tool_id` and `reader_tool_id` (`text` NULL, FK → `tools` ON DELETE SET NULL);
+  - `runs.finder_used` (`boolean` default false), with CHECK "`finder_status_tool_id IS NULL OR finder_tool_id IS NOT NULL`";
+  - the `finder` value in `research_step_kind`, and the enum `research_page_source` (`built_in`, `reader_tool`) as `research_pages.fetched_via` (default `built_in`).
+
+  Then run `pnpm db:generate` for an additive `drizzle/NNNN_research_finder.sql`, with the journal tag in sync
+
+- [ ] T070 [P] [US5] Implement `extractSuggestedUrls()` in `lib/server/runs/research/finder.ts`, reusing `url.ts` normalization and `assertPublicHttpsUrl` (passes T064)
+- [ ] T071 [US5] Implement the `findSources` step in `lib/server/runs/research/steps.ts` and call it from `workflow.ts` after `beginRun`:
+  - the claim, the MCP call and the async polling with a durable sleep;
+  - the suggested URLs go into the agent's first message as untrusted "suggested pages";
+  - the report text is discarded.
+
+  Add the fallback-reader branch to `readPage` (passes T065, T066, T068)
+
+- [ ] T072 [US5] Accept `finderToolId`, `finderStatusToolId` and `readerToolId` in `startResearchRun`, and return `finderTool` and `readerTool` in `getResearchRun`, in `lib/server/actions/research.ts` (passes T067)
+- [ ] T073 [US5] In `components/research/start-run-dialog.tsx`, add the optional "Source finder" picker (with a status-tool picker when needed), the "Fallback reader" picker, and a note that both spend the service's credits. Show `finder` steps and "read via reader tool" in `components/research/run-steps.tsx`. Extend `tests/e2e/research.spec.ts` with V11 using the fake finder, including axe
+
+---
+
+## Phase 8: Polish & Cross-Cutting Concerns (PR8, except where noted)
 
 - [ ] T057 Confirm `tests/integration/route-sweep.test.ts` discovers every new action in `lib/server/actions/research.ts` and the stream route, and that each is owner-only. Extend the sweep if it misses one (every PR that adds an action)
 - [ ] T058 [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source headers and credentials never appear in research DTOs, steps, snapshots, logs or model messages (constitution V)
 - [ ] T059 [P] Add a "Research runs" section to `README.md` and `docs/deploy.md`: Tavily as a tool source, limits and defaults, the Worlds per environment, no new required secret. Add a Tavily example to `docs/connecting-mcp-servers.md`
-- [ ] T060 Record quickstart V1–V10 in `specs/007-research-runs/checklists/validation.md`, with evidence per row
-- [ ] T061 Add the 007 rows RR1–RR8 to `specs/009-security-hardening/threat-model.md`:
+- [ ] T060 Record quickstart V1–V12 in `specs/007-research-runs/checklists/validation.md`, with evidence per row
+- [ ] T061 Add the 007 rows RR1–RR10 to `specs/009-security-hardening/threat-model.md`:
   - RR1 budget overrun;
   - RR2 planted instructions in pages;
   - RR3 SSRF through `read_page`;
@@ -316,7 +373,9 @@ A single Next.js app at the repo root:
   - RR5 duplicate or bulk promotion;
   - RR6 cross-owner or cross-persona access;
   - RR7 a run grant broader than one run;
-  - RR8 snapshot Blob left after deletion.
+  - RR8 snapshot Blob left after deletion;
+  - RR9 a source finder's report text reaching the brief (US5);
+  - RR10 a private or internal address sent to a finder or reader service (US5).
 
   Each row links its test, with a removal check logged in `specs/009-security-hardening/reviews/removal-checks.md` (disable the control, see the test fail, restore byte for byte with a checksum). `pnpm threat-model:status` must exit 0
 
@@ -338,7 +397,8 @@ A single Next.js app at the repo root:
 - **US2 (Phase 4)**: after US1's `composeBrief` (T028).
 - **US3 (Phase 5)**: after US1 (T035). It is independent of US2, apart from V10's approved source.
 - **US4 (Phase 6)**: after US1's steps and engine (T028, T030).
-- **Polish**: T057 runs with every PR that adds an action. T058–T063 come after every story.
+- **US5 (Phase 7, T064–T073)**: after US1 (T028–T030, T037) and spike checks 7–9. Independent of US2–US4. IDs T064 onward were added after the first draft and run before Polish.
+- **Polish**: T057 runs with every PR that adds an action. T058–T063 come after every story, including US5.
 
 ### Parallel opportunities
 
@@ -365,7 +425,7 @@ T021 tests/fixtures/research/ + test-fetcher
 1. **Spike first** (T001–T002). This is the go/no-go on the Workflow engine. On a no-go, re-plan and regenerate the tasks.
 2. **MVP = US1** (PR1–PR4): a cited brief from a live run, with the run grant reviewed (Q14).
 3. **First releasable increment = US1 + US2**: briefs plus per-source approval into knowledge (PR5, Q14).
-4. **Then US3 and US4** (PR6, PR7), in either order.
+4. **Then US3 and US4** (PR6, PR7), in either order, then **US5** (PR7b), the optional source finder and fallback reader.
 5. **Polish** (PR8): threat rows with removal checks, docs, the quickstart record, the owner's live check, then the roadmap update and debrief.
 
 Small PRs, each with CI green; the owner merges every PR.
