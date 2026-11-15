@@ -373,6 +373,24 @@ export async function getPending(db: Db, ownerId: string, id: string) {
   return row ?? null;
 }
 
+/** Puts a pending row back (an addition that failed after its claim). */
+export async function setPendingStatus(
+  db: Db,
+  ownerId: string,
+  id: string,
+  status: DrivePendingRow["status"],
+) {
+  await db
+    .update(drivePendingAdditions)
+    .set({ status, decidedAt: status === "pending" ? null : new Date() })
+    .where(
+      and(
+        eq(drivePendingAdditions.ownerId, ownerId),
+        eq(drivePendingAdditions.id, id),
+      ),
+    );
+}
+
 /** Claims `pending → confirmed|declined` once. False when already decided or not owned. */
 export async function claimPending(
   db: Db,

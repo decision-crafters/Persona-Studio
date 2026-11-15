@@ -10,23 +10,41 @@ import {
   requeueSource,
 } from "../repos/knowledge";
 import {
+  addSelectionFile,
   claimCheckLease,
+  countSelectionsForSource,
   failStrandedChecks,
   finishCheck,
   insertCheck,
   listDriveFiles,
   listDueDriveChecks,
+  listSelectionFiles,
+  listSelections,
   releaseCheckLease,
+  removeSelectionFile,
   updateDriveFile,
+  upsertPending,
   type DriveFileRow,
 } from "../repos/drive";
-import { DriveError, withDriveSession, type DriveErrorCode } from "./client";
+import {
+  DriveError,
+  withDriveSession,
+  type DriveErrorCode,
+  type DriveFile,
+  type DriveSession,
+} from "./client";
 import {
   classifyFileCheck,
   nextCheckDelayMs,
   type CheckOutcome,
+  type RemovedReason,
 } from "./change-rules";
 import { driveVersionPath, readDriveText } from "./index-file";
+import { driveFileSupport, isDriveFolder } from "./types";
+
+type FileResult = { file: DriveFile } | { error: DriveErrorCode };
+/** A stand-in row for errors that aren't about one file (a listing or the session). */
+const EMPTY = { modifiedTime: new Date(0) } as DriveFileRow;
 
 /**
  * The Drive change check (006 US2, contracts/check-engine.md). One check per persona at
@@ -98,75 +116,167 @@ export async function runDriveCheck(
     const files = (await listDriveFiles(db, ownerId, personaId)).filter(
       (f) => live.has(f.sourceId) && !f.removedReason,
     );
-    const bySource = new Map<string | null, DriveFileRow[]>();
-    for (const f of files)
-      bySource.set(f.toolSourceId, [
-        ...(bySource.get(f.toolSourceId) ?? []),
-        f,
-      ]);
+    const folders = (await listSelections(db, ownerId, personaId)).filter(
+      (s) => s.kind === "folder",
+    );
+    const byDriveId = new Map(files.map((f) => [f.driveFileId, f]));
+    const sourceIds = new Set<string | null>([
+      ...files.map((f) => f.toolSourceId),
+      ...folders.map((f) => f.toolSourceId),
+    ]);
 
-    for (const [toolSourceId, group] of bySource) {
+    /** Applies one file's decision. Returns "stop" when the check must stop here. */
+    const apply = async (
+      session: DriveSession,
+      file: DriveFileRow,
+      result: FileResult,
+    ): Promise<"stop" | void> => {
+      const decision = classifyFileCheck(file, result);
+      if (decision.kind === "pause") {
+        paused ??= reasonFor("pause", decision.code);
+        return "stop";
+      }
+      if (decision.kind === "partial") {
+        partial ??= reasonFor("partial", decision.code);
+        return "stop";
+      }
+      if (decision.kind === "remove") {
+        await removeDriveSource(file, decision.reason);
+        return;
+      }
+      if (decision.kind === "reindex" && "file" in result) {
+        const reindexed = await reindex(
+          db,
+          ownerId,
+          session,
+          file,
+          result.file,
+        );
+        if (reindexed) counts.changed++;
+        else counts.skipped++;
+      }
+      await updateDriveFile(db, ownerId, file.sourceId, {
+        lastCheckedAt: clock(),
+      });
+    };
+    const removeDriveSource = async (
+      file: DriveFileRow,
+      reason: RemovedReason,
+    ) => {
+      await markSourceDeleted(db, ownerId, file.sourceId);
+      await updateDriveFile(db, ownerId, file.sourceId, {
+        removedReason: reason,
+        lastCheckedAt: clock(),
+      });
+      byDriveId.delete(file.driveFileId);
+      counts.removed++;
+    };
+    const outOfTime = () => {
+      if (Date.now() - started < budget) return false;
+      partial = "The check ran out of time. The next check continues.";
+      return true;
+    };
+
+    for (const toolSourceId of sourceIds) {
       if (partial) break;
       if (!toolSourceId) {
         paused ??= PAUSE_REASON.drive_tool_missing;
         continue;
       }
+      const handled = new Set<string>();
       try {
         await withDriveSession(db, ownerId, toolSourceId, async (session) => {
-          for (const file of group) {
-            if (Date.now() - started >= budget) {
-              partial = "The check ran out of time. The next check continues.";
-              return;
+          // 1. Folder selections (US3): one complete listing each, or nothing changes.
+          for (const folder of folders.filter(
+            (f) => f.toolSourceId === toolSourceId,
+          )) {
+            if (outOfTime()) return;
+            let children: DriveFile[];
+            try {
+              children = (await session.listAllChildren(folder.driveId)).filter(
+                (c) => !isDriveFolder(c.mimeType),
+              );
+            } catch (e) {
+              if (!(e instanceof DriveError)) throw e;
+              // A listing error is about the folder, never one file: nothing is removed.
+              const decision = classifyFileCheck(EMPTY, { error: e.code });
+              if (decision.kind === "pause") {
+                paused ??= reasonFor("pause", decision.code);
+                return;
+              }
+              if (decision.kind === "partial") {
+                partial ??= reasonFor("partial", decision.code);
+                return;
+              }
+              counts.skipped++;
+              continue;
             }
-            let result:
-              | { file: Awaited<ReturnType<typeof session.getMetadata>> }
-              | { error: DriveErrorCode };
+            const listed = new Map(children.map((c) => [c.id, c]));
+            // Files no longer in the complete listing leave this selection.
+            for (const sourceId of await listSelectionFiles(
+              db,
+              ownerId,
+              folder.id,
+            )) {
+              const member = files.find((f) => f.sourceId === sourceId);
+              if (!member || listed.has(member.driveFileId)) continue;
+              await removeSelectionFile(db, ownerId, folder.id, sourceId);
+              handled.add(sourceId);
+              if ((await countSelectionsForSource(db, ownerId, sourceId)) === 0)
+                await removeDriveSource(member, "moved_out");
+            }
+            for (const child of children) {
+              if (outOfTime()) return;
+              const known = byDriveId.get(child.id);
+              if (known) {
+                await addSelectionFile(db, ownerId, folder.id, known.sourceId);
+                if (handled.has(known.sourceId)) continue;
+                handled.add(known.sourceId);
+                if ((await apply(session, known, { file: child })) === "stop")
+                  return;
+                continue;
+              }
+              // A new supported file waits for the owner (FR-010).
+              if (
+                !driveFileSupport({
+                  title: child.title,
+                  mimeType: child.mimeType,
+                }).supported
+              )
+                continue;
+              const pending = await upsertPending(db, ownerId, {
+                personaId,
+                selectionId: folder.id,
+                driveFileId: child.id,
+                title: child.title,
+                mimeType: child.mimeType,
+                modifiedTime: new Date(child.modifiedTime),
+              });
+              if (pending?.status === "pending") counts.addedPending++;
+            }
+          }
+          // 2. Files not seen in a folder listing: one metadata call each.
+          for (const file of files) {
+            if (
+              file.toolSourceId !== toolSourceId ||
+              handled.has(file.sourceId)
+            )
+              continue;
+            if (!byDriveId.has(file.driveFileId)) continue;
+            if (outOfTime()) return;
+            let result: FileResult;
             try {
               result = { file: await session.getMetadata(file.driveFileId) };
             } catch (e) {
               if (!(e instanceof DriveError)) throw e;
               result = { error: e.code };
             }
-            const decision = classifyFileCheck(file, result);
-            if (decision.kind === "pause") {
-              paused ??= reasonFor("pause", decision.code);
-              return;
-            }
-            if (decision.kind === "partial") {
-              partial ??= reasonFor("partial", decision.code);
-              return;
-            }
-            if (decision.kind === "remove") {
-              await markSourceDeleted(db, ownerId, file.sourceId);
-              await updateDriveFile(db, ownerId, file.sourceId, {
-                removedReason: decision.reason,
-                lastCheckedAt: clock(),
-              });
-              counts.removed++;
-              continue;
-            }
-            if (decision.kind === "reindex" && "file" in result) {
-              const reindexed = await reindex(
-                db,
-                ownerId,
-                session,
-                file,
-                result.file,
-              );
-              if (reindexed) counts.changed++;
-              else counts.skipped++;
-            }
-            await updateDriveFile(db, ownerId, file.sourceId, {
-              lastCheckedAt: clock(),
-            });
+            if ((await apply(session, file, result)) === "stop") return;
           }
         });
       } catch (e) {
         if (!(e instanceof DriveError)) throw e;
-        const decision = classifyFileCheck(
-          { modifiedTime: new Date(0) },
-          { error: e.code },
-        );
+        const decision = classifyFileCheck(EMPTY, { error: e.code });
         if (decision.kind === "pause")
           paused ??= reasonFor("pause", decision.code);
         else partial ??= reasonFor("partial", e.code);
@@ -225,7 +335,7 @@ export async function runDriveCheck(
 async function reindex(
   db: Db,
   ownerId: string,
-  session: Parameters<Parameters<typeof withDriveSession>[3]>[0],
+  session: DriveSession,
   file: DriveFileRow,
   latest: { title: string; mimeType: string; modifiedTime: string },
 ): Promise<boolean> {

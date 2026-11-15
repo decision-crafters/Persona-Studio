@@ -208,31 +208,31 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T034 [P] [US3] Write `tests/integration/drive-folders.test.ts`:
+- [x] T034 [P] [US3] Write `tests/integration/drive-folders.test.ts`:
   - `previewDriveFolder` lists direct children across pages with add and skip reasons, and refuses more than 200 supported files with the limit stated (FR-012);
   - `addDriveFolder` re-lists on the server and adds what the preview showed;
   - a file in two selections has one source, which stays while either includes it (FR-013);
   - `removeDriveSelection` removes only sources with no remaining membership
-- [ ] T035 [P] [US3] Write `tests/integration/drive-pending.test.ts`:
+- [x] T035 [P] [US3] Write `tests/integration/drive-pending.test.ts`:
   - a check finds a new supported file → one `pending` row, and the file isn't indexed or retrievable (FR-010);
   - `decidePendingDriveFiles` confirm claims `pending → confirmed` and creates the source and membership in one transaction;
   - a second concurrent confirm comes back in `conflicts`;
   - decline records `modified_time`, the same file isn't proposed again, and a newer `modified_time` makes it `pending` again;
   - every Drive source traces to a `confirmed_at` or a confirmed pending row (SC-002)
-- [ ] T036 [P] [US3] Write `tests/integration/drive-check-folders.test.ts`:
+- [x] T036 [P] [US3] _(Done in PR4. Each check lists a whole folder (at most 200 supported files, paged), so removals always rest on a complete listing; the `cursor` column stays unused, and the time budget is checked between files instead. A trashed file drops out of the listing and is removed as `moved_out`, since the listing can't tell trash from a move.)_ Write `tests/integration/drive-check-folders.test.ts`:
   - a known file missing from a complete listing loses its membership and is removed as `moved_out`;
   - a trashed file (fake `trashed`) drops out of the listing and is removed;
   - a listing cut short by `drive_limit` removes nothing;
   - the paging cursor resumes on the next check
-- [ ] T037 [P] [US3] Extend `tests/e2e/drive.spec.ts`: the folder preview shows add and skip; pending additions appear after Check now; confirm one and decline one; the declined one stays gone after another check (D6)
+- [x] T037 [P] [US3] Extend `tests/e2e/drive.spec.ts`: the folder preview shows add and skip; pending additions appear after Check now; confirm one and decline one; the declined one stays gone after another check (D6)
 
 ### Implementation
 
-- [ ] T038 [US3] Implement the folder preview, folder add, memberships and selection removal in `lib/server/drive/selections.ts` (passes T034)
-- [ ] T039 [US3] Implement pending additions (upsert on check, confirm and decline claims) in `lib/server/drive/selections.ts` and `lib/server/repos/drive.ts` (passes T035)
-- [ ] T040 [US3] Add `previewDriveFolder`, `addDriveFolder` ("`confirm: true`"), `removeDriveSelection`, `listPendingDriveFiles` and `decidePendingDriveFiles` ("`ids: string[] (1–50)`") to `lib/server/actions/drive.ts`
-- [ ] T041 [US3] Add the folder branch to `runDriveCheck` in `lib/server/drive/check.ts` (list, reindex, moved out, pending, cursor) (passes T036)
-- [ ] T042 [US3] Build the folder preview in `components/drive/drive-picker-dialog.tsx` and `components/drive/drive-pending-list.tsx` (above the source list in `components/knowledge-panel.tsx`), confirming one, several or all-listed, and declining. Record the owner's Q14 review on this PR (passes T037)
+- [x] T038 [US3] Implement the folder preview, folder add, memberships and selection removal in `lib/server/drive/selections.ts` (passes T034)
+- [x] T039 [US3] Implement pending additions (upsert on check, confirm and decline claims) in `lib/server/drive/selections.ts` and `lib/server/repos/drive.ts` (passes T035)
+- [x] T040 [US3] Add `previewDriveFolder`, `addDriveFolder` ("`confirm: true`"), `removeDriveSelection`, `listPendingDriveFiles` and `decidePendingDriveFiles` ("`ids: string[] (1–50)`") to `lib/server/actions/drive.ts`
+- [x] T041 [US3] Add the folder branch to `runDriveCheck` in `lib/server/drive/check.ts` (list, reindex, moved out, pending, cursor) (passes T036)
+- [x] T042 [US3] Build the folder preview in `components/drive/drive-picker-dialog.tsx` and `components/drive/drive-pending-list.tsx` (above the source list in `components/knowledge-panel.tsx`), confirming one, several or all-listed, and declining. Record the owner's Q14 review on this PR (passes T037)
 
 ---
 

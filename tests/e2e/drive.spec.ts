@@ -220,3 +220,86 @@ test("keep Drive knowledge in step", async ({ page }, testInfo) => {
   await expect(drive.getByRole("status")).toHaveText("Daily Drive check off.");
   await expect(daily).not.toBeChecked();
 });
+
+/**
+ * 006 US3 (T037; quickstart D6): a folder is previewed (add and skip) and added; a new
+ * file in it waits for the owner; one confirmed, one declined, and the declined one
+ * isn't offered again.
+ */
+test("add a Drive folder and review new files", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.skip(!editorUrl, "needs the persona from the first test");
+  await signIn(page);
+  await page.goto(editorUrl);
+
+  await page.getByRole("button", { name: "Add from Google Drive" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add from Google Drive" });
+  await dialog
+    .getByRole("button", { name: "Open folder Lighthouse research" })
+    .click({ timeout: 20_000 });
+  await dialog.getByRole("button", { name: "Add this folder" }).click();
+  const preview = dialog.getByRole("region", {
+    name: "Add folder Lighthouse research",
+  });
+  await expect(
+    preview.getByRole("list", { name: "Files to add" }).getByRole("listitem"),
+  ).toHaveCount(3);
+  await expect(
+    preview.getByRole("list", { name: "Files skipped" }),
+  ).toContainText("Visitor counts: Not supported yet");
+  await noSeriousViolations(page, "Folder preview");
+  await preview.getByRole("button", { name: "Add folder" }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect(
+    page.locator(".source-row").filter({ hasText: "Notes.md" }),
+  ).toBeVisible();
+
+  // Two new files appear in the folder; Check now proposes them.
+  for (const [id, title] of [
+    ["txtE2eFogNotes01", "Fog notes.txt"],
+    ["txtE2eBellNotes1", "Bell notes.txt"],
+  ])
+    await driveControl({
+      create: {
+        id,
+        title,
+        mimeType: "text/plain",
+        parentId: "folderLighthouse01",
+        modifiedTime: "2026-11-07T10:00:00.000Z",
+        text: `${title}: the fog horn sounded twice in 1951.`,
+      },
+    });
+  const drive = page.getByRole("region", { name: "Google Drive" });
+  await drive.getByRole("button", { name: "Check now" }).click();
+  const waiting = page.getByRole("region", {
+    name: "New in your Drive folders",
+  });
+  await expect(
+    waiting.getByRole("list", { name: "Files waiting for you" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.locator(".source-row").filter({ hasText: "Fog notes.txt" }),
+  ).toHaveCount(0);
+  await noSeriousViolations(page, "Pending Drive files");
+
+  await waiting.getByLabel(/Fog notes\.txt/).check();
+  await waiting.getByRole("button", { name: "Add 1 selected" }).click();
+  await expect(waiting.getByRole("status")).toHaveText("Added 1 file.");
+  await expect(
+    page.locator(".source-row").filter({ hasText: "Fog notes.txt" }),
+  ).toBeVisible();
+  await waiting.getByRole("button", { name: "Decline all" }).click();
+  await expect(waiting.getByRole("status")).toHaveText("Declined 1 file.");
+
+  // The declined file isn't offered again.
+  await drive.getByRole("button", { name: "Check now" }).click();
+  await expect(drive.getByRole("status")).toHaveText("Drive check finished.", {
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("list", { name: "Files waiting for you" }),
+  ).toHaveCount(0);
+});
