@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   citations,
+  driveFiles,
   knowledgeChunks,
   knowledgeSources,
   messages,
@@ -65,11 +66,20 @@ export async function getCitation(
       sourceStatus: knowledgeSources.status,
       sourceVersionNow: knowledgeSources.version,
       liveChunk: knowledgeChunks.id,
+      // 006 R6: joined live, so the link survives renames; owner-scoped like the rest.
+      driveLink: driveFiles.viewUrl,
     })
     .from(citations)
     .innerJoin(messages, eq(messages.id, citations.messageId))
     .leftJoin(knowledgeSources, eq(knowledgeSources.id, citations.sourceId))
     .leftJoin(knowledgeChunks, eq(knowledgeChunks.id, citations.chunkId))
+    .leftJoin(
+      driveFiles,
+      and(
+        eq(driveFiles.sourceId, citations.sourceId),
+        eq(driveFiles.ownerId, ownerId),
+      ),
+    )
     .where(and(eq(citations.ownerId, ownerId), eq(citations.id, citationId)));
   if (!row) return null;
   const c = row.c;
@@ -95,6 +105,9 @@ export async function getCitation(
     conversationId: row.conversationId,
     messageId: c.messageId,
     liveChunkAvailable: !!row.liveChunk,
+    ...(row.driveLink?.startsWith("https://")
+      ? { sourceLink: row.driveLink }
+      : {}),
   };
 }
 

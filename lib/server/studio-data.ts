@@ -4,7 +4,12 @@ import { listPersonas, type PersonaRow } from "./repos/personas";
 import { listSourcesForOwner } from "./repos/knowledge";
 import { listConversations } from "./repos/conversations";
 import { scheduledConversationIds } from "./repos/schedules";
-import { toSourceDTO, type KnowledgeSourceDTO } from "./knowledge-service";
+import {
+  toSourceDTO,
+  withDriveLinks,
+  type KnowledgeSourceDTO,
+} from "./knowledge-service";
+import { listDriveFilesForOwner } from "./repos/drive";
 import { blobMode } from "./blob";
 import type { Owner } from "./require-owner";
 import { emptyMockReply, mockData } from "@/lib/mock-data";
@@ -50,6 +55,7 @@ export function toPersonaData(
       createdAt: k.createdAt,
       version: k.version,
       url: k.url,
+      driveViewUrl: k.driveViewUrl,
     })),
     toolSources: [],
     memories: [],
@@ -78,12 +84,14 @@ function initials(name: string): string {
  */
 export async function loadStudioData(owner: Owner): Promise<StudioData> {
   const db = await getDb();
-  const [rows, sources, convs, runConversations] = await Promise.all([
-    listPersonas(db, owner.ownerId),
-    listSourcesForOwner(db, owner.ownerId),
-    listConversations(db, owner.ownerId),
-    scheduledConversationIds(db, owner.ownerId),
-  ]);
+  const [rows, sources, convs, runConversations, driveFiles] =
+    await Promise.all([
+      listPersonas(db, owner.ownerId),
+      listSourcesForOwner(db, owner.ownerId),
+      listConversations(db, owner.ownerId),
+      scheduledConversationIds(db, owner.ownerId),
+      listDriveFilesForOwner(db, owner.ownerId),
+    ]);
   const demo =
     process.env.STUDIO_DEMO_DATA === "1" &&
     process.env.VERCEL_ENV !== "production";
@@ -100,9 +108,12 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
         rows.map((r) => [
           r.id,
           toPersonaData(r, {
-            knowledge: sources
-              .filter((s) => s.personaId === r.id && s.status !== "deleted")
-              .map(toSourceDTO),
+            knowledge: withDriveLinks(
+              sources
+                .filter((s) => s.personaId === r.id && s.status !== "deleted")
+                .map(toSourceDTO),
+              driveFiles,
+            ),
             conversations: convs
               .filter((c) => c.personaId === r.id)
               .map((c) => ({
