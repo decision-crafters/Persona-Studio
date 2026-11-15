@@ -664,3 +664,9 @@ tool-permission behavior need a review from a maintainer other than the author
   (1.17.1). Recorded verified: 3 of 12. 012's dependency on 009 is satisfied; 012 is 84/84 and
   `in-progress` (spec 0.3.0 reports SS_TASKS_DONE_STATUS_EARLY, info). Next: 012 debrief and
   verify-readiness, then 012 → implemented → verified.
+- 2026-11-15 · Claude Code (Opus 5.5) · 012 done: second debrief
+  `specs/012-scheduled-runs/roadmap-reviews/debrief-2026-11-15T0300.md` (earlier must-address
+  findings resolved; none new), spec.md goal-mode wording aligned with the contract, then
+  roadmap 1.17.2 (012 implemented, stage R14 done) and 1.17.3 (012 **verified**, owner
+  agreement; private phase, `--release` still blocks on L2). Recorded verified: 4 of 12.
+  Next new work: 007 Research runs (`/speckit-tasks`); R12 remains for any public release.

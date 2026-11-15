@@ -1,6 +1,33 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.17.2 → 1.17.3
+Bump rationale: PATCH. A status transition: 012 implemented → verified (owner agreement
+2026-11-15, after the second debrief and a consistent verify-readiness check).
+
+Changes this revision:
+  - 012: status → verified; "Verified (2026-11-15)" note
+  - R14 stage row and detail: "012 (verified; …)"
+
+Specs affected: 012, R14
+Open questions added/resolved: none
+
+Previous revisions: 1.17.2 (2026-11-15) 012 implemented, R14 done. Before that:
+Version change: 1.17.1 → 1.17.2
+Bump rationale: PATCH. Status transitions: 012 in-progress → implemented (84/84 in scope,
+second debrief with no must-address, verify-readiness consistent); stage R14 → done (exit
+evidence met). Wording: 012 notes (009 verified; 84 in scope).
+
+Changes this revision:
+  - 012: status → implemented; "Implemented (2026-11-15)" note linking the debrief; stale
+    009 sentence struck; task count "84 in scope"
+  - R14 stage row → done, "012 (implemented; …)"; R14 detail: exit evidence met
+  - 012 spec.md goal-mode test wording (debrief F2), outside the roadmap
+
+Specs affected: 012, R14
+Open questions added/resolved: none
+
+Previous revisions: 1.17.1 (2026-11-15) 009 verified. Before that:
 Version change: 1.17.0 → 1.17.1
 Bump rationale: PATCH. A status transition: 009 implemented → verified (owner agreement
 2026-11-15, after the debrief and a consistent verify-readiness check).
@@ -600,23 +627,23 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](../../specs/00
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                                | Depends on       | Owner                       | Status      |
-| --- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------- | --------------------------- | ----------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)        | —                | Implementer (review: Tosin) | done        |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                         | R0               | Implementer (review: Tosin) | done        |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)                   | R1               | Implementer (review: Tosin) | done        |
-| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                         | R1               | Implementer (review: Tosin) | done        |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                         | R1               | Implementer (review: Tosin) | verified    |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121)       | R1               | Implementer (review: Tosin) | done        |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)                     | R2–R5            | Implementer (review: Tosin) | done        |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)          | R3, 009 review   | Implementer (review: Tosin) | done        |
-| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | in-progress |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                              | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                       | R6               | Implementer (review: Tosin) | planned     |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                     | R7               | —                           | undecided   |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                   | R3               | Implementer (review: Tosin) | planned     |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)                  | R9               | Implementer (review: Tosin) | planned     |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                    | Q11 (owner)      | Tosin                       | undecided   |
+| ID  | Objective (one line)                                                                                     | Spec / tasks                             | Depends on       | Owner                       | Status      |
+| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------- | --------------------------- | ----------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)     | —                | Implementer (review: Tosin) | done        |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                      | R0               | Implementer (review: Tosin) | done        |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)                | R1               | Implementer (review: Tosin) | done        |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                      | R1               | Implementer (review: Tosin) | done        |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                      | R1               | Implementer (review: Tosin) | verified    |
+| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121)    | R1               | Implementer (review: Tosin) | done        |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)                  | R2–R5            | Implementer (review: Tosin) | done        |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)       | R3, 009 review   | Implementer (review: Tosin) | done        |
+| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (verified; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | done        |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                    | R6               | Implementer (review: Tosin) | planned     |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                  | R7               | —                           | undecided   |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | undecided   |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -814,7 +841,7 @@ for R12; its arrangement is still open (Q11).
   - the persona knows its schedule and continues across runs, can propose schedules, and can
     work toward a bounded goal;
   - results can reach the owner by a signed webhook.
-- **Spec:** `specs/012-scheduled-runs/` (86 tasks in 10 PRs). Three PRs need the owner's
+- **Spec:** `specs/012-scheduled-runs/` (86 tasks in 10 PRs; 84 in scope after T020 and T058 were struck). Three PRs need the owner's
   recorded review (Q14):
   - awareness: a new cardless tool;
   - pre-approval: amends C-11 (review passed; in force since #72);
@@ -824,6 +851,9 @@ for R12; its arrangement is still open (Q11).
   - quickstart Q1–Q21 recorded;
   - SR1–SR14 closed with removal checks and merged into 009's threat model;
   - a live run on the owner's deployment with the real model, including an approval from the inbox.
+- **Progress (2026-11-15):** exit evidence met: Q1–Q21 recorded (#79), SR1–SR14 closed and
+  merged (#70, #72), live check passed on production with an approval from the inbox (#84,
+  #86). 012 implemented (1.17.2) and verified (1.17.3); stage done.
 
 ### R12 — Open-source release readiness
 
@@ -1290,7 +1320,7 @@ for R12; its arrangement is still open (Q11).
   should leave room for artifacts. Not part of the first release unless the owner decides
   otherwise. Spec dir to be created when specced.
 
-### 012 — Scheduled persona runs [status: in-progress]
+### 012 — Scheduled persona runs [status: verified]
 
 - **Description:** let the owner put a persona on a schedule, so it does recurring or
   goal-directed work while the owner is away. Later, groups (rooms) can be scheduled too.
@@ -1316,7 +1346,7 @@ for R12; its arrangement is still open (Q11).
 - **Spec dir:** specs/012-scheduled-runs/
 - **Notes:** Depends on 001 for chat, citations and approvals; on 009 for the threat model, rate limits, secrets and guarded outbound; and on 010 for reconnect state. The spec dir holds spec, plan, research R1–R17 (an external gap analysis of
   agent schedulers), data model, contracts, threat-model rows SR1–SR14, quickstart Q1–Q21,
-  and 86 tasks in 10 PRs. Owner decisions 2026-11-11: pre-approval of read tools per
+  and 86 tasks in 10 PRs (84 in scope after T020 and T058 were struck, 2026-11-15). Owner decisions 2026-11-11: pre-approval of read tools per
   schedule; build now, before R12's remaining items (stage R14); personas now, rooms later;
   webhook delivery in scope; all four awareness levels, including goal mode.
   The database is the source of truth, with one tick every 15 minutes, which works on
@@ -1353,9 +1383,17 @@ for R12; its arrangement is still open (Q11).
   check surfaced three fixes: owner sign-out (#82), a plain message for an empty one-time
   date (#83) and one citation chip per source (#87). T020 (queue consumer) is struck as not
   needed for now, and T058 (room target) moves to rooms (R7/002), both by owner decision
-  2026-11-15. This update is T065. Tasks: 84 of 84 in scope. 012 still depends on 009 being
+  2026-11-15. This update is T065. Tasks: 84 of 84 in scope. ~~012 still depends on 009 being
   verified; with L2 deferred to R12 (Q10, 2026-11-15) that is now reachable in the private
-  phase.
+  phase.~~ 009 was recorded verified in 1.17.1 (#90).
+  **Implemented (2026-11-15):** second debrief
+  [debrief-2026-11-15T0300](../../specs/012-scheduled-runs/roadmap-reviews/debrief-2026-11-15T0300.md):
+  the three earlier must-address findings are resolved (C-13 scrub #77; live run #84, #86
+  and quickstart #79; 009 verified #90); no must-address findings. Its F2 is applied:
+  `spec.md` goal-mode test now reads "Goal met on run 2", matching the contract and UI.
+  Verify-readiness consistent (84/84, 001, 009 and 010 satisfied, no error diagnostics).
+  **Verified (2026-11-15, owner):** recorded after the debrief and verify-readiness. Covers
+  the private phase; R12's `--release` check still blocks on L2.
 
 ## Open Questions
 
@@ -1432,4 +1470,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.17.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.17.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15

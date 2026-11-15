@@ -354,7 +354,7 @@ its end date, whichever comes first.
 safe run model, without waiting for the durable multi-step engine (spec 007).
 
 **Independent Test**: With the test model, a goal-mode schedule with a maximum of 3 runs. The
-persona reports the goal met on run 2: the schedule stops after run 2 with "Goal met". A second
+persona reports the goal met on run 2: the schedule stops after run 2 with "Goal met on run 2". A second
 schedule that never reports it stops after run 3 with "Stopped: maximum runs reached".
 
 **Acceptance Scenarios**:
