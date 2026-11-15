@@ -116,19 +116,50 @@ Notion if you want it gone there too.
 ### Google Drive
 
 Google's Drive server is in Google's Workspace Developer Preview and needs an OAuth app
-you register yourself.
+you register yourself. These steps were walked through in the Google Cloud console in
+November 2026. Persona Studio stores the client ID and secret encrypted with the tool
+source. They never go in `.env` or in the repo.
 
-1. Join the Google Workspace Developer Preview Program, and in a Google Cloud project
-   enable the **Google Drive API** and the **Google Drive MCP API**.
-2. Configure the OAuth consent screen, then create an OAuth client: type **Web
-   application**, with **Use this client for an AI-powered agent** selected. Add the
-   callback address the Tools tab shows (your production URL followed by
-   `/api/tools/oauth/callback`) as an authorized redirect URI.
-3. Add a server with the URL `https://drivemcp.googleapis.com/mcp/v1`. When the Tools tab
-   asks for a client, enter the client ID and secret, then **Save and sign in** (see
+1. **Project.** Create a Google Cloud project for this, kept apart from your other
+   projects (for example one for testing and one for real use).
+2. **APIs.** In that project, enable the **Google Drive API** and the **Google Drive MCP
+   API** (APIs & Services → Library). If the Drive MCP API isn't offered, join the
+   Google Workspace Developer Preview Program first.
+3. **Consent screen** (Google Auth Platform → Get started):
+   - App name: anything your users will recognize. Support and contact email: your own.
+   - **Audience: Internal** if your account is in a Google Workspace organization. Only
+     people in your organization can sign in, and Google doesn't need to verify the app,
+     even for the restricted Drive scope below. Personal Google accounts must choose
+     External, keep the app in Testing, and add themselves as a test user.
+4. **Data access** (Google Auth Platform → Data Access → Add or remove scopes → Manually
+   add scopes):
+   - `https://www.googleapis.com/auth/drive.file`: create files (needed for creating
+     Drive documents later);
+   - `https://www.googleapis.com/auth/drive.readonly`: read any file you can see.
+     Google lists it as **restricted**. That's fine for your own Internal or Testing app;
+     a public app would need Google's verification.
+
+   Save the changes.
+
+5. **OAuth client** (Google Auth Platform → Clients → Create client):
+   - type **Web application**;
+   - authorized redirect URI: the callback address the Tools tab shows. That's your app's
+     address followed by `/api/tools/oauth/callback`, for example
+     `http://localhost:3000/api/tools/oauth/callback` when running `pnpm dev`. Add one
+     URI per deployment you'll sign in from;
+   - tick **Use this client for an AI-powered agent**.
+
+   Press Create, then copy the client ID and secret yourself (or download the JSON). Google
+   says new settings can take from 5 minutes to a few hours to work.
+
+6. **In Persona Studio,** add a server with the URL `https://drivemcp.googleapis.com/mcp/v1`.
+   When the Tools tab asks for a client, enter the client ID and secret, then **Save and
+   sign in** with the Google account (see
    [Providers that need a registered app](#providers-that-need-a-registered-app)).
-4. Turn on read tools such as `search_files` and `read_file_content`. Leave
+7. Turn on read tools such as `search_files` and `read_file_content`. Leave
    `create_file` and `copy_file` Off.
+
+Use only test files in a test Drive until you've checked the setup.
 
 Docs: [Configure the Drive MCP server](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server).
 
