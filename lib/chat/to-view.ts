@@ -1,6 +1,6 @@
 import { normalizeMarkers } from "./markers";
 import { toolCallViewId } from "./tool-view";
-import type { Message, MessagePart } from "../types";
+import type { CitationPartData, Message, MessagePart } from "../types";
 import type { PersonaMessageMetadata, PersonaUIMessage } from "./types";
 
 /** Maps a PersonaUIMessage to the view model the transcript renders. */
@@ -96,5 +96,58 @@ export function splitMarkers(
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return collapseRepeatedMarkers(out);
+}
+
+/**
+ * A marker repeated with only whitespace between (`[T1][T1]`, `[T1] [T1]`, `[1, 1]`) is
+ * shown once, so one source never renders as two identical chips (012 live check). The
+ * same marker in separate places stays.
+ */
+function collapseRepeatedMarkers(
+  segments: ReturnType<typeof splitMarkers>,
+): ReturnType<typeof splitMarkers> {
+  const out: ReturnType<typeof splitMarkers> = [];
+  for (const s of segments) {
+    if (s.kind === "marker") {
+      let i = out.length - 1;
+      while (
+        i >= 0 &&
+        out[i].kind === "text" &&
+        !(out[i] as { text: string }).text.trim()
+      )
+        i--;
+      const prev = out[i];
+      if (prev?.kind === "marker" && prev.label === s.label) {
+        out.length = i + 1; // drop the whitespace between the repeats
+        continue;
+      }
+    }
+    out.push(s);
+  }
+  return out;
+}
+
+function isCitationPart(p: {
+  type: string;
+}): p is { type: "data-citation"; data: CitationPartData } {
+  return p.type === "data-citation";
+}
+
+/** The citations a message carries, once each (by id, then by label), in order. */
+export function uniqueCitations(
+  parts: readonly { type: string }[],
+): CitationPartData[] {
+  const ids = new Set<string>();
+  const labels = new Set<string>();
+  const out: CitationPartData[] = [];
+  for (const p of parts) {
+    if (!isCitationPart(p)) continue;
+    const data = p.data;
+    if (ids.has(data.citationId) || labels.has(data.n)) continue;
+    ids.add(data.citationId);
+    labels.add(data.n);
+    out.push(data);
+  }
   return out;
 }
