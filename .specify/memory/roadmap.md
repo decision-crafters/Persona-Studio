@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.18.0 → 1.19.0
+Bump rationale: MINOR. A resolved open question (Q11: private Bitbucket copy, one-way
+sync) and a material scope definition for 006 (undecided → planned: Google Drive first,
+as indexed knowledge).
+
+Changes this revision:
+  - Q11: resolved (owner, 2026-11-15)
+  - R13: gate met; stage row undecided → planned
+  - 006: undecided → planned; description, outcome, scope in/out, dependencies (001, 010),
+    governing rules, notes
+
+Specs affected: 006 (roadmap only; spec next), R13
+Open questions added/resolved: Q11 resolved
+
+Previous revisions: 1.18.0 (2026-11-15) C-08 amended, 007 tasks and US5. Before that:
 Version change: 1.17.3 → 1.18.0
 Bump rationale: MINOR. An amended decision (C-08: Firecrawl joins Tavily as a documented
 search service; vendor research tools allowed only as an optional source finder) and a
@@ -658,7 +673,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                  | R7               | —                           | undecided   |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
 | R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | undecided   |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | planned     |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -974,7 +989,8 @@ for R12; its arrangement is still open (Q11).
   normal public contribution path (C-13). This roadmap records only that the fork exists as
   an option; its contents are tracked privately.
 - **Gate:** ~~R12 done and~~ the owner confirms the fork model (Q11; recommended: Bitbucket,
-  one-way sync from upstream, generic fixes returned as upstream PRs).
+  one-way sync from upstream, generic fixes returned as upstream PRs). **Met 2026-11-15:**
+  Q11 resolved as recommended.
 
 ### R9 — Research runs
 
@@ -1161,13 +1177,31 @@ for R12; its arrangement is still open (Q11).
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: undecided]
+### 006 — Workspace knowledge sources [status: planned]
 
-- **Description:** Notion, Google Drive and similar as indexed knowledge, not only as live tools.
-- **Outcome:** _to be defined_
-- **Scope (in):** _to be defined_
-- **Depends on:** 001 (US3).
+- **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
+  Google Drive files and folders as indexed, cited persona knowledge, not only as live
+  tools. Google Drive first; Notion and similar later (owner, 2026-11-15).
+- **Outcome:** the owner picks Drive files or folders for a persona, approving each
+  addition; their text is indexed through the existing knowledge pipeline, kept in step as
+  files change, removed when a file is deleted or access is lost, and cited like any
+  source, with a link back to the file. Nothing is written to Drive.
+- **Scope (in):** Drive connected as a tool source through Google's Drive MCP server
+  (`drivemcp.googleapis.com`, OAuth through 010); choosing files and folders; ingestion
+  into persona knowledge; change detection and re-sync; removal on deletion or lost
+  access; citations with the file's link; an end-to-end check of Drive's live read and
+  approved write tools as documented in `docs/connecting-mcp-servers.md`.
+- **Scope (out):** Notion and other workspaces (later, under this item); writing to Drive
+  beyond the existing approved write tools (R11); the downstream organization's own Google account,
+  OAuth app and folders (private copy, R13); sharing with other people (005); editing
+  Google Docs in place.
+- **Depends on:** 001 (US3), 010 (OAuth sign-in for tool sources).
+- **Governed by:** C-02, C-06, C-13; Q12 (no service presets in code: Drive is a tool
+  source configured by the owner).
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
+  **Planned 2026-11-15 (owner):** Drive first, as indexing; the owner has a project that
+  needs it. Generic Drive support lives in this repo; the downstream organization's configuration
+  lives in the private copy (R13). Next: `/speckit-specify`.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1469,9 +1503,12 @@ for R12; its arrangement is still open (Q11).
   **deferred to R12**: it blocks only the release check (`threat-model:status --release`),
   not 009, because it can't arise while the repo is private. The history rewrite stays the
   last step before any public release.
-- **Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
+- ~~**Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
-  Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.
+  Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.~~
+  **Resolved 2026-11-15 (owner):** as recommended. A private Bitbucket copy pulls one way
+  from this repo; the downstream organization's configuration lives there; generic fixes come back
+  as PRs to this repo (C-13).
 - ~~**Q12** — Do Notion, Google Drive or GitHub connectors ship publicly?~~ ~~**Resolved
   2026-11-06 (owner):** no. The public repo gets generic MCP support and docs only; Notion,
   Drive and read-only GitHub are configured in the private fork (R13).~~ **Revised
@@ -1501,4 +1538,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.18.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.19.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
