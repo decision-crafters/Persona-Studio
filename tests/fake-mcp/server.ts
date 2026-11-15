@@ -666,6 +666,30 @@ export async function startFakeMcpServer(
       await new Promise((r) => setTimeout(r, options.oauth!.tokenDelayMs));
       if (res.destroyed || req.destroyed || res.socket?.destroyed) return;
     }
+    // 006 e2e: a test-only control for the fake Drive (separate process), to change a
+    // file, cut access, set a failure or rotate the expected credential.
+    if (
+      req.url?.split("?")[0] === "/__drive" &&
+      fake.drive &&
+      req.method === "POST"
+    ) {
+      const body = JSON.parse(Buffer.concat(chunks).toString() || "{}") as {
+        fileId?: string;
+        patch?: Record<string, unknown>;
+        fail?: FakeDriveState["fail"];
+        requireAuth?: string;
+      };
+      if (body.fileId && body.patch) {
+        const file = fake.drive.files.get(body.fileId);
+        if (file) Object.assign(file, body.patch);
+      }
+      if ("fail" in body) fake.drive.fail = body.fail ?? null;
+      if (body.requireAuth !== undefined)
+        options.requireAuth = body.requireAuth;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+      return;
+    }
     const response =
       req.url?.split("?")[0] === "/mcp"
         ? await fake.handle(request)

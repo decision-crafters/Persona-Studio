@@ -150,6 +150,8 @@ describe.each([
         "claimed",
         "deliveriesRetried",
         "dispatched",
+        // 006: Drive checks run this tick (a count, like the rest).
+        "driveChecks",
         "expired",
         "failed",
         "ok",
