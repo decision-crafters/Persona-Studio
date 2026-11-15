@@ -657,3 +657,10 @@ tool-permission behavior need a review from a maintainer other than the author
   `pnpm threat-model:status` exits 0 for the private phase and `--release` still blocks on
   L2; 012 T020 struck (not needed), T058 moved to rooms, T065 done (84/84). Next: 009 T081
   (status exits 0, debrief), then T080 (009 → implemented); then 012's debrief.
+- 2026-11-15 · Claude Code (Opus 5.5) · 009 done: T081 (`pnpm threat-model:status` exits 0;
+  `--release` blocks on L2), debrief `specs/009-security-hardening/roadmap-reviews/debrief-2026-11-15T0220.md`
+  (proceed with updates, no must-address), T080 (roadmap 1.17.0: implemented, Q8 resolved,
+  Outcome/Scope name R12's `--release` gate), then **verified** with the owner's agreement
+  (1.17.1). Recorded verified: 3 of 12. 012's dependency on 009 is satisfied; 012 is 84/84 and
+  `in-progress` (spec 0.3.0 reports SS_TASKS_DONE_STATUS_EARLY, info). Next: 012 debrief and
+  verify-readiness, then 012 → implemented → verified.

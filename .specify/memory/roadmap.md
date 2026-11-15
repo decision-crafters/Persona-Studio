@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.17.0 → 1.17.1
+Bump rationale: PATCH. A status transition: 009 implemented → verified (owner agreement
+2026-11-15, after the debrief and a consistent verify-readiness check).
+
+Changes this revision:
+  - 009: status → verified; a "Verified (2026-11-15)" note
+  - R12 row: "009 (verified)"
+
+Specs affected: 009, R12 (012's dependency on 009 is now satisfied)
+Open questions added/resolved: none
+
+Previous revisions: 1.17.0 (2026-11-15) 009 implemented, Q8 resolved. Before that:
 Version change: 1.16.0 → 1.17.0
 Bump rationale: MINOR. A material scope clarification and a resolved open question: 009's
 Outcome and Scope now say the public-release half (rows deferred to R12, L2 history) is
@@ -599,7 +611,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)                     | R2–R5            | Implementer (review: Tosin) | done        |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)          | R3, 009 review   | Implementer (review: Tosin) | done        |
 | R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | in-progress |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (implemented)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                              | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                       | R6               | Implementer (review: Tosin) | planned     |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                     | R7               | —                           | undecided   |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                   | R3               | Implementer (review: Tosin) | planned     |
@@ -1157,7 +1169,7 @@ for R12; its arrangement is still open (Q11).
   approved. (A second suspected one, landing on the chat after consent, was not a bug: the
   logs show the callback returned to the Tools tab.)
 
-### 009 — Security hardening and release readiness [status: implemented]
+### 009 — Security hardening and release readiness [status: verified]
 
 - **Description:** a written security review and threat model for the first public
   release, with a test for every risk, plus the release inventory and review record.
@@ -1218,6 +1230,10 @@ for R12; its arrangement is still open (Q11).
   [validation S-V1–S-V11](../../specs/009-security-hardening/checklists/009-validation.md),
   the release inventory (`pnpm release:inventory`, `release/inventory.md`) and the CI
   security workflow. Tasks 88/88. Q8 resolved.
+  **Verified (2026-11-15, owner):** recorded after the debrief and a consistent
+  verify-readiness check (tasks 88/88, dependency 001 satisfied, no diagnostics). Verified
+  covers the private phase; R12's `--release` check still blocks on L2 until the history
+  rewrite before any public release.
 
 ### Research and writing
 
@@ -1416,4 +1432,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.17.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.17.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
