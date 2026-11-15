@@ -22,7 +22,7 @@ export type KnowledgeSource = {
   url?: string;
   personaId: string;
   title: string;
-  kind: "pdf" | "text" | "markdown" | "url";
+  kind: "pdf" | "text" | "markdown" | "url" | "drive";
   status: "queued" | "processing" | "ready" | "failed" | "deleted";
   error?: string;
   passageCount: number;

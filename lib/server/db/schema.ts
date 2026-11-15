@@ -111,6 +111,8 @@ export const knowledgeSourceKind = pgEnum("knowledge_source_kind", [
   "text",
   "markdown",
   "url",
+  // 006: a Google Drive file, indexed from its text (blob_path holds the latest text).
+  "drive",
 ]);
 export const knowledgeSourceStatus = pgEnum("knowledge_source_status", [
   "queued",
@@ -677,7 +679,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
@@ -996,6 +998,233 @@ export const scheduleProposals = pgTable(
     check(
       "schedule_proposals_update_target",
       sql`${t.action} = 'create' or ${t.scheduleId} is not null`,
+    ),
+  ],
+);
+
+// --- 006 Workspace knowledge sources (Google Drive first) ---
+// specs/006-workspace-knowledge-sources/data-model.md. Drive text goes through 001's
+// knowledge pipeline unchanged; these tables hold only the Drive-specific state.
+export const driveSelectionKind = pgEnum("drive_selection_kind", [
+  "file",
+  "folder",
+]);
+export const drivePendingStatus = pgEnum("drive_pending_status", [
+  "pending",
+  "confirmed",
+  "declined",
+]);
+export const driveCheckTrigger = pgEnum("drive_check_trigger", [
+  "scheduled",
+  "manual",
+]);
+export const driveCheckOutcome = pgEnum("drive_check_outcome", [
+  "running",
+  "complete",
+  "partial",
+  "paused",
+  "failed",
+]);
+export const driveDocumentOrigin = pgEnum("drive_document_origin", [
+  "reply",
+  "brief",
+  "owner_text",
+  "persona_proposal",
+]);
+export const driveDocumentType = pgEnum("drive_document_type", [
+  "doc",
+  "sheet",
+  "text_file",
+]);
+export const driveDocumentStatus = pgEnum("drive_document_status", [
+  "proposed",
+  "prepared",
+  "creating",
+  "created",
+  "failed",
+  "declined",
+]);
+
+/** One per Drive knowledge source (1:1): the file's Drive identity and state. */
+export const driveFiles = pgTable(
+  "drive_files",
+  {
+    sourceId: text("source_id")
+      .primaryKey()
+      .references(() => knowledgeSources.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    /** NULL pauses checks (FR-011). */
+    toolSourceId: text("tool_source_id").references(() => toolSources.id, {
+      onDelete: "set null",
+    }),
+    driveFileId: text("drive_file_id").notNull(),
+    title: text("title").notNull(),
+    mimeType: text("mime_type").notNull(),
+    viewUrl: text("view_url").notNull(),
+    /** Drive's modifiedTime for the indexed version (research R3). */
+    modifiedTime: ts("modified_time").notNull(),
+    lastCheckedAt: ts("last_checked_at"),
+    removedReason: text("removed_reason"),
+    removedDismissed: boolean("removed_dismissed").notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("drive_files_persona_file_uq").on(t.personaId, t.driveFileId),
+    index("drive_files_owner_idx").on(t.ownerId, t.personaId),
+    check("drive_files_view_url_https", sql`${t.viewUrl} like 'https://%'`),
+  ],
+);
+
+/** What the owner confirmed for a persona (FR-002): one file or one folder. */
+export const driveSelections = pgTable(
+  "drive_selections",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    toolSourceId: text("tool_source_id").references(() => toolSources.id, {
+      onDelete: "set null",
+    }),
+    kind: driveSelectionKind("kind").notNull(),
+    driveId: text("drive_id").notNull(),
+    title: text("title").notNull(),
+    /** The owner's confirmation (SC-002). */
+    confirmedAt: ts("confirmed_at").notNull(),
+    /** Folder paging state for a check that ran out of time (research R4). */
+    cursor: jsonb("cursor").$type<{ pageToken?: string } | null>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("drive_selections_persona_kind_id_uq").on(
+      t.personaId,
+      t.kind,
+      t.driveId,
+    ),
+    index("drive_selections_owner_idx").on(t.ownerId, t.personaId),
+  ],
+);
+
+/** Which selections include which Drive source (FR-013). */
+export const driveSelectionFiles = pgTable(
+  "drive_selection_files",
+  {
+    selectionId: text("selection_id")
+      .notNull()
+      .references(() => driveSelections.id, { onDelete: "cascade" }),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => driveFiles.sourceId, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.selectionId, t.sourceId] }),
+    index("drive_selection_files_source_idx").on(t.ownerId, t.sourceId),
+  ],
+);
+
+/** New files found in a selected folder, waiting for the owner (FR-010). */
+export const drivePendingAdditions = pgTable(
+  "drive_pending_additions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    selectionId: text("selection_id")
+      .notNull()
+      .references(() => driveSelections.id, { onDelete: "cascade" }),
+    driveFileId: text("drive_file_id").notNull(),
+    title: text("title").notNull(),
+    mimeType: text("mime_type").notNull(),
+    /** When found or last changed; a declined file comes back only if this changes. */
+    modifiedTime: ts("modified_time").notNull(),
+    status: drivePendingStatus("status").notNull().default("pending"),
+    decidedAt: ts("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("drive_pending_selection_file_uq").on(
+      t.selectionId,
+      t.driveFileId,
+    ),
+    index("drive_pending_owner_idx").on(t.ownerId, t.personaId, t.status),
+  ],
+);
+
+/** One row per persona with Drive sources: automatic checking and its lease. */
+export const driveCheckSettings = pgTable(
+  "drive_check_settings",
+  {
+    personaId: text("persona_id")
+      .primaryKey()
+      .references(() => personas.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    autoCheck: boolean("auto_check").notNull().default(true),
+    /** NULL when automatic checking is off (FR-007). */
+    nextCheckAt: ts("next_check_at"),
+    /** Set by the claim; an expired lease can be reclaimed (contracts/check-engine.md). */
+    leaseUntil: ts("lease_until"),
+  },
+  (t) => [index("drive_check_settings_due_idx").on(t.nextCheckAt)],
+);
+
+/** One run of change detection (spec "Drive Check"). */
+export const driveChecks = pgTable(
+  "drive_checks",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    trigger: driveCheckTrigger("trigger").notNull(),
+    outcome: driveCheckOutcome("outcome").notNull().default("running"),
+    startedAt: ts("started_at").notNull().defaultNow(),
+    finishedAt: ts("finished_at"),
+    changed: integer("changed").notNull().default(0),
+    removed: integer("removed").notNull().default(0),
+    addedPending: integer("added_pending").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    reason: text("reason"),
+  },
+  (t) => [
+    index("drive_checks_owner_idx").on(t.ownerId, t.personaId, t.startedAt),
+  ],
+);
+
+/** One approved creation of a new Drive document (US5, research R8). */
+export const driveDocumentCreations = pgTable(
+  "drive_document_creations",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    toolSourceId: text("tool_source_id").references(() => toolSources.id, {
+      onDelete: "set null",
+    }),
+    origin: driveDocumentOrigin("origin").notNull(),
+    /** Message id, research run id, or NULL for owner text. */
+    originRef: text("origin_ref"),
+    /** The title shown and confirmed (1–200 characters). */
+    title: text("title").notNull(),
+    /** The folder shown and confirmed; NULL = My Drive. */
+    parentId: text("parent_id"),
+    docType: driveDocumentType("doc_type").notNull(),
+    /** The exact content shown, Sources section included. */
+    contentBlobPath: text("content_blob_path").notNull(),
+    /** sha256 of that content (FR-020). */
+    contentHash: text("content_hash").notNull(),
+    status: driveDocumentStatus("status").notNull(),
+    /** The owner's approval (SC-008). */
+    approvedAt: ts("approved_at"),
+    createdFileId: text("created_file_id"),
+    createdViewUrl: text("created_view_url"),
+    createdMimeType: text("created_mime_type"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("drive_document_creations_owner_idx").on(t.ownerId, t.personaId),
+    check(
+      "drive_document_creations_title",
+      sql`char_length(${t.title}) between 1 and 200`,
     ),
   ],
 );

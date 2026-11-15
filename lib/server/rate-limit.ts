@@ -16,7 +16,8 @@ export type RateAction =
   | "oauth_sign_in"
   | "scheduled_run"
   | "schedule_proposal"
-  | "webhook_test";
+  | "webhook_test"
+  | "drive_check";
 
 const CONFIG: Record<
   RateAction,
@@ -71,6 +72,14 @@ const CONFIG: Record<
     limit: 10,
     windowMs: 60 * 60_000,
     label: "webhook tests",
+  },
+  // 006 FR-007: "Check now" on a persona's Drive sources. Each check also charges its
+  // Drive calls to tool_execution; this keeps the button from being hammered.
+  drive_check: {
+    env: "RATE_LIMIT_DRIVE_CHECKS_PER_HOUR",
+    limit: 12,
+    windowMs: 60 * 60_000,
+    label: "Drive checks",
   },
 };
 

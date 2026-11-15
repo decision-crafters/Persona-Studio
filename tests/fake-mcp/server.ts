@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
+import {
+  createDriveState,
+  driveCall,
+  driveToolList,
+  type FakeDriveOptions,
+  type FakeDriveState,
+} from "./drive";
 
 /**
  * Fake MCP server for tests and local checks (T075).
@@ -10,6 +17,9 @@ import { createServer, type Server } from "node:http";
  * - `lookup_note` — annotated `readOnlyHint: true`, returns a stored note by title
  *   (the title "Broken note" always returns a tool error).
  * - `create_note` — no annotations (classified unknown → write); records the note.
+ *
+ * With `drive` set (006), it is a fake Google Drive server instead: the eight Drive tools
+ * in `./drive.ts`, over an in-memory file tree in `fake.drive`.
  *
  * Every `tools/call` is appended to `calls`, so tests can count side effects.
  * Run standalone with `pnpm mcp:fake` (port 4010, path /mcp).
@@ -42,6 +52,8 @@ export type FakeMcpOptions = {
    * the same host under `/as` (research R14). All values are synthetic.
    */
   oauth?: FakeOAuthOptions;
+  /** 006: serve Google Drive's eight tools instead of the notes tools. */
+  drive?: FakeDriveOptions;
 };
 
 /** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
@@ -119,6 +131,8 @@ export type FakeMcp = {
   /** 010: handles the OAuth endpoints (metadata, `/as/*`); null when not OAuth. */
   handleOAuth: ((request: Request) => Promise<Response | null>) | null;
   oauth: FakeOAuthState;
+  /** 006: the fake Drive's files, failure switch and created files; null otherwise. */
+  drive: FakeDriveState | null;
   /** Set once the server listens, e.g. `http://127.0.0.1:4010`. */
   origin: string;
 };
@@ -142,6 +156,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 function toolList(options: FakeMcpOptions) {
+  if (options.drive) return driveToolList();
   return [
     {
       name: "lookup_note",
@@ -201,6 +216,9 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     }
   >();
   const notes = { ...DEFAULT_NOTES, ...options.notes };
+  const drive: FakeDriveState | null = options.drive
+    ? createDriveState(options.drive)
+    : null;
 
   function result(req: JsonRpcRequest): unknown {
     switch (req.method) {
@@ -208,7 +226,10 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         return {
           protocolVersion: "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "fake-notes", version: "1.0.0" },
+          serverInfo: {
+            name: drive ? "fake-drive" : "fake-notes",
+            version: "1.0.0",
+          },
         };
       case "tools/list":
         return { tools: toolList(options) };
@@ -216,6 +237,10 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         const name = String(req.params?.name ?? "");
         const args = (req.params?.arguments ?? {}) as Record<string, unknown>;
         calls.push({ name, arguments: args });
+        if (drive) {
+          const out = driveCall(drive, name, args);
+          if (out !== undefined) return out;
+        }
         if (name === "lookup_note") {
           // A per-call failure, for the e2e tool-error case (separate process).
           if (
@@ -562,6 +587,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     handle,
     calls,
     options,
+    drive,
     requests,
     authorizations,
     handleOAuth: o ? handleOAuth : null,
@@ -686,6 +712,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             },
           }
         : {}),
+      // 006: FAKE_MCP_DRIVE=1 serves a fake Google Drive with synthetic files.
+      ...(process.env.FAKE_MCP_DRIVE === "1" ? { drive: {} } : {}),
     },
     port,
   ).then((fake) => {

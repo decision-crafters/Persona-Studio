@@ -13,7 +13,7 @@ export type CitationPartData = {
   kind: "passage" | "tool_result";
   sourceId?: string;
   sourceTitle: string;
-  sourceKind: "pdf" | "text" | "markdown" | "url" | "tool";
+  sourceKind: "pdf" | "text" | "markdown" | "url" | "drive" | "tool";
   location: string; // e.g. 'p. 4', '§ Setting › Weather'
   passage: string; // captured snapshot (FR-013)
   contextBefore?: string;
@@ -124,7 +124,7 @@ export type CitationDTO = CitationPartData & {
   liveChunkAvailable: boolean; // whether "view whole document" can load the live source
 };
 
-const sourceKind = z.enum(["pdf", "text", "markdown", "url", "tool"]);
+const sourceKind = z.enum(["pdf", "text", "markdown", "url", "drive", "tool"]);
 export const citationPartSchema = z.object({
   citationId: z.string(),
   n: z.string(),
