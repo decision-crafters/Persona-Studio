@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.19.0 → 1.19.1
+Bump rationale: PATCH. A status transition: 006 specced → in-progress (PR1 of its tasks).
+
+Changes this revision:
+  - 006: status → in-progress; "In progress (2026-11-15)" note
+
+Specs affected: 006
+Open questions added/resolved: none
+
+Previous revisions: 1.19.0 (2026-11-15) Q11 resolved, 006 planned and specced. Before that:
 Version change: 1.18.0 → 1.19.0
 Bump rationale: MINOR. A resolved open question (Q11: private Bitbucket copy, one-way
 sync) and a material scope definition for 006 (undecided → planned: Google Drive first,
@@ -1177,7 +1187,7 @@ for R12; its arrangement is still open (Q11).
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: specced]
+### 006 — Workspace knowledge sources [status: in-progress]
 
 - **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
   Google Drive files and folders as indexed, cited persona knowledge, not only as live
@@ -1213,7 +1223,10 @@ for R12; its arrangement is still open (Q11).
   SC-001–SC-007; then US5 (P2) create documents in Drive, FR-019–FR-025, SC-008–SC-009
   (owner, same day). Owner decision: files that appear later in a selected folder are proposed
   and wait for confirmation (FR-010). Lifts 001 FR-007's "live tools only" for Drive; Drive
-  links stay refused as web sources. Next: `/speckit-plan`.
+  links stay refused as web sources. ~~Next: `/speckit-plan`.~~
+  **In progress (2026-11-15):** plan (#94) and 65 tasks (#95) merged. PR1 (T001–T014):
+  a fake Google Drive MCP server, the `drive` source kind and `drive_*` tables (migration
+  0009), owner-scoped repos, and the model-free Drive client. Next: PR2 (US1, add files).
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1550,4 +1563,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.19.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.19.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15

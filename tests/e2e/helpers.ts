@@ -23,6 +23,12 @@ export const fakeMcp = {
   auth: "Bearer e2e-tool-token",
 };
 
+/** 006: the fake Google Drive server (playwright.config.ts, port 4113). */
+export const fakeDrive = {
+  url: `http://127.0.0.1:${process.env.E2E_FAKE_DRIVE_PORT ?? 4113}/mcp`,
+  auth: "Bearer e2e-drive-token",
+};
+
 /** Works whether or not another spec already created the owner on this database. */
 export async function signIn(page: Page) {
   if (existsSync(SESSION_FILE)) {
@@ -75,6 +81,18 @@ export async function createPersona(page: Page, name: string) {
 }
 
 /** Adds the fake MCP server as a tool source on the open editor's Tools tab. */
+/** 006: adds the fake Drive server to the open persona's Tools tab. */
+export async function addFakeDriveSource(page: Page) {
+  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Fake Drive");
+  await page.getByLabel("Server URL").fill(fakeDrive.url);
+  await page.getByLabel("Auth header value (optional)").fill(fakeDrive.auth);
+  await page.getByRole("button", { name: "Add and test" }).click();
+  await expect(
+    page.getByText("Server added. Its tools are off until you enable them."),
+  ).toBeVisible({ timeout: 20_000 });
+}
+
 export async function addFakeToolSource(page: Page) {
   await page.getByRole("button", { name: "Add server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake notes");

@@ -37,7 +37,12 @@ async function parseSource(
   const file = await getBlobStore().get(source.blobPath!);
   if (!file) throw new Error("Uploaded file not found yet"); // transient; no path (009 K4)
   const name = source.title;
-  checkUploadContent(source.kind, file.bytes);
+  // 006: a Drive version file is the text Drive returned (read_file_content); it is
+  // indexed as plain text and its structure is never parsed (research R2).
+  checkUploadContent(
+    source.kind === "drive" ? "text" : source.kind,
+    file.bytes,
+  );
   if (source.kind === "pdf")
     return parsePdf(file.bytes, {
       title: name,

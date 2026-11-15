@@ -10,6 +10,9 @@ process.env.E2E_FAKE_OAUTH_PORT = String(fakeOAuthPort);
 // 010 US4: a third one whose provider doesn't allow app registration.
 const fakeManualPort = Number(process.env.E2E_FAKE_MANUAL_PORT ?? 4112);
 process.env.E2E_FAKE_MANUAL_PORT = String(fakeManualPort);
+// 006: a fourth one that acts as a Google Drive server with synthetic files.
+const fakeDrivePort = Number(process.env.E2E_FAKE_DRIVE_PORT ?? 4113);
+process.env.E2E_FAKE_DRIVE_PORT = String(fakeDrivePort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -60,6 +63,13 @@ export default defineConfig({
         FAKE_MCP_OAUTH_NO_REGISTRATION: "1",
         FAKE_MCP_OAUTH_CLIENT: `e2e-manual-client|e2e-manual-secret|http://localhost:${port}/api/tools/oauth/callback`,
       },
+    },
+    {
+      command: `pnpm mcp:fake ${fakeDrivePort}`,
+      port: fakeDrivePort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: { FAKE_MCP_DRIVE: "1", FAKE_MCP_AUTH: "Bearer e2e-drive-token" },
     },
     {
       command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,

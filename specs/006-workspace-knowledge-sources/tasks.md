@@ -51,7 +51,7 @@ A single Next.js app at the repo root:
 
 ## Phase 1: Setup (PR1)
 
-- [ ] T001 Add a `drive` option to `tests/fake-mcp/server.ts`, enabled by `FAKE_MCP_DRIVE=1` in the CLI. It exposes Google's eight tools (`search_files`, `get_file_metadata`, `read_file_content`, `download_file_content`, `create_file`, `copy_file`, `list_recent_files`, `get_file_permissions`):
+- [x] T001 Add a `drive` option to `tests/fake-mcp/server.ts`, enabled by `FAKE_MCP_DRIVE=1` in the CLI. It exposes Google's eight tools (`search_files`, `get_file_metadata`, `read_file_content`, `download_file_content`, `create_file`, `copy_file`, `list_recent_files`, `get_file_permissions`):
   - with the input and output shapes and annotations in research.md "Facts" (six read-only; `create_file` and `copy_file` with `readOnlyHint: false`);
   - over an in-memory file tree (id, title, mimeType, parentId, modifiedTime, text, trashed, accessRemoved);
   - supporting the query terms `title contains`, `parentId =` and `mimeType =` with `and`;
@@ -60,8 +60,8 @@ A single Next.js app at the repo root:
 
   Make `toolList` depend on the option, so the existing notes tools are unchanged
 
-- [ ] T002 [P] Start a fourth fake MCP server for e2e in `playwright.config.ts`, on port `E2E_FAKE_DRIVE_PORT ?? 4113`, with `FAKE_MCP_DRIVE=1` and header auth. Add `fakeDrive {url, auth}` and `addFakeDriveSource(page)` to `tests/e2e/helpers.ts`
-- [ ] T003 [P] Copy `specs/006-workspace-knowledge-sources/contracts/drive-types.ts` to `lib/drive/types.ts`
+- [x] T002 [P] Start a fourth fake MCP server for e2e in `playwright.config.ts`, on port `E2E_FAKE_DRIVE_PORT ?? 4113`, with `FAKE_MCP_DRIVE=1` and header auth. Add `fakeDrive {url, auth}` and `addFakeDriveSource(page)` to `tests/e2e/helpers.ts`
+- [x] T003 [P] Copy `specs/006-workspace-knowledge-sources/contracts/drive-types.ts` to `lib/drive/types.ts`
 
 ---
 
@@ -69,7 +69,7 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T004 [P] Write `tests/integration/drive-schema.test.ts` (PGlite). It must check:
+- [x] T004 [P] Write `tests/integration/drive-schema.test.ts` (PGlite). It must check:
   - a `knowledge_sources` row with `kind = 'drive'` needs `blob_path` and a null `url` (the existing CHECK);
   - `drive_files` is unique per `(persona_id, drive_file_id)`;
   - `drive_selections` is unique per `(persona_id, kind, drive_id)`;
@@ -77,26 +77,26 @@ A single Next.js app at the repo root:
   - `drive_document_creations.title` is "1–200 characters";
   - the rate-action CHECK accepts `drive_check`;
   - deleting a persona cascades through every `drive_*` table
-- [ ] T005 [P] Write `tests/integration/drive-scoping.test.ts`: every method in `lib/server/repos/drive.ts` filters by `ownerId`. Another owner's ids resolve to nothing, and one persona's Drive rows never appear under another persona (FR-016)
-- [ ] T006 [P] Write `tests/integration/drive-client.test.ts` against the fake Drive server:
+- [x] T005 [P] Write `tests/integration/drive-scoping.test.ts`: every method in `lib/server/repos/drive.ts` filters by `ownerId`. Another owner's ids resolve to nothing, and one persona's Drive rows never appear under another persona (FR-016)
+- [x] T006 [P] Write `tests/integration/drive-client.test.ts` against the fake Drive server:
   - each wrapper sends the arguments in contracts/drive-tools.md;
   - a tool that is missing, drifted or `off` is refused before any call;
   - results are validated, and a bad shape is `drive_unexpected_response` with no body logged;
   - errors map as: `SignInNeededError` → `sign_in_needed`, 429 or quota → `drive_limit`, not found or permission denied → `file_gone`;
   - each call is charged to `tool_execution`;
   - query values are escaped, and ids not matching `^[A-Za-z0-9_-]{10,200}$` are refused before sending
-- [ ] T007 [P] Write `tests/unit/drive-types.test.ts`: the supported MIME types are exactly `application/vnd.google-apps.document`, `application/pdf`, `text/plain`, `text/markdown` (plus `text/x-markdown` and the `.md` extension). Folders are browsable and never indexed; every other type gets `unsupported_type` (FR-004)
-- [ ] T008 [P] Write `tests/unit/drive-recognize.test.ts`: a tool source is Drive only when it lists `search_files`, `get_file_metadata` and `read_file_content`, whatever its URL (Q12)
+- [x] T007 [P] Write `tests/unit/drive-types.test.ts`: the supported MIME types are exactly `application/vnd.google-apps.document`, `application/pdf`, `text/plain`, `text/markdown` (plus `text/x-markdown` and the `.md` extension). Folders are browsable and never indexed; every other type gets `unsupported_type` (FR-004)
+- [x] T008 [P] Write `tests/unit/drive-recognize.test.ts`: a tool source is Drive only when it lists `search_files`, `get_file_metadata` and `read_file_content`, whatever its URL (Q12)
 
 ### Implementation
 
-- [ ] T009 Add to `lib/server/db/schema.ts`:
+- [x] T009 Add to `lib/server/db/schema.ts`:
   - the `drive` value of `knowledge_source_kind`;
   - the enums `drive_selection_kind` (`file`, `folder`), `drive_pending_status` (`pending`, `confirmed`, `declined`), `drive_check_trigger` (`scheduled`, `manual`), `drive_check_outcome` (`running`, `complete`, `partial`, `paused`, `failed`), `drive_document_origin` (`reply`, `brief`, `owner_text`, `persona_proposal`), `drive_document_type` (`doc`, `sheet`, `text_file`) and `drive_document_status` (`proposed`, `prepared`, `creating`, `created`, `failed`, `declined`);
   - the tables `drive_files`, `drive_selections`, `drive_selection_files`, `drive_pending_additions`, `drive_check_settings`, `drive_checks` and `drive_document_creations`, with every column, FK, unique key, default and index in data-model.md;
   - `drive_check` in the `rate_limit_counters_action` CHECK and the `RateAction` union in `lib/server/rate-limit.ts`, with a config entry
-- [ ] T010 Run `pnpm db:generate` and split the result into two named, additive migrations: `drizzle/NNNN_drive_kind.sql` (only `ALTER TYPE knowledge_source_kind ADD VALUE 'drive'`) and `drizzle/NNNN_drive_tables.sql` (enums, tables, CHECK). Keep the journal tags in sync
-- [ ] T011 Add the `drive` kind to every closed kind union:
+- [x] T010 _(Done in PR1 as one migration, `drizzle/0009_drive_knowledge.sql`: Postgres allows `ADD VALUE` in a transaction when the new value isn't used before commit, and this migration doesn't use it; Drizzle's migrator runs pending files in one transaction anyway, so a split wouldn't help.)_ Run `pnpm db:generate` and split the result into two named, additive migrations: `drizzle/NNNN_drive_kind.sql` (only `ALTER TYPE knowledge_source_kind ADD VALUE 'drive'`) and `drizzle/NNNN_drive_tables.sql` (enums, tables, CHECK). Keep the journal tags in sync
+- [x] T011 Add the `drive` kind to every closed kind union:
   - `SourceKind` and `kindForFile` in `lib/server/repos/knowledge.ts`;
   - `KnowledgeSource.kind` in `lib/types.ts`;
   - `CitationPartData.sourceKind` and its zod schema in `lib/chat/types.ts`;
@@ -105,9 +105,9 @@ A single Next.js app at the repo root:
 
   Run the existing ingestion and citation suites green
 
-- [ ] T012 Implement `lib/server/repos/drive.ts`: owner-scoped queries for every `drive_*` table, `ownerId` first (passes T004, T005)
-- [ ] T013 [P] Implement `lib/server/drive/types.ts` (supported types, skip reasons) and `lib/server/drive/recognize.ts` (passes T007, T008)
-- [ ] T014 Implement `lib/server/drive/client.ts` per contracts/drive-tools.md: `listRecent`, `searchByTitle`, `listChildren`, `listFolders`, `getMetadata`, `readContent` and `createFile`. Each checks its tool row, charges `tool_execution`, then calls `openSourceClient()` from `lib/server/mcp/oauth/sign-in.ts`, then `callToolWithTimeout()`, then `close()` in `finally`, with zod validation and error mapping (passes T006)
+- [x] T012 Implement `lib/server/repos/drive.ts`: owner-scoped queries for every `drive_*` table, `ownerId` first (passes T004, T005)
+- [x] T013 [P] Implement `lib/server/drive/types.ts` (supported types, skip reasons) and `lib/server/drive/recognize.ts` (passes T007, T008)
+- [x] T014 Implement `lib/server/drive/client.ts` per contracts/drive-tools.md: `listRecent`, `searchByTitle`, `listChildren`, `listFolders`, `getMetadata`, `readContent` and `createFile`. Each checks its tool row, charges `tool_execution`, then calls `openSourceClient()` from `lib/server/mcp/oauth/sign-in.ts`, then `callToolWithTimeout()`, then `close()` in `finally`, with zod validation and error mapping (passes T006)
 
 **Checkpoint**: the schema, repos and Drive client are green against the fake server.
 

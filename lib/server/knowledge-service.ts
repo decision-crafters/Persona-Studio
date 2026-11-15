@@ -233,7 +233,12 @@ export async function replaceSource(db: Db, ownerId: string, raw: unknown) {
     ownerId,
     source.id,
     "replace",
-    (s) => (s.kind === "url" ? "Use Refresh for URL sources" : null),
+    (s) =>
+      s.kind === "url"
+        ? "Use Refresh for URL sources"
+        : s.kind === "drive"
+          ? "Drive sources update from Google Drive (Check now)"
+          : null,
     { blobPath: p.data.blobPathname, byteSize: p.data.size },
   );
 }
