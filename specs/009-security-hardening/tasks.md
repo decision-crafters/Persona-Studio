@@ -326,8 +326,8 @@ These close rows with no new code. Each one updates the row's status in threat-m
 ## Phase 11: Polish & Cross-Cutting
 
 - [x] T079 [P] Run every quickstart row (S-V1–S-V11) and record the results with the date and commit in `specs/009-security-hardening/checklists/009-validation.md`.
-- [ ] T080 [P] Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write`: 009 → `implemented`, linking the threat model, review record and inventory; resolve Q8.
-- [ ] T081 Run `pnpm threat-model:status`. It must exit 0: no `open` rows, accepted rows signed, and `deferred to R11` rows (P7) listed but not blocking. The R12 release check runs it with `--release`, where deferred rows also block (SC-001). Then run `/speckit-roadmap-debrief`.
+- [x] T080 [P] Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write`: 009 → `implemented`, linking the threat model, review record and inventory; resolve Q8.
+- [x] T081 Run `pnpm threat-model:status`. It must exit 0: no `open` rows, accepted rows signed, and `deferred to R11` rows (P7) listed but not blocking. The R12 release check runs it with `--release`, where deferred rows also block (SC-001). Then run `/speckit-roadmap-debrief`. _(Done 2026-11-15: exit 0, rows=77 closed=74 accepted=2 open=0 deferred=1; the deferred row is L2, to R12 (P7 closed), shown as a count; `--release` blocks on L2. Debrief: `roadmap-reviews/debrief-2026-11-15T0220.md`, proceed with updates.)_
 
 ---
 

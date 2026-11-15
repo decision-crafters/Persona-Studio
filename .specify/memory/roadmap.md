@@ -1,6 +1,35 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.17.0 → 1.17.1
+Bump rationale: PATCH. A status transition: 009 implemented → verified (owner agreement
+2026-11-15, after the debrief and a consistent verify-readiness check).
+
+Changes this revision:
+  - 009: status → verified; a "Verified (2026-11-15)" note
+  - R12 row: "009 (verified)"
+
+Specs affected: 009, R12 (012's dependency on 009 is now satisfied)
+Open questions added/resolved: none
+
+Previous revisions: 1.17.0 (2026-11-15) 009 implemented, Q8 resolved. Before that:
+Version change: 1.16.0 → 1.17.0
+Bump rationale: MINOR. A material scope clarification and a resolved open question: 009's
+Outcome and Scope now say the public-release half (rows deferred to R12, L2 history) is
+checked by R12's `--release` gate, following the 2026-11-15 L2 decision; Q8 resolved. Plus
+the status transition 009 in-progress → implemented (009 T080, after T081 and the debrief).
+
+Changes this revision:
+  - 009: status → implemented; Outcome and Scope (in) wording (debrief F1, F2); an
+    "Implemented (2026-11-15)" note linking the debrief, threat model, review record,
+    removal checks, validation checklist and inventory
+  - Q8: resolved (review record says `passed`, debrief F3)
+  - R12 row: "009 (implemented)"
+
+Specs affected: 009, R12
+Open questions added/resolved: Q8 resolved
+
+Previous revisions: 1.16.0 (2026-11-15) L2 deferred to R12, 012 T065. Before that:
 Version change: 1.15.7 → 1.16.0
 Bump rationale: MINOR. A changed decision on a release-gate row: 009's threat-model row L2
 (private history published) is deferred to R12 by the owner (2026-11-15), following the
@@ -582,7 +611,7 @@ Owner is the accountable party; the reviewer approves stage exit.
 | R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)                     | R2–R5            | Implementer (review: Tosin) | done        |
 | R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)          | R3, 009 review   | Implementer (review: Tosin) | done        |
 | R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (in progress; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | in-progress |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (in progress)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                              | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
 | R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms                                | 002 (not yet specced)                       | R6               | Implementer (review: Tosin) | planned     |
 | R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                     | R7               | —                           | undecided   |
 | R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                   | R3               | Implementer (review: Tosin) | planned     |
@@ -1140,16 +1169,19 @@ for R12; its arrangement is still open (Q11).
   approved. (A second suspected one, landing on the chat after consent, was not a bug: the
   logs show the callback returned to the Tools tab.)
 
-### 009 — Security hardening and release readiness [status: in-progress]
+### 009 — Security hardening and release readiness [status: verified]
 
 - **Description:** a written security review and threat model for the first public
   release, with a test for every risk, plus the release inventory and review record.
 - **Outcome:** write tools (R11) can be enabled and the foundation released with each
-  known risk either closed by a passing test or accepted by the owner in writing.
+  known risk either closed by a passing test or accepted by the owner in writing, for the
+  private phase; any public release also needs the rows deferred to R12 (L2, history)
+  closed, checked by `threat-model:status --release` (owner, 2026-11-15, see Q10).
 - **Scope (in):** outbound requests (SSRF, DNS rebinding, IP pinning), owner-only access,
   secret encryption and key rotation, approval and at-most-once rules for write tools,
   planted instructions in documents, tool results and memory, upload limits, deletion and
-  logging; file/history inventory and secrets scan; licence and dependency review.
+  logging; file/history inventory (history rewrite: R12, with L2) and secrets scan;
+  licence and dependency review.
 - **Scope (out):** service-specific connector configuration (R13); multi-user (005).
 - **Depends on:** 001 (R3 and R4).
 - **Governed by:** C-02, C-06, C-11, C-13.
@@ -1186,8 +1218,22 @@ for R12; its arrangement is still open (Q11).
   private, so the 009 check now exits 0, while the release check (`--release`) still blocks
   on L2 until the history rewrite before any public release. T079 is done: S-V1–S-V11
   recorded in `checklists/009-validation.md` (#79), with S-V6's chat-limit message fixed in
-  #80 (#81). Remaining: T081 (now runnable: status exits 0, then the debrief) and T080
-  (roadmap → `implemented`).
+  #80 (#81). ~~Remaining: T081 (now runnable: status exits 0, then the debrief) and T080
+  (roadmap → `implemented`).~~
+  **Implemented (2026-11-15, T081 and T080):** `pnpm threat-model:status` exits 0 (T081);
+  `--release` blocks on L2 as designed. Debrief:
+  [debrief-2026-11-15T0220](../../specs/009-security-hardening/roadmap-reviews/debrief-2026-11-15T0220.md)
+  (proceed with updates, no must-address; its wording findings F1–F3 are applied in this
+  revision). Evidence: [threat model](../../specs/009-security-hardening/threat-model.md),
+  [write-tool review record](../../specs/009-security-hardening/reviews/write-tools.md),
+  [removal checks](../../specs/009-security-hardening/reviews/removal-checks.md),
+  [validation S-V1–S-V11](../../specs/009-security-hardening/checklists/009-validation.md),
+  the release inventory (`pnpm release:inventory`, `release/inventory.md`) and the CI
+  security workflow. Tasks 88/88. Q8 resolved.
+  **Verified (2026-11-15, owner):** recorded after the debrief and a consistent
+  verify-readiness check (tasks 88/88, dependency 001 satisfied, no diagnostics). Verified
+  covers the private phase; R12's `--release` check still blocks on L2 until the history
+  rewrite before any public release.
 
 ### Research and writing
 
@@ -1325,10 +1371,12 @@ for R12; its arrangement is still open (Q11).
 - **Q7** — Under C-11, a search tool without `readOnlyHint` (007 relies on a run grant for
   those) would be locked off. Does 007 wait for R11, or does the owner mark such a search
   tool read-only after review? Decide before 007 tasks are generated.
-- **Q8** — Where does the security review that gates R11 live, and who writes it?
+- ~~**Q8** — Where does the security review that gates R11 live, and who writes it?
   **Proposed:** in `specs/009-security-hardening` (R12); the author is not its reviewer.
   **Update 2026-11-07:** the record's home is `specs/009-security-hardening/reviews/write-tools.md`
-  (009 task T078). Q8 resolves when that record says `passed`.
+  (009 task T078). Q8 resolves when that record says `passed`.~~ **Resolved (recorded
+  2026-11-15, 009 T080):** `reviews/write-tools.md` has said `passed` since 2026-11-07,
+  with the owner's comment reviews of #27 and #29 as the non-author review (Q14).
 - ~~**Q9** — What is in the first public release?~~ **Resolved 2026-11-06 (owner):** grounded
   single-persona chat with citations, saved chats, memory, MCP tools with approval cards
   including write tools (R11, gated on the 009 review), docs and synthetic examples. Rooms,
@@ -1384,4 +1432,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.16.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.17.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
