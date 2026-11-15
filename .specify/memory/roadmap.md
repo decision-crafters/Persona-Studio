@@ -9,10 +9,10 @@ as indexed knowledge).
 Changes this revision:
   - Q11: resolved (owner, 2026-11-15)
   - R13: gate met; stage row undecided → planned
-  - 006: undecided → planned; description, outcome, scope in/out, dependencies (001, 010),
-    governing rules, notes
+  - 006: undecided → planned → specced; description, outcome, scope in/out, dependencies
+    (001, 010), governing rules, spec dir, notes (FR-010 owner decision)
 
-Specs affected: 006 (roadmap only; spec next), R13
+Specs affected: 006 (roadmap and new spec), R13
 Open questions added/resolved: Q11 resolved
 
 Previous revisions: 1.18.0 (2026-11-15) C-08 amended, 007 tasks and US5. Before that:
@@ -1177,7 +1177,7 @@ for R12; its arrangement is still open (Q11).
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: planned]
+### 006 — Workspace knowledge sources [status: specced]
 
 - **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
   Google Drive files and folders as indexed, cited persona knowledge, not only as live
@@ -1198,10 +1198,16 @@ for R12; its arrangement is still open (Q11).
 - **Depends on:** 001 (US3), 010 (OAuth sign-in for tool sources).
 - **Governed by:** C-02, C-06, C-13; Q12 (no service presets in code: Drive is a tool
   source configured by the owner).
+- **Spec dir:** specs/006-workspace-knowledge-sources/
 - **Notes:** In 001 these are reachable only through live tools (spec.md clarification, V9).
   **Planned 2026-11-15 (owner):** Drive first, as indexing; the owner has a project that
   needs it. Generic Drive support lives in this repo; the downstream organization's configuration
-  lives in the private copy (R13). Next: `/speckit-specify`.
+  lives in the private copy (R13). ~~Next: `/speckit-specify`.~~
+  **Specced 2026-11-15:** [spec](../../specs/006-workspace-knowledge-sources/spec.md), 4
+  stories (add files P1, keep in step P1, folders P2, live Drive check P3), FR-001–FR-018,
+  SC-001–SC-007. Owner decision: files that appear later in a selected folder are proposed
+  and wait for confirmation (FR-010). Lifts 001 FR-007's "live tools only" for Drive; Drive
+  links stay refused as web sources. Next: `/speckit-plan`.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
