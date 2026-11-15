@@ -1,6 +1,17 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   driveCheckSettings,
@@ -426,6 +437,98 @@ export async function upsertCheckSettings(
     })
     .returning();
   return row ?? null;
+}
+
+/**
+ * Claims a persona's check lease (contracts/check-engine.md): succeeds only when no
+ * unexpired lease is held. Returns whether this caller holds it now.
+ */
+export async function claimCheckLease(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+  now: Date,
+  leaseMs: number,
+) {
+  const rows = await db
+    .update(driveCheckSettings)
+    .set({ leaseUntil: new Date(now.getTime() + leaseMs) })
+    .where(
+      and(
+        eq(driveCheckSettings.ownerId, ownerId),
+        eq(driveCheckSettings.personaId, personaId),
+        or(
+          isNull(driveCheckSettings.leaseUntil),
+          lt(driveCheckSettings.leaseUntil, now),
+        ),
+      ),
+    )
+    .returning({ personaId: driveCheckSettings.personaId });
+  return rows.length > 0;
+}
+
+/** Releases the lease and sets the next automatic check (NULL when checking is off). */
+export async function releaseCheckLease(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+  nextCheckAt: Date | null,
+) {
+  await db
+    .update(driveCheckSettings)
+    .set({
+      leaseUntil: null,
+      nextCheckAt: sql`case when ${driveCheckSettings.autoCheck} then ${nextCheckAt}::timestamptz else null end`,
+    })
+    .where(
+      and(
+        eq(driveCheckSettings.ownerId, ownerId),
+        eq(driveCheckSettings.personaId, personaId),
+      ),
+    );
+}
+
+/**
+ * Personas due for an automatic check, oldest first, across owners (the tick runs for
+ * the deployment, like 012's due schedules). Each row carries its owner for scoping.
+ */
+export async function listDueDriveChecks(db: Db, now: Date, limit: number) {
+  return db
+    .select({
+      ownerId: driveCheckSettings.ownerId,
+      personaId: driveCheckSettings.personaId,
+    })
+    .from(driveCheckSettings)
+    .where(
+      and(
+        eq(driveCheckSettings.autoCheck, true),
+        lte(driveCheckSettings.nextCheckAt, now),
+        or(
+          isNull(driveCheckSettings.leaseUntil),
+          lt(driveCheckSettings.leaseUntil, now),
+        ),
+      ),
+    )
+    .orderBy(asc(driveCheckSettings.nextCheckAt))
+    .limit(limit);
+}
+
+/** Marks checks left `running` by a crash as failed ("Interrupted"). */
+export async function failStrandedChecks(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+) {
+  await db
+    .update(driveChecks)
+    .set({ outcome: "failed", reason: "Interrupted", finishedAt: new Date() })
+    .where(
+      and(
+        eq(driveChecks.ownerId, ownerId),
+        eq(driveChecks.personaId, personaId),
+        eq(driveChecks.outcome, "running"),
+      ),
+    );
 }
 
 export async function insertCheck(

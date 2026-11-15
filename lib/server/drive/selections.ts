@@ -27,6 +27,7 @@ import {
   type DriveSession,
 } from "./client";
 import { createDriveSource, readDriveText } from "./index-file";
+import { ensureCheckSettings } from "./status";
 import { DRIVE_REQUIRED_READ_TOOLS, isDriveToolSource } from "./recognize";
 import { driveFileSupport, isDriveFolder } from "./types";
 
@@ -284,6 +285,7 @@ export async function addDriveFiles(
       title: file.title,
     });
     await addSelectionFile(db, ownerId, selection.id, created.id);
+    await ensureCheckSettings(db, ownerId, input.personaId);
     added.push({ fileId, sourceId: created.id });
     active.add(fileId);
   };

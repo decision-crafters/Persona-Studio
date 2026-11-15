@@ -47,6 +47,8 @@ export type TickSummary = {
   paused: number;
   dispatched: number;
   deliveriesRetried: number;
+  /** 006: Drive checks run this tick. */
+  driveChecks: number;
 };
 
 export async function runTick(
@@ -68,6 +70,7 @@ export async function runTick(
     paused: 0,
     dispatched: 0,
     deliveriesRetried: 0,
+    driveChecks: 0,
   };
   const now = clock();
 
@@ -112,6 +115,14 @@ export async function runTick(
     summary.deliveriesRetried = await retryDeliveries(db, now);
   } catch (e) {
     logError("schedules.delivery", e);
+  }
+
+  // 6. 006: Drive checks that are due (at most two personas a tick, each with a lease).
+  try {
+    const { runDueDriveChecks } = await import("../drive/check");
+    summary.driveChecks = await runDueDriveChecks(db, { now: () => now });
+  } catch (e) {
+    logError("drive.tick", e);
   }
   return summary;
 }

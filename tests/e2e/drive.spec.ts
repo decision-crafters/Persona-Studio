@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addFakeDriveSource, createPersona, signIn } from "./helpers";
+import {
+  addFakeDriveSource,
+  createPersona,
+  fakeDrive,
+  signIn,
+} from "./helpers";
 
 /**
  * 006 US1 (T019; quickstart D1–D3): with no Drive source the Knowledge tab says to
@@ -8,6 +13,20 @@ import { addFakeDriveSource, createPersona, signIn } from "./helpers";
  * become ready, and a cited answer's source panel links back to the file in Drive.
  */
 test.describe.configure({ mode: "serial" });
+
+/** Set by the first test, used by the US2 test (serial). */
+let editorUrl = "";
+let chatUrl = "";
+
+/** The fake Drive's test-only control (tests/fake-mcp/server.ts `/__drive`). */
+async function driveControl(body: Record<string, unknown>) {
+  const res = await fetch(fakeDrive.url.replace(/\/mcp$/, "/__drive"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  expect(res.ok).toBe(true);
+}
 
 const READ_TOOLS = [
   "search_files",
@@ -34,6 +53,7 @@ test("add Drive files as knowledge and open a citation in Drive", async ({
   );
   await signIn(page);
   const editor = await createPersona(page, "Drive Keeper");
+  editorUrl = editor;
 
   // D1: no Drive source yet.
   await page.getByRole("button", { name: "Add from Google Drive" }).click();
@@ -110,4 +130,93 @@ test("add Drive files as knowledge and open a citation in Drive", async ({
     "href",
     "https://drive.google.com/file/d/docLighthouseLog01/view",
   );
+  chatUrl = page.url();
+});
+
+/**
+ * 006 US2 (T029; quickstart D4–D5): Check now picks up a change (the old citation says
+ * the source was updated), a file that lost access is removed with its reason and can be
+ * dismissed, an expired sign-in pauses without removing anything, and the daily check
+ * switch works by keyboard.
+ */
+test("keep Drive knowledge in step", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.skip(!editorUrl, "needs the persona from the first test");
+  await signIn(page);
+  await page.goto(editorUrl);
+  const drive = page.getByRole("region", { name: "Google Drive" });
+  await expect(drive.getByRole("button", { name: "Check now" })).toBeVisible();
+
+  // D4: a changed file becomes a new version.
+  await driveControl({
+    fileId: "docLighthouseLog01",
+    patch: {
+      text: "The keeper's log records that the lamp was relit on 9 June 1924.",
+      modifiedTime: "2026-11-03T09:00:00.000Z",
+    },
+  });
+  await drive.getByRole("button", { name: "Check now" }).click();
+  await expect(drive.getByRole("status")).toHaveText("Drive check finished.", {
+    timeout: 30_000,
+  });
+  await expect(drive.getByText(/1 updated/)).toBeVisible();
+  await page.goto(chatUrl);
+  await page
+    .getByRole("button", { name: /^Citation 1: Keeper's log/ })
+    .first()
+    .click();
+  await expect(
+    page.getByText("Source updated since this answer."),
+  ).toBeVisible();
+
+  // D5: an expired sign-in pauses; nothing is removed.
+  await page.goto(editorUrl);
+  await driveControl({ requireAuth: "Bearer rotated" });
+  try {
+    await drive.getByRole("button", { name: "Check now" }).click();
+    await expect(
+      drive.getByRole("alert").filter({ hasText: "sign in again" }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(
+      drive.getByRole("link", { name: "Open the Tools tab" }),
+    ).toBeVisible();
+    await expect(
+      page.locator(".source-row").filter({ hasText: "Orchard notes.txt" }),
+    ).toBeVisible();
+  } finally {
+    await driveControl({ requireAuth: "Bearer e2e-drive-token" });
+  }
+
+  // D5: a file that lost access is removed with its reason, then dismissed.
+  await driveControl({
+    fileId: "txtOrchardNotes01",
+    patch: { accessRemoved: true },
+  });
+  await drive.getByRole("button", { name: "Check now" }).click();
+  const removed = drive.getByRole("list", {
+    name: "Removed from Google Drive",
+  });
+  await expect(
+    removed.getByText(
+      /Orchard notes\.txt was removed: deleted in Drive or no longer shared/,
+    ),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.locator(".source-row").filter({ hasText: "Orchard notes.txt" }),
+  ).toHaveCount(0);
+  await noSeriousViolations(page, "Drive status");
+  await removed
+    .getByRole("button", { name: "Dismiss Orchard notes.txt" })
+    .click();
+  await expect(removed).toBeHidden();
+
+  // The daily check switch, by keyboard.
+  const daily = drive.getByRole("switch");
+  await daily.focus();
+  await page.keyboard.press("Space");
+  await expect(drive.getByRole("status")).toHaveText("Daily Drive check off.");
+  await expect(daily).not.toBeChecked();
 });

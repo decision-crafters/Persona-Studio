@@ -161,21 +161,21 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T026 [P] [US2] Write `tests/unit/drive-change-rules.test.ts` for the classifier:
+- [x] T026 [P] [US2] Write `tests/unit/drive-change-rules.test.ts` for the classifier:
   - newer `modifiedTime` → reindex;
   - `file_gone` → remove `deleted_or_unshared`;
   - a type that's no longer supported → remove `unsupported_now`;
   - `sign_in_needed`, drift or a missing tool source → pause;
   - `drive_limit` → partial;
   - a removal only ever after a completed listing or a `file_gone` (SC-004)
-- [ ] T027 [P] [US2] Write `tests/integration/drive-check-files.test.ts` (file selections, with an injectable clock):
+- [x] T027 [P] [US2] Write `tests/integration/drive-check-files.test.ts` (file selections, with an injectable clock):
   - a changed file gets a new version via `requeueSource` with `{blobPath, byteSize, title}`, and earlier citations keep their version (FR-008);
   - a renamed file keeps its source and updates its title;
   - a gone file is removed (source `deleted`, chunks gone, snapshot kept, `removed_reason` set);
   - an expired sign-in pauses the check and removes nothing (FR-011);
   - a 429 ends the check as `partial` and the next check resumes (FR-017);
   - counts are recorded in `drive_checks`
-- [ ] T028 [P] [US2] Write `tests/integration/drive-check-claims.test.ts`:
+- [x] T028 [P] [US2] Write `tests/integration/drive-check-claims.test.ts`:
   - the tick claims at most `DRIVE_CHECKS_PER_TICK = 2` due personas with a lease ("4 min");
   - a held lease makes `checkDriveNow` return `conflict`;
   - an expired lease is reclaimed, and the old check row is marked `failed` ("Interrupted");
@@ -183,7 +183,7 @@ A single Next.js app at the repo root:
   - `next_check_at` moves "24 h" after `complete` and "30 min" after `partial` or `paused`;
   - `setDriveAutoCheck(false)` clears `next_check_at` (FR-007);
   - `checkDriveNow` is charged to `drive_check`
-- [ ] T029 [P] [US2] Extend `tests/e2e/drive.spec.ts`:
+- [x] T029 [P] [US2] Extend `tests/e2e/drive.spec.ts`:
   - Check now after a fake change shows the new version and the old citation's "Source updated" (D4);
   - removing access shows the removed row with its reason, and dismissing it hides it;
   - an expired fake sign-in shows "Sign in again" with nothing removed (D5);
@@ -191,10 +191,10 @@ A single Next.js app at the repo root:
 
 ### Implementation
 
-- [ ] T030 [US2] Implement `runDriveCheck` in `lib/server/drive/check.ts` per contracts/check-engine.md, covering preflight, file selections, reindex, remove, budgets and finish. Leave the folder branch to T041 (passes T026, T027)
-- [ ] T031 [US2] Add step 6, "Drive checks", to `runTick` in `lib/server/schedules/tick.ts`: list due `drive_check_settings`, lease-claim at most 2, dispatch with `after()`, and add `driveChecks` to `TickSummary`. Wrap it in try/log like the other steps (passes T028)
-- [ ] T032 [US2] Implement `checkDriveNow`, `setDriveAutoCheck`, `getDriveStatus` and `dismissRemovedDriveSource` in `lib/server/actions/drive.ts`. Create a `drive_check_settings` row (`auto_check` default true, `next_check_at = now`) when a persona gets its first Drive source
-- [ ] T033 [US2] Add to `components/knowledge-panel.tsx`: the Drive status line (last check, outcome, pause reason with a "Sign in again" or "Accept changes" link to the Tools tab), "Check now", the auto-check switch, and removed Drive rows with their reason and a dismiss button. Polling continues while a check is `running` (passes T029)
+- [x] T030 [US2] Implement `runDriveCheck` in `lib/server/drive/check.ts` per contracts/check-engine.md, covering preflight, file selections, reindex, remove, budgets and finish. Leave the folder branch to T041 (passes T026, T027)
+- [x] T031 [US2] _(Done in PR3. The tick runs the due checks itself rather than dispatching them with `after()`: two checks with a 60 s budget each fit well inside the tick's 300 s. A new persona's first automatic check is due 24 h after its first Drive file.)_ Add step 6, "Drive checks", to `runTick` in `lib/server/schedules/tick.ts`: list due `drive_check_settings`, lease-claim at most 2, dispatch with `after()`, and add `driveChecks` to `TickSummary`. Wrap it in try/log like the other steps (passes T028)
+- [x] T032 [US2] Implement `checkDriveNow`, `setDriveAutoCheck`, `getDriveStatus` and `dismissRemovedDriveSource` in `lib/server/actions/drive.ts`. Create a `drive_check_settings` row (`auto_check` default true, `next_check_at = now`) when a persona gets its first Drive source
+- [x] T033 [US2] Add to `components/knowledge-panel.tsx`: the Drive status line (last check, outcome, pause reason with a "Sign in again" or "Accept changes" link to the Tools tab), "Check now", the auto-check switch, and removed Drive rows with their reason and a dismiss button. Polling continues while a check is `running` (passes T029)
 
 **Checkpoint**: US1 + US2 are the first releasable increment (MVP).
 

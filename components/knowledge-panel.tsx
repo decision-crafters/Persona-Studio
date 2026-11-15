@@ -25,6 +25,7 @@ import { listDriveToolSources } from "@/lib/server/actions/drive";
 import type { DriveToolSourceOption } from "@/lib/drive/types";
 import type { KnowledgeSource } from "@/lib/types";
 import { DrivePickerDialog } from "./drive/drive-picker-dialog";
+import { DriveStatus } from "./drive/drive-status";
 
 /**
  * G6 (T051): real knowledge ingestion for a saved persona. Files go to private Blob
@@ -347,6 +348,13 @@ export function KnowledgePanel({
         </p>
       )}
       {hint && <p role="note">{hint}</p>}
+      <DriveStatus
+        personaId={personaId}
+        hasDrive={sources.some(
+          (s) => s.kind === "drive" && s.status !== "deleted",
+        )}
+        onChanged={() => void reload()}
+      />
       {sources
         .filter((s) => s.status !== "deleted")
         .map((source) => (
