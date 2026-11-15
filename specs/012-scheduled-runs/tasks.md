@@ -209,7 +209,7 @@ message is the instructions, the reply cites [1], and the run is `completed` (qu
   Then `enqueueScheduledRun` in `lib/server/queue.ts` (inline `after()` with at most 3 concurrent, or the queue topic `scheduled-run`). (PR3)
 
 - [x] T019 _(Done in PR3: `lib/server/actions/schedules.ts`, all `withOwner`.)_ [US1] Add thin `withOwner` actions in `lib/server/actions/schedules.ts`: list, create, update, set enabled, delete, run now, list runs, count. Confirm `tests/integration/route-sweep.test.ts` discovers them as owner-only. (PR3)
-- [ ] T020 _(Optional, deferred: runs execute inside the tick's own invocation (`after()`) and a lost dispatch is retried by the next tick, so no queue consumer is needed yet.)_ [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
+- ~~T020~~ _(Not needed for 012, owner 2026-11-15; revisit only if scale requires a queue. Optional, deferred: runs execute inside the tick's own invocation (`after()`) and a lost dispatch is retried by the next tick, so no queue consumer is needed yet.)_ [P] [US1] Add the optional queue consumer `app/api/queues/scheduled-run/route.ts` (the knowledge-ingest pattern; payload `{ runId }` only) and list it in the route sweep next to knowledge-ingest. (PR3)
 
 **Checkpoint**: Run now works end to end from the server. The UI lands in Phase 8.
 
@@ -418,7 +418,7 @@ passes, `SCHEDULE_PREAPPROVAL_REVIEWED` stays `false` and every call pauses.
 
 ## Phase 9: User Story 6 — Group schedules (Priority: P3, deferred until R7)
 
-- [ ] T058 [US6] Covered by T004 and T014 for now: the schema allows `target_kind = 'room'` only with `room_id`, and the service accepts only `persona`. When R7 ships, a room spec adds the room target, its run execution and its UI. No other work in 012.
+- ~~T058~~ _(Moved to rooms, R7/002, owner 2026-11-15; 012 Scope (out) already excludes room schedules.)_ [US6] Covered by T004 and T014 for now: the schema allows `target_kind = 'room'` only with `room_id`, and the service accepts only `persona`. When R7 ships, a room spec adds the room target, its run execution and its UI. No other work in 012.
 
 ---
 
@@ -558,7 +558,7 @@ stops with "Goal met". Another never reports it and stops after run 3 (quickstar
 - [x] T062 _(Done 2026-11-12; SR-A1 is in 009's Accepted risks, signed by the owner in the PR #70 review; SR5–SR6 close with T048.)_ Move rows SR1–SR14 into `specs/009-security-hardening/threat-model.md` under "Scheduled runs", with status and tests. Ask the owner to sign SR-A1 (run lateness) as accepted. Run `pnpm threat-model:status`.
 - [x] T063 Run every quickstart scenario Q1–Q21 and record the results with the date and commit in `specs/012-scheduled-runs/checklists/validation.md`.
 - [x] T064 Live check on the owner's deployment (quickstart "Live check"). The owner sets `CRON_SECRET`. Record a once-schedule with the real model, then a tool approval from the inbox, in `specs/012-scheduled-runs/checklists/live-check.md`.
-- [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.
+- [x] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` (012 status per PR; R14 progress; the C-11 amendment recorded once T048 passes). Append a handoff log entry in `specs/001-grounded-persona-chat/handoff.md` with the new baselines.
 
 ---
 

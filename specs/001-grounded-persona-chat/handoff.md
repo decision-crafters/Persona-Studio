@@ -649,3 +649,11 @@ tool-permission behavior need a review from a maintainer other than the author
   (`tests/e2e/sign-out.spec.ts`). No sign-up by design: one owner per deployment (FR-029);
   accounts for other people are roadmap 005. Baselines: unit 295, integration 392, e2e 27
   passed (21 mobile skips).
+- 2026-11-15 · Claude Code (Opus 5.5) · 012 live check (T064) passed on production, both
+  parts (#84, #86; Relay [internal ref], clicks by OpenAI under the owner's grant): a
+  Vercel-scheduled run with a citation, and an approval-needed run approved from the Runs
+  inbox. Fixes from it: sign-out (#82), empty one-time date (#83), one citation chip per
+  source (#87). Roadmap 1.16.0: L2 deferred to R12 (owner, after the revised Q10), so
+  `pnpm threat-model:status` exits 0 for the private phase and `--release` still blocks on
+  L2; 012 T020 struck (not needed), T058 moved to rooms, T065 done (84/84). Next: 009 T081
+  (status exits 0, debrief), then T080 (009 → implemented); then 012's debrief.
