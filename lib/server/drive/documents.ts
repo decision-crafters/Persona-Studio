@@ -1,4 +1,5 @@
 import "server-only";
+import type { DriveDocumentProposalPartData } from "@/lib/chat/types";
 import { createHash } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -195,10 +196,7 @@ export async function prepareDriveDocument(
     originRef = input.messageId;
   } else body = input.text;
 
-  const sources = buildSourcesSection(entries);
-  const content = sources ? `${body}\n\n${sources}\n` : `${body}\n`;
-  const contentHash = createHash("sha256").update(content).digest("hex");
-  const row = await insertCreation(db, ownerId, {
+  const stored = await storeCreation(db, ownerId, {
     personaId: input.personaId,
     toolSourceId: input.toolSourceId,
     origin: input.origin,
@@ -207,11 +205,54 @@ export async function prepareDriveDocument(
       body,
       input.origin === "reply" ? "Persona reply" : "New document",
     ),
+    body,
+    entries,
+    status: "prepared",
+  });
+  return ok({
+    creationId: stored.id,
+    origin: input.origin,
+    title: stored.title,
+    parentId: null,
+    parentTitle: "My Drive",
+    docType: "doc",
+    content: stored.content,
+    sourceCount: stored.sourceCount,
+  });
+}
+
+/**
+ * Stores a creation's exact content (body plus its Sources section) with its sha256,
+ * for a later confirm to send unchanged (FR-020). Used by prepare (`prepared`) and by
+ * the persona's proposal tool (`proposed`).
+ */
+export async function storeCreation(
+  db: Db,
+  ownerId: string,
+  input: {
+    personaId: string;
+    toolSourceId: string;
+    origin: "reply" | "owner_text" | "persona_proposal";
+    originRef: string | null;
+    title: string;
+    body: string;
+    entries: SourceEntry[];
+    status: "prepared" | "proposed";
+  },
+) {
+  const sources = buildSourcesSection(input.entries);
+  const content = sources ? `${input.body}\n\n${sources}\n` : `${input.body}\n`;
+  const row = await insertCreation(db, ownerId, {
+    personaId: input.personaId,
+    toolSourceId: input.toolSourceId,
+    origin: input.origin,
+    originRef: input.originRef,
+    title: input.title,
     parentId: null,
     docType: "doc",
     contentBlobPath: "pending",
-    contentHash,
-    status: "prepared",
+    contentHash: createHash("sha256").update(content).digest("hex"),
+    status: input.status,
   });
   const contentBlobPath = `drive-docs/${ownerId}/${row.id}.md`;
   await getBlobStore().put(
@@ -220,18 +261,92 @@ export async function prepareDriveDocument(
     "text/markdown",
   );
   await setCreationContentPath(db, ownerId, row.id, contentBlobPath);
+  return {
+    id: row.id,
+    title: row.title,
+    content,
+    sourceCount: new Set(
+      input.entries.map((e) => `${e.sourceTitle}\u0000${e.location}`),
+    ).size,
+  };
+}
+
+const decideInput = z.object({
+  creationId: z.string().min(1),
+  decision: z.enum(["approve", "decline"]),
+});
+
+/**
+ * The owner's decision on a persona's proposal card (US5-3). Approve moves it
+ * `proposed → prepared` once and returns the preview for the save dialog, where the
+ * owner still confirms the name and folder; decline marks it `declined` and creates
+ * nothing. Either way it is decided at most once.
+ */
+export async function decideDriveDocumentProposal(
+  db: Db,
+  ownerId: string,
+  raw: unknown,
+): Promise<
+  ActionResult<
+    DriveDocumentPreviewDTO | { creationId: string; status: "declined" }
+  >
+> {
+  const p = decideInput.safeParse(raw);
+  if (!p.success) return fail("invalid_input", "Invalid input", p.error.issues);
+  const row = await getCreation(db, ownerId, p.data.creationId);
+  if (!row || row.origin !== "persona_proposal")
+    return fail("not_found", "Proposal not found");
+  if (p.data.decision === "decline") {
+    if (!(await claimCreation(db, ownerId, row.id, "proposed", "declined")))
+      return fail("conflict", "This proposal was already decided.");
+    return ok({ creationId: row.id, status: "declined" as const });
+  }
+  // Approving again before saving (the dialog was closed) reopens the same preview.
+  if (row.status !== "proposed" && row.status !== "prepared")
+    return fail("conflict", "This proposal was already decided.");
+  const stored = await getBlobStore().get(row.contentBlobPath);
+  const content = stored ? new TextDecoder().decode(stored.bytes) : null;
+  if (
+    content === null ||
+    createHash("sha256").update(content).digest("hex") !== row.contentHash
+  )
+    return fail("conflict", "The proposal changed after it was made.");
+  if (
+    row.status === "proposed" &&
+    !(await claimCreation(db, ownerId, row.id, "proposed", "prepared"))
+  )
+    return fail("conflict", "This proposal was already decided.");
+  const sources = content.split("\n## Sources\n").at(1) ?? "";
   return ok({
     creationId: row.id,
-    origin: input.origin,
+    origin: "persona_proposal" as const,
     title: row.title,
     parentId: null,
     parentTitle: "My Drive",
-    docType: "doc",
+    docType: "doc" as const,
     content,
-    sourceCount: new Set(
-      entries.map((e) => `${e.sourceTitle}\u0000${e.location}`),
-    ).size,
+    sourceCount: (sources.match(/^\d+\. /gm) ?? []).length,
   });
+}
+
+/** The decided status of persona proposals, so their cards show it after a reload. */
+export async function driveProposalStatuses(
+  db: Db,
+  ownerId: string,
+  ids: string[],
+): Promise<Map<string, DriveDocumentProposalPartData["status"]>> {
+  const out = new Map<string, DriveDocumentProposalPartData["status"]>();
+  for (const id of ids) {
+    const row = await getCreation(db, ownerId, id);
+    if (!row || row.origin !== "persona_proposal") continue;
+    out.set(
+      id,
+      row.status === "creating"
+        ? "prepared"
+        : (row.status as DriveDocumentProposalPartData["status"]),
+    );
+  }
+  return out;
 }
 
 const confirmInput = z.object({

@@ -9,6 +9,7 @@ import { settleRunForConversation } from "../schedules/settle";
 import { scheduledRunContext } from "../schedules/context";
 import { createRunNotesTool } from "../ai/run-notes-tool";
 import { createScheduleProposalTool } from "../schedules/proposals";
+import { createDriveProposalTool } from "../drive/propose-tool";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -461,6 +462,13 @@ export async function runChatTurn(
     conversationId: conversation.id,
     messageId: assistantId,
   });
+  // 006 US5-3: the persona may propose a Drive document; only the owner's approval and
+  // confirm create one. Offered only when a Drive source can create files.
+  const driveProposals = await createDriveProposalTool(db, ownerId, {
+    personaId: persona.id,
+    messageId: assistantId,
+    passages: retrieval.passages,
+  });
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
@@ -530,6 +538,7 @@ export async function runChatTurn(
             ...memory.tools,
             ...runNotes,
             ...scheduleProposals.tools,
+            ...driveProposals.tools,
           },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
@@ -595,6 +604,15 @@ export async function runChatTurn(
                 type: "data-schedule-proposal",
                 id: `schedule-proposal-${scheduleProposal.proposalId}`,
                 data: scheduleProposal,
+              });
+            const driveProposal = driveProposals.proposals.get(
+              chunk.toolCallId,
+            );
+            if (driveProposal)
+              writer.write({
+                type: "data-drive-document-proposal",
+                id: `drive-document-proposal-${driveProposal.creationId}`,
+                data: driveProposal,
               });
           }
         }

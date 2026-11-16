@@ -271,14 +271,14 @@ A single Next.js app at the repo root:
 
 ### Persona proposals (PR6, owner's Q14 review)
 
-- [ ] T051 [P] [US5] Write `tests/integration/drive-proposals.test.ts` with a scripted model:
+- [x] T051 [P] [US5] Write `tests/integration/drive-proposals.test.ts` with a scripted model:
   - `propose_drive_document` is offered only when the persona has a recognized Drive source with `create_file` not `off`;
   - calling it writes a `proposed` creation with the Sources section built on the server from the message's citations, and creates no file;
   - `decideDriveDocumentProposal` approve moves it to `prepared` and returns the preview; confirming then creates exactly one file;
   - decline marks it `declined` and creates nothing;
   - planted text can't change the title, folder or count (US5-3, FR-020)
-- [ ] T052 [US5] Implement the built-in tool in `lib/server/drive/propose-tool.ts` and register it in `lib/server/chat/tools.ts` next to `propose_memory`, plus `decideDriveDocumentProposal` in `lib/server/actions/drive.ts` (passes T051)
-- [ ] T053 [US5] Build `components/drive/drive-proposal-card.tsx`, rendered from `components/chat/message-item.tsx` like the memory proposal card: title, folder, full content, Approve (opens the save dialog prefilled) and Decline. Extend `tests/e2e/drive.spec.ts` with approve and decline. Record the owner's Q14 review on this PR
+- [x] T052 [US5] Implement the built-in tool in `lib/server/drive/propose-tool.ts` and register it in `lib/server/chat/tools.ts` next to `propose_memory`, plus `decideDriveDocumentProposal` in `lib/server/actions/drive.ts` (passes T051). Registered in `lib/server/chat/handle-chat.ts` beside `propose_schedule`, where the proposal tools are built per turn
+- [x] T053 [US5] Build `components/drive/drive-proposal-card.tsx`, rendered from `components/chat/message-item.tsx` like the memory proposal card: title, folder, full content, Approve (opens the save dialog prefilled) and Decline. Extend `tests/e2e/drive.spec.ts` with approve and decline. Record the owner's Q14 review on this PR. The card has no folder: the owner picks it in the save dialog (FR-020)
 
 ---
 

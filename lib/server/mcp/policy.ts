@@ -165,11 +165,19 @@ export const RECORD_RUN_NOTES_TOOL = "record_run_notes";
  */
 export const PROPOSE_SCHEDULE_TOOL = "propose_schedule";
 
+/**
+ * The internal Drive document proposal tool (006 US5, FR-019). It only writes a `proposed`
+ * creation; nothing is created in Drive until the owner approves the proposal card and
+ * confirms the save, which is its approval (Q14 review).
+ */
+export const PROPOSE_DRIVE_DOCUMENT_TOOL = "propose_drive_document";
+
 /** Built-in tools that need no card: they change nothing the owner hasn't seen. */
 const CARDLESS_TOOLS = new Set([
   PROPOSE_MEMORY_TOOL,
   RECORD_RUN_NOTES_TOOL,
   PROPOSE_SCHEDULE_TOOL,
+  PROPOSE_DRIVE_DOCUMENT_TOOL,
 ]);
 
 /**

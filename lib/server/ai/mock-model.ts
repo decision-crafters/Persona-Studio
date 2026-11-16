@@ -46,7 +46,8 @@ type MockToolResult = {
  * from it with the result's citation label, or acknowledges a decline or an error.
  * R4: when `propose_memory` is offered and the user states a preference ("I prefer …"),
  * it proposes remembering it. 012: "Schedule a check on {date}T{time}" proposes a
- * once-schedule with `propose_schedule`.
+ * once-schedule with `propose_schedule`. 006: "Propose a Drive document titled X" proposes
+ * one with `propose_drive_document`.
  */
 export function mockToolStep(
   prompt: MockPrompt,
@@ -70,6 +71,10 @@ export function mockToolStep(
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't propose that schedule."
           : "I've proposed a schedule. Accept the card if you'd like me to do that.";
+      if (r.toolName === "propose_drive_document")
+        return out?.type === "error-text" || out?.type === "error-json"
+          ? "I couldn't propose that document."
+          : "I've proposed a Drive document. Approve the card if you'd like to save it.";
       if (r.toolName === "propose_memory")
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't suggest remembering that."
@@ -109,6 +114,19 @@ export function mockToolStep(
         instructions: "Check the ferry timetable again.",
         cadence: { kind: "once", at: when },
         timeZone: "Europe/London",
+      },
+    };
+  // 006 T053 (e2e): "Propose a Drive document titled X" proposes one, citing passage 1.
+  const docTitle = /propose a drive document titled ([^."\\]+)/i
+    .exec(userText)?.[1]
+    ?.trim();
+  if (docTitle && tools?.some((t) => t.name === "propose_drive_document"))
+    return {
+      kind: "call",
+      toolName: "propose_drive_document",
+      input: {
+        title: docTitle,
+        content: "The keeper relit the lamp after the storm [1].",
       },
     };
   // 012 T080 (e2e): a scheduled run told to "Report the goal met" reports it, which stops

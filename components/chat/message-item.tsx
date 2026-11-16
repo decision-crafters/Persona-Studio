@@ -16,6 +16,7 @@ import type { ToolDecision } from "@/lib/tool-calls";
 import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
 import { ScheduleProposalCard } from "./schedule-proposal-card";
+import { DriveProposalCard } from "@/components/drive/drive-proposal-card";
 import { splitMarkers, uniqueCitations } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
@@ -156,6 +157,14 @@ export function MessageItem({
                 kind: "schedule";
                 key: string;
                 part: Extract<MessagePart, { type: "data-schedule-proposal" }>;
+              }
+            | {
+                kind: "drive";
+                key: string;
+                part: Extract<
+                  MessagePart,
+                  { type: "data-drive-document-proposal" }
+                >;
               };
           const blocks: Block[] = [];
           message.parts.forEach((part, i) => {
@@ -184,6 +193,8 @@ export function MessageItem({
                 key: part.data.proposalId,
                 part,
               });
+            else if (part.type === "data-drive-document-proposal")
+              blocks.push({ kind: "drive", key: part.data.creationId, part });
           });
           const statusNode =
             streaming || status === "stopped" || status === "failed" ? (
@@ -266,6 +277,14 @@ export function MessageItem({
                     </p>
                   );
                 }
+                if (b.kind === "drive")
+                  return (
+                    <DriveProposalCard
+                      key={b.key}
+                      proposal={b.part.data}
+                      persona={persona}
+                    />
+                  );
                 if (b.kind === "schedule")
                   return (
                     <ScheduleProposalCard
@@ -296,7 +315,8 @@ export function MessageItem({
                 message.parts.some(
                     (p) =>
                       p.type === "data-memory-proposal" ||
-                      p.type === "data-schedule-proposal",
+                      p.type === "data-schedule-proposal" ||
+                      p.type === "data-drive-document-proposal",
                   )
                 ? "From your conversation, not from this persona’s knowledge"
                 : "Not grounded in this persona’s knowledge"}
