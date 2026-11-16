@@ -1,6 +1,35 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.20.1 → 1.21.0
+Bump rationale: MINOR. A new owner sequencing decision for the private phase (002/R7
+Rooms is the next major stream after 006 closes), a recorded follow-up (the
+memory-proposal concurrent-call gap as its own Q14 PR), and stale-fact corrections.
+No recorded decision was reversed. Q9's first-public-release scope is unchanged;
+R12's remaining public checks still wait on the demand gate (Q10).
+
+Changes this revision:
+  - Private-phase priority (owner, 2026-11-16): after 006 closes, Rooms (002, R7) is
+    the next major stream. Order recorded: (1) close 006 (#103, owner live check
+    L1–L11, T065); (2) memory-proposal concurrent-call gap as its own Q14 PR;
+    (3) 002/R7 Rooms; then R15 after Q16/Q17; 007/R9 after Q7 and the T001/T003
+    package approval; 011; 008; 003; 004; 005; R13 private copy; R12 remainder when
+    the demand gate is met. Spec 013 stays unassigned until the owner approves one
+    contested proposal, in approval order.
+  - 006 notes: PR6 (#102) merged (T001–T053); #103 is open with a Q14 review on #103
+    itself; remaining work after #103 is the owner live check and T065.
+  - R8 row: workspace knowledge / 006 struck from the later-phases grouping (006 is
+    already in-progress and depends on 001 and 010, not R7).
+  - Stale wording: Q11 marked resolved in the Q10 sequencing paragraph, the early R13
+    paragraph, and Q10's "still open" list (Q11 was resolved 2026-11-15); R12 progress
+    notes a Deploy button is already in the README; 011 notes no longer say 007
+    depends on 011; Q7 notes that 007 tasks already exist (the question stays open).
+
+Specs affected: 006 (notes only; still in-progress), 002 (sequencing only; still
+planned). R7, R8, R12, R13, 011, Q7, Q10 wording. No item status changes.
+Open questions added/resolved: none
+
+Previous revisions: 1.20.1 (2026-11-15) 006 PR2–PR5 notes. Before that:
 Version change: 1.20.0 → 1.20.1
 Bump rationale: PATCH. A progress note on an in-progress item; no status, scope or
 decision changes.
@@ -703,24 +732,24 @@ the active spec is [`specs/001-grounded-persona-chat/handoff.md`](../../specs/00
 
 Owner is the accountable party; the reviewer approves stage exit.
 
-| ID  | Objective (one line)                                                                                     | Spec / tasks                             | Depends on       | Owner                       | Status      |
-| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------- | --------------------------- | ----------- |
-| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                   | 001 Setup + Foundational (T001–T031)     | —                | Implementer (review: Tosin) | done        |
-| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                       | 001 US1 (T032–T061)                      | R0               | Implementer (review: Tosin) | done        |
-| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                    | 001 US2 (T062–T070, T119)                | R1               | Implementer (review: Tosin) | done        |
-| R3  | Live MCP read tools, every call behind an approval card (C-11)                                           | 001 US3 (T071–T087)                      | R1               | Implementer (review: Tosin) | done        |
-| R4  | Private memory the user controls (propose, accept, edit, delete)                                         | 001 US4 (T088–T097)                      | R1               | Implementer (review: Tosin) | verified    |
-| R5  | Quick create, import/export, versions view, hard delete                                                  | 001 US5 (T098–T104, T118, T120, T121)    | R1               | Implementer (review: Tosin) | done        |
-| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                | 001 Phase 8 (T105–T117)                  | R2–R5            | Implementer (review: Tosin) | done        |
-| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                   | 001 FR-022/023, SC-004 (T122–T126)       | R3, 009 review   | Implementer (review: Tosin) | done        |
-| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks  | 012 (verified; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | done        |
-| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                | 009 (verified)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
-| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms; meetings are rooms            | 002 (not yet specced)                    | R6               | Implementer (review: Tosin) | planned     |
-| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, workspace knowledge | 003–006                                  | R7               | —                           | undecided   |
-| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                  | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
-| R10 | Book writing: chapters drafted from research or a story bible, every change approved                     | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
-| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                  | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | planned     |
-| R15 | Owner-approved email notifications for scheduled or manual runs (proposed)                               | none yet; number in approval order       | R14, 009 rows    | Tosin                       | undecided   |
+| ID  | Objective (one line)                                                                                         | Spec / tasks                             | Depends on       | Owner                       | Status      |
+| --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ---------------- | --------------------------- | ----------- |
+| R0  | Foundation: tooling, schema, owner sign-in, owner scoping, UI on mocks                                       | 001 Setup + Foundational (T001–T031)     | —                | Implementer (review: Tosin) | done        |
+| R1  | MVP part 1: create a persona, ingest knowledge, get a cited answer                                           | 001 US1 (T032–T061)                      | R0               | Implementer (review: Tosin) | done        |
+| R2  | MVP part 2: return to a conversation by its address, citations survive source changes                        | 001 US2 (T062–T070, T119)                | R1               | Implementer (review: Tosin) | done        |
+| R3  | Live MCP read tools, every call behind an approval card (C-11)                                               | 001 US3 (T071–T087)                      | R1               | Implementer (review: Tosin) | done        |
+| R4  | Private memory the user controls (propose, accept, edit, delete)                                             | 001 US4 (T088–T097)                      | R1               | Implementer (review: Tosin) | verified    |
+| R5  | Quick create, import/export, versions view, hard delete                                                      | 001 US5 (T098–T104, T118, T120, T121)    | R1               | Implementer (review: Tosin) | done        |
+| R6  | Polish: settings, accessibility, secrets test, mock removal, deploy check, quickstart run                    | 001 Phase 8 (T105–T117)                  | R2–R5            | Implementer (review: Tosin) | done        |
+| R11 | Write tools: write/unknown MCP tools behind approval, run at most once (first release)                       | 001 FR-022/023, SC-004 (T122–T126)       | R3, 009 review   | Implementer (review: Tosin) | done        |
+| R14 | Scheduled persona runs: unattended runs that pause for approval, inbox, continuity, goal mode, webhooks      | 012 (verified; 84/84, live check passed) | R6, R11          | Implementer (review: Tosin) | done        |
+| R12 | Open-source release gate: 009 security review, threat model, docs, examples, contributing                    | 009 (verified)                           | R4, R6, R11, R14 | Implementer (review: Tosin) | in-progress |
+| R7  | Rooms: group chat with several personas, per-tool-call approvals in rooms; meetings are rooms                | 002 (not yet specced)                    | R6               | Implementer (review: Tosin) | planned     |
+| R8  | Later phases: persona-to-persona runs, shared memory and soul evolution, multi-user, ~~workspace knowledge~~ | ~~003–006~~ 003–005                      | R7               | —                           | undecided   |
+| R9  | Research runs: a persona researches a question with web tools and returns a cited brief                      | 007 (specced and planned)                | R3               | Implementer (review: Tosin) | planned     |
+| R10 | Book writing: chapters drafted from research or a story bible, every change approved                         | 008 (specced, not planned)               | R9               | Implementer (review: Tosin) | planned     |
+| R13 | Private downstream fork for personal and multi-brand additions, outside the public repo                      | none in this repo (C-13)                 | Q11 (owner)      | Tosin                       | planned     |
+| R15 | Owner-approved email notifications for scheduled or manual runs (proposed)                                   | none yet; number in approval order       | R14, 009 rows    | Tosin                       | undecided   |
 
 R9 builds the durable run engine that 003 later reuses (C-10). R14 (added 2026-11-11, owner)
 comes before R12's remaining release checks, so the first release includes scheduled runs.
@@ -736,7 +765,18 @@ first release.
 **Revised 2026-11-11 (owner, Q10 interim):** the repo stays private and the public release
 waits for the demand gate. R12 still defines what a public release needs, but it is not
 scheduled. R13 (the private downstream version, built on this private repo) no longer waits
-for R12; its arrangement is still open (Q11).
+for R12; ~~its arrangement is still open (Q11).~~ Q11 was resolved 2026-11-15.
+
+**Revised 2026-11-16 (owner):** in this private phase, after 006 closes, the next major
+stream is Rooms (002, R7). Q9 still stands: rooms, research and books come after the first
+public release; that release is unscheduled under Q10, so private-phase work proceeds in
+this order: (1) close 006 (#103, the owner's live check L1–L11, T065); (2) the
+memory-proposal concurrent-call gap as its own Q14 PR; (3) 002/R7 Rooms (specify, then
+implement). Then: R15 after Q16 and Q17; 007/R9 Research after Q7 and the owner's approval
+of the T001/T003 packages; 011 Artifacts; 008 Book writing; 003; 004; 005; R13 (the
+private copy, already decided under Q11); R12's remaining public-release checks when the
+demand gate is met. Spec 013 is not assigned until the owner approves one of the
+contested proposals already under discussion, in approval order.
 
 ### R0 — Foundation
 
@@ -940,6 +980,10 @@ for R12; its arrangement is still open (Q11).
   the timed deploy (SC-011), the end-to-end release check, the landing demo and, last, the
   history rewrite. Under the revised Q10 (2026-11-11) the public release itself waits for
   the demand gate, so R12's final steps are not scheduled.
+- **Progress (2026-11-16):** a Deploy with Vercel button is already in the README; it is
+  documented as working once the repository is public, and Blob store setup is still
+  manual. Remaining unchanged: the full one-click path (001 T115), the timed deploy
+  (SC-011), the end-to-end release check, the landing demo and, last, the history rewrite.
 - **Scope (in):** R11 write tools, enabled only after the 009 review passes; generic MCP
   tool-source support and its docs (no service-specific presets); spec `specs/009-security-hardening` (spec, plan, tasks) with a threat model
   covering outbound requests (SSRF, DNS rebinding, connection IP pinning), owner sign-in and
@@ -1025,7 +1069,8 @@ for R12; its arrangement is still open (Q11).
 - **Revised 2026-11-11 (owner, Q10 interim):** R13 no longer waits for R12. The Decision
   Crafters version is built on this private repo now; the public release waits for the
   demand gate. The repository and sync arrangement is being planned with Grok Bot (relay
-  [internal ref]) and stays open under Q11. Release and security gates (009, C-13) still apply.
+  [internal ref]) ~~and stays open under Q11~~. Q11 was resolved 2026-11-15. Release and
+  security gates (009, C-13) still apply.
 - **Intent:** ~~after R12,~~ the owner may keep a private fork (for example on Bitbucket) for
   personal projects and several brands. It pulls from the public repo and adds private
   integrations on top of the public interfaces. It is not tied to a single brand. The
@@ -1320,9 +1365,16 @@ for R12; its arrangement is still open (Q11).
   #100 after merging it, in a recorded comment
   ([#100 comment](https://github.com/decision-crafters/Persona-Studio/pull/100#issuecomment-6897096160),
   2026-11-15); a post-merge review, recorded here as the non-author review for its
-  approval behaviour (pending additions wait for the owner's confirmation). PR6
-  (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review before
-  merge. Next: PR7 (US4 live check, threat rows, docs).
+  approval behaviour (pending additions wait for the owner's confirmation).
+  ~~PR6 (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review
+  before merge. Next: PR7 (US4 live check, threat rows, docs).~~ PR6 (#102, T051–T053)
+  merged 2026-11-15 (T001–T053). #103 (PR7, T054–T064: live-tools test, threat rows
+  DR1–DR10, docs) is open; the owner recorded a Q14 review on #103 itself
+  ([#103 comment](https://github.com/decision-crafters/Persona-Studio/pull/103#issuecomment-6905707414),
+  2026-11-15). Remaining after #103 merges: the owner's live check L1–L11 (T055) and T065
+  (roadmap → implemented, then debrief). **Follow-up (owner, 2026-11-16):** the
+  concurrent-call gap in the memory proposal tool is a separate PR with its own Q14
+  review, after #103.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1502,9 +1554,11 @@ for R12; its arrangement is still open (Q11).
 - **Scope (out):** sharing with other people (005); publishing; editing artifacts in place
   beyond creating a new version (_to be defined_ when specced).
 - **Depends on:** 001 (R11 write tools and storage).
-- **Notes:** Added 2026-11-07 (owner). 007 and 008 depend on it, so their data models
-  should leave room for artifacts. Not part of the first release unless the owner decides
-  otherwise. Spec dir to be created when specced.
+- **Notes:** Added 2026-11-07 (owner). ~~007 and 008 depend on it, so their data models
+  should leave room for artifacts.~~ 008 still plans to store chapters as artifacts; 007
+  does not depend on 011 (owner, 2026-11-15: 007 leaves an artifact hook by `run_id`).
+  Not part of the first release unless the owner decides otherwise. Spec dir to be
+  created when specced.
 
 ### 012 — Scheduled persona runs [status: verified]
 
@@ -1594,7 +1648,10 @@ for R12; its arrangement is still open (Q11).
 
 - **Q7** — Under C-11, a search tool without `readOnlyHint` (007 relies on a run grant for
   those) would be locked off. Does 007 wait for R11, or does the owner mark such a search
-  tool read-only after review? Decide before 007 tasks are generated.
+  tool read-only after review? ~~Decide before 007 tasks are generated.~~ **Follow-on
+  (2026-11-16):** 007 `tasks.md` already has 73 tasks (2026-11-15) and R11 has shipped;
+  the question itself is still open and should be answered before 007 implementation
+  starts.
 - ~~**Q8** — Where does the security review that gates R11 live, and who writes it?
   **Proposed:** in `specs/009-security-hardening` (R12); the author is not its reviewer.
   **Update 2026-11-07:** the record's home is `specs/009-security-hardening/reviews/write-tools.md`
@@ -1618,8 +1675,9 @@ for R12; its arrangement is still open (Q11).
   for a public release. The public open-core release is deferred, not abandoned: it waits
   for the demand gate (customers defined and found). If and when it goes public, the
   earlier mechanics still apply: keep this repo, rewrite its history last (owner's explicit
-  go for the force-push), and the owner approves the visibility change. Still open: Q11,
-  C-13's text, the written 009 hosting exception and the spend cap. **Follow-on
+  go for the force-push), and the owner approves the visibility change. Still open:
+  ~~Q11,~~ C-13's text, the written 009 hosting exception and the spend cap. (Q11 was
+  resolved 2026-11-15.) **Follow-on
   (2026-11-15, owner):** 009's threat-model row L2 (private history published) is
   **deferred to R12**: it blocks only the release check (`threat-model:status --release`),
   not 009, because it can't arise while the repo is private. The history rewrite stays the
@@ -1664,4 +1722,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.20.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.21.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-16
