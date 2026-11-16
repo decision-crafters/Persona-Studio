@@ -20,6 +20,11 @@ your database, your model provider.
 - **MCP tool sources, including OAuth.** Connect a remote MCP server with a header token or
   with "Sign in with {provider}" (OAuth with PKCE), with sign-out and revocation. See
   [Connecting MCP servers](docs/connecting-mcp-servers.md).
+- **Google Drive knowledge.** Add Drive files or folders to a persona's knowledge through
+  Google's Drive MCP server. Each addition waits for your confirmation, answers link back to
+  the file, and checks keep it in step as files change. You can also save replies as new
+  Drive documents, one confirmed file at a time; a persona can only propose one. See
+  [Google Drive](docs/connecting-mcp-servers.md#google-drive).
 - **Private memory you control.** Personas propose memories; nothing is saved until you
   accept it, and you can edit or delete any memory.
 - **Setup and portability.** Quick create, persona import and export

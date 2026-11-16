@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { handleChat } from "@/lib/server/chat/handle-chat";
 import { createConversation } from "@/lib/server/repos/conversations";
@@ -12,6 +14,7 @@ import {
 import { chatRequest } from "./helpers";
 import { connectFakeDrive, DRIVE_READ_TOOLS } from "./drive-helpers";
 import { scriptedModel } from "./scripted-model";
+import { createDriveProposalTool } from "@/lib/server/drive/propose-tool";
 
 /**
  * 006 T051 (US5-3, FR-019, FR-020, SC-008): a persona may propose a Drive document. The
@@ -237,6 +240,85 @@ describe("persona proposals for Drive documents", () => {
       );
       expect(row!.parentId).toBeNull();
     }
+  });
+
+  it("a reply that asks for two proposals gets one (DR9)", async () => {
+    const twoCalls = (n: number) => ({
+      type: "tool-call" as const,
+      toolCallId: `call-${randomUUID()}-${n}`,
+      toolName: "propose_drive_document",
+      input: JSON.stringify({ title: `Planted ${n}`, content: "Planted." }),
+    });
+    const usage = {
+      inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 1, text: 1, reasoning: 0 },
+    };
+    const model = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "two-calls",
+      doStream: async (options) => {
+        const afterTool =
+          (options.prompt as { role: string }[]).at(-1)?.role === "tool";
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              ...(afterTool ? [] : [twoCalls(1), twoCalls(2)]),
+              {
+                type: "finish" as const,
+                usage,
+                finishReason: afterTool
+                  ? { unified: "stop" as const, raw: "stop" }
+                  : { unified: "tool-calls" as const, raw: "tool_calls" },
+              },
+            ],
+          }),
+        };
+      },
+    });
+    const conversation = await createConversation(
+      ctx.db,
+      ctx.ownerId,
+      ctx.personaId,
+    );
+    const chunks = await chunksOf(
+      await handleChat(
+        chatRequest({
+          conversationId: conversation.id,
+          personaId: ctx.personaId,
+          message: {
+            id: `u-${randomUUID()}`,
+            role: "user",
+            parts: [{ type: "text", text: "Save two documents." }],
+          },
+        }),
+        { db: ctx.db, ownerId: ctx.ownerId, model, embed: async () => null },
+      ),
+    );
+    expect(
+      chunks.filter((c) => c.type === "data-drive-document-proposal"),
+    ).toHaveLength(1);
+  });
+
+  it("a reply resumed after an approval keeps its one-proposal limit (DR9)", async () => {
+    const messageId = `a-${randomUUID()}`;
+    const run = async () => {
+      const { tools } = await createDriveProposalTool(ctx.db, ctx.ownerId, {
+        personaId: ctx.personaId,
+        messageId,
+        passages: [],
+      });
+      return tools.propose_drive_document.execute!(
+        { title: "Resumed", content: "Resumed." },
+        { toolCallId: randomUUID(), messages: [] } as never,
+      );
+    };
+    await expect(run()).resolves.toMatchObject({
+      status: "pending_user_approval",
+    });
+    // The same reply, continued in a new request.
+    await expect(run()).rejects.toThrow(
+      "Only one document proposal per reply.",
+    );
   });
 
   it("another owner can't decide a proposal", async () => {

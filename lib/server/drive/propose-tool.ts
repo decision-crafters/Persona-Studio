@@ -3,7 +3,11 @@ import { tool, type ToolSet } from "ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
-import { driveFiles, knowledgeSources } from "../db/schema";
+import {
+  driveDocumentCreations,
+  driveFiles,
+  knowledgeSources,
+} from "../db/schema";
 import { PROPOSE_DRIVE_DOCUMENT_TOOL } from "../mcp/policy";
 import { listToolSources, listToolsForSource } from "../repos/tools";
 import { ToolCallError } from "../chat/tools";
@@ -88,6 +92,20 @@ export async function createDriveProposalTool(
   proposals: Map<string, DriveDocumentProposalPartData>;
 }> {
   const proposals = new Map<string, DriveDocumentProposalPartData>();
+  // Counted before any await: calls in one step run concurrently (DR9). A reply resumed
+  // after an approval card keeps its message id, so its earlier proposals count too.
+  let started = (
+    await db
+      .select({ id: driveDocumentCreations.id })
+      .from(driveDocumentCreations)
+      .where(
+        and(
+          eq(driveDocumentCreations.ownerId, ownerId),
+          eq(driveDocumentCreations.origin, "persona_proposal"),
+          eq(driveDocumentCreations.originRef, ctx.messageId),
+        ),
+      )
+  ).length;
   const source = await creatingDriveSource(db, ownerId, ctx.personaId);
   if (!source) return { tools: {}, proposals };
 
@@ -106,8 +124,9 @@ export async function createDriveProposalTool(
         ),
     }),
     execute: async ({ title, content }, { toolCallId }) => {
-      if (proposals.size >= MAX_DRIVE_PROPOSALS_PER_REPLY)
+      if (started >= MAX_DRIVE_PROPOSALS_PER_REPLY)
         throw new ToolCallError("Only one document proposal per reply.");
+      started++;
       const entries = await sourcesFor(db, ownerId, content, ctx.passages);
       const stored = await storeCreation(db, ownerId, {
         personaId: ctx.personaId,

@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.20.1 → 1.20.2
+Bump rationale: PATCH. A progress note on an in-progress item.
+
+Changes this revision:
+  - 006: notes record PR6 (#102) merged and the owner's post-merge Q14 review of it (a
+    recorded comment on #101's thread naming #102's behaviour); PR7 progress
+
+Specs affected: 006 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.20.1 (2026-11-15) 006 notes, #100 Q14. Before that:
 Version change: 1.20.0 → 1.20.1
 Bump rationale: PATCH. A progress note on an in-progress item; no status, scope or
 decision changes.
@@ -1320,9 +1331,14 @@ for R12; its arrangement is still open (Q11).
   #100 after merging it, in a recorded comment
   ([#100 comment](https://github.com/decision-crafters/Persona-Studio/pull/100#issuecomment-6897096160),
   2026-11-15); a post-merge review, recorded here as the non-author review for its
-  approval behaviour (pending additions wait for the owner's confirmation). PR6
+  approval behaviour (pending additions wait for the owner's confirmation). ~~PR6
   (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review before
-  merge. Next: PR7 (US4 live check, threat rows, docs).
+  merge. Next: PR7 (US4 live check, threat rows, docs).~~ PR6 (#102, persona proposals)
+  merged: T051–T053. **Q14:** the owner's post-merge review of #102 is a recorded comment
+  posted on #101's thread; its text names #102's behaviour (propose, approve, Save)
+  ([comment](https://github.com/decision-crafters/Persona-Studio/pull/101#issuecomment-6905357684),
+  2026-11-16). PR7: threat rows DR1–DR10 closed with removal checks; the live check
+  (L1–L11, owner) and its results (T056, T057's date) remain.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1664,4 +1680,4 @@ for R12; its arrangement is still open (Q11).
 
 ---
 
-**Version**: 1.20.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-15
+**Version**: 1.20.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-16

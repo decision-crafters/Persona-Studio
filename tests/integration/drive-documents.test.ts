@@ -144,6 +144,22 @@ describe("Save to Drive", () => {
     expect(creates().length - before).toBe(1);
   });
 
+  it("two concurrent confirms create one file (DR5)", async () => {
+    const prepared = await prepareReply();
+    if (!prepared.ok) throw new Error(prepared.error.message);
+    const before = creates().length;
+    const results = await Promise.all(
+      [1, 2].map(() =>
+        confirmDriveDocument(ctx.db, ctx.ownerId, {
+          creationId: prepared.data.creationId,
+          title: "Raced",
+        }),
+      ),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(creates().length - before).toBe(1);
+  });
+
   it("makes a new file even when the title exists, changing nothing else", async () => {
     const existing = new Map(
       [...ctx.fake.drive!.files.entries()].map(([k, v]) => [k, { ...v }]),
@@ -165,8 +181,18 @@ describe("Save to Drive", () => {
     expect(notes).toHaveLength(2);
     for (const [id, file] of existing)
       expect(ctx.fake.drive!.files.get(id)).toEqual(file);
-    // create_file is the only write tool ever sent (SC-008).
+    // create_file is the only write tool ever sent (SC-008), and its arguments never
+    // name an existing file (DR7).
     expect(ctx.fake.calls.filter((c) => c.name === "copy_file")).toEqual([]);
+    for (const c of ctx.fake.calls.filter((c) => c.name === "create_file"))
+      for (const key of Object.keys(c.arguments ?? {}))
+        expect([
+          "title",
+          "parentId",
+          "contentMimeType",
+          "textContent",
+          "disableConversionToGoogleType",
+        ]).toContain(key);
   });
 
   it("records a failure and never retries it", async () => {

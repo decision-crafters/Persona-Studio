@@ -37,8 +37,11 @@ The consumer (`app/api/queues/knowledge-ingest/route.ts`) is already in the app 
 ## Scheduled runs
 
 Personas can run on a schedule (spec 012). A scheduler calls one route, the **tick**, every 15
-minutes. The tick starts the runs that are due, expires approvals past their deadline, and
-retries webhook deliveries that failed.
+minutes. The tick starts the runs that are due, expires approvals past their deadline,
+retries webhook deliveries that failed, and runs the daily Google Drive knowledge checks
+(spec 006). Drive needs no environment variables of its own: it connects as a tool source
+from the persona's Tools tab. Without the tick, **Check now** in the Knowledge tab still
+works.
 
 ### Turn it on
 
