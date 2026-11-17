@@ -394,3 +394,30 @@ the control was disabled.
 | SR8 | `runForConversation` drops the `conversation_id` condition, so a resumed turn can settle another run (`repos/schedules.ts`) | `schedules-run.test.ts` (filter "unattended run") | 3 failed, including "answering one run's card finishes only that run" and "approving later runs … once" |
 | SR9 | `persona_schedules.persona_id` set to `ON DELETE no action` instead of cascade (`drizzle/0007_scheduled_runs.sql`)          | `schedules-repo.test.ts`, `deletion.test.ts`      | 1 failed: "deleting the persona removes its schedules, pre-approvals, runs and run conversations"       |
 | SR9 | `schedule_tool_preapprovals.tool_id` set to `ON DELETE no action` instead of cascade (`drizzle/0007_scheduled_runs.sql`)    | `schedules-repo.test.ts`, `deletion.test.ts`      | 1 failed: "removing a tool or its source removes its pre-approvals"                                     |
+
+### 2026-11-16, base `2fe36c1`, branch `006-pr7-live-check`
+
+006 PR7 (T063, T064): the Drive rows DR1–DR10. A script checksummed each touched file before
+and after each check, and each was identical (`lib/server/drive/selections.ts` `644dc81a…`,
+`check.ts` `a375f719…`, `change-rules.ts` `8884e497…`, `documents.ts` `f9ac9ecc…`,
+`client.ts` `ff1bd3e8…`, `propose-tool.ts` `3c2cc96b…`, then `0a31a0df…` for the DR9 rerun below, `lib/server/repos/drive.ts`
+`794c913d…`; these are the PR's pre-commit file states). Every named test passed before the control was disabled. The DR9 check
+found a real race first: two proposal calls in one step both passed the per-reply count, so
+the count now happens before any await. After the Doomer review, the count also includes
+proposals already stored for the reply, since a reply resumed after an approval card is a new
+request with the same message id; both DR9 checks were rerun on that version.
+
+| Row  | Control disabled                                                                   | Tests run                                                           | Result: failing tests                                                          |
+| ---- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| DR1  | A folder add no longer needs `confirm: true` (`drive/selections.ts`)               | `drive-folders.test.ts` (filter "needs confirm")                    | 1 failed: "needs confirm: true"                                                |
+| DR2  | A check indexes a new folder file straight away (`drive/check.ts`)                 | `drive-pending.test.ts` (filter "proposes a new file")              | 1 failed: "proposes a new file found by a check, without indexing it"          |
+| DR3  | An expired sign-in counts as a removal (`drive/change-rules.ts`)                   | `drive-check-files.test.ts` (filter "pauses on an expired sign-in") | 1 failed: "pauses on an expired sign-in and removes nothing"                   |
+| DR4  | A check calls `create_file` for a new folder file (`drive/check.ts`)               | `drive-read-only.test.ts`                                           | 1 failed: "adds, checks and confirms with read tools only"                     |
+| DR5  | Confirm skips the `prepared → creating` claim (`drive/documents.ts`)               | `drive-documents.test.ts` (filter "concurrent confirms")            | 1 failed: two concurrent confirms created two files                            |
+| DR6  | Confirm skips the content hash check (`drive/documents.ts`)                        | `drive-documents.test.ts` (filter "hash check")                     | 1 failed: "refuses content changed after preparing (hash check)"               |
+| DR7  | `create_file` is sent an existing file's id (`drive/client.ts`)                    | `drive-documents.test.ts` (filter "title exists")                   | 1 failed: "makes a new file even when the title exists, changing nothing else" |
+| DR8  | `getCreation` drops its owner condition (`repos/drive.ts`)                         | `drive-proposals.test.ts` (filter "another owner")                  | 1 failed: "another owner can't decide a proposal"                              |
+| DR9  | The per-reply proposal limit raised from 1 to 5 (`drive/propose-tool.ts`)          | `drive-proposals.test.ts` (filter "two proposals")                  | 1 failed: a reply that asked for two proposals got two                         |
+| DR9  | The count ignores proposals already stored for the reply (`drive/propose-tool.ts`) | `drive-proposals.test.ts` (filter "resumed after an approval")      | 1 failed: a reply resumed after an approval made a second proposal             |
+| DR10 | Saving ignores a turned-off `create_file` (`drive/documents.ts`)                   | `drive-documents.test.ts` (filter "create_file is off")             | 1 failed: "refuses when create_file is off"                                    |
+| DR10 | Model-free calls ignore the stored drift flag (`drive/client.ts`)                  | `drive-client.test.ts` (filter "off, drifted or missing")           | 1 failed: "refuses an off, drifted or missing tool before any call"            |

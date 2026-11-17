@@ -4,7 +4,7 @@ import { MockLanguageModelV4 } from "ai/test";
 
 /**
  * A test model that answers with `reply` and, when the named tool is offered, calls it with
- * `input` in the same step; after a tool result it says "Noted.". It records every prompt
+ * `input` in the same step; after a tool result it says "Noted." (or `opts.afterTool`). It records every prompt
  * and tool list it saw, so tests can check what a turn was told and offered.
  */
 const usage = {
@@ -15,6 +15,7 @@ const usage = {
 export function scriptedModel(
   reply: string,
   call?: { toolName: string; input: Record<string, unknown> },
+  opts: { afterTool?: string } = {},
 ) {
   const seen: { prompt: string; tools: string[] }[] = [];
   const model = new MockLanguageModelV4({
@@ -45,7 +46,7 @@ export function scriptedModel(
             {
               type: "text-delta" as const,
               id: "t",
-              delta: afterTool ? "Noted." : reply,
+              delta: afterTool ? (opts.afterTool ?? "Noted.") : reply,
             },
             { type: "text-end" as const, id: "t" },
             ...calls,
