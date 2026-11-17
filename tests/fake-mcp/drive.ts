@@ -28,6 +28,8 @@ export type FakeDriveFailure =
   | "rate_limited"
   | "quota"
   | "unavailable"
+  /** A 403 for every call, as when the account can't use Drive's MCP server. */
+  | "forbidden"
   | "text_unsupported"
   /** Answers with a result whose shape doesn't match Google's (tests validation). */
   | "malformed";
@@ -280,6 +282,8 @@ export function driveCall(
   if (state.fail === "quota")
     return toolError("Quota exceeded for quota metric 'Queries'.");
   if (state.fail === "unavailable") return toolError("Backend error.");
+  if (state.fail === "forbidden")
+    return toolError("Request had insufficient permissions (403).");
   if (state.fail === "malformed")
     return ok({ files: "not a list", fileContent: 42, id: null });
 

@@ -46,6 +46,7 @@ import {
 } from "./outbound";
 import { PersonaOAuthProvider, type StoredClient } from "./provider";
 import { revokeTokens, type RevokeOutcome } from "./revoke";
+import { narrowestScopes } from "./scopes";
 import {
   assertIssuerListed,
   canonicalResource,
@@ -87,7 +88,9 @@ function storedClient(row: OAuthClientRow): StoredClient {
 export type StartResult =
   | { kind: "redirect"; url: string }
   | { kind: "connected"; connectionId: string }
-  | { kind: "needs_client"; redirectUri: string; provider: string };
+  | { kind: "needs_client"; redirectUri: string; provider: string }
+  /** The server offers more than one scope: the owner chooses before signing in. */
+  | { kind: "choose_scopes"; advertised: string[]; suggested: string[] };
 
 function refused(e: unknown): ActionResult<never> | null {
   if (e instanceof OAuthRefusedError) return fail("invalid_input", e.message);
@@ -100,6 +103,8 @@ export async function startSignIn(
   sessionId: string,
   toolSourceId: string,
   outbound: OAuthOutboundOptions = {},
+  /** The scopes the owner chose; each must be one the server lists. */
+  chosenScopes?: readonly string[],
 ): Promise<ActionResult<StartResult>> {
   const source = await getToolSource(db, ownerId, toolSourceId);
   if (!source) return fail("not_found", "Tool source not found");
@@ -133,6 +138,27 @@ export async function startSignIn(
       return ok({ kind: "connected", connectionId: existing.id });
     }
 
+    // 006 live check (L1): request only what the owner chose, never every listed scope.
+    const advertised = [...new Set(resource.scopes_supported ?? [])];
+    let scope: string | undefined;
+    if (chosenScopes) {
+      const chosen = [...new Set(chosenScopes)];
+      if (!chosen.length || chosen.some((s) => !advertised.includes(s)))
+        return fail(
+          "invalid_input",
+          "Choose access from the list this server offers",
+        );
+      scope = chosen.join(" ");
+    } else if (advertised.length > 1) {
+      return ok({
+        kind: "choose_scopes",
+        advertised,
+        suggested: narrowestScopes(advertised),
+      });
+    } else if (advertised.length === 1) {
+      scope = advertised[0];
+    }
+
     const issuer = resource.authorization_servers[0];
     assertIssuerListed(issuer, resource);
     await validateAuthorizationServer(issuer, outbound).catch((e) => {
@@ -160,9 +186,7 @@ export async function startSignIn(
     try {
       result = await auth(provider, {
         serverUrl: source.url,
-        ...(resource.scopes_supported?.length
-          ? { scope: resource.scopes_supported.join(" ") }
-          : {}),
+        ...(scope ? { scope } : {}),
         fetchFn,
       });
     } catch (e) {
@@ -248,7 +272,12 @@ export async function saveManualClient(
   db: Db,
   ownerId: string,
   sessionId: string,
-  input: { toolSourceId: string; clientId: string; clientSecret?: string },
+  input: {
+    toolSourceId: string;
+    clientId: string;
+    clientSecret?: string;
+    scopes?: readonly string[];
+  },
   outbound: OAuthOutboundOptions = {},
 ): Promise<ActionResult<StartResult>> {
   const source = await getToolSource(db, ownerId, input.toolSourceId);
@@ -291,7 +320,7 @@ export async function saveManualClient(
       return fail("tool_source_unreachable", e.message);
     throw e;
   }
-  return startSignIn(db, ownerId, sessionId, source.id, outbound);
+  return startSignIn(db, ownerId, sessionId, source.id, outbound, input.scopes);
 }
 
 export type CallbackOutcome =

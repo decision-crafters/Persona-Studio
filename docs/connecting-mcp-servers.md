@@ -183,6 +183,11 @@ Docs: [tavily-mcp](https://github.com/tavily-ai/tavily-mcp).
    server's URL, then **Add and test**.
 2. If the server needs a sign-in, the Tools tab says so. Choose **Sign in with
    {provider}**.
+   - If the server offers more than one kind of access (scope), the Tools tab lists them
+     first. The narrowest are ticked: a broad scope is left unticked when a narrower
+     variant of it is offered (Google Drive: `drive.readonly` and `drive.file` are
+     ticked, full `drive` is not). Choose only what the persona needs, then **Continue
+     to sign in**.
 3. Approve access on the provider's page. You come back to the Tools tab with the source
    **Connected**, the access you granted, and every tool Off.
 4. Enable the tools you want, at "Needs approval".

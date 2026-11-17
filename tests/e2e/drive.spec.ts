@@ -115,6 +115,17 @@ test("add Drive files as knowledge and open a citation in Drive", async ({
     timeout: 20_000,
   });
   await expect(dialog.getByText("Already added").first()).toBeVisible();
+  // Searching stays in the dialog: it never submits the persona editor's form around it
+  // (live check, 2026-11-16: a search saved the persona and left the page).
+  const searchBox = dialog.getByLabel("Search Drive by file name");
+  await searchBox.fill("Orchard");
+  await searchBox.press("Enter");
+  await expect(dialog.getByLabel("Orchard notes.txt")).toBeVisible({
+    timeout: 20_000,
+  });
+  await dialog.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(dialog.getByLabel("Orchard notes.txt")).toBeVisible();
+  await expect(page).toHaveURL(/\/edit\?tab=knowledge$/);
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // A cited answer links back to Drive (FR-006).

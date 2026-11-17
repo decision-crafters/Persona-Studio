@@ -214,6 +214,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
       challenge: string;
       redirectUri: string;
       resource: string | null;
+      scope: string | null;
     }
   >();
   const notes = { ...DEFAULT_NOTES, ...options.notes };
@@ -287,7 +288,8 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
     });
   const redirects = (e: FakeOAuthEndpoint) => !!o?.redirectOn?.includes(e);
 
-  function issueTokens(family: string) {
+  /** `scope`: what the sign-in asked for (granted as asked), else every listed scope. */
+  function issueTokens(family: string, scope?: string | null) {
     const at = random("at");
     const rt = random("rt");
     access.set(at, {
@@ -301,7 +303,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
       token_type: "Bearer",
       expires_in: o?.expiresIn ?? 3600,
       refresh_token: rt,
-      scope: (o?.scopes ?? ["notes:read"]).join(" "),
+      scope: scope || (o?.scopes ?? ["notes:read"]).join(" "),
     });
   }
 
@@ -417,6 +419,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
           challenge: q.get("code_challenge")!,
           redirectUri,
           resource: q.get("resource"),
+          scope: q.get("scope"),
         });
         back.searchParams.set("code", code);
       }
@@ -461,7 +464,7 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
             code.challenge
         )
           return echo({ error: "invalid_grant" }, 400);
-        return issueTokens(random("family"));
+        return issueTokens(random("family"), code.scope);
       }
       if (form.get("grant_type") === "refresh_token") {
         const token = form.get("refresh_token") ?? "";
@@ -738,6 +741,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             oauth: {
               // FAKE_MCP_OAUTH_NO_REGISTRATION=1: the owner must enter a client (US4).
               registration: process.env.FAKE_MCP_OAUTH_NO_REGISTRATION !== "1",
+              // FAKE_MCP_OAUTH_SCOPES="a b c": the scopes listed (the owner chooses).
+              ...(process.env.FAKE_MCP_OAUTH_SCOPES
+                ? { scopes: process.env.FAKE_MCP_OAUTH_SCOPES.split(" ") }
+                : {}),
             },
           }
         : {}),

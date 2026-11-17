@@ -71,9 +71,13 @@ export async function setToolSourceAuthMethod(
 /**
  * 010 US1: starts an OAuth sign-in. Returns the provider's sign-in address (checked
  * server-side) for a top-level navigation, or "connected" when a sign-in for the same
- * server already exists, or "needs_client" when the owner must enter a client (US4).
+ * server already exists, "needs_client" when the owner must enter a client (US4), or
+ * "choose_scopes" when the server offers more than one scope and none were chosen.
  */
-export async function startOAuthSignIn(input: { toolSourceId: string }) {
+export async function startOAuthSignIn(input: {
+  toolSourceId: string;
+  scopes?: string[];
+}) {
   const s = await getOwnerSession();
   if (!s) return fail("unauthorized", "Sign in as the owner to continue");
   return core.startOAuthSignIn(
@@ -91,6 +95,7 @@ export async function saveOAuthClient(input: {
   toolSourceId: string;
   clientId: string;
   clientSecret?: string;
+  scopes?: string[];
 }) {
   const s = await getOwnerSession();
   if (!s) return fail("unauthorized", "Sign in as the owner to continue");

@@ -52,6 +52,9 @@ const MESSAGES: Record<DriveErrorCode, string> = {
   drive_unavailable: "Google Drive didn't answer. Try again later.",
 };
 
+const LISTING_REFUSED =
+  "Google Drive refused to list files. Check that this Google account can use Drive's MCP server, then sign in again.";
+
 export class DriveError extends Error {
   constructor(
     readonly code: DriveErrorCode,
@@ -278,7 +281,17 @@ export async function withDriveSession<T>(
     tool: string,
     args: Record<string, unknown>,
   ): Promise<DrivePage> => {
-    const page = parse(pageSchema, await call(tool, args), tool);
+    let payload: unknown;
+    try {
+      payload = await call(tool, args);
+    } catch (e) {
+      // A listing names no file, so "deleted or unshared" would mislead (live check L2).
+      // The code stays the same, so a check still treats it as removing nothing.
+      if (e instanceof DriveError && e.code === "file_gone")
+        throw new DriveError("file_gone", LISTING_REFUSED);
+      throw e;
+    }
+    const page = parse(pageSchema, payload, tool);
     return {
       files: page.files.map(toDriveFile),
       ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}),

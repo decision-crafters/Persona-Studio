@@ -227,6 +227,13 @@ describe("Drive client", () => {
     expect(await codeOf(session((s) => s.listRecent()))).toBe(
       "drive_unavailable",
     );
+    // A refused listing names no file, so it doesn't say "deleted or unshared"
+    // (live check L2); the code stays file_gone, so checks still remove nothing.
+    fake.drive!.fail = "forbidden";
+    const refused = await session((s) => s.listRecent()).catch((e) => e);
+    expect(refused).toMatchObject({ code: "file_gone" });
+    expect(refused.message).toMatch(/refused to list/);
+    expect(refused.message).not.toMatch(/deleted/);
     fake.drive!.fail = "malformed";
     expect(await codeOf(session((s) => s.listRecent()))).toBe(
       "drive_unexpected_response",

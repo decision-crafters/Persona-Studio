@@ -20,6 +20,7 @@ import {
 } from "./mcp/oauth/sign-in";
 import type { RevokeOutcome } from "./mcp/oauth/revoke";
 import { discoverResource } from "./mcp/oauth/metadata";
+import { MAX_SCOPE_LENGTH, MAX_SCOPES } from "./mcp/oauth/scopes";
 import { canonicalResource, SignInNeededError } from "./mcp/oauth/resource";
 import { permissionError, type ToolPermission } from "./mcp/policy";
 import type { ToolDefinition } from "./mcp/fingerprint";
@@ -447,6 +448,12 @@ async function signInNeeded(
   return "This server needs you to sign in";
 }
 
+/** Scopes the owner chose for a sign-in (006 live check, L1); checked against the server's list. */
+const scopesSchema = z
+  .array(z.string().min(1).max(MAX_SCOPE_LENGTH))
+  .max(MAX_SCOPES)
+  .optional();
+
 /**
  * Starts an OAuth sign-in (010 US1). When an existing sign-in for the same server was
  * attached instead, the source's tools are listed right away (all start "Off").
@@ -455,11 +462,21 @@ export async function startOAuthSignIn(
   db: Db,
   ownerId: string,
   sessionId: string,
-  input: { toolSourceId: string },
+  input: unknown,
 ): Promise<ActionResult<StartResult>> {
-  const parsed = z.object({ toolSourceId: z.string().min(1) }).safeParse(input);
-  if (!parsed.success) return fail("invalid_input", "Choose a tool source");
-  const r = await startSignIn(db, ownerId, sessionId, parsed.data.toolSourceId);
+  const parsed = z
+    .object({ toolSourceId: z.string().min(1), scopes: scopesSchema })
+    .safeParse(input);
+  if (!parsed.success)
+    return fail("invalid_input", "Choose a tool source and its access");
+  const r = await startSignIn(
+    db,
+    ownerId,
+    sessionId,
+    parsed.data.toolSourceId,
+    {},
+    parsed.data.scopes,
+  );
   if (r.ok && r.data.kind === "connected")
     await testToolSource(db, ownerId, { id: parsed.data.toolSourceId });
   return r;
@@ -529,6 +546,7 @@ const manualClientSchema = z.object({
     .max(1024)
     .refine((v) => !/[\r\n]/.test(v), "The secret can't contain line breaks")
     .optional(),
+  scopes: scopesSchema,
 });
 
 /** 010 US4: an owner-entered client, then the sign-in. The secret never comes back. */

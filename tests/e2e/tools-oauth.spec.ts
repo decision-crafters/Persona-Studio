@@ -113,6 +113,15 @@ test("OAuth tool source: a provider that needs a registered app (US4)", async ({
     .getByRole("button", { name: /^Sign in with/ })
     .click({ timeout: 20_000 });
 
+  // The server lists three scopes: the owner chooses, starting from the narrowest
+  // (006 live check: never every listed scope by default).
+  const access = source.getByRole("group", { name: "Access for Manual notes" });
+  await expect(access.getByLabel("notes", { exact: true })).not.toBeChecked();
+  await expect(access.getByLabel("notes:read")).toBeChecked();
+  await expect(access.getByLabel("notes:write")).toBeChecked();
+  await access.getByLabel("notes:write").uncheck();
+  await access.getByRole("button", { name: "Continue to sign in" }).click();
+
   const form = source.getByRole("group", { name: /^Registered app for/ });
   await expect(form.getByTestId("oauth-callback-address")).toHaveText(
     new RegExp(`/api/tools/oauth/callback$`),
@@ -135,6 +144,8 @@ test("OAuth tool source: a provider that needs a registered app (US4)", async ({
     name: "Tool source Manual notes",
   });
   await expect(connected.getByText("Connected", { exact: true })).toBeVisible();
+  // Only the chosen scope was requested and granted.
+  await expect(connected.getByText("· Access: notes:read")).toBeVisible();
   // The secret never reaches the page again.
   expect(await page.content()).not.toContain("e2e-manual-secret");
 });

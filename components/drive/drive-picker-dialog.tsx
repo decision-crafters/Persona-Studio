@@ -238,6 +238,9 @@ export function DrivePickerDialog({
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
+            // The dialog is portalled, but React still bubbles submit to the persona
+            // editor's form around it, which would save the persona and leave the page.
+            e.stopPropagation();
             setPath([]);
             setSearched(query.trim());
             void load({

@@ -61,6 +61,8 @@ export default defineConfig({
       env: {
         FAKE_MCP_OAUTH: "1",
         FAKE_MCP_OAUTH_NO_REGISTRATION: "1",
+        // More than one scope, so the owner chooses before signing in (006 live check).
+        FAKE_MCP_OAUTH_SCOPES: "notes notes:read notes:write",
         FAKE_MCP_OAUTH_CLIENT: `e2e-manual-client|e2e-manual-secret|http://localhost:${port}/api/tools/oauth/callback`,
       },
     },

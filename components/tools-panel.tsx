@@ -37,6 +37,7 @@ import {
   testToolSource,
   toolSourceNotices,
 } from "@/lib/server/actions/tools";
+import type { StartResult } from "@/lib/server/mcp/oauth/sign-in";
 import type { ToolSourceWithTools } from "@/lib/server/tool-service";
 
 /**
@@ -49,7 +50,8 @@ import type { ToolSourceWithTools } from "@/lib/server/tool-service";
  *
  * 010: a source signs in with a header token or an OAuth sign-in, never both. OAuth
  * tokens stay on the server; the browser only ever sees the provider, status, granted
- * scopes and which personas share the sign-in.
+ * scopes and which personas share the sign-in. When a server offers more than one scope,
+ * the owner chooses which to request, starting from the narrowest (006 live check, L1).
  */
 type Source = ToolSourceWithTools;
 type ToolItem = Source["tools"][number];
@@ -144,6 +146,12 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
     redirectUri: string;
     clientId: string;
     clientSecret: string;
+    scopes?: string[];
+  } | null>(null);
+  const [scopeForm, setScopeForm] = useState<{
+    sourceId: string;
+    advertised: string[];
+    chosen: string[];
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [signingOut, setSigningOut] = useState<{
@@ -203,9 +211,48 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
       if (!r.ok) setError(r.error.message);
       else if (done) setNotice(done);
       await reload();
+    } catch {
+      // A thrown Server Action would otherwise fail silently.
+      setError("Something went wrong. Try again.");
     } finally {
       setBusy(null);
     }
+  }
+
+  /** What a started sign-in does next: leave for the provider, or ask the owner. */
+  function afterStart(
+    sourceId: string,
+    data: StartResult,
+    scopes?: string[],
+  ): Result {
+    if (data.kind === "redirect") {
+      // Top-level navigation to the provider's consent page.
+      window.location.assign(data.url);
+      return { ok: true };
+    }
+    if (data.kind === "connected") {
+      setNotice(
+        "Connected with your existing sign-in. Its tools are off until you enable them.",
+      );
+      return { ok: true };
+    }
+    if (data.kind === "choose_scopes") {
+      setScopeForm({
+        sourceId,
+        advertised: data.advertised,
+        chosen: data.suggested,
+      });
+      return { ok: true };
+    }
+    setClientForm({
+      sourceId,
+      provider: data.provider,
+      redirectUri: data.redirectUri,
+      clientId: "",
+      clientSecret: "",
+      ...(scopes ? { scopes } : {}),
+    });
+    return { ok: true };
   }
 
   async function add() {
@@ -456,29 +503,12 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                 disabled={busy !== null}
                 onClick={() =>
                   void run(`signin-${source.id}`, async () => {
+                    setScopeForm(null);
+                    setClientForm(null);
                     const r = await startOAuthSignIn({
                       toolSourceId: source.id,
                     });
-                    if (!r.ok) return r;
-                    if (r.data.kind === "redirect") {
-                      // Top-level navigation to the provider's consent page.
-                      window.location.assign(r.data.url);
-                      return { ok: true };
-                    }
-                    if (r.data.kind === "connected") {
-                      setNotice(
-                        "Connected with your existing sign-in. Its tools are off until you enable them.",
-                      );
-                      return { ok: true };
-                    }
-                    setClientForm({
-                      sourceId: source.id,
-                      provider: r.data.provider,
-                      redirectUri: r.data.redirectUri,
-                      clientId: "",
-                      clientSecret: "",
-                    });
-                    return { ok: true };
+                    return r.ok ? afterStart(source.id, r.data) : r;
                   })
                 }
               >
@@ -519,6 +549,67 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                 </Button>
               )}
           </div>
+          {scopeForm?.sourceId === source.id && (
+            <div role="group" aria-label={`Access for ${source.name}`}>
+              <p>
+                This server offers more than one kind of access. Choose only
+                what this persona needs; the narrowest are ticked.
+              </p>
+              <ul>
+                {scopeForm.advertised.map((scope, i) => (
+                  <li key={scope} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id={`${formId}-scope-${source.id}-${i}`}
+                      checked={scopeForm.chosen.includes(scope)}
+                      onChange={(e) =>
+                        setScopeForm({
+                          ...scopeForm,
+                          chosen: e.target.checked
+                            ? scopeForm.advertised.filter(
+                                (s) =>
+                                  s === scope || scopeForm.chosen.includes(s),
+                              )
+                            : scopeForm.chosen.filter((s) => s !== scope),
+                        })
+                      }
+                    />
+                    <label htmlFor={`${formId}-scope-${source.id}-${i}`}>
+                      <code>{scope}</code>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy !== null || scopeForm.chosen.length === 0}
+                  onClick={() => {
+                    const { sourceId, chosen } = scopeForm;
+                    setScopeForm(null);
+                    void run(`signin-${sourceId}`, async () => {
+                      const r = await startOAuthSignIn({
+                        toolSourceId: sourceId,
+                        scopes: chosen,
+                      });
+                      return r.ok ? afterStart(sourceId, r.data, chosen) : r;
+                    });
+                  }}
+                >
+                  Continue to sign in
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setScopeForm(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
           {clientForm?.sourceId === source.id && (
             <div
               role="group"
@@ -606,6 +697,7 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
                         ...(f.clientSecret
                           ? { clientSecret: f.clientSecret }
                           : {}),
+                        ...(f.scopes ? { scopes: f.scopes } : {}),
                       });
                       if (r.ok && r.data.kind === "redirect") {
                         window.location.assign(r.data.url);
