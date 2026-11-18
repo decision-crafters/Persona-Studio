@@ -1,0 +1,453 @@
+"use client";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import { MessageSquare, Square, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { MessageItem } from "@/components/chat/message-item";
+import { useStudio } from "@/components/studio-provider";
+import { toViewMessage } from "@/lib/chat/to-view";
+import { toolCallsFromMessages } from "@/lib/chat/tool-view";
+import { useRoomTurn } from "@/lib/chat/use-room-turn";
+import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
+import type { Persona } from "@/lib/types";
+import { setRoundStyle } from "@/lib/server/actions/rooms";
+import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
+
+/**
+ * A room (002 US1, US2; FR-005–FR-013): the history, the running round's speakers, and
+ * the composer. Each speaker's turn is its own stream (`useRoomTurn`); the client starts
+ * a turn only when it is ready, mirroring the order the server enforces (in turn and
+ * discuss: one after another; independent: together, after a facilitator's opening).
+ * Every tool call shows its own card, decided per member.
+ */
+export type RoomViewData = {
+  id: string;
+  name: string;
+  roundStyle: "independent" | "in_turn";
+  facilitatorPersonaId: string | null;
+  members: { personaId: string; name: string }[];
+  activeRound: ActiveRound | null;
+  history: PersonaUIMessage[];
+  /** Message id → author persona id (null for the owner). */
+  authors: Record<string, string | null>;
+};
+
+type ActiveRound = {
+  id: string;
+  style: "independent" | "in_turn";
+  kind: "message" | "discuss";
+  speakers: Slot[];
+};
+
+const TURN_LABEL = { open: "opens", reply: "", close: "closes" } as const;
+
+export function RoomView({ room }: { room: RoomViewData }) {
+  const id = useId();
+  const router = useRouter();
+  const { data } = useStudio();
+  const [round, setRound] = useState<ActiveRound | null>(room.activeRound);
+  const [text, setText] = useState("");
+  const [addressed, setAddressed] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [citation, setCitation] = useState<{
+    c: CitationPartData;
+    author: string;
+  } | null>(null);
+  const [states, setStates] = useState<Record<number, string>>({});
+  // A refresh brings the server's view of the running round (e.g. after a reload, or
+  // when a turn failed and the round is still open): follow it when it changes.
+  const serverRoundId = room.activeRound?.id ?? null;
+  const [seenRoundId, setSeenRoundId] = useState(serverRoundId);
+  if (seenRoundId !== serverRoundId) {
+    setSeenRoundId(serverRoundId);
+    setRound(room.activeRound);
+  }
+
+  const personaOf = useCallback(
+    (personaId: string | null | undefined): Persona => {
+      const live = personaId ? data.personas[personaId]?.persona : undefined;
+      if (live) return live;
+      const name =
+        room.members.find((m) => m.personaId === personaId)?.name ??
+        "A persona no longer in this room";
+      const any = Object.values(data.personas)[0]?.persona;
+      return {
+        ...(any as Persona),
+        id: personaId ?? "deleted",
+        name,
+        identity: "",
+      };
+    },
+    [data.personas, room.members],
+  );
+
+  // Saved messages of the running round are shown in its speaker slots instead.
+  const history = room.history.filter(
+    (m) => !round || m.metadata?.roomRoundId !== round.id || m.role === "user",
+  );
+  const initialFor = (slot: Slot) =>
+    round
+      ? room.history.find(
+          (m) =>
+            m.role === "assistant" &&
+            m.metadata?.roomRoundId === round.id &&
+            m.metadata?.roomTurn === slot.turn &&
+            room.authors[m.id] === slot.personaId,
+        )
+      : undefined;
+
+  const finished = round
+    ? round.speakers.map(
+        (_, k) => states[k] === "finished" || states[k] === "failed",
+      )
+    : [];
+  const sequential =
+    !!round && (round.kind === "discuss" || round.style === "in_turn");
+  const done = !!round && finished.length > 0 && finished.every(Boolean);
+  const doneRef = useRef(false);
+  useEffect(() => {
+    if (!done || doneRef.current) return;
+    doneRef.current = true;
+    setRound(null);
+    setStates({});
+    router.refresh();
+  }, [done, router]);
+
+  async function post(path: string, body: unknown) {
+    const res = await fetch(`/api/rooms/${room.id}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      error?: { message?: string };
+    } & Partial<ActiveRound & { roundId: string }>;
+    return { ok: res.ok, json };
+  }
+
+  async function startRound(kind: "message" | "discuss") {
+    setBusy(true);
+    setError(null);
+    try {
+      const body =
+        kind === "message"
+          ? {
+              kind,
+              message: { id: `u-${crypto.randomUUID()}`, text: text.trim() },
+              ...(addressed.length ? { addressed } : {}),
+            }
+          : { kind };
+      const r = await post("/rounds", body);
+      if (!r.ok) return setError(r.json.error?.message ?? "Couldn't start.");
+      doneRef.current = false;
+      setStates({});
+      setRound({
+        id: r.json.roundId!,
+        style: r.json.style!,
+        kind,
+        speakers: r.json.speakers!,
+      });
+      setText("");
+      setAddressed([]);
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stop() {
+    if (!round) return;
+    setBusy(true);
+    const r = await post(`/rounds/${round.id}/stop`, {});
+    setBusy(false);
+    if (!r.ok) return setError(r.json.error?.message ?? "Couldn't stop.");
+    setRound(null);
+    setStates({});
+    router.refresh();
+  }
+
+  async function changeStyle(style: "independent" | "in_turn") {
+    setError(null);
+    const r = await setRoundStyle({ roomId: room.id, style });
+    if (!r.ok) setError(r.error.message);
+    router.refresh();
+  }
+
+  const hasReplies = room.history.some((m) => m.role === "assistant");
+  const view = (m: PersonaUIMessage) =>
+    toViewMessage(m, new Date(0).toISOString(), room.id);
+
+  return (
+    <main className="chat-page room-page" aria-labelledby={`${id}-title`}>
+      <header className="chat-header">
+        <span className="room-symbol">
+          <Users size={20} aria-hidden />
+        </span>
+        <div>
+          <h1 id={`${id}-title`}>{room.name}</h1>
+          <p>
+            {room.members.map((m) => m.name).join(", ")}
+            {room.facilitatorPersonaId &&
+              ` · Facilitator: ${personaOf(room.facilitatorPersonaId).name}`}
+          </p>
+        </div>
+        <label className="flex items-center gap-2" htmlFor={`${id}-style`}>
+          <small>Round style</small>
+          <select
+            id={`${id}-style`}
+            value={room.roundStyle}
+            disabled={!!round}
+            onChange={(e) =>
+              void changeStyle(e.target.value as "independent" | "in_turn")
+            }
+          >
+            <option value="independent">Independent</option>
+            <option value="in_turn">In turn</option>
+          </select>
+        </label>
+      </header>
+
+      <section aria-label="Room conversation" className="chat-transcript">
+        {history.length === 0 && !round && (
+          <p>
+            Ask the room something. Each persona answers from its own knowledge.
+          </p>
+        )}
+        {history.map((m) => {
+          const author = room.authors[m.id] ?? null;
+          const persona = personaOf(author ?? room.members[0]?.personaId);
+          return (
+            <MessageItem
+              key={m.id}
+              message={view(m)}
+              persona={persona}
+              streaming={false}
+              toolCalls={toolCallsFromMessages([m], {
+                conversationId: room.id,
+                personaId: persona.id,
+              })}
+              onDecide={() => {}}
+              onCitation={(c) => setCitation({ c, author: persona.name })}
+              onContext={() => {}}
+            />
+          );
+        })}
+        {round && (
+          <div role="group" aria-label="This round">
+            {round.speakers.map((slot, k) => (
+              <TurnSlot
+                key={`${round.id}-${k}`}
+                roomId={room.id}
+                roundId={round.id}
+                index={k}
+                slot={slot}
+                persona={personaOf(slot.personaId)}
+                initial={initialFor(slot)}
+                ready={slotReady({
+                  sequential,
+                  slots: round.speakers,
+                  k,
+                  finished,
+                })}
+                onState={(s) =>
+                  setStates((all) => (all[k] === s ? all : { ...all, [k]: s }))
+                }
+                onCitation={(c, author) => setCitation({ c, author })}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <form
+        className="composer"
+        aria-label="Message the room"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) void startRound("message");
+        }}
+      >
+        <fieldset>
+          <legend>
+            Ask <small>(no one selected: everyone answers)</small>
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {room.members.map((m) => {
+              const on = addressed.includes(m.personaId);
+              return (
+                <Button
+                  key={m.personaId}
+                  type="button"
+                  size="sm"
+                  variant={on ? "default" : "outline"}
+                  aria-pressed={on}
+                  disabled={!!round}
+                  onClick={() =>
+                    setAddressed((a) =>
+                      on
+                        ? a.filter((x) => x !== m.personaId)
+                        : [...a, m.personaId],
+                    )
+                  }
+                >
+                  @{m.name}
+                </Button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <label htmlFor={`${id}-text`} className="sr-only">
+          Message
+        </label>
+        <Textarea
+          id={`${id}-text`}
+          value={text}
+          maxLength={8000}
+          disabled={!!round || busy}
+          placeholder="Ask the room…"
+          onChange={(e) => setText(e.target.value)}
+        />
+        {error && <p role="alert">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!!round || busy || !text.trim()}>
+            Send
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!!round || busy || !hasReplies}
+            onClick={() => void startRound("discuss")}
+          >
+            <MessageSquare aria-hidden /> Discuss
+          </Button>
+          {round && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void stop()}
+            >
+              <Square aria-hidden /> Stop
+            </Button>
+          )}
+        </div>
+        <p role="status" className="sr-only">
+          {round ? "A round is running." : ""}
+        </p>
+      </form>
+
+      <Dialog open={!!citation} onOpenChange={(o) => !o && setCitation(null)}>
+        <DialogContent>
+          <DialogTitle>
+            {citation?.c.sourceTitle}
+            {citation?.c.location ? ` · ${citation.c.location}` : ""}
+          </DialogTitle>
+          <DialogDescription>
+            Cited by {citation?.author} from its own{" "}
+            {citation?.c.kind === "tool_result" ? "tool result" : "knowledge"}.
+          </DialogDescription>
+          <blockquote>{citation?.c.passage}</blockquote>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Close
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+}
+
+function TurnSlot({
+  roomId,
+  roundId,
+  index,
+  slot,
+  persona,
+  initial,
+  ready,
+  onState,
+  onCitation,
+}: {
+  roomId: string;
+  roundId: string;
+  index: number;
+  slot: Slot;
+  persona: Persona;
+  initial?: PersonaUIMessage;
+  ready: boolean;
+  onState: (state: string) => void;
+  onCitation: (c: CitationPartData, author: string) => void;
+}) {
+  const t = useRoomTurn({
+    roomId,
+    roundId,
+    index,
+    personaId: slot.personaId,
+    turn: slot.turn,
+    initial,
+  });
+  const { start, started, state } = t;
+  useEffect(() => {
+    if (ready && !started) start();
+  }, [ready, started, start]);
+  useEffect(() => {
+    onState(state);
+  }, [state, onState]);
+
+  const label = `${persona.name}${TURN_LABEL[slot.turn] ? ` ${TURN_LABEL[slot.turn]} the round` : ""}`;
+  if (!t.reply)
+    return (
+      <p className="room-slot" aria-label={label}>
+        {persona.name}{" "}
+        {t.error
+          ? `couldn't answer: ${t.error}`
+          : state === "running"
+            ? "is answering…"
+            : "is waiting for its turn."}
+      </p>
+    );
+  const message = toViewMessage(t.reply, new Date().toISOString(), roomId);
+  const toolCalls = toolCallsFromMessages([t.reply], {
+    conversationId: roomId,
+    personaId: persona.id,
+    streaming: state === "running",
+  });
+  return (
+    <div className="room-slot" aria-label={label}>
+      <MessageItem
+        message={message}
+        persona={persona}
+        streaming={state === "running"}
+        toolCalls={toolCalls}
+        onDecide={(toolCallId, decision) => {
+          const call = toolCalls.find((c) => c.id === toolCallId);
+          if (!call?.approvalId || call.status !== "pending") return;
+          t.decide(call.approvalId, decision === "approve");
+        }}
+        onCitation={(c) => onCitation(c, persona.name)}
+        onContext={() => {}}
+      />
+      {t.error && <p role="alert">{t.error}</p>}
+    </div>
+  );
+}
