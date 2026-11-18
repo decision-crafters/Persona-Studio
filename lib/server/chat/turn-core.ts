@@ -1,0 +1,416 @@
+import "server-only";
+import { logError } from "../log";
+import { settleRunForConversation } from "../schedules/settle";
+import { scheduledRunContext } from "../schedules/context";
+import { createRunNotesTool } from "../ai/run-notes-tool";
+import { createScheduleProposalTool } from "../schedules/proposals";
+import { createDriveProposalTool } from "../drive/propose-tool";
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  generateId,
+  isStepCount,
+  streamText,
+  type LanguageModel,
+} from "ai";
+import type { Db } from "../db/client";
+import { normalizeMarkers } from "@/lib/chat/markers";
+import { toUsageMetadata } from "@/lib/chat/usage";
+import { buildCitations } from "../ai/citations";
+import { buildInstructions } from "../ai/instructions";
+import { isMockProvider } from "../ai/providers";
+import { retrieve } from "../ai/retrieval";
+import { insertCitations } from "../repos/citations";
+import { getConversation, upsertMessage } from "../repos/conversations";
+import { getPersona } from "../repos/personas";
+import { acceptedMemoryTexts } from "../repos/memory";
+import { createMemoryTool } from "../ai/memory-tool";
+import { chatApprovalFor } from "../mcp/policy";
+import { insertPendingCall } from "../repos/tool-calls";
+import { loadChatTools, ToolCallError, type ChatTools } from "./tools";
+import type {
+  PersonaMessageMetadata,
+  PersonaUIMessage,
+} from "@/lib/chat/types";
+
+/**
+ * One persona's turn in a conversation (002 research R4): steps 4–9 of the chat pipeline,
+ * extracted from `runChatTurn` without change. The caller has already scoped the
+ * conversation and persona, resolved the model, charged the rate limit, and built the
+ * history (a new user message, or an assistant message whose approvals were just
+ * recorded). This retrieves the persona's own knowledge, loads its tools and proposal
+ * tools, builds its instructions, streams one assistant message and persists it.
+ *
+ * Direct chat and scheduled runs reach it through `runChatTurn`; room member turns (002)
+ * will call it with a room's history view.
+ */
+export type ChatDeps = {
+  db: Db;
+  ownerId: string;
+  /** Overrides model resolution (tests). */
+  model?: LanguageModel;
+  modelId?: string;
+  embed?: (q: string) => Promise<number[] | null>;
+};
+
+export type TurnStream = ReturnType<
+  typeof createUIMessageStream<PersonaUIMessage>
+>;
+
+/** `done` resolves once the reply has been saved (and its run, if any, settled). */
+export type PersonaTurnResult = {
+  ok: true;
+  stream: TurnStream;
+  done: Promise<void>;
+};
+
+export type PersonaTurnInput = {
+  persona: NonNullable<Awaited<ReturnType<typeof getPersona>>>;
+  conversation: NonNullable<Awaited<ReturnType<typeof getConversation>>>;
+  model: LanguageModel;
+  modelId: string;
+  /** The UI history: the model's input and the stream's original messages. */
+  history: PersonaUIMessage[];
+  assistantId: string;
+  /** True when continuing an assistant message after its approvals were recorded. */
+  resuming: boolean;
+  /** The question retrieval searches for. */
+  question: string;
+  /** The user message a memory proposal comes from. */
+  originMessageId: string | null;
+  signal: AbortSignal;
+};
+
+export async function runPersonaTurn(
+  deps: ChatDeps,
+  input: PersonaTurnInput,
+): Promise<PersonaTurnResult> {
+  const { db, ownerId } = deps;
+  const {
+    persona,
+    conversation,
+    model,
+    modelId,
+    history,
+    assistantId,
+    resuming,
+    question,
+    originMessageId,
+  } = input;
+  const authorPersonaId = persona.id;
+  const opts = { signal: input.signal };
+
+  // 4–6. Retrieve, tools, then instructions.
+  const retrieval = await retrieve(db, ownerId, persona.id, question, {
+    embed: deps.embed,
+  });
+  let chatTools: ChatTools;
+  try {
+    chatTools = await loadChatTools(db, ownerId, {
+      personaId: persona.id,
+      personaName: persona.name,
+      conversationId: conversation.id,
+      messageId: assistantId,
+    });
+  } catch (e) {
+    logError("chat.tools", e, { conversationId: conversation.id });
+    chatTools = {
+      tools: {},
+      entries: new Map(),
+      sourceErrors: [],
+      executed: [],
+      labels: new Map(),
+      toolApproval: ({ toolCall }) =>
+        chatApprovalFor(toolCall.toolName, undefined),
+      descriptor: () => undefined,
+      close: async () => {},
+    };
+  }
+  const hasTools = Object.keys(chatTools.tools).length > 0;
+  const memory = await createMemoryTool(db, ownerId, {
+    personaId: persona.id,
+    originMessageId,
+    // 009 I5: a proposal records whether it came from the user, a passage or a tool.
+    origins: () => ({
+      message: question,
+      passages: retrieval.passages.map((p) => ({
+        title: p.sourceTitle,
+        text: p.text,
+      })),
+      toolResults: chatTools.executed.map((t) => ({
+        label: `${t.label} · ${t.sourceTitle}`,
+        text: t.text,
+      })),
+    }),
+  });
+  // Citation labels by call order in the message being continued.
+  if (resuming) {
+    let n = 0;
+    for (const p of history.at(-1)!.parts)
+      if (p.type === "dynamic-tool")
+        chatTools.labels.set(p.toolCallId, `T${++n}`);
+  }
+  // 012 US8: a scheduled run's conversation is told what it is, gets its previous notes,
+  // and can record its own. Found from the run row only, never from the request.
+  const runContext = await scheduledRunContext(db, ownerId, conversation.id);
+  const runNotes = runContext
+    ? createRunNotesTool(db, ownerId, runContext.run.id)
+    : {};
+  // 012 US9: the persona may propose a schedule; only the owner's decision creates one.
+  const scheduleProposals = createScheduleProposalTool(db, ownerId, {
+    personaId: persona.id,
+    conversationId: conversation.id,
+    messageId: assistantId,
+  });
+  // 006 US5-3: the persona may propose a Drive document; only the owner's approval and
+  // confirm create one. Offered only when a Drive source can create files.
+  const driveProposals = await createDriveProposalTool(db, ownerId, {
+    personaId: persona.id,
+    messageId: assistantId,
+    passages: retrieval.passages,
+  });
+  const instructions = buildInstructions({
+    persona,
+    passages: retrieval.passages,
+    memories: await acceptedMemoryTexts(db, ownerId, persona.id),
+    hasTools,
+    unavailableSources: chatTools.sourceErrors.map((s) => s.sourceName),
+    scheduledRun: runContext?.block,
+  });
+  const createdAt = new Date().toISOString();
+  const sources = [
+    ...new Map(retrieval.passages.map((p) => [p.sourceId, p])).values(),
+  ];
+  const previous = resuming ? history.at(-1)!.metadata : undefined;
+
+  let finalMeta: PersonaMessageMetadata = {
+    grounded: previous?.grounded ?? false,
+    invalidMarkers: previous?.invalidMarkers ?? [],
+    // The model that actually answered: the test mock replaces any configured model.
+    model: !deps.model && isMockProvider() ? "mock" : modelId,
+    status: "complete",
+    createdAt: previous?.createdAt ?? createdAt,
+  };
+
+  // 7. Stream.
+  let markDone!: () => void;
+  const done = new Promise<void>((resolve) => (markDone = resolve));
+  const stream = createUIMessageStream<PersonaUIMessage>({
+    originalMessages: history,
+    generateId,
+    onError: (e) =>
+      e instanceof Error && /api key|unauthor/i.test(e.message)
+        ? "The model provider rejected the request."
+        : "The model could not answer. Try again.",
+    execute: async ({ writer }) => {
+      try {
+        writer.write({ type: "start", messageId: assistantId });
+        if (!resuming) {
+          for (const s of sources)
+            writer.write({
+              type: "source-document",
+              sourceId: s.sourceId,
+              mediaType:
+                s.sourceKind === "pdf" ? "application/pdf" : "text/plain",
+              title: s.sourceTitle,
+            });
+          writer.write({
+            type: "data-retrieval",
+            data: {
+              searched: retrieval.searched,
+              sources: sources.length,
+              mode: retrieval.mode,
+            },
+          });
+        }
+        for (const s of chatTools.sourceErrors)
+          writer.write({
+            type: "data-tool-source-error",
+            id: `tool-source-error-${s.sourceName}`,
+            data: s,
+          });
+        const result = streamText({
+          model,
+          instructions,
+          messages: await convertToModelMessages(history),
+          tools: {
+            ...chatTools.tools,
+            ...memory.tools,
+            ...runNotes,
+            ...scheduleProposals.tools,
+            ...driveProposals.tools,
+          },
+          toolApproval: chatTools.toolApproval,
+          stopWhen: isStepCount(5),
+          abortSignal: opts.signal,
+        });
+        let failed = false;
+        let answer = "";
+        const inputs = new Map<string, { toolName: string; input: unknown }>();
+        for await (const raw of result.toUIMessageStream<PersonaUIMessage>({
+          sendStart: false,
+          sendFinish: false,
+          sendReasoning: false,
+          onError: (e) => {
+            // A failed tool call is shown on its card; the reply itself goes on.
+            if (e instanceof ToolCallError) return e.message;
+            failed = true;
+            return "The model could not answer. Try again.";
+          },
+        })) {
+          let chunk = raw;
+          if (chunk.type === "error") failed = true;
+          if (chunk.type === "text-delta") answer += chunk.delta;
+          if (chunk.type === "tool-input-available")
+            inputs.set(chunk.toolCallId, {
+              toolName: chunk.toolName,
+              input: chunk.input,
+            });
+          if (chunk.type === "tool-approval-request" && !chunk.isAutomatic) {
+            // 9. The pending row exists before the client can answer it.
+            const call = inputs.get(chunk.toolCallId);
+            const entry = call && chatTools.entries.get(call.toolName);
+            if (call && entry) {
+              await insertPendingCall(db, ownerId, {
+                conversationId: conversation.id,
+                messageId: assistantId,
+                personaId: persona.id,
+                toolId: entry.toolId,
+                toolCallId: chunk.toolCallId,
+                approvalId: chunk.approvalId,
+                args: (call.input ?? {}) as Record<string, unknown>,
+              });
+              chunk = {
+                ...chunk,
+                approvalDescriptor: chatTools.descriptor(call.toolName),
+              };
+            }
+          }
+          writer.write(chunk);
+          // The proposal card follows the tool output that created its row.
+          if (chunk.type === "tool-output-available") {
+            const proposal = memory.proposals.get(chunk.toolCallId);
+            if (proposal)
+              writer.write({
+                type: "data-memory-proposal",
+                id: `memory-${proposal.memoryId}`,
+                data: proposal,
+              });
+            const scheduleProposal = scheduleProposals.proposals.get(
+              chunk.toolCallId,
+            );
+            if (scheduleProposal)
+              writer.write({
+                type: "data-schedule-proposal",
+                id: `schedule-proposal-${scheduleProposal.proposalId}`,
+                data: scheduleProposal,
+              });
+            const driveProposal = driveProposals.proposals.get(
+              chunk.toolCallId,
+            );
+            if (driveProposal)
+              writer.write({
+                type: "data-drive-document-proposal",
+                id: `drive-document-proposal-${driveProposal.creationId}`,
+                data: driveProposal,
+              });
+          }
+        }
+        const aborted = opts.signal.aborted;
+        answer = aborted || failed ? "" : normalizeMarkers(answer);
+        // 8. Citations: passages [n] and tool results [Tn] from this request.
+        const built = buildCitations(
+          answer,
+          retrieval.passages,
+          undefined,
+          chatTools.executed,
+        );
+        const usage = await Promise.resolve(result.usage).catch(
+          () => undefined,
+        );
+        finalMeta = {
+          ...finalMeta,
+          grounded: finalMeta.grounded || built.grounded,
+          invalidMarkers: [
+            ...finalMeta.invalidMarkers,
+            ...built.invalidMarkers,
+          ],
+          status: aborted ? "stopped" : failed ? "failed" : "complete",
+        };
+        const usageMeta = toUsageMetadata(usage);
+        if (usageMeta) finalMeta.usage = usageMeta;
+        if (built.citations.length) {
+          // The message row must exist before citations reference it.
+          await upsertMessage(db, ownerId, conversation.id, {
+            id: assistantId,
+            role: "assistant",
+            parts: [
+              ...(resuming ? history.at(-1)!.parts : []),
+              { type: "text", text: answer },
+            ],
+            metadata: finalMeta,
+            authorPersonaId: persona.id,
+          });
+          await insertCitations(db, ownerId, assistantId, built.citations);
+          for (const c of built.citations) {
+            const { chunkId: _chunk, ...data } = c;
+            writer.write({
+              type: "data-citation",
+              id: `cit-${c.citationId}`,
+              data,
+            });
+          }
+        }
+        writer.write({ type: "message-metadata", messageMetadata: finalMeta });
+        writer.write({ type: "finish" });
+      } finally {
+        await chatTools.close();
+      }
+    },
+    // 9. Persist the response message (also on abort, as `stopped`).
+    onEnd: async ({ responseMessage, isAborted }) => {
+      try {
+        await persist(responseMessage, isAborted);
+        // 012: when the owner answers a scheduled run's card later, the resumed turn
+        // finishes (or keeps waiting for) that run, and only that run.
+        if (resuming)
+          await settleRunForConversation(
+            db,
+            ownerId,
+            conversation.id,
+            new Date(),
+          ).catch((e) =>
+            logError("chat.settle", e, { conversationId: conversation.id }),
+          );
+      } finally {
+        markDone();
+      }
+    },
+  });
+  return { ok: true, stream, done };
+
+  async function persist(
+    responseMessage: PersonaUIMessage,
+    isAborted: boolean,
+  ) {
+    const metadata: PersonaMessageMetadata = {
+      ...finalMeta,
+      ...(responseMessage.metadata ?? {}),
+      ...(isAborted ? { status: "stopped" as const } : {}),
+    };
+    const parts = responseMessage.parts
+      .filter((p) => p.type !== "reasoning")
+      .map((p) =>
+        p.type === "text" ? { ...p, text: normalizeMarkers(p.text) } : p,
+      );
+    await upsertMessage(db, ownerId, conversation.id, {
+      id: responseMessage.id || assistantId,
+      role: "assistant",
+      parts,
+      metadata,
+      authorPersonaId,
+    }).catch((e) =>
+      logError("chat.persist", e, { conversationId: conversation.id }),
+    );
+  }
+}
