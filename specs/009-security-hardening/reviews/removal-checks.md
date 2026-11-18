@@ -421,3 +421,17 @@ request with the same message id; both DR9 checks were rerun on that version.
 | DR9  | The count ignores proposals already stored for the reply (`drive/propose-tool.ts`) | `drive-proposals.test.ts` (filter "resumed after an approval")      | 1 failed: a reply resumed after an approval made a second proposal             |
 | DR10 | Saving ignores a turned-off `create_file` (`drive/documents.ts`)                   | `drive-documents.test.ts` (filter "create_file is off")             | 1 failed: "refuses when create_file is off"                                    |
 | DR10 | Model-free calls ignore the stored drift flag (`drive/client.ts`)                  | `drive-client.test.ts` (filter "off, drifted or missing")           | 1 failed: "refuses an off, drifted or missing tool before any call"            |
+
+### 2026-11-17, base `4f5f975`, branch `memory-proposal-concurrency`
+
+The memory proposal limit, row I9 (owner follow-up recorded in roadmap 1.21.0). Before the
+fix, a step with five concurrent `propose_memory` calls stored five proposals against a limit
+of three, and a reply resumed after an approval card started its count again. Each check
+below disabled one half of the fix in `lib/server/ai/memory-tool.ts`, ran its test, and
+restored the file; its checksum was `8516a702…` before and after both checks. Both tests
+passed before each check and again after the restore.
+
+| Row | Control disabled                                                                      | Tests run                                                          | Result: failing tests                                       |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| I9  | The count moved back after the awaits (`ai/memory-tool.ts`)                           | `memory-proposal-limit.test.ts` (filter "more often than allowed") | 1 failed: five concurrent calls stored 5 proposals, limit 3 |
+| I9  | The count ignores proposals already stored for the user message (`ai/memory-tool.ts`) | `memory-proposal-limit.test.ts` (filter "resumed")                 | 1 failed: a resumed reply stored a fourth proposal          |
