@@ -38,6 +38,8 @@ test("turn rooms on, create a room with two personas", async ({
     testInfo.project.name !== "desktop",
     "one owner per database; desktop only",
   );
+  // One long journey: about ten rounds, two outcome drafts, and managing the room.
+  test.setTimeout(150_000);
   await signIn(page);
   await createPersona(page, "Room Keeper");
   await createPersona(page, "Room Gardener");
@@ -179,6 +181,24 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(list.getByRole("link", { name: /Lamp review/ })).toBeVisible();
   await expect(list).toContainText("Room Keeper, Room Gardener");
   await noSeriousViolations(page, "rooms list");
+
+  // Manage: rename, then delete after confirming (002 US5, V12).
+  await list.getByRole("link", { name: /Lamp review/ }).click();
+  await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
+  await page.getByText("Room settings").click();
+  await page.getByLabel("Name", { exact: true }).fill("Lamp review, renamed");
+  await page.getByRole("button", { name: "Rename" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Lamp review, renamed" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete room" }).click();
+  const confirmDelete = page.getByRole("dialog", {
+    name: "Delete Lamp review, renamed?",
+  });
+  await noSeriousViolations(page, "delete room dialog", '[role="dialog"]');
+  await confirmDelete.getByRole("button", { name: "Delete room" }).click();
+  await expect(page).toHaveURL(/\/rooms$/);
+  await expect(page.getByText("Lamp review, renamed")).toHaveCount(0);
 
   // FR-004: turning Rooms off hides rooms (without deleting them). This also leaves the
   // shared e2e database as other specs expect it (later phases hidden).

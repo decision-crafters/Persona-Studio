@@ -27,7 +27,9 @@ const buttonVariants = cva(
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive: [
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40",
-          "focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+          // Dark mode: a lighter red keeps 4.5:1 on darker surfaces such as a dialog
+          // footer (002 e2e axe check measured 4.06:1 with text-destructive).
+          "focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:text-red-300 dark:hover:bg-destructive/30",
           "dark:focus-visible:ring-destructive/40",
         ].join(" "),
         link: "text-primary underline-offset-4 hover:underline",

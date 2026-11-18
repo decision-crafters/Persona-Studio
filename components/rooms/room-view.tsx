@@ -26,6 +26,7 @@ import type {
   OutcomeRevisionDTO,
 } from "@/lib/server/rooms/outcomes";
 import { OutcomePanel } from "./outcome-panel";
+import { RoomSettings } from "./room-settings";
 
 /**
  * A room (002 US1, US2; FR-005–FR-013): the history, the running round's speakers, and
@@ -390,6 +391,13 @@ export function RoomView({ room }: { room: RoomViewData }) {
           {round ? "A round is running." : ""}
         </p>
       </form>
+
+      <RoomSettings
+        roomId={room.id}
+        name={room.name}
+        memberIds={room.members.map((m) => m.personaId)}
+        locked={!!round}
+      />
 
       <OutcomePanel
         roomId={room.id}

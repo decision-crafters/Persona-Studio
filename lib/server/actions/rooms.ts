@@ -53,3 +53,21 @@ export async function discardOutcome(input: { outcomeId: string }) {
     outcomes.discardOutcome(await getDb(), o.ownerId, input),
   );
 }
+export async function renameRoom(input: { roomId: string; name: string }) {
+  return withOwner(async (o) =>
+    core.renameRoom(await getDb(), o.ownerId, input),
+  );
+}
+export async function setRoomMembers(input: {
+  roomId: string;
+  personaIds: string[];
+}) {
+  return withOwner(async (o) =>
+    core.setRoomMembers(await getDb(), o.ownerId, input),
+  );
+}
+export async function deleteRoom(input: { roomId: string; confirm: true }) {
+  return withOwner(async (o) =>
+    core.deleteRoom(await getDb(), o.ownerId, input),
+  );
+}

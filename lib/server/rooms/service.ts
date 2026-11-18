@@ -258,3 +258,122 @@ export async function setFacilitator(
     .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)));
   return ok({ personaId });
 }
+
+/** FR-002: rename a room (1–80 characters, trimmed). */
+export async function renameRoom(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ name: string }>> {
+  const parsed = z.object({ roomId: z.string().min(1), name }).safeParse(input);
+  if (!parsed.success)
+    return fail("invalid_input", "Name the room (up to 80 characters)");
+  if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  const now = new Date();
+  const rows = await db
+    .update(rooms)
+    .set({ name: parsed.data.name, updatedAt: now })
+    .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, parsed.data.roomId)))
+    .returning({ id: rooms.id });
+  if (!rows.length) return fail("not_found", NOT_FOUND);
+  await db
+    .update(conversations)
+    .set({ title: parsed.data.name })
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.roomId, parsed.data.roomId),
+      ),
+    );
+  return ok({ name: parsed.data.name });
+}
+
+/**
+ * FR-002, FR-003: the room's members, 2–5 distinct owned personas, in the new order.
+ * Refused while a round runs (its speakers are fixed). A member who stays keeps its join
+ * time; a new member takes part from the next round; a removed facilitator loses the role.
+ * A removed member's earlier replies stay in the history.
+ */
+export async function setRoomMembers(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ personaIds: string[] }>> {
+  const parsed = z
+    .object({ roomId: z.string().min(1), personaIds: memberIds })
+    .safeParse(input);
+  if (!parsed.success)
+    return fail(
+      "invalid_input",
+      `Choose ${MIN_MEMBERS} to ${MAX_MEMBERS} different personas`,
+    );
+  if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  const { roomId, personaIds } = parsed.data;
+  const room = await getRoomRow(db, ownerId, roomId);
+  if (!room) return fail("not_found", NOT_FOUND);
+  if (room.activeRoundId)
+    return fail("conflict", "Wait for the current round to finish", {
+      reason: "round_running",
+    });
+  const owned = await ownedPersonaIds(db, ownerId, personaIds);
+  if (personaIds.some((id) => !owned.has(id)))
+    return fail("invalid_input", "Choose personas from your studio");
+  const current = await db
+    .select()
+    .from(roomMembers)
+    .where(
+      and(eq(roomMembers.ownerId, ownerId), eq(roomMembers.roomId, roomId)),
+    );
+  const joined = new Map(current.map((m) => [m.personaId, m.joinedAt]));
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(roomMembers)
+      .where(
+        and(eq(roomMembers.ownerId, ownerId), eq(roomMembers.roomId, roomId)),
+      );
+    await tx.insert(roomMembers).values(
+      personaIds.map((personaId, position) => ({
+        roomId,
+        personaId,
+        ownerId,
+        position,
+        joinedAt: joined.get(personaId) ?? now,
+      })),
+    );
+    await tx
+      .update(rooms)
+      .set({
+        updatedAt: now,
+        ...(room.facilitatorPersonaId &&
+        !personaIds.includes(room.facilitatorPersonaId)
+          ? { facilitatorPersonaId: null }
+          : {}),
+      })
+      .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)));
+  });
+  return ok({ personaIds });
+}
+
+/**
+ * FR-002: deletes a room after the owner confirms, with its conversation (messages, tool
+ * calls, citations), rounds and outcomes. The personas are never touched.
+ */
+export async function deleteRoom(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ roomId: string }>> {
+  const parsed = z
+    .object({ roomId: z.string().min(1), confirm: z.literal(true) })
+    .safeParse(input);
+  if (!parsed.success)
+    return fail("invalid_input", "Confirm that you want to delete the room");
+  if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  const rows = await db
+    .delete(rooms)
+    .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, parsed.data.roomId)))
+    .returning({ id: rooms.id });
+  if (!rows.length) return fail("not_found", NOT_FOUND);
+  return ok({ roomId: parsed.data.roomId });
+}
