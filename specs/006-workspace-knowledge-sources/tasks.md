@@ -288,8 +288,8 @@ A single Next.js app at the repo root:
 
 **Independent Test**: the owner's live checks L1–L11 pass (quickstart.md).
 
-- [ ] T054 [P] [US4] Write `tests/integration/drive-live-tools.test.ts` with the fake Drive server in chat: the persona reads a file through `read_file_content` with a cited tool result. `create_file` at "needs approval" shows an approval card with the exact arguments, runs once when approved, and doesn't run when declined (US4-1/2, existing R11 rules)
-- [ ] T055 [US4] Create `specs/006-workspace-knowledge-sources/checklists/live-check.md` from quickstart L1–L11 (steps, expected, result, evidence). The owner runs it with a test Google account in the Workspace Developer Preview and their own OAuth app in Testing mode; no account or folder names go in the repo (C-13)
+- [x] T054 [P] [US4] Write `tests/integration/drive-live-tools.test.ts` with the fake Drive server in chat: the persona reads a file through `read_file_content` with a cited tool result. `create_file` at "needs approval" shows an approval card with the exact arguments, runs once when approved, and doesn't run when declined (US4-1/2, existing R11 rules)
+- [x] T055 [US4] Create `specs/006-workspace-knowledge-sources/checklists/live-check.md` from quickstart L1–L11 (steps, expected, result, evidence). The owner runs it with a test Google account in the Workspace Developer Preview and their own OAuth app in Testing mode; no account or folder names go in the repo (C-13)
 - [ ] T056 [US4] Apply the live results:
   - set the text-document default in `lib/server/drive/documents.ts` from L8;
   - set `DRIVE_SHEETS_ENABLED` from L9;
@@ -298,7 +298,7 @@ A single Next.js app at the repo root:
 
   Record each in research.md
 
-- [ ] T057 [US4] Update the Google Drive section of `docs/connecting-mcp-servers.md`:
+- [ ] T057 [US4] Update the Google Drive section of `docs/connecting-mcp-servers.md` (written in PR7 except the "Tested" date, which waits for L11; `create_file` must be at Needs approval for Save to Drive and proposals, so the guide says to keep it there rather than Off):
   - "Tested with Persona Studio: Yes, <date>";
   - the read tools to turn on for indexing;
   - `drive.readonly` as a restricted scope (fine for your own app in Testing or internal mode);
@@ -309,12 +309,12 @@ A single Next.js app at the repo root:
 
 ## Phase 8: Polish & Cross-Cutting Concerns (PR7, except where noted)
 
-- [ ] T058 Confirm `tests/integration/route-sweep.test.ts` discovers every action in `lib/server/actions/drive.ts` as owner-only. No new route handler is added (every PR that adds an action)
-- [ ] T059 [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source credentials and OAuth tokens never appear in Drive DTOs, check rows, document records, logs or model messages. Confirm `SECRET_COLUMNS` needs no change (no new `*_ciphertext` column)
-- [ ] T060 [P] Extend `tests/e2e/a11y.spec.ts`, or keep in `tests/e2e/drive.spec.ts`, axe checks for the picker, the pending list, the save dialog and the proposal card (G-VIII)
-- [ ] T061 [P] Update the README's knowledge section and `docs/deploy.md` (no new environment variables; checks run in the existing tick)
-- [ ] T062 Record quickstart D1–D8 in `specs/006-workspace-knowledge-sources/checklists/validation.md`, with evidence per row
-- [ ] T063 Add the 006 rows DR1–DR10 to `specs/009-security-hardening/threat-model.md`:
+- [x] T058 Confirm `tests/integration/route-sweep.test.ts` discovers every action in `lib/server/actions/drive.ts` as owner-only. No new route handler is added (every PR that adds an action). Done: `route-sweep.test.ts` globs `lib/server/actions/*.ts`, so every Drive action, `decideDriveDocumentProposal` included, is swept owner-only
+- [x] T059 [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source credentials and OAuth tokens never appear in Drive DTOs, check rows, document records, logs or model messages. Confirm `SECRET_COLUMNS` needs no change (no new `*_ciphertext` column)
+- [x] T060 [P] Extend `tests/e2e/a11y.spec.ts`, or keep in `tests/e2e/drive.spec.ts`, axe checks for the picker, the pending list, the save dialog and the proposal card (G-VIII). Done in `tests/e2e/drive.spec.ts`: picker, folder preview, pending list, Drive status, save dialog and proposal card
+- [x] T061 [P] Update the README's knowledge section and `docs/deploy.md` (no new environment variables; checks run in the existing tick)
+- [x] T062 Record quickstart D1–D8 in `specs/006-workspace-knowledge-sources/checklists/validation.md`, with evidence per row
+- [x] T063 Add the 006 rows DR1–DR10 to `specs/009-security-hardening/threat-model.md`:
   - DR1 a Drive file indexed without confirmation;
   - DR2 a new folder file used before confirmation;
   - DR3 a sign-in, drift or limit problem removing sources;
@@ -328,7 +328,7 @@ A single Next.js app at the repo root:
 
   Each row links its test
 
-- [ ] T064 Run a removal check for each DR row (disable the control, see its test fail, restore byte for byte with a checksum) and log it in `specs/009-security-hardening/reviews/removal-checks.md`. `pnpm threat-model:status` must exit 0
+- [x] T064 Run a removal check for each DR row (disable the control, see its test fail, restore byte for byte with a checksum) and log it in `specs/009-security-hardening/reviews/removal-checks.md`. `pnpm threat-model:status` must exit 0
 - [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 006 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
 
 ---

@@ -1,7 +1,7 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.20.1 → 1.21.0
+Version change: 1.20.2 → 1.21.0
 Bump rationale: MINOR. A new owner sequencing decision for the private phase (002/R7
 Rooms is the next major stream after 006 closes), a recorded follow-up (the
 memory-proposal concurrent-call gap as its own Q14 PR), and stale-fact corrections.
@@ -10,14 +10,15 @@ R12's remaining public checks still wait on the demand gate (Q10).
 
 Changes this revision:
   - Private-phase priority (owner, 2026-11-16): after 006 closes, Rooms (002, R7) is
-    the next major stream. Order recorded: (1) close 006 (#103, owner live check
-    L1–L11, T065); (2) memory-proposal concurrent-call gap as its own Q14 PR;
+    the next major stream. Order recorded: (1) close 006 (owner live check L1–L11,
+    then T065; #103 merged 2026-11-17); (2) memory-proposal concurrent-call gap as its own Q14 PR;
     (3) 002/R7 Rooms; then R15 after Q16/Q17; 007/R9 after Q7 and the T001/T003
     package approval; 011; 008; 003; 004; 005; R13 private copy; R12 remainder when
     the demand gate is met. Spec 013 stays unassigned until the owner approves one
     contested proposal, in approval order.
-  - 006 notes: PR6 (#102) merged (T001–T053); #103 is open with a Q14 review on #103
-    itself; remaining work after #103 is the owner live check and T065.
+  - 006 notes: #103 (PR7, T054–T064) merged 2026-11-17, with its Q14 review on #103
+    itself; remaining work is the owner live check (L1–L11, T055), its results (T056,
+    T057's date) and T065. (Merged with 1.20.2's #102 Q14 note.)
   - R8 row: workspace knowledge / 006 struck from the later-phases grouping (006 is
     already in-progress and depends on 001 and 010, not R7).
   - Stale wording: Q11 marked resolved in the Q10 sequencing paragraph, the early R13
@@ -29,7 +30,18 @@ Specs affected: 006 (notes only; still in-progress), 002 (sequencing only; still
 planned). R7, R8, R12, R13, 011, Q7, Q10 wording. No item status changes.
 Open questions added/resolved: none
 
-Previous revisions: 1.20.1 (2026-11-15) 006 PR2–PR5 notes. Before that:
+Previous revisions: 1.20.2 (2026-11-16) 006 PR6 merged and its Q14 review. Before that:
+Version change: 1.20.1 → 1.20.2
+Bump rationale: PATCH. A progress note on an in-progress item.
+
+Changes this revision:
+  - 006: notes record PR6 (#102) merged and the owner's post-merge Q14 review of it (a
+    recorded comment on #101's thread naming #102's behaviour); PR7 progress
+
+Specs affected: 006 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.20.1 (2026-11-15) 006 notes, #100 Q14. Before that:
 Version change: 1.20.0 → 1.20.1
 Bump rationale: PATCH. A progress note on an in-progress item; no status, scope or
 decision changes.
@@ -1365,16 +1377,19 @@ contested proposals already under discussion, in approval order.
   #100 after merging it, in a recorded comment
   ([#100 comment](https://github.com/decision-crafters/Persona-Studio/pull/100#issuecomment-6897096160),
   2026-11-15); a post-merge review, recorded here as the non-author review for its
-  approval behaviour (pending additions wait for the owner's confirmation).
-  ~~PR6 (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review
-  before merge. Next: PR7 (US4 live check, threat rows, docs).~~ PR6 (#102, T051–T053)
-  merged 2026-11-15 (T001–T053). #103 (PR7, T054–T064: live-tools test, threat rows
-  DR1–DR10, docs) is open; the owner recorded a Q14 review on #103 itself
+  approval behaviour (pending additions wait for the owner's confirmation). ~~PR6
+  (T051–T053, persona proposals for Drive documents) needs the owner's Q14 review before
+  merge. Next: PR7 (US4 live check, threat rows, docs).~~ PR6 (#102, persona proposals)
+  merged: T051–T053. **Q14:** the owner's post-merge review of #102 is a recorded comment
+  posted on #101's thread; its text names #102's behaviour (propose, approve, Save)
+  ([comment](https://github.com/decision-crafters/Persona-Studio/pull/101#issuecomment-6905357684),
+  2026-11-16). PR7 (#103, T054–T064: live-tools test, threat rows DR1–DR10 closed with
+  removal checks, docs) merged 2026-11-17; its Q14 review is on #103 itself
   ([#103 comment](https://github.com/decision-crafters/Persona-Studio/pull/103#issuecomment-6905707414),
-  2026-11-15). Remaining after #103 merges: the owner's live check L1–L11 (T055) and T065
-  (roadmap → implemented, then debrief). **Follow-up (owner, 2026-11-16):** the
-  concurrent-call gap in the memory proposal tool is a separate PR with its own Q14
-  review, after #103.
+  2026-11-15). Remaining: the owner's live check (L1–L11, T055), its results (T056,
+  T057's date) and T065 (roadmap → implemented, then debrief). **Follow-up (owner,
+  2026-11-16):** the concurrent-call gap in the memory proposal tool is a separate PR
+  with its own Q14 review.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1722,4 +1737,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-16
+**Version**: 1.21.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-17

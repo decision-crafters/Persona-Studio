@@ -75,12 +75,12 @@ Each walkthrough starts read-only. They were checked against the vendor's docume
 on 2026-11-10; vendors change their setups, so follow their current page if it differs.
 Only Notion has been tested end to end with Persona Studio so far.
 
-| Server       | URL                                          | Signs in with                          | Tested with Persona Studio |
-| ------------ | -------------------------------------------- | -------------------------------------- | -------------------------- |
-| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                    |
-| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08            |
-| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet                    |
-| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                    |
+| Server       | URL                                          | Signs in with                          | Tested with Persona Studio   |
+| ------------ | -------------------------------------------- | -------------------------------------- | ---------------------------- |
+| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                      |
+| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08              |
+| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet (live check pending) |
+| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                      |
 
 ### GitHub
 
@@ -156,8 +156,39 @@ source. They never go in `.env` or in the repo.
    When the Tools tab asks for a client, enter the client ID and secret, then **Save and
    sign in** with the Google account (see
    [Providers that need a registered app](#providers-that-need-a-registered-app)).
-7. Turn on read tools such as `search_files` and `read_file_content`. Leave
-   `create_file` and `copy_file` Off.
+7. Turn on the read tools Drive knowledge uses: `search_files`, `get_file_metadata`,
+   `read_file_content` and `list_recent_files`, at Needs approval. Leave `copy_file` Off,
+   and `create_file` Off unless you want to save documents to Drive (below).
+
+**Drive files as knowledge** (spec 006). With the read tools on, the persona's
+**Knowledge** tab offers **Add from Google Drive**:
+
+- Pick files, or a folder. A folder shows a preview first (files to add, files skipped and
+  why) and is refused over 200 supported files. Nothing is added until you confirm.
+- Google Docs, PDFs, `.txt` and `.md` files are supported; Sheets and other types show as
+  "Not supported yet".
+- Answers cite Drive files like any source, with **Open in Google Drive**.
+- **Check now**, or the daily check (in the existing tick, no extra setup), picks up edits
+  as new versions and removes a file that's deleted or no longer shared, with a reason. An
+  expired sign-in pauses checks and removes nothing; sign in again from the Tools tab.
+- New files that appear later in a selected folder wait under **pending additions** until
+  you confirm or decline them.
+
+Indexing only reads; it never writes to Drive.
+
+**Saving documents to Drive.** To let the owner create new Drive documents, set
+`create_file` to Needs approval. Then:
+
+- **Save to Drive** on a reply, or **New Drive document** in the Knowledge tab, shows the
+  name, folder and full content, Sources section included, before anything is created. One
+  confirm creates one new file; nothing existing is changed.
+- A persona can **propose** a document as a card in chat (`propose_drive_document`).
+  Nothing is saved unless you approve the card and confirm in the save dialog, where you
+  choose the name and folder.
+
+The persona could also call the raw `create_file` tool, with an approval card for each
+call. Prefer the proposal and Save to Drive, which show the whole document and add its
+Sources; keeping `create_file` at Needs approval is what turns them on.
 
 Use only test files in a test Drive until you've checked the setup.
 

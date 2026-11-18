@@ -110,10 +110,11 @@ describe("threat-model status (US1)", () => {
     );
     const r = evaluateThreatModel(md);
     // 52 rows from 009 (I6–I8 added in #54), T1–T11 from 010 (OAuth sign-in)
-    // and SR1–SR14 from 012 (scheduled runs).
-    expect(r.rows.length).toBe(77);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(77);
+    // SR1–SR14 from 012 (scheduled runs) and DR1–DR10 from 006 (Drive).
+    expect(r.rows.length).toBe(87);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(87);
     expect(r.rows.filter((x) => x.id.startsWith("SR"))).toHaveLength(14);
+    expect(r.rows.filter((x) => x.id.startsWith("DR"))).toHaveLength(10);
     expect(r.rows.every((x) => x.state !== "unknown")).toBe(true);
   });
 });

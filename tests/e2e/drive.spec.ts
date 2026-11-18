@@ -413,7 +413,7 @@ test("save a reply and owner text to Drive", async ({ page }, testInfo) => {
 });
 
 /**
- * 006 US5-3 (T053; quickstart D8): the persona proposes a Drive document as a card with
+ * 006 US5-3 (T053; quickstart L10 offline): the persona proposes a Drive document as a card with
  * the full content and its Sources. Approving opens the save dialog, where one confirm
  * creates one file; declining creates nothing. The decisions survive a reload.
  */
