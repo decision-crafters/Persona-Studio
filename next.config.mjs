@@ -3,6 +3,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Development logs every Server Function call with its arguments by default, which
+  // would print secrets the owner enters (OAuth client secrets, header tokens).
+  logging: {
+    serverFunctions: false,
+  },
   // PGlite (local development database) ships WASM and must not be bundled.
   serverExternalPackages: [
     "@electric-sql/pglite",
