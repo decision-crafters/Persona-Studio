@@ -69,7 +69,7 @@ A single Next.js app at the repo root: server code in `lib/server/` (rooms in
 **Purpose**: rooms exist and can be listed and created. Blocks every story.
 
 - [x] T005 Write `tests/integration/rooms-repo.test.ts`: create a room with 2–5 owned personas; refuse 1 or 6 members, a duplicate persona, another owner's persona, a name outside "1–80 chars, trimmed"; a room creates exactly one conversation with `kind = 'room'` and no `persona_id`; direct-chat lists never include it (PR2)
-- [ ] T006 Write `tests/integration/rooms-scoping.test.ts` (RM8): another owner can't list, read, rename, change members, start a round, take a turn, draft or accept an outcome in a room. **Read and list are covered (PR2)**; rounds, turns, round style and facilitator (PR3a) and outcomes (PR5) are covered too; add each other case in the PR that adds the action (rename and members PR6, rounds and turns PR3, outcomes PR5), and tick this only when all are covered (PR2–PR6)
+- [x] T006 Write `tests/integration/rooms-scoping.test.ts` (RM8): another owner can't list, read, rename, change members, start a round, take a turn, draft or accept an outcome in a room. **Read and list are covered (PR2)**; rounds, turns, round style and facilitator (PR3a) and outcomes (PR5) are covered too; add each other case in the PR that adds the action (rename and members PR6, rounds and turns PR3, outcomes PR5), and tick this only when all are covered (PR2–PR6). **All covered (PR6a)**: rename, members and delete in `tests/integration/rooms-manage.test.ts`
 - [x] T007 Extend `lib/server/db/schema.ts`: `conversation_kind` adds `room`; `conversations.persona_id` nullable with check `(kind = 'direct') = (persona_id IS NOT NULL)`; `conversations.room_id` FK to `rooms.id` `ON DELETE CASCADE`, check `(kind = 'room') = (room_id IS NOT NULL)`, unique where not null; new enums `room_round_style` (`independent`, `in_turn`), `room_round_kind` (`message`, `discuss`), `room_round_status` (`running`, `complete`, `stopped`), `room_outcome_status` (`draft`, `accepted`, `discarded`), `room_agreement` (`agree`, `disagree`, `unclear`); tables `rooms`, `room_members` (PK `(room_id, persona_id)`, unique `(room_id, position)`), `room_rounds`, `room_outcomes` (unique `(room_id, revision)`) exactly as in data-model.md (PR2)
 - [x] T008 Run `pnpm db:generate`, name the migration `drizzle/0010_rooms.sql`, keep the journal tag in sync, and check the existing conversations rows keep `kind = 'direct'` with their `persona_id` (PR2)
 - [x] T009 Fix every type error from the nullable `conversations.persona_id` (direct-chat code asserts `kind = 'direct'` before using it) across `lib/server/repos/conversations.ts`, `lib/server/chat/handle-chat.ts` and callers (PR2)
@@ -166,10 +166,10 @@ independent replies (FR-016–FR-020).
 
 **Independent test**: quickstart V12.
 
-- [ ] T041 [P] [US5] Extend `tests/integration/rooms-repo.test.ts`: rename; `setRoomMembers` keeps 2–5 and is refused while a round runs; a new member doesn't reply to earlier rounds; a removed member's replies stay; `deleteRoom` with `confirm: true` removes the room, its conversation, messages, tool calls, citations, rounds and outcomes and leaves personas untouched
-- [ ] T042 [P] [US5] Extend `tests/integration/deletion.test.ts`: deleting a persona removes its memberships, keeps its room replies with a deleted-persona label, and a room left with one member refuses new rounds (`too_few_members`)
-- [ ] T043 [US5] Add `renameRoom`, `setRoomMembers` and `deleteRoom` to `lib/server/rooms/service.ts` and `lib/server/actions/rooms.ts` (PR6)
-- [ ] T044 [US5] Add room settings (rename, members, delete with confirmation) to `components/rooms/room-view.tsx` (PR6)
+- [x] T041 [P] [US5] Extend `tests/integration/rooms-repo.test.ts`: rename; `setRoomMembers` keeps 2–5 and is refused while a round runs; a new member doesn't reply to earlier rounds; a removed member's replies stay; `deleteRoom` with `confirm: true` removes the room, its conversation, messages, tool calls, citations, rounds and outcomes and leaves personas untouched (in `tests/integration/rooms-manage.test.ts`)
+- [x] T042 [P] [US5] Extend `tests/integration/deletion.test.ts`: deleting a persona removes its memberships, keeps its room replies with a deleted-persona label, and a room left with one member refuses new rounds (`too_few_members`) (in `tests/integration/rooms-manage.test.ts`, next to the other room tests; `deletion.test.ts` is unchanged)
+- [x] T043 [US5] Add `renameRoom`, `setRoomMembers` and `deleteRoom` to `lib/server/rooms/service.ts` and `lib/server/actions/rooms.ts` (PR6)
+- [x] T044 [US5] Add room settings (rename, members, delete with confirmation) to `components/rooms/room-view.tsx` (PR6) (`components/rooms/room-settings.tsx`)
 
 **Checkpoint**: T041–T042 pass; quickstart V12 passes.
 
@@ -177,7 +177,7 @@ independent replies (FR-016–FR-020).
 
 ## Phase 8: Polish and cross-cutting (PR6)
 
-- [ ] T045 [P] Extend the persona file export test in `tests/integration/` (the test covering `exportPersona`) to assert a persona in a room exports no room data (FR-021)
+- [x] T045 [P] Extend the persona file export test in `tests/integration/` (the test covering `exportPersona`) to assert a persona in a room exports no room data (FR-021) (in `tests/integration/rooms-manage.test.ts`)
 - [ ] T046 [P] Write `tests/e2e/rooms.spec.ts` (desktop, mock model): create a room, run an independent round, discuss, switch to in turn, name one member, approve a card, set a facilitator, draft and accept an outcome; axe on the list and a room with no serious or critical violations; a keyboard-only pass (SC-004, SC-007)
 - [ ] T047 Add rows RM1–RM8 from plan.md to `specs/009-security-hardening/threat-model.md` and raise the row-count pin in `tests/unit/threat-model-status.test.ts` by 8
 - [ ] T048 Run a removal check for each of RM1–RM8 and log it in `specs/009-security-hardening/reviews/removal-checks.md` (control disabled, test run, failing test, file checksum before and after); close each row only after its check

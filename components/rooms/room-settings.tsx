@@ -1,0 +1,200 @@
+"use client";
+import { useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useStudio } from "@/components/studio-provider";
+import {
+  deleteRoom,
+  renameRoom,
+  setRoomMembers,
+} from "@/lib/server/actions/rooms";
+
+/**
+ * 002 US5 (FR-002, FR-003): rename the room, choose its 2–5 members, or delete it after a
+ * confirmation. Changes are refused while a round runs; deleting removes the room and its
+ * conversation, never the personas.
+ */
+const MIN = 2;
+const MAX = 5;
+
+export function RoomSettings({
+  roomId,
+  name,
+  memberIds,
+  locked,
+}: {
+  roomId: string;
+  name: string;
+  memberIds: string[];
+  /** True while a round runs. */
+  locked: boolean;
+}) {
+  const id = useId();
+  const router = useRouter();
+  const { data } = useStudio();
+  const personas = Object.values(data.personas)
+    .filter((p) => p.live)
+    .map((p) => p.persona);
+  const [draftName, setDraftName] = useState(name);
+  const [chosen, setChosen] = useState(memberIds);
+  // Follow the server's values after a save (the panel stays open).
+  const serverKey = `${name}|${memberIds.join(",")}`;
+  const [seenKey, setSeenKey] = useState(serverKey);
+  if (seenKey !== serverKey) {
+    setSeenKey(serverKey);
+    setDraftName(name);
+    setChosen(memberIds);
+  }
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function run(
+    fn: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>,
+    done: string,
+  ) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await fn();
+      if (!r.ok) setError(r.error.message);
+      else setNotice(done);
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sameMembers =
+    chosen.length === memberIds.length &&
+    chosen.every((p, i) => p === memberIds[i]);
+  const validMembers = chosen.length >= MIN && chosen.length <= MAX;
+
+  return (
+    <details className="editor-surface room-settings">
+      <summary>Room settings</summary>
+      <div className="flex flex-wrap items-end gap-2">
+        <label htmlFor={`${id}-name`} className="flex flex-col">
+          <small>Name</small>
+          <Input
+            id={`${id}-name`}
+            maxLength={80}
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+          />
+        </label>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || !draftName.trim() || draftName.trim() === name}
+          onClick={() =>
+            void run(
+              () => renameRoom({ roomId, name: draftName.trim() }),
+              "Room renamed.",
+            )
+          }
+        >
+          Rename
+        </Button>
+      </div>
+      <fieldset disabled={locked}>
+        <legend>
+          Members ({chosen.length} of {MIN}–{MAX})
+          {locked && " · locked while a round runs"}
+        </legend>
+        <ul>
+          {personas.map((p) => {
+            const on = chosen.includes(p.id);
+            return (
+              <li key={p.id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id={`${id}-m-${p.id}`}
+                  checked={on}
+                  disabled={!on && chosen.length >= MAX}
+                  onChange={(e) =>
+                    setChosen((c) =>
+                      e.target.checked
+                        ? [...c, p.id]
+                        : c.filter((x) => x !== p.id),
+                    )
+                  }
+                />
+                <label htmlFor={`${id}-m-${p.id}`}>{p.name}</label>
+              </li>
+            );
+          })}
+        </ul>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || locked || sameMembers || !validMembers}
+          onClick={() =>
+            void run(
+              () => setRoomMembers({ roomId, personaIds: chosen }),
+              "Members saved. New members take part from the next round.",
+            )
+          }
+        >
+          Save members
+        </Button>
+      </fieldset>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={busy}
+        onClick={() => setConfirming(true)}
+      >
+        Delete room
+      </Button>
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogTitle>Delete {name}?</DialogTitle>
+          <DialogDescription>
+            This deletes the room, its conversation, its rounds and its outcome
+            revisions. It can&rsquo;t be undone. The personas and their
+            knowledge stay as they are.
+          </DialogDescription>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const r = await deleteRoom({ roomId, confirm: true });
+                setBusy(false);
+                if (!r.ok) {
+                  setConfirming(false);
+                  return setError(r.error.message);
+                }
+                router.push("/rooms");
+                router.refresh();
+              }}
+            >
+              Delete room
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </details>
+  );
+}
