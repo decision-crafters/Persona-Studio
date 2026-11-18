@@ -137,7 +137,7 @@ round style, each grounded in its own knowledge; discuss rounds; history restore
 
 - [x] T033 [P] [US3] Extend `tests/integration/rooms-rounds.test.ts`: `setFacilitator` accepts only a member; at most one facilitator; removing a facilitator member clears the role; rounds start with `open` and end with `close` (covered in `tests/integration/rooms-turns.test.ts`, "a facilitator opens first and closes last"; done in PR3a)
 - [x] T034 [US3] Add `setFacilitator` to `lib/server/rooms/service.ts` and `lib/server/actions/rooms.ts` (must be a member; null removes) (PR4) (service and action in PR3a; the UI is T035)
-- [ ] T035 [US3] Show and change the facilitator in the room header in `components/rooms/room-view.tsx`; label the opening and closing turns (PR4)
+- [x] T035 [US3] Show and change the facilitator in the room header in `components/rooms/room-view.tsx`; label the opening and closing turns (PR4; the facilitator picker sits next to the round-style switch, locked while a round runs)
 
 **Checkpoint**: T033 passes; quickstart V7 passes.
 

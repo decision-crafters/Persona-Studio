@@ -112,6 +112,22 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
   await page.goto(roomUrl);
   await expect(transcript.getByText("One after another.")).toBeVisible();
+
+  // A facilitator opens and closes the round (002 US3, V7).
+  await page.getByLabel("Facilitator").selectOption({ label: "Room Keeper" });
+  await expect(page.getByText("Facilitator: Room Keeper")).toBeVisible();
+  await composer.getByLabel("Message").fill("Plan the week.");
+  await composer.getByRole("button", { name: "Send" }).click();
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  await page.goto(roomUrl);
+  await expect(
+    transcript.getByText("Room Keeper opens the round as facilitator"),
+  ).toBeVisible();
+  await expect(
+    transcript.getByText("Room Keeper closes the round as facilitator"),
+  ).toBeVisible();
+  await page.getByLabel("Facilitator").selectOption({ label: "None" });
+  await expect(page.getByText("Facilitator: Room Keeper")).toHaveCount(0);
   void before;
   await noSeriousViolations(page, "room after several rounds");
 
