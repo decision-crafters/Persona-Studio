@@ -1,0 +1,26 @@
+import { getDb } from "@/lib/server/db/client";
+import { ownerOr401 } from "@/lib/server/require-owner";
+import { crossSiteRefusal } from "@/lib/server/request-origin";
+import { startRound } from "@/lib/server/rooms/rounds";
+import { bodyOf, jsonOf } from "@/lib/server/rooms/http";
+
+export const runtime = "nodejs";
+
+/** POST /api/rooms/{roomId}/rounds: start a round (002 contracts/http-routes.md). */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ roomId: string }> },
+) {
+  const crossSite = crossSiteRefusal(request);
+  if (crossSite) return crossSite;
+  const owner = await ownerOr401(request);
+  if (owner instanceof Response) return owner;
+  const { roomId } = await params;
+  const body = await bodyOf(request);
+  return jsonOf(
+    await startRound(await getDb(), owner.ownerId, {
+      ...(body && typeof body === "object" ? body : {}),
+      roomId,
+    }),
+  );
+}

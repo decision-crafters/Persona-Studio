@@ -623,8 +623,15 @@ export const roomRounds = pgTable(
     kind: roomRoundKind("kind").notNull(),
     style: roomRoundStyle("style").notNull(),
     ownerMessageId: text("owner_message_id"),
-    /** Ordered persona ids, fixed at start. */
-    speakers: jsonb("speakers").$type<string[]>().notNull(),
+    /** The round's speakers in order, fixed at start (`rooms/speakers.ts`). */
+    speakers: jsonb("speakers")
+      .$type<{ personaId: string; turn: "open" | "reply" | "close" }[]>()
+      .notNull(),
+    /** Speaker slots already claimed ("<index>"): each turn runs once (RM5). */
+    claimed: jsonb("claimed")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     /** The persona ids the owner named (empty: everyone). */
     addressed: jsonb("addressed")
       .$type<string[]>()
@@ -688,6 +695,9 @@ export type MessageMetadataJson = {
   createdAt: string;
   usage?: { inputTokens?: number; outputTokens?: number };
   trigger?: "schedule";
+  /** 002: the room round a message belongs to, and a reply's turn in it. */
+  roomRoundId?: string;
+  roomTurn?: "open" | "reply" | "close";
 };
 export const messages = pgTable(
   "messages",

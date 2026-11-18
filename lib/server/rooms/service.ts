@@ -2,16 +2,24 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Db } from "../db/client";
-import { conversations, roomMembers, rooms } from "../db/schema";
+import { and, eq } from "drizzle-orm";
+import {
+  conversations,
+  roomMembers,
+  rooms,
+  type MessageMetadataJson,
+} from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
 import { workspaceRow } from "../settings-service";
 import {
+  getRoomConversation,
   getRoomRow,
   listMembers,
   listRoomRows,
   ownedPersonaIds,
   type RoomMemberView,
 } from "../repos/rooms";
+import { listMessages } from "../repos/conversations";
 
 /**
  * Rooms (002): several of the owner's personas in one conversation. This service holds
@@ -31,12 +39,26 @@ export type RoomSummary = {
   lastActivityAt: string;
 };
 
+export type RoomMessage = {
+  id: string;
+  role: "user" | "assistant";
+  authorPersonaId: string | null;
+  roomRoundId: string | null;
+  roomTurn: "open" | "reply" | "close" | null;
+  parts: unknown[];
+  metadata: MessageMetadataJson | null;
+  createdAt: string;
+};
+
 export type RoomDetail = {
   id: string;
   name: string;
   roundStyle: "independent" | "in_turn";
   facilitatorPersonaId: string | null;
+  activeRoundId: string | null;
   members: RoomMemberView[];
+  /** The room's history in order (FR-010): owner messages and member replies. */
+  messages: RoomMessage[];
   lastActivityAt: string;
 };
 
@@ -96,12 +118,27 @@ export async function getRoom(
   const row = await getRoomRow(db, ownerId, parsed.data.roomId);
   if (!row) return fail("not_found", NOT_FOUND);
   const members = await listMembers(db, ownerId, [row.id]);
+  const conversation = await getRoomConversation(db, ownerId, row.id);
+  const rows = conversation
+    ? await listMessages(db, ownerId, conversation.id)
+    : [];
   return ok({
     id: row.id,
     name: row.name,
     roundStyle: row.roundStyle,
     facilitatorPersonaId: row.facilitatorPersonaId,
+    activeRoundId: row.activeRoundId,
     members: members.get(row.id) ?? [],
+    messages: rows.map((m) => ({
+      id: m.id,
+      role: m.role === "user" ? "user" : "assistant",
+      authorPersonaId: m.authorPersonaId,
+      roomRoundId: m.metadata?.roomRoundId ?? null,
+      roomTurn: m.metadata?.roomTurn ?? null,
+      parts: m.parts,
+      metadata: m.metadata,
+      createdAt: m.createdAt.toISOString(),
+    })),
     lastActivityAt: row.lastActivityAt.toISOString(),
   });
 }
@@ -146,4 +183,57 @@ export async function createRoom(
     });
   });
   return ok({ roomId });
+}
+
+/** FR-005a: the room's round style; later rounds use it (a running round keeps its own). */
+export async function setRoundStyle(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ style: "independent" | "in_turn" }>> {
+  const parsed = z
+    .object({
+      roomId: z.string().min(1),
+      style: z.enum(["independent", "in_turn"]),
+    })
+    .safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a round style");
+  if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  const rows = await db
+    .update(rooms)
+    .set({ roundStyle: parsed.data.style, updatedAt: new Date() })
+    .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, parsed.data.roomId)))
+    .returning({ id: rooms.id });
+  if (!rows.length) return fail("not_found", NOT_FOUND);
+  return ok({ style: parsed.data.style });
+}
+
+/** FR-014: at most one facilitator, who must be a member; null removes the role. */
+export async function setFacilitator(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ personaId: string | null }>> {
+  const parsed = z
+    .object({
+      roomId: z.string().min(1),
+      personaId: z.string().min(1).nullable(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a facilitator");
+  if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  const { roomId, personaId } = parsed.data;
+  const room = await getRoomRow(db, ownerId, roomId);
+  if (!room) return fail("not_found", NOT_FOUND);
+  if (personaId) {
+    const members =
+      (await listMembers(db, ownerId, [roomId])).get(roomId) ?? [];
+    if (!members.some((m) => m.personaId === personaId))
+      return fail("invalid_input", "The facilitator must be in the room");
+  }
+  await db
+    .update(rooms)
+    .set({ facilitatorPersonaId: personaId, updatedAt: new Date() })
+    .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)));
+  return ok({ personaId });
 }

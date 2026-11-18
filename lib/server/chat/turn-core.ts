@@ -79,6 +79,13 @@ export type PersonaTurnInput = {
   /** The user message a memory proposal comes from. */
   originMessageId: string | null;
   signal: AbortSignal;
+  /**
+   * 002: what the model sees, when it differs from `history` (a room member's view,
+   * research R4). Direct chat leaves it unset: the model sees `history`.
+   */
+  modelHistory?: PersonaUIMessage[];
+  /** 002: stored on the reply (its room round and turn). */
+  extraMetadata?: Pick<PersonaMessageMetadata, "roomRoundId" | "roomTurn">;
 };
 
 export async function runPersonaTurn(
@@ -190,6 +197,7 @@ export async function runPersonaTurn(
     model: !deps.model && isMockProvider() ? "mock" : modelId,
     status: "complete",
     createdAt: previous?.createdAt ?? createdAt,
+    ...input.extraMetadata,
   };
 
   // 7. Stream.
@@ -232,7 +240,7 @@ export async function runPersonaTurn(
         const result = streamText({
           model,
           instructions,
-          messages: await convertToModelMessages(history),
+          messages: await convertToModelMessages(input.modelHistory ?? history),
           tools: {
             ...chatTools.tools,
             ...memory.tools,

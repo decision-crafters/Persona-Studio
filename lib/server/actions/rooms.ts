@@ -21,3 +21,19 @@ export async function createRoom(input: {
     core.createRoom(await getDb(), o.ownerId, input),
   );
 }
+export async function setRoundStyle(input: {
+  roomId: string;
+  style: "independent" | "in_turn";
+}) {
+  return withOwner(async (o) =>
+    core.setRoundStyle(await getDb(), o.ownerId, input),
+  );
+}
+export async function setFacilitator(input: {
+  roomId: string;
+  personaId: string | null;
+}) {
+  return withOwner(async (o) =>
+    core.setFacilitator(await getDb(), o.ownerId, input),
+  );
+}

@@ -1,22 +1,12 @@
 import "server-only";
-import {
-  consumeRateLimit,
-  rateLimitMessage,
-  type RateAction,
-} from "../rate-limit";
+import type { RateAction } from "../rate-limit";
 import {
   createUIMessageStreamResponse,
   generateId,
   validateUIMessages,
-  type LanguageModel,
 } from "ai";
 import { z } from "zod";
 import type { MessageMetadataJson } from "../db/schema";
-import {
-  getChatModel,
-  ProviderNotConfiguredError,
-  providerStatus,
-} from "../ai/providers";
 import {
   getConversation,
   listMessages,
@@ -24,19 +14,23 @@ import {
   upsertMessage,
 } from "../repos/conversations";
 import { getPersona } from "../repos/personas";
-import { decideCall, getCallByApproval, hashArgs } from "../repos/tool-calls";
 import {
   dataSchemas,
   metadataSchema,
   type PersonaMessageMetadata,
   type PersonaUIMessage,
 } from "@/lib/chat/types";
-import { resolveChatModelId, workspaceRow } from "../settings-service";
 import {
   runPersonaTurn,
   type ChatDeps,
   type PersonaTurnResult,
 } from "./turn-core";
+import {
+  chargeReply,
+  recordApprovals,
+  resolveTurnModel,
+  turnError,
+} from "./turn-prep";
 
 /**
  * POST /api/chat pipeline (T057, T083; contracts/chat-stream.md steps 1–10).
@@ -105,15 +99,7 @@ export type ChatTurnResult =
   /** `done` resolves once the reply has been saved (and its run, if any, settled). */
   | PersonaTurnResult;
 
-const turnError = (status: number, code: string, message?: string) =>
-  ({ ok: false, status, code, message }) as const;
-
 export type { ChatDeps };
-
-type ToolPart = Extract<
-  PersonaUIMessage["parts"][number],
-  { type: "dynamic-tool" }
->;
 
 function userMeta(trigger?: "schedule"): PersonaMessageMetadata {
   return {
@@ -205,38 +191,17 @@ export async function runChatTurn(
   if (!persona) return turnError(404, "not_found");
 
   // 3. Provider check before anything is written.
-  // Persona → workspace (Settings) → deployment default (001 T105, FR-030).
-  const modelId =
-    deps.modelId ??
-    resolveChatModelId(
-      persona.chatModel,
-      (await workspaceRow(db, ownerId))?.defaultChatModel,
-    );
-  let model: LanguageModel;
-  try {
-    if (!deps.model && providerStatus().chatProvider === "missing")
-      throw new ProviderNotConfiguredError();
-    model = deps.model ?? (await getChatModel(modelId));
-  } catch (e) {
-    if (e instanceof ProviderNotConfiguredError)
-      return turnError(424, "provider_not_configured", e.message);
-    throw e;
-  }
+  const resolved = await resolveTurnModel(deps, persona);
+  if (!resolved.ok) return resolved;
+  const { model, modelId } = resolved;
 
   // 009 U4: per-owner reply limit, before anything is written or the model is called.
-  const rateAction =
-    opts.rateAction === undefined ? "chat_reply" : opts.rateAction;
-  if (rateAction) {
-    const limited = await consumeRateLimit(db, ownerId, rateAction);
-    if (!limited.ok)
-      return {
-        ok: false,
-        status: 429,
-        code: "rate_limited",
-        message: rateLimitMessage(rateAction, limited.retryAfterSeconds),
-        retryAfterSeconds: limited.retryAfterSeconds,
-      };
-  }
+  const limited = await chargeReply(
+    db,
+    ownerId,
+    opts.rateAction === undefined ? "chat_reply" : opts.rateAction,
+  );
+  if (limited) return limited;
 
   // 2. History from the database, validated.
   const rows = await listMessages(db, ownerId, conversation.id);
@@ -286,80 +251,14 @@ export async function runChatTurn(
     const last = stored.at(-1);
     if (!last || last.role !== "assistant")
       return turnError(409, "conflict", "Nothing is waiting for approval");
-    const decisions = new Map(body.approvals!.map((a) => [a.approvalId, a]));
-    if (decisions.size !== body.approvals!.length)
-      return turnError(400, "invalid_input", "Each approval may appear once");
-    // Each card is decided on its own, but the reply continues once all are answered.
-    const pendingIds = last.parts.flatMap((p) =>
-      p.type === "dynamic-tool" && p.state === "approval-requested"
-        ? [p.approval.id]
-        : [],
-    );
-    if (pendingIds.some((id) => !decisions.has(id)))
-      return turnError(
-        400,
-        "invalid_input",
-        "Answer every pending approval in this reply",
-      );
-    for (const [approvalId] of decisions) {
-      const part = last.parts.find(
-        (p): p is ToolPart =>
-          p.type === "dynamic-tool" &&
-          p.state === "approval-requested" &&
-          p.approval.id === approvalId,
-      );
-      const row = await getCallByApproval(db, ownerId, approvalId);
-      if (
-        !part ||
-        !row ||
-        row.conversationId !== conversation.id ||
-        row.status !== "pending" ||
-        row.argsHash !== hashArgs(part.input)
-      )
-        return turnError(409, "conflict", "This approval is no longer pending");
-    }
-    const decidedAt = new Date().toISOString();
-    for (const a of decisions.values()) {
-      const decided = await decideCall(db, ownerId, {
-        conversationId: conversation.id,
-        approvalId: a.approvalId,
-        approved: a.approved,
-      });
-      if (!decided)
-        return turnError(409, "conflict", "This approval is no longer pending");
-    }
-    const parts = last.parts.map((p) => {
-      if (
-        p.type !== "dynamic-tool" ||
-        p.state !== "approval-requested" ||
-        !decisions.has(p.approval.id)
-      )
-        return p;
-      const a = decisions.get(p.approval.id)!;
-      return {
-        ...p,
-        state: "approval-responded" as const,
-        approval: {
-          id: p.approval.id,
-          approved: a.approved,
-          ...(a.reason ? { reason: a.reason } : {}),
-          descriptor: {
-            ...((p.approval.descriptor as object | undefined) ?? {}),
-            decidedAt,
-            decidedBy: "you",
-          },
-        },
-      } satisfies ToolPart;
+    const recorded = await recordApprovals(db, ownerId, {
+      conversationId: conversation.id,
+      personaId: persona.id,
+      last,
+      approvals: body.approvals!,
     });
-    const updated: PersonaUIMessage = { ...last, parts };
-    // The decision is durable even if the model call below fails.
-    await upsertMessage(db, ownerId, conversation.id, {
-      id: updated.id,
-      role: "assistant",
-      parts: updated.parts,
-      metadata: updated.metadata as MessageMetadataJson,
-      authorPersonaId: persona.id,
-    });
+    if (!recorded.ok) return recorded;
+    const updated = recorded.updated;
     history = [...stored.slice(0, -1), updated];
     assistantId = updated.id;
     resuming = true;

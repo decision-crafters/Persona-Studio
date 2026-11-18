@@ -100,6 +100,9 @@ export type PersonaMessageMetadata = {
   usage?: { inputTokens?: number; outputTokens?: number };
   /** 012: set on a scheduled run's first message (its instructions). */
   trigger?: "schedule";
+  /** 002: the room round a message belongs to, and a reply's turn in it. */
+  roomRoundId?: string;
+  roomTurn?: "open" | "reply" | "close";
 };
 
 /** Descriptor attached to approval requests (AI SDK `approvalDescriptor`). */
@@ -205,4 +208,7 @@ export const metadataSchema = z.object({
     })
     .optional(),
   trigger: z.literal("schedule").optional(),
+  /** 002: the room round a message belongs to, and a reply's turn in it. */
+  roomRoundId: z.string().optional(),
+  roomTurn: z.enum(["open", "reply", "close"]).optional(),
 });
