@@ -5,7 +5,9 @@ import { conversations } from "@/lib/server/db/schema";
 import { createPersona } from "@/lib/server/repos/personas";
 import {
   createConversation,
+  deleteConversation,
   listConversations,
+  renameConversation,
 } from "@/lib/server/repos/conversations";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
 import { createRoom, getRoom, listRooms } from "@/lib/server/rooms/service";
@@ -116,6 +118,27 @@ describe("rooms: create and list", () => {
       personaIds: [personas[0], theirs],
     });
     expect(!r.ok && r.error.code).toBe("invalid_input");
+  });
+
+  it("the direct-chat rename and delete never touch a room's conversation", async () => {
+    const r = await createRoom(db, ownerId, {
+      name: "Guarded",
+      personaIds: [personas[0], personas[1]],
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    const [conv] = await db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.roomId, r.data.roomId));
+    expect(
+      await renameConversation(db, ownerId, conv.id, "Renamed"),
+    ).toBeNull();
+    expect(await deleteConversation(db, ownerId, conv.id)).toBe(false);
+    const [still] = await db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.id, conv.id));
+    expect(still).toMatchObject({ kind: "room", title: "Guarded" });
   });
 
   it("is hidden while the Rooms setting is off", async () => {
