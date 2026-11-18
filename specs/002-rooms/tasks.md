@@ -54,10 +54,10 @@ A single Next.js app at the repo root: server code in `lib/server/` (rooms in
 **Purpose**: extract the single-persona turn from `runChatTurn` so rooms can reuse it
 (research R4). Behaviour must not change.
 
-- [ ] T001 Record a baseline: run `pnpm test:unit`, `pnpm test:integration` and the desktop e2e suite on `main`, and note the counts in the PR description (PR1)
-- [ ] T002 Create `lib/server/chat/turn-core.ts` with `runPersonaTurn(deps, input)` holding steps 4–9 of `runChatTurn` in `lib/server/chat/handle-chat.ts` (retrieve; load tools; memory, schedule, Drive proposal tools; run notes; instructions; stream; persist), taking `{ persona, conversation, history (model-ready), question, assistantId, resuming, originMessageId, signal, rateAction }`; keep every comment and threat-row reference (PR1)
-- [ ] T003 Make `runChatTurn` in `lib/server/chat/handle-chat.ts` call `runPersonaTurn` after its own steps 1–3 (scoping, provider check, history and approval verification); no behaviour change (PR1)
-- [ ] T004 Run the full unit, integration and desktop e2e suites; the counts must match T001 exactly, with nothing skipped or edited (PR1)
+- [x] T001 Record a baseline: run `pnpm test:unit`, `pnpm test:integration` and the desktop e2e suite on `main`, and note the counts in the PR description (PR1)
+- [x] T002 Create `lib/server/chat/turn-core.ts` with `runPersonaTurn(deps, input)` holding steps 4–9 of `runChatTurn` in `lib/server/chat/handle-chat.ts` (retrieve; load tools; memory, schedule, Drive proposal tools; run notes; instructions; stream; persist), taking `{ persona, conversation, history (model-ready), question, assistantId, resuming, originMessageId, signal, rateAction }`; keep every comment and threat-row reference (PR1)
+- [x] T003 Make `runChatTurn` in `lib/server/chat/handle-chat.ts` call `runPersonaTurn` after its own steps 1–3 (scoping, provider check, history and approval verification); no behaviour change (PR1)
+- [x] T004 Run the full unit, integration and desktop e2e suites; the counts must match T001 exactly, with nothing skipped or edited (PR1)
 
 **Checkpoint**: direct chat, scheduled runs, Drive proposals and memory proposals behave exactly as before.
 
