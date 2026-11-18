@@ -1,6 +1,27 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.0 → 1.21.1
+Bump rationale: PATCH. A status transition (002 planned → specced) with its spec dir, and
+progress notes; no decision reversed, no scope change beyond what the owner decided for the
+002 spec (round styles, recorded in the spec's Clarifications).
+
+Changes this revision:
+  - 002: planned → specced; spec dir specs/002-rooms/ (spec, plan, research, data model,
+    contracts, quickstart, tasks). Owner decisions 2026-11-17 recorded in the spec: every
+    member replies unless the owner names members; a facilitator speaks first and last; a
+    model never decides who speaks; rooms support two round styles (independent, the
+    default, and in turn) plus an owner-started discuss round; an owner may edit a draft
+    outcome before accepting it; HOLD is judged from the independent replies.
+  - Private-phase order: item (2), the memory-proposal concurrent-call gap, is done (#110,
+    threat row I9, the owner's Q14 review on #110).
+  - 007: PR0 (#109) records the T001 spike (GO with conditions); the two required upgrades
+    landed in #107; 007 stays paused behind 002.
+
+Specs affected: 002 (status, spec dir), 007 (notes only).
+Open questions added/resolved: none
+
+Previous revisions: 1.21.0 (2026-11-17) private-phase order, Rooms next. Before that:
 Version change: 1.20.2 → 1.21.0
 Bump rationale: MINOR. A new owner sequencing decision for the private phase (002/R7
 Rooms is the next major stream after 006 closes), a recorded follow-up (the
@@ -1281,7 +1302,7 @@ contested proposals already under discussion, in approval order.
 
 ### Phase 2
 
-### 002 — Rooms [status: planned]
+### 002 — Rooms [status: specced]
 
 - **Description:** Group conversations where several personas take turns in one room.
 - **Outcome:** a user can open a room with two or more personas; each reply is grounded
@@ -1297,13 +1318,20 @@ contested proposals already under discussion, in approval order.
   (R13, C-13) and which aren't shipped.
 - **Depends on:** 001.
 - **Governed by:** C-01, C-02, C-06, C-13.
+- **Spec dir:** specs/002-rooms/
 - **Notes:** deferred from 001 (tasks.md Notes, spec.md Assumptions). **Owner decision
   2026-11-15:** meetings use rooms; no meeting type is defined in the app, only personas in
   a room. Design inputs for the 002 spec: facilitation is a persona's role, not a room
   feature; the durable outcome is a revisioned record of the room, not a memory or a
   persona change (C-02, C-12 still apply); a HOLD outcome needs the owner before anything
   acts on it. Any notification of an outcome goes through R15, and a notification is
-  never a decision or an approval.
+  never a decision or an approval. **Specced 2026-11-17:** owner decisions in the spec's
+  Clarifications: all members reply unless the owner names some; a facilitator speaks
+  first and last; a model never decides who speaks; two round styles per room
+  (independent, the default, and in turn) plus an owner-started discuss round, chosen after
+  research on multi-agent conformity (research R1–R2); a draft outcome may be edited before
+  acceptance. PR slices PR1–PR6 in plan.md; PR3 (room tool approvals) and PR5 (outcomes)
+  need the owner's Q14 review.
 
 ### Later phases
 
@@ -1538,6 +1566,9 @@ contested proposals already under discussion, in approval order.
   from verified notes; a vendor's research text is never used. 007 does not depend on 011:
   its data model leaves an artifact hook (011 links a finished brief by `run_id`, as 008
   does), which satisfies 011's note that 007 leaves room for artifacts.
+  **2026-11-17:** PR0 (#109) records the T001 spike: GO with conditions; the
+  required `ai` and `@vercel/queue` upgrades landed in #107. T001 stays open until checks 2
+  and 8 run against the owner's live connections. Paused behind 002 (roadmap 1.21.0).
 
 ### 008 — Book writing [status: specced]
 
@@ -1737,4 +1768,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-17
+**Version**: 1.21.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-17
