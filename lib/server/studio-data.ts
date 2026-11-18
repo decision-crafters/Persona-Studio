@@ -13,7 +13,9 @@ import { listDriveFilesForOwner } from "./repos/drive";
 import { blobMode } from "./blob";
 import type { Owner } from "./require-owner";
 import { emptyMockReply, mockData } from "@/lib/mock-data";
-import type { PersonaData, StudioData } from "@/lib/types";
+import type { PersonaData, Room, StudioData } from "@/lib/types";
+import type { Db } from "./db/client";
+import { listMembers, listRoomRows } from "./repos/rooms";
 import { workspaceRow } from "./settings-service";
 
 /** Maps a persona row to the client DTO the existing UI renders. */
@@ -95,6 +97,10 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
   const demo =
     process.env.STUDIO_DEMO_DATA === "1" &&
     process.env.VERCEL_ENV !== "production";
+  const features = (await workspaceRow(db, owner.ownerId))?.features ?? {
+    rooms: false,
+    evolution: false,
+  };
   return {
     viewer: {
       name: owner.name,
@@ -118,7 +124,8 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
               .filter((c) => c.personaId === r.id)
               .map((c) => ({
                 id: c.id,
-                personaId: c.personaId,
+                // Filtered to this persona above, so never a room conversation.
+                personaId: r.id,
                 title: c.title,
                 updatedAt: c.lastMessageAt.toISOString(),
                 ...(runConversations.has(c.id) ? { scheduled: true } : {}),
@@ -127,12 +134,35 @@ export async function loadStudioData(owner: Owner): Promise<StudioData> {
         ]),
       ),
     },
-    rooms: demo ? mockData.rooms : [],
+    rooms: demo ? mockData.rooms : await liveRooms(db, owner.ownerId, features),
     roomTurns: demo ? mockData.roomTurns : {},
     uploadMode: blobMode() === "vercel" ? "blob" : "local",
-    features: (await workspaceRow(db, owner.ownerId))?.features ?? {
-      rooms: false,
-      evolution: false,
-    },
+    features,
   };
+}
+
+/** 002: the owner's rooms in the studio's `Room` shape (only while Rooms is on). */
+async function liveRooms(
+  db: Db,
+  ownerId: string,
+  features: { rooms: boolean },
+): Promise<Room[]> {
+  if (!features.rooms) return [];
+  const rows = await listRoomRows(db, ownerId);
+  const members = await listMembers(
+    db,
+    ownerId,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => {
+    const m = members.get(r.id) ?? [];
+    return {
+      id: r.id,
+      name: r.name,
+      description: m.map((x) => x.name).join(", "),
+      members: m.map((x) => x.personaId),
+      time: r.lastActivityAt.toISOString(),
+      mode: r.roundStyle === "in_turn" ? "In turn" : "Independent",
+    };
+  });
 }

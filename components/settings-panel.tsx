@@ -1,15 +1,18 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useStudio } from "@/components/studio-provider";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   getSettings,
   listChatModels,
   setDefaultChatModel,
+  setRoomsEnabled,
   testChatModel,
 } from "@/lib/server/actions/settings";
 import type {
@@ -32,6 +35,7 @@ const STATUS: Record<string, string> = {
 export function SettingsPanel() {
   const id = useId();
   const { data } = useStudio();
+  const router = useRouter();
   const [settings, setSettings] = useState<SettingsDTO | null>(null);
   const [models, setModels] = useState<ChatModelOption[]>([]);
   const [choice, setChoice] = useState<string>("");
@@ -76,6 +80,24 @@ export function SettingsPanel() {
     if (r.data.ok)
       setNotice(`The model answered in ${r.data.latencyMs ?? "?"} ms.`);
     else setError(r.data.error ?? "The model didn't answer.");
+  }
+
+  /** 002 FR-004: Rooms on or off. Off hides rooms; it never deletes them. */
+  async function toggleRooms(enabled: boolean) {
+    setBusy("rooms");
+    setNotice(null);
+    setError(null);
+    const r = await setRoomsEnabled({ enabled });
+    setBusy(null);
+    if (!r.ok) return setError(r.error.message);
+    const s = await getSettings();
+    if (s.ok) setSettings(s.data);
+    setNotice(
+      enabled
+        ? "Rooms are on."
+        : "Rooms are off. Your rooms are hidden, not deleted.",
+    );
+    router.refresh();
   }
 
   const personas = Object.values(data.personas)
@@ -229,6 +251,24 @@ export function SettingsPanel() {
           to your deployment&rsquo;s database. Sample personas, when shown in
           development, are synthetic and never saved.
         </p>
+      </section>
+
+      <section className="editor-surface" aria-labelledby={`${id}-rooms`}>
+        <h3 id={`${id}-rooms`}>Rooms</h3>
+        <p>
+          Talk to several of your personas at once. Each one answers from its
+          own knowledge, and every tool call still asks you first. Turning rooms
+          off hides them; it never deletes them.
+        </p>
+        <span className="flex items-center gap-2">
+          <Switch
+            checked={settings?.features.rooms ?? false}
+            aria-labelledby={`${id}-rooms-switch`}
+            disabled={busy !== null || !settings}
+            onCheckedChange={(enabled) => void toggleRooms(enabled)}
+          />
+          <span id={`${id}-rooms-switch`}>Rooms</span>
+        </span>
       </section>
 
       <section className="editor-surface" aria-labelledby={`${id}-account`}>

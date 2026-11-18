@@ -7,11 +7,11 @@ by it. See research R3.
 
 ### `conversations`
 
-| Change                   | Detail                                                                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `conversation_kind` enum | adds `room`                                                                                                                                               |
-| `persona_id`             | becomes nullable; check `(kind = 'direct') = (persona_id IS NOT NULL)`                                                                                    |
-| `room_id`                | gains a foreign key to `rooms.id` `ON DELETE CASCADE`; check `(kind = 'room') = (room_id IS NOT NULL)`; unique where not null (one conversation per room) |
+| Change                   | Detail                                                                                                                                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conversation_kind` enum | adds `room`                                                                                                                                                                                                                                              |
+| `persona_id`             | becomes nullable; check `(kind = 'direct') = (persona_id IS NOT NULL)`                                                                                                                                                                                   |
+| `room_id`                | gains a foreign key to `rooms.id` `ON DELETE CASCADE`; check `(kind::text = 'room') = (room_id IS NOT NULL)` (the `::text` cast: Postgres can't use a new enum value in the transaction that adds it); unique where not null (one conversation per room) |
 
 Direct conversations are unchanged (the check keeps `persona_id` set for them). Repos that
 list a persona's conversations already filter by `persona_id`, so room conversations never

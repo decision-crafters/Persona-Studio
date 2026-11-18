@@ -158,7 +158,7 @@ export const toolPermission = pgEnum("tool_permission", [
   "approval",
   "off",
 ]);
-export const conversationKind = pgEnum("conversation_kind", ["direct"]);
+export const conversationKind = pgEnum("conversation_kind", ["direct", "room"]);
 export const messageRole = pgEnum("message_role", [
   "user",
   "assistant",
@@ -516,9 +516,13 @@ export const conversations = pgTable(
   {
     id: text("id").primaryKey(),
     ownerId: ownerId(),
-    personaId: personaId(),
+    /** The persona of a direct conversation; null for a room (002 data-model.md). */
+    personaId: text("persona_id").references(() => personas.id, {
+      onDelete: "cascade",
+    }),
     kind: conversationKind("kind").notNull().default("direct"),
-    roomId: text("room_id"),
+    /** The room of a room conversation (one per room). */
+    roomId: text("room_id").references(() => rooms.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("New conversation"),
     lastMessageAt: ts("last_message_at").notNull().defaultNow(),
     createdAt: createdAt(),
@@ -528,6 +532,151 @@ export const conversations = pgTable(
       t.ownerId,
       t.personaId,
       t.lastMessageAt,
+    ),
+    check(
+      "conversations_direct_has_persona",
+      sql`(${t.kind} = 'direct') = (${t.personaId} IS NOT NULL)`,
+    ),
+    // `::text`: a new enum value can't be used in the transaction that adds it.
+    check(
+      "conversations_room_has_room",
+      sql`(${t.kind}::text = 'room') = (${t.roomId} IS NOT NULL)`,
+    ),
+    uniqueIndex("conversations_room_uq")
+      .on(t.roomId)
+      .where(sql`${t.roomId} IS NOT NULL`),
+  ],
+);
+
+// --- Rooms (002 data-model.md) ---
+export const roomRoundStyle = pgEnum("room_round_style", [
+  "independent",
+  "in_turn",
+]);
+export const roomRoundKind = pgEnum("room_round_kind", ["message", "discuss"]);
+export const roomRoundStatus = pgEnum("room_round_status", [
+  "running",
+  "complete",
+  "stopped",
+]);
+export const roomOutcomeStatus = pgEnum("room_outcome_status", [
+  "draft",
+  "accepted",
+  "discarded",
+]);
+export const roomAgreement = pgEnum("room_agreement", [
+  "agree",
+  "disagree",
+  "unclear",
+]);
+
+export const rooms = pgTable(
+  "rooms",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    name: text("name").notNull(),
+    roundStyle: roomRoundStyle("round_style").notNull().default("independent"),
+    facilitatorPersonaId: text("facilitator_persona_id").references(
+      () => personas.id,
+      { onDelete: "set null" },
+    ),
+    /** The running round, if any: one at a time (FR-008), set and cleared conditionally. */
+    activeRoundId: text("active_round_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    lastActivityAt: ts("last_activity_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("rooms_owner_activity_idx").on(t.ownerId, t.lastActivityAt),
+    check("rooms_name_len", sql`char_length(${t.name}) BETWEEN 1 AND 80`),
+  ],
+);
+
+export const roomMembers = pgTable(
+  "room_members",
+  {
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    personaId: personaId(),
+    ownerId: ownerId(),
+    /** Member order, 0-based. */
+    position: integer("position").notNull(),
+    joinedAt: ts("joined_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roomId, t.personaId] }),
+    uniqueIndex("room_members_position_uq").on(t.roomId, t.position),
+    index("room_members_owner_idx").on(t.ownerId, t.personaId),
+  ],
+);
+
+export const roomRounds = pgTable(
+  "room_rounds",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    kind: roomRoundKind("kind").notNull(),
+    style: roomRoundStyle("style").notNull(),
+    ownerMessageId: text("owner_message_id"),
+    /** Ordered persona ids, fixed at start. */
+    speakers: jsonb("speakers").$type<string[]>().notNull(),
+    /** The persona ids the owner named (empty: everyone). */
+    addressed: jsonb("addressed")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    status: roomRoundStatus("status").notNull().default("running"),
+    createdAt: createdAt(),
+    finishedAt: ts("finished_at"),
+  },
+  (t) => [index("room_rounds_room_idx").on(t.roomId, t.createdAt)],
+);
+
+export type RoomPosition = {
+  personaId: string;
+  name: string;
+  position: string;
+};
+
+export const roomOutcomes = pgTable(
+  "room_outcomes",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    status: roomOutcomeStatus("status").notNull().default("draft"),
+    revision: integer("revision"),
+    draftedByPersonaId: text("drafted_by_persona_id").references(
+      () => personas.id,
+      { onDelete: "set null" },
+    ),
+    summary: text("summary").notNull(),
+    positions: jsonb("positions").$type<RoomPosition[]>().notNull(),
+    agreement: roomAgreement("agreement").notNull(),
+    holdReason: text("hold_reason"),
+    judgedFrom: jsonb("judged_from").$type<string[]>().notNull(),
+    citedMessageIds: jsonb("cited_message_ids").$type<string[]>().notNull(),
+    resolutionNote: text("resolution_note"),
+    edited: boolean("edited").notNull().default(false),
+    createdAt: createdAt(),
+    acceptedAt: ts("accepted_at"),
+  },
+  (t) => [
+    uniqueIndex("room_outcomes_revision_uq").on(t.roomId, t.revision),
+    check(
+      "room_outcomes_summary_len",
+      sql`char_length(${t.summary}) BETWEEN 1 AND 4000`,
+    ),
+    check(
+      "room_outcomes_accepted_has_revision",
+      sql`(${t.status} = 'accepted') = (${t.revision} IS NOT NULL)`,
     ),
   ],
 );

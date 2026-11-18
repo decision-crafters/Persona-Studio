@@ -3,7 +3,7 @@
 Thin actions in `lib/server/actions/rooms.ts`, wrapped in `withOwner`, delegating to
 `lib/server/rooms/service.ts` with `(db, ownerId, input)` and zod validation. All return the
 repo's `ActionResult` (`ok` / `fail(code, message)`). Every action fails with `not_found` for
-a room that isn't the owner's, and with `feature_off` while `features.rooms` is off.
+a room that isn't the owner's, and while `features.rooms` is off (as the routes answer 404).
 
 | Action           | Input                                                      | Result                                                                                                                             | Rules                                                                                                                                          |
 | ---------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
