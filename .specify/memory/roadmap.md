@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.1 → 1.21.2
+Bump rationale: PATCH. A status transition (002 specced → in-progress) and progress notes;
+no scope or decision change.
+
+Changes this revision:
+  - 002: specced → in-progress (implementation started).
+  - 002: PR1 (#112, turn core), PR2 (#113, #114: schema, room service, list and create,
+    Rooms setting) and PR3a (#115: rounds, turns, round styles, discuss, per-member
+    approvals) merged. PR3 was split into PR3a (server) and PR3b (UI). **Q14:** the
+    owner's post-merge review of #115 is a recorded comment on #115 itself
+    (2026-11-18), naming its approval behaviour.
+
+Specs affected: 002 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.21.1 (2026-11-17) 002 specced. Before that:
 Version change: 1.21.0 → 1.21.1
 Bump rationale: PATCH. A status transition (002 planned → specced) with its spec dir, and
 progress notes; no decision reversed, no scope change beyond what the owner decided for the
@@ -1302,7 +1318,7 @@ contested proposals already under discussion, in approval order.
 
 ### Phase 2
 
-### 002 — Rooms [status: specced]
+### 002 — Rooms [status: in-progress]
 
 - **Description:** Group conversations where several personas take turns in one room.
 - **Outcome:** a user can open a room with two or more personas; each reply is grounded
@@ -1331,7 +1347,12 @@ contested proposals already under discussion, in approval order.
   (independent, the default, and in turn) plus an owner-started discuss round, chosen after
   research on multi-agent conformity (research R1–R2); a draft outcome may be edited before
   acceptance. PR slices PR1–PR6 in plan.md; PR3 (room tool approvals) and PR5 (outcomes)
-  need the owner's Q14 review.
+  need the owner's Q14 review. **Progress 2026-11-18:** PR1 (#112), PR2 (#113, #114) and
+  PR3a (#115, server: rounds, turns, both round styles, discuss, per-member approvals)
+  merged; PR3 split into PR3a (server) and PR3b (UI). **Q14:** the owner's post-merge
+  review of #115 is a recorded comment on #115
+  ([comment](https://github.com/decision-crafters/Persona-Studio/pull/115#issuecomment-6969909515),
+  2026-11-18). Next: PR3b (the room conversation UI).
 
 ### Later phases
 
@@ -1768,4 +1789,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-17
+**Version**: 1.21.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-18
