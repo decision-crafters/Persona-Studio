@@ -2,6 +2,7 @@
 import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as core from "../rooms/service";
+import * as outcomes from "../rooms/outcomes";
 
 /**
  * Room Server Actions (002 contracts/server-actions.md). Each re-checks the owner;
@@ -35,5 +36,20 @@ export async function setFacilitator(input: {
 }) {
   return withOwner(async (o) =>
     core.setFacilitator(await getDb(), o.ownerId, input),
+  );
+}
+/** 002 FR-017–FR-019: accept a draft (optionally edited) as the next revision. */
+export async function acceptOutcome(input: {
+  outcomeId: string;
+  summary?: string;
+  resolutionNote?: string;
+}) {
+  return withOwner(async (o) =>
+    outcomes.acceptOutcome(await getDb(), o.ownerId, input),
+  );
+}
+export async function discardOutcome(input: { outcomeId: string }) {
+  return withOwner(async (o) =>
+    outcomes.discardOutcome(await getDb(), o.ownerId, input),
   );
 }

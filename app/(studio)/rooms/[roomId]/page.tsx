@@ -3,6 +3,7 @@ import { RoomView } from "@/components/rooms/room-view";
 import { getDb } from "@/lib/server/db/client";
 import { getOwner } from "@/lib/server/require-owner";
 import { getRoom } from "@/lib/server/rooms/service";
+import { listOutcomes } from "@/lib/server/rooms/outcomes";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /**
@@ -17,9 +18,11 @@ export default async function RoomPage({
   const { roomId } = await params;
   const owner = await getOwner();
   if (!owner) notFound();
-  const r = await getRoom(await getDb(), owner.ownerId, { roomId });
+  const db = await getDb();
+  const r = await getRoom(db, owner.ownerId, { roomId });
   if (!r.ok) notFound();
   const room = r.data;
+  const outcomes = await listOutcomes(db, owner.ownerId, room.id);
   const history = room.messages.map((m): PersonaUIMessage => ({
     id: m.id,
     role: m.role,
@@ -46,6 +49,7 @@ export default async function RoomPage({
         })),
         activeRound: room.activeRound,
         history,
+        outcomes,
         authors: Object.fromEntries(
           room.messages.map((m) => [m.id, m.authorPersonaId]),
         ),
