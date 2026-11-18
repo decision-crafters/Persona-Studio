@@ -427,7 +427,7 @@ export async function runChatTurn(
     };
   }
   const hasTools = Object.keys(chatTools.tools).length > 0;
-  const memory = createMemoryTool(db, ownerId, {
+  const memory = await createMemoryTool(db, ownerId, {
     personaId: persona.id,
     originMessageId,
     // 009 I5: a proposal records whether it came from the user, a passage or a tool.
