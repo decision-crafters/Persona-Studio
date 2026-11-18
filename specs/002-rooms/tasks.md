@@ -68,11 +68,11 @@ A single Next.js app at the repo root: server code in `lib/server/` (rooms in
 **Purpose**: rooms exist and can be listed and created. Blocks every story.
 
 - [x] T005 Write `tests/integration/rooms-repo.test.ts`: create a room with 2–5 owned personas; refuse 1 or 6 members, a duplicate persona, another owner's persona, a name outside "1–80 chars, trimmed"; a room creates exactly one conversation with `kind = 'room'` and no `persona_id`; direct-chat lists never include it (PR2)
-- [x] T006 Write `tests/integration/rooms-scoping.test.ts` (RM8): another owner can't list, read, rename, change members, start a round, take a turn, draft or accept an outcome in a room (PR2)
+- [ ] T006 Write `tests/integration/rooms-scoping.test.ts` (RM8): another owner can't list, read, rename, change members, start a round, take a turn, draft or accept an outcome in a room. **Read and list are covered (PR2)**; add each other case in the PR that adds the action (rename and members PR6, rounds and turns PR3, outcomes PR5), and tick this only when all are covered (PR2–PR6)
 - [x] T007 Extend `lib/server/db/schema.ts`: `conversation_kind` adds `room`; `conversations.persona_id` nullable with check `(kind = 'direct') = (persona_id IS NOT NULL)`; `conversations.room_id` FK to `rooms.id` `ON DELETE CASCADE`, check `(kind = 'room') = (room_id IS NOT NULL)`, unique where not null; new enums `room_round_style` (`independent`, `in_turn`), `room_round_kind` (`message`, `discuss`), `room_round_status` (`running`, `complete`, `stopped`), `room_outcome_status` (`draft`, `accepted`, `discarded`), `room_agreement` (`agree`, `disagree`, `unclear`); tables `rooms`, `room_members` (PK `(room_id, persona_id)`, unique `(room_id, position)`), `room_rounds`, `room_outcomes` (unique `(room_id, revision)`) exactly as in data-model.md (PR2)
 - [x] T008 Run `pnpm db:generate`, name the migration `drizzle/0010_rooms.sql`, keep the journal tag in sync, and check the existing conversations rows keep `kind = 'direct'` with their `persona_id` (PR2)
 - [x] T009 Fix every type error from the nullable `conversations.persona_id` (direct-chat code asserts `kind = 'direct'` before using it) across `lib/server/repos/conversations.ts`, `lib/server/chat/handle-chat.ts` and callers (PR2)
-- [x] T010 [P] Create `lib/server/repos/rooms.ts`: owner-scoped queries for rooms, members (ordered by `position`), rounds and outcomes (PR2)
+- [x] T010 [P] Create `lib/server/repos/rooms.ts`: owner-scoped queries for rooms and members (ordered by `position`); round queries are added with T021 and outcome queries with T038 (PR2)
 - [x] T011 Create `lib/server/rooms/service.ts`: `listRooms`, `getRoom`, `createRoom` (zod: name "1–80 chars, trimmed", 2–5 distinct owned personas; creates the room conversation in one transaction), all failing with `not_found` while `features.rooms` is off (FR-004) (PR2)
 - [x] T012 Create `lib/server/actions/rooms.ts` with thin `withOwner` actions for T011, per contracts/server-actions.md (PR2)
 - [x] T013 Confirm `tests/integration/route-sweep.test.ts` discovers the new actions as owner-only (PR2)
@@ -100,7 +100,7 @@ round style, each grounded in its own knowledge; discuss rounds; history restore
 
 ### Implementation
 
-- [ ] T021 [US1] Create `lib/server/rooms/rounds.ts`: `startRound` (validates `addressed` are members, fixes `speakers`, conditional update of `rooms.active_round_id`), `stopRound`, `completeRoundIfDone` (PR3)
+- [ ] T021 [US1] Create `lib/server/rooms/rounds.ts`: owner-scoped round queries in `lib/server/repos/rooms.ts`; `startRound` (validates `addressed` are members, fixes `speakers`, conditional update of `rooms.active_round_id`), `stopRound`, `completeRoundIfDone` (PR3)
 - [ ] T022 [US1] Create `lib/server/rooms/history-view.ts`: builds the model-ready history for a speaker per style (research R4), using the 009 I1 escaping for peer replies (PR3)
 - [ ] T023 [US1] Create `lib/server/rooms/turn.ts`: `runRoomTurn(deps, input)` checks round status, speaker order and `turn_already_taken`, builds the history view, calls `runPersonaTurn` with `metadata.roomRoundId` and `metadata.roomTurn`, then `completeRoundIfDone` (PR3)
 - [ ] T024 [US1] Create `app/api/rooms/[roomId]/rounds/route.ts`, `app/api/rooms/[roomId]/rounds/[roundId]/stop/route.ts` and `app/api/rooms/[roomId]/turn/route.ts` per contracts/http-routes.md (owner-only, `404` while the feature is off) (PR3)
@@ -151,7 +151,7 @@ independent replies (FR-016–FR-020).
 
 - [ ] T036 [P] [US4] Write `tests/unit/rooms-hold.test.ts`: agreement `disagree` or `unclear`, or low confidence, sets `hold_reason`; `judged_from` uses the latest independent round's replies when the room has one, else the latest round
 - [ ] T037 [P] [US4] Write `tests/integration/rooms-outcomes.test.ts` (RM6, RM7, SC-006): a draft is not an outcome; accept writes revision 1 then 2; editing sets `edited`; a HOLD draft needs a `resolutionNote` (1–1000); accepted rows can't change; accept twice is refused; accepting changes no memory, persona, knowledge source, tool setting or schedule
-- [ ] T038 [US4] Create `lib/server/rooms/outcomes.ts`: `draftOutcome` (the drafter's model with structured output: summary "1–4000 chars", positions, agreement, confidence, cited message ids; replies given as untrusted attributed text), `acceptOutcome` (conditional on `status = 'draft'`, next revision in the same transaction), `discardOutcome` (PR5)
+- [ ] T038 [US4] Create `lib/server/rooms/outcomes.ts`: owner-scoped outcome queries in `lib/server/repos/rooms.ts`; `draftOutcome` (the drafter's model with structured output: summary "1–4000 chars", positions, agreement, confidence, cited message ids; replies given as untrusted attributed text), `acceptOutcome` (conditional on `status = 'draft'`, next revision in the same transaction), `discardOutcome` (PR5)
 - [ ] T039 [US4] Create `app/api/rooms/[roomId]/outcome-draft/route.ts` and add `acceptOutcome` and `discardOutcome` to `lib/server/actions/rooms.ts` (PR5)
 - [ ] T040 [US4] Build `components/rooms/outcome-panel.tsx`: draft with HOLD reason and the replies it judged from, edit, accept (with resolution note when held), discard, and the revision list (PR5)
 

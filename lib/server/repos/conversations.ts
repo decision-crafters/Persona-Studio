@@ -48,18 +48,33 @@ export async function renameConversation(
   id: string,
   title: string,
 ) {
+  // Direct conversations only: a room's conversation belongs to its room (002).
   const [row] = await db
     .update(conversations)
     .set({ title })
-    .where(and(eq(conversations.ownerId, ownerId), eq(conversations.id, id)))
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.id, id),
+        eq(conversations.kind, "direct"),
+      ),
+    )
     .returning();
   return row ?? null;
 }
 
 export async function deleteConversation(db: Db, ownerId: string, id: string) {
+  // Direct conversations only: deleting a room's conversation would orphan the room;
+  // it goes when its room is deleted (002).
   const rows = await db
     .delete(conversations)
-    .where(and(eq(conversations.ownerId, ownerId), eq(conversations.id, id)))
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.id, id),
+        eq(conversations.kind, "direct"),
+      ),
+    )
     .returning({ id: conversations.id });
   return rows.length > 0;
 }
