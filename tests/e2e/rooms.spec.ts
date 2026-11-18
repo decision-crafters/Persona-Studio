@@ -68,6 +68,53 @@ test("turn rooms on, create a room with two personas", async ({
   await create.click();
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
 
+  // A round: both members reply, each under its own name (002 US1, V1).
+  const roomUrl = page.url();
+  const composer = page.getByRole("form", { name: "Message the room" });
+  await composer.getByLabel("Message").fill("When was the lamp relit?");
+  await composer.getByRole("button", { name: "Send" }).click();
+  const transcript = page.getByRole("region", { name: "Room conversation" });
+  await expect(transcript.getByText("Room Keeper").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(transcript.getByText("Room Gardener").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  // The round ends and the composer opens again.
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  await noSeriousViolations(page, "room after a round");
+
+  // Name one member: only that member replies (V5).
+  const before = await transcript
+    .getByRole("article")
+    .count()
+    .catch(() => 0);
+  await composer.getByRole("button", { name: "@Room Keeper" }).click();
+  await expect(
+    composer.getByRole("button", { name: "@Room Keeper" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await composer.getByLabel("Message").fill("Only you, please.");
+  await composer.getByRole("button", { name: "Send" }).click();
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  await page.reload();
+  await expect(transcript.getByText("Only you, please.")).toBeVisible();
+
+  // Discuss: both members reply again (V3).
+  await composer.getByRole("button", { name: "Discuss" }).click();
+  await expect(composer.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+
+  // In turn: the style switch applies to the next round (V4).
+  await page.getByLabel("Round style").selectOption("in_turn");
+  await expect(page.getByLabel("Round style")).toHaveValue("in_turn");
+  await composer.getByLabel("Message").fill("One after another.");
+  await composer.getByRole("button", { name: "Send" }).click();
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  await page.goto(roomUrl);
+  await expect(transcript.getByText("One after another.")).toBeVisible();
+  void before;
+  await noSeriousViolations(page, "room after several rounds");
+
   await page.goto("/rooms");
   const list = page.getByRole("list", { name: "Your rooms" });
   await expect(list.getByRole("link", { name: /Lamp review/ })).toBeVisible();

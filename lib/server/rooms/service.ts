@@ -14,12 +14,14 @@ import { workspaceRow } from "../settings-service";
 import {
   getRoomConversation,
   getRoomRow,
+  getRoundRow,
   listMembers,
   listRoomRows,
   ownedPersonaIds,
   type RoomMemberView,
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
+import type { Slot } from "./speakers";
 
 /**
  * Rooms (002): several of the owner's personas in one conversation. This service holds
@@ -56,6 +58,13 @@ export type RoomDetail = {
   roundStyle: "independent" | "in_turn";
   facilitatorPersonaId: string | null;
   activeRoundId: string | null;
+  /** The running round, so a reload can rebuild its speaker slots. */
+  activeRound: {
+    id: string;
+    style: "independent" | "in_turn";
+    kind: "message" | "discuss";
+    speakers: Slot[];
+  } | null;
   members: RoomMemberView[];
   /** The room's history in order (FR-010): owner messages and member replies. */
   messages: RoomMessage[];
@@ -118,6 +127,9 @@ export async function getRoom(
   const row = await getRoomRow(db, ownerId, parsed.data.roomId);
   if (!row) return fail("not_found", NOT_FOUND);
   const members = await listMembers(db, ownerId, [row.id]);
+  const active = row.activeRoundId
+    ? await getRoundRow(db, ownerId, row.id, row.activeRoundId)
+    : null;
   const conversation = await getRoomConversation(db, ownerId, row.id);
   const rows = conversation
     ? await listMessages(db, ownerId, conversation.id)
@@ -128,6 +140,15 @@ export async function getRoom(
     roundStyle: row.roundStyle,
     facilitatorPersonaId: row.facilitatorPersonaId,
     activeRoundId: row.activeRoundId,
+    activeRound:
+      active && active.status === "running"
+        ? {
+            id: active.id,
+            style: active.style,
+            kind: active.kind,
+            speakers: active.speakers,
+          }
+        : null,
     members: members.get(row.id) ?? [],
     messages: rows.map((m) => ({
       id: m.id,

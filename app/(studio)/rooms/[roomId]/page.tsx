@@ -1,9 +1,55 @@
-import { StudioPlaceholder } from "@/components/studio-placeholder";
+import { notFound } from "next/navigation";
+import { RoomView } from "@/components/rooms/room-view";
+import { getDb } from "@/lib/server/db/client";
+import { getOwner } from "@/lib/server/require-owner";
+import { getRoom } from "@/lib/server/rooms/service";
+import type { PersonaUIMessage } from "@/lib/chat/types";
+
+/**
+ * A room (002). Loaded on the server so its URL reopens the full history; the room is the
+ * owner's only (C-03) and hidden while Rooms is off (FR-004).
+ */
 export default async function RoomPage({
   params,
 }: {
   params: Promise<{ roomId: string }>;
 }) {
-  await params;
-  return <StudioPlaceholder title="Room conversation" />;
+  const { roomId } = await params;
+  const owner = await getOwner();
+  if (!owner) notFound();
+  const r = await getRoom(await getDb(), owner.ownerId, { roomId });
+  if (!r.ok) notFound();
+  const room = r.data;
+  const history = room.messages.map((m): PersonaUIMessage => ({
+    id: m.id,
+    role: m.role,
+    parts: m.parts as PersonaUIMessage["parts"],
+    metadata: m.metadata ?? {
+      grounded: false,
+      invalidMarkers: [],
+      model: "",
+      status: "complete",
+      createdAt: m.createdAt,
+    },
+  }));
+  return (
+    <RoomView
+      key={room.id}
+      room={{
+        id: room.id,
+        name: room.name,
+        roundStyle: room.roundStyle,
+        facilitatorPersonaId: room.facilitatorPersonaId,
+        members: room.members.map((m) => ({
+          personaId: m.personaId,
+          name: m.name,
+        })),
+        activeRound: room.activeRound,
+        history,
+        authors: Object.fromEntries(
+          room.messages.map((m) => [m.id, m.authorPersonaId]),
+        ),
+      }}
+    />
+  );
 }
