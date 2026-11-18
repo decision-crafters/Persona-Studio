@@ -128,6 +128,49 @@ test("turn rooms on, create a room with two personas", async ({
   ).toBeVisible();
   await page.getByLabel("Facilitator").selectOption({ label: "None" });
   await expect(page.getByText("Facilitator: Room Keeper")).toHaveCount(0);
+
+  // Outcome: draft, edit, accept as revision 1 (002 US4, V8).
+  const outcome = page.getByRole("region", { name: "Outcome" });
+  await outcome
+    .getByLabel("Drafted by")
+    .selectOption({ label: "Room Gardener" });
+  await outcome.getByRole("button", { name: "Draft outcome" }).click();
+  const draft = outcome.getByRole("group", { name: "Draft outcome" });
+  await expect(draft).toBeVisible({ timeout: 30_000 });
+  await expect(draft.getByText("Draft", { exact: true })).toBeVisible();
+  await draft
+    .getByLabel("Summary (you can edit it)")
+    .fill("The room agreed, in my words.");
+  await noSeriousViolations(page, "room with a draft outcome");
+  await draft.getByRole("button", { name: "Accept as outcome" }).click();
+  const revisions = outcome.getByRole("list", { name: "Outcome revisions" });
+  await expect(revisions.getByText("Revision 1")).toBeVisible();
+  await expect(revisions).toContainText("edited by you");
+  await expect(revisions).toContainText("The room agreed, in my words.");
+
+  // A contested round makes the draft a HOLD that needs a resolution note (V9).
+  await page.getByLabel("Round style").selectOption("independent");
+  await composer.getByLabel("Message").fill("This point is contested.");
+  await composer.getByRole("button", { name: "Send" }).click();
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  await page.goto(roomUrl);
+  await outcome.getByRole("button", { name: "Draft outcome" }).click();
+  await expect(draft.getByText("HOLD", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(draft.getByRole("note")).toContainText("disagree");
+  const accept = draft.getByRole("button", { name: "Accept as outcome" });
+  await expect(accept).toBeDisabled();
+  await draft
+    .getByLabel("How you resolved it (required to accept)")
+    .fill("I side with the log.");
+  await accept.click();
+  await expect(revisions.getByText("Revision 2")).toBeVisible();
+  await expect(revisions).toContainText(
+    "Your resolution: I side with the log.",
+  );
+  await expect(revisions.getByText("Revision 1")).toBeVisible();
+  await noSeriousViolations(page, "room with outcome revisions");
   void before;
   await noSeriousViolations(page, "room after several rounds");
 

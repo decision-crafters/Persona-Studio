@@ -13,6 +13,29 @@ import { MockLanguageModelV4 } from "ai/test";
  */
 export function mockReplyFor(prompt: unknown): string {
   const raw = JSON.stringify(prompt);
+  // 002: a room outcome draft (structured output): every member agrees, unless the
+  // owner's message says "contested", which makes the draft a HOLD (e2e V8, V9).
+  if (raw.includes("ROOM_OUTCOME_DRAFT")) {
+    const members = [...raw.matchAll(/<member id=\\"([^\\"]+)\\">/g)].map(
+      (x) => x[1],
+    );
+    const replies = [...raw.matchAll(/<room_reply id=\\"([^\\"]+)\\"/g)].map(
+      (x) => x[1],
+    );
+    const contested = /contested/i.test(raw);
+    return JSON.stringify({
+      summary: contested
+        ? "The members gave different answers."
+        : "The room agreed on an answer.",
+      positions: members.map((personaId, i) => ({
+        personaId,
+        position: contested && i % 2 ? "A different view." : "The shared view.",
+      })),
+      agreement: contested ? "disagree" : "agree",
+      confidence: "high",
+      citedMessageIds: replies.slice(0, 3),
+    });
+  }
   const m = /<passage n=\\"1\\"[^>]*>\\n([\s\S]*?)\\n<\/passage>/.exec(raw);
   // R4: an accepted memory shows in the reply, so tests can see it was applied.
   const memory = /<memories>\\n[^\\]*?\\n- ([^\\]*?)\\n/.exec(raw)?.[1];

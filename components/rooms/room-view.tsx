@@ -21,6 +21,11 @@ import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
 import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
 import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
+import type {
+  OutcomeDraftDTO,
+  OutcomeRevisionDTO,
+} from "@/lib/server/rooms/outcomes";
+import { OutcomePanel } from "./outcome-panel";
 
 /**
  * A room (002 US1, US2; FR-005–FR-013): the history, the running round's speakers, and
@@ -39,6 +44,10 @@ export type RoomViewData = {
   history: PersonaUIMessage[];
   /** Message id → author persona id (null for the owner). */
   authors: Record<string, string | null>;
+  outcomes: {
+    revisions: OutcomeRevisionDTO[];
+    draft: OutcomeDraftDTO | null;
+  };
 };
 
 type ActiveRound = {
@@ -381,6 +390,15 @@ export function RoomView({ room }: { room: RoomViewData }) {
           {round ? "A round is running." : ""}
         </p>
       </form>
+
+      <OutcomePanel
+        roomId={room.id}
+        members={room.members}
+        facilitatorPersonaId={room.facilitatorPersonaId}
+        canDraft={!round && hasReplies}
+        draft={room.outcomes.draft}
+        revisions={room.outcomes.revisions}
+      />
 
       <Dialog open={!!citation} onOpenChange={(o) => !o && setCitation(null)}>
         <DialogContent>

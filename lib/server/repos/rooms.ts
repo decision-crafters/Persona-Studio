@@ -144,3 +144,12 @@ export async function claimSlot(
     .returning({ id: roomRounds.id });
   return rows.length > 0;
 }
+
+/** The room's rounds, oldest first. */
+export async function listRoundRows(db: Db, ownerId: string, roomId: string) {
+  return db
+    .select()
+    .from(roomRounds)
+    .where(and(eq(roomRounds.ownerId, ownerId), eq(roomRounds.roomId, roomId)))
+    .orderBy(asc(roomRounds.createdAt));
+}
