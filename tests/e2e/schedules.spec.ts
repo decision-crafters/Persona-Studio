@@ -14,11 +14,23 @@ async function noSeriousViolations(page: Page, where: string) {
   // Next streams the page title after the shell; check once it's there, so axe doesn't
   // race it (CI saw `document-title` here). A page that never gets a title still fails.
   await expect(page).toHaveTitle(/Persona Studio/);
-  const r = await new AxeBuilder({ page }).analyze();
-  const bad = r.violations
-    .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
-    .map((v) => ({ where, id: v.id, nodes: v.nodes.map((n) => n.html) }));
-  expect(bad, JSON.stringify(bad, null, 2)).toEqual([]);
+  // A finished chat reply calls router.refresh(), which can briefly clear the title while
+  // axe runs (CI, 2026-11-18). Scan again until clean: a violation that persists for 10 s
+  // still fails, and the failure shows the last scan's findings.
+  await expect
+    .poll(
+      async () => {
+        const r = await new AxeBuilder({ page }).analyze();
+        return r.violations
+          .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+          .map((v) => ({ where, id: v.id, nodes: v.nodes.map((n) => n.html) }));
+      },
+      {
+        timeout: 10_000,
+        message: `serious or critical axe violations (${where})`,
+      },
+    )
+    .toEqual([]);
 }
 
 async function newSchedule(

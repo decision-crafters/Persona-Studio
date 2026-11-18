@@ -43,6 +43,15 @@ critical** (3 moderate remain):
   release in the same major: brace-expansion 5.0.12, browserslist 4.29.4, nanoid 3.3.20,
   source-map-js 1.2.2, undici 7.30.1, zod 4.6.7.
 
+### Accepted exceptions
+
+Each is listed in `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, with an expiry. Any
+other high or critical advisory still fails `dependency-audit`.
+
+| Advisory                                                                                                   | Package                                   | Why it is accepted                                                                                                                                                                                                                                                                                                                                            | Re-check                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) (high, ReDoS, updated 2026-11-17) | `picomatch` <=4.0.7; no fixed release yet | The only production path is `better-auth`'s optional `vitest` peer (`vitest` is a dev dependency here, and `pnpm audit --prod` still counts it). `picomatch` runs only in test and build tooling (Vitest, Vite) and never matches a glob pattern from a user or the model; the ReDoS needs an attacker-supplied pattern. Accepted by the owner on 2026-11-17. | By 2026-12-01, or at the first fixed `picomatch` release (then add an override and remove the exception), whichever comes first |
+
 ## Git history
 
 Authors (name and email domain; full addresses are in the commits themselves):
