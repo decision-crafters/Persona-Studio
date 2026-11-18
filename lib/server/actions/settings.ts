@@ -20,3 +20,9 @@ export async function testChatModel(input: { model?: string } = {}) {
     svc.testChatModel(await getDb(), o.ownerId, input),
   );
 }
+/** 002 FR-004: Rooms on or off. Off hides rooms; it never deletes them. */
+export async function setRoomsEnabled(input: { enabled: boolean }) {
+  return withOwner(async (o) =>
+    svc.setRoomsEnabled(await getDb(), o.ownerId, input),
+  );
+}

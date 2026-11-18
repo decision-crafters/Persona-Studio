@@ -71,6 +71,13 @@
       "when": 1794714901788,
       "tag": "0009_drive_knowledge",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794974319512,
+      "tag": "0010_rooms",
+      "breakpoints": true
     }
   ]
 }

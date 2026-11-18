@@ -1,0 +1,23 @@
+"use server";
+import { getDb } from "../db/client";
+import { withOwner } from "../require-owner";
+import * as core from "../rooms/service";
+
+/**
+ * Room Server Actions (002 contracts/server-actions.md). Each re-checks the owner;
+ * inputs are validated in `rooms/service.ts`.
+ */
+export async function listRooms() {
+  return withOwner(async (o) => core.listRooms(await getDb(), o.ownerId, {}));
+}
+export async function getRoom(input: { roomId: string }) {
+  return withOwner(async (o) => core.getRoom(await getDb(), o.ownerId, input));
+}
+export async function createRoom(input: {
+  name: string;
+  personaIds: string[];
+}) {
+  return withOwner(async (o) =>
+    core.createRoom(await getDb(), o.ownerId, input),
+  );
+}

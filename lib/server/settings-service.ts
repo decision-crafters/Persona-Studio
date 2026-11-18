@@ -290,6 +290,32 @@ export async function setDefaultChatModel(
   return ok({ model });
 }
 
+/**
+ * 002 FR-004: turns Rooms on or off for the workspace. Off hides rooms; it never deletes
+ * them. Other feature flags are kept as they are.
+ */
+export async function setRoomsEnabled(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ rooms: boolean }>> {
+  const parsed = z.object({ enabled: z.boolean() }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose on or off");
+  const current = (await workspaceRow(db, ownerId))?.features ?? {
+    rooms: false,
+    evolution: false,
+  };
+  const features = { ...current, rooms: parsed.data.enabled };
+  await db
+    .insert(workspaceSettings)
+    .values({ ownerId, features })
+    .onConflictDoUpdate({
+      target: workspaceSettings.ownerId,
+      set: { features, updatedAt: new Date() },
+    });
+  return ok({ rooms: features.rooms });
+}
+
 /** One short request to the model; counts against the reply rate limit (009 U4). */
 export async function testChatModel(
   db: Db,
