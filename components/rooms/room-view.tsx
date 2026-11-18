@@ -1,12 +1,5 @@
 "use client";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquare, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +19,7 @@ import { toolCallsFromMessages } from "@/lib/chat/tool-view";
 import { useRoomTurn } from "@/lib/chat/use-room-turn";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
-import { setRoundStyle } from "@/lib/server/actions/rooms";
+import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
 import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
 
 /**
@@ -192,6 +185,14 @@ export function RoomView({ room }: { room: RoomViewData }) {
     router.refresh();
   }
 
+  /** FR-014: at most one facilitator, a member; it opens and closes each round. */
+  async function changeFacilitator(personaId: string | null) {
+    setError(null);
+    const r = await setFacilitator({ roomId: room.id, personaId });
+    if (!r.ok) setError(r.error.message);
+    router.refresh();
+  }
+
   const hasReplies = room.history.some((m) => m.role === "assistant");
   const view = (m: PersonaUIMessage) =>
     toViewMessage(m, new Date(0).toISOString(), room.id);
@@ -224,6 +225,25 @@ export function RoomView({ room }: { room: RoomViewData }) {
             <option value="in_turn">In turn</option>
           </select>
         </label>
+        <label
+          className="flex items-center gap-2"
+          htmlFor={`${id}-facilitator`}
+        >
+          <small>Facilitator</small>
+          <select
+            id={`${id}-facilitator`}
+            value={room.facilitatorPersonaId ?? ""}
+            disabled={!!round}
+            onChange={(e) => void changeFacilitator(e.target.value || null)}
+          >
+            <option value="">None</option>
+            {room.members.map((m) => (
+              <option key={m.personaId} value={m.personaId}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
 
       <section aria-label="Room conversation" className="chat-transcript">
@@ -235,20 +255,27 @@ export function RoomView({ room }: { room: RoomViewData }) {
         {history.map((m) => {
           const author = room.authors[m.id] ?? null;
           const persona = personaOf(author ?? room.members[0]?.personaId);
+          const turn = m.metadata?.roomTurn;
           return (
-            <MessageItem
-              key={m.id}
-              message={view(m)}
-              persona={persona}
-              streaming={false}
-              toolCalls={toolCallsFromMessages([m], {
-                conversationId: room.id,
-                personaId: persona.id,
-              })}
-              onDecide={() => {}}
-              onCitation={(c) => setCitation({ c, author: persona.name })}
-              onContext={() => {}}
-            />
+            <div key={m.id} className="room-message">
+              {(turn === "open" || turn === "close") && (
+                <p className="room-turn-label">
+                  {persona.name} {TURN_LABEL[turn]} the round as facilitator
+                </p>
+              )}
+              <MessageItem
+                message={view(m)}
+                persona={persona}
+                streaming={false}
+                toolCalls={toolCallsFromMessages([m], {
+                  conversationId: room.id,
+                  personaId: persona.id,
+                })}
+                onDecide={() => {}}
+                onCitation={(c) => setCitation({ c, author: persona.name })}
+                onContext={() => {}}
+              />
+            </div>
           );
         })}
         {round && (
