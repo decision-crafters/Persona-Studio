@@ -1,7 +1,13 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { personas, roomMembers, rooms } from "../db/schema";
+import {
+  conversations,
+  personas,
+  roomMembers,
+  roomRounds,
+  rooms,
+} from "../db/schema";
 
 /** Owner-scoped room queries (002 data-model.md). */
 export type RoomRow = typeof rooms.$inferSelect;
@@ -69,4 +75,72 @@ export async function ownedPersonaIds(db: Db, ownerId: string, ids: string[]) {
     .from(personas)
     .where(and(eq(personas.ownerId, ownerId), inArray(personas.id, ids)));
   return new Set(rows.map((r) => r.id));
+}
+
+// --- Rounds (002 T021) ---
+export type RoundRow = typeof roomRounds.$inferSelect;
+
+export async function getRoundRow(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+  roundId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(roomRounds)
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.roomId, roomId),
+        eq(roomRounds.id, roundId),
+      ),
+    );
+  return row ?? null;
+}
+
+/** The room's one conversation. */
+export async function getRoomConversation(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.roomId, roomId),
+        eq(conversations.kind, "room"),
+      ),
+    );
+  return row ?? null;
+}
+
+/**
+ * Claims speaker slot `key` of a running round, once (RM5): a conditional update, so two
+ * requests for the same turn can't both run it.
+ */
+export async function claimSlot(
+  db: Db,
+  ownerId: string,
+  roundId: string,
+  key: string,
+) {
+  const rows = await db
+    .update(roomRounds)
+    .set({
+      claimed: sql`${roomRounds.claimed} || ${JSON.stringify([key])}::jsonb`,
+    })
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.id, roundId),
+        eq(roomRounds.status, "running"),
+        sql`NOT (${roomRounds.claimed} @> ${JSON.stringify([key])}::jsonb)`,
+      ),
+    )
+    .returning({ id: roomRounds.id });
+  return rows.length > 0;
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "room_rounds" ADD COLUMN "claimed" jsonb DEFAULT '[]'::jsonb NOT NULL;

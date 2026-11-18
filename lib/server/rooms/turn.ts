@@ -1,0 +1,200 @@
+import "server-only";
+import { generateId, validateUIMessages } from "ai";
+import { z } from "zod";
+import {
+  dataSchemas,
+  metadataSchema,
+  type PersonaUIMessage,
+} from "@/lib/chat/types";
+import { listMessages } from "../repos/conversations";
+import { getPersona, listPersonas } from "../repos/personas";
+import {
+  claimSlot,
+  getRoomConversation,
+  getRoomRow,
+  getRoundRow,
+  listMembers,
+} from "../repos/rooms";
+import {
+  runPersonaTurn,
+  type ChatDeps,
+  type PersonaTurnResult,
+} from "../chat/turn-core";
+import {
+  chargeReply,
+  recordApprovals,
+  resolveTurnModel,
+  turnError,
+  type TurnError,
+} from "../chat/turn-prep";
+import { roomsEnabled } from "./service";
+import { buildRoomView, type RoomViewRow } from "./history-view";
+import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
+import { slotReady } from "./speakers";
+
+/**
+ * One speaker's turn in a room round (002 FR-005–FR-013; research R4, R5; threat rows
+ * RM3, RM4, RM5). The server decides everything from the stored round:
+ * - the speaker and turn must be one of the round's slots, and its turn must be ready
+ *   (in turn and discuss: every earlier speaker has finished, including any pending
+ *   approval; independent: after the facilitator's opening);
+ * - each slot runs once (a conditional claim), or resumes after its own approvals,
+ *   verified exactly as in direct chat;
+ * - the member sees only its view of the room (`history-view.ts`), never client input;
+ * - the reply is a normal persona turn: its own knowledge, tools, cards and citations.
+ */
+const inputSchema = z.object({
+  roomId: z.string().min(1),
+  roundId: z.string().min(1),
+  personaId: z.string().min(1),
+  turn: z.enum(["open", "reply", "close"]),
+  approvals: z
+    .array(
+      z.object({
+        approvalId: z.string().min(1).max(200),
+        approved: z.boolean(),
+        reason: z.string().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(10)
+    .optional(),
+});
+
+export type RoomTurnInput = z.infer<typeof inputSchema>;
+
+export async function runRoomTurn(
+  deps: ChatDeps,
+  body: unknown,
+  opts: { signal: AbortSignal },
+): Promise<PersonaTurnResult | TurnError> {
+  const { db, ownerId } = deps;
+  const parsed = inputSchema.safeParse(body);
+  if (!parsed.success) return turnError(400, "invalid_input", "Invalid turn");
+  const input = parsed.data;
+  if (!(await roomsEnabled(db, ownerId))) return turnError(404, "not_found");
+  const room = await getRoomRow(db, ownerId, input.roomId);
+  const round =
+    room && (await getRoundRow(db, ownerId, input.roomId, input.roundId));
+  const conversation =
+    room && (await getRoomConversation(db, ownerId, input.roomId));
+  if (!room || !round || !conversation) return turnError(404, "not_found");
+  if (round.status !== "running")
+    return turnError(409, "round_not_running", "This round has ended");
+  const k = round.speakers.findIndex(
+    (s) => s.personaId === input.personaId && s.turn === input.turn,
+  );
+  if (k < 0)
+    return turnError(400, "invalid_input", "Not a speaker in this round");
+  const persona = await getPersona(db, ownerId, input.personaId);
+  if (!persona)
+    return turnError(400, "invalid_input", "This persona has left the room");
+
+  const rows = await listMessages(db, ownerId, conversation.id);
+  const slots = slotMessages(round, rows);
+  const own = slots[k];
+
+  // The model and the reply allowance, before the slot is claimed or anything written.
+  const resolved = await resolveTurnModel(deps, persona);
+  if (!resolved.ok) return resolved;
+
+  let resumingMessage: PersonaUIMessage | undefined;
+  if (input.approvals) {
+    if (!own)
+      return turnError(409, "conflict", "Nothing is waiting for approval");
+    const limited = await chargeReply(db, ownerId, "chat_reply");
+    if (limited) return limited;
+    const [last] = await validateUIMessages<PersonaUIMessage>({
+      messages: [
+        {
+          id: own.id,
+          role: own.role,
+          parts: own.parts,
+          ...(own.metadata ? { metadata: own.metadata } : {}),
+        },
+      ],
+      dataSchemas,
+      metadataSchema,
+    });
+    const recorded = await recordApprovals(db, ownerId, {
+      conversationId: conversation.id,
+      personaId: persona.id,
+      last,
+      approvals: input.approvals,
+    });
+    if (!recorded.ok) return recorded;
+    resumingMessage = recorded.updated;
+  } else {
+    if (own || round.claimed.includes(String(k)))
+      return turnError(409, "turn_already_taken", "This turn has started");
+    const sequential = round.kind === "discuss" || round.style === "in_turn";
+    if (
+      !slotReady({
+        sequential,
+        slots: round.speakers,
+        k,
+        finished: slots.map(isFinished),
+      })
+    )
+      return turnError(409, "not_your_turn", "Wait for the earlier speakers");
+    const limited = await chargeReply(db, ownerId, "chat_reply");
+    if (limited) return limited;
+    if (!(await claimSlot(db, ownerId, round.id, String(k))))
+      return turnError(409, "turn_already_taken", "This turn has started");
+  }
+
+  // The member's view of the room, built from stored messages only.
+  const members =
+    (await listMembers(db, ownerId, [room.id])).get(room.id) ?? [];
+  const names = new Map(
+    (await listPersonas(db, ownerId)).map((p) => [p.id, p.name]),
+  );
+  const viewRows: RoomViewRow[] = rows.map((r) => {
+    const m =
+      resumingMessage && r.id === resumingMessage.id ? resumingMessage : null;
+    return {
+      id: r.id,
+      role: r.role === "user" ? "user" : "assistant",
+      authorPersonaId: r.authorPersonaId,
+      parts: (m?.parts ?? r.parts) as PersonaUIMessage["parts"],
+      ...(m?.metadata || r.metadata
+        ? {
+            metadata: (m?.metadata ??
+              r.metadata) as PersonaUIMessage["metadata"],
+          }
+        : {}),
+      roomRoundId: r.metadata?.roomRoundId,
+      roomTurn: r.metadata?.roomTurn,
+    };
+  });
+  const view = buildRoomView({
+    rows: viewRows,
+    speakerId: persona.id,
+    round: { id: round.id, style: round.style, kind: round.kind },
+    turn: input.turn,
+    roomName: room.name,
+    memberIds: members.map((m) => m.personaId),
+    names,
+    ...(resumingMessage ? { resumingMessageId: resumingMessage.id } : {}),
+  });
+
+  const result = await runPersonaTurn(deps, {
+    persona,
+    conversation,
+    model: resolved.model,
+    modelId: resolved.modelId,
+    history: resumingMessage ? [resumingMessage] : [],
+    assistantId: resumingMessage?.id ?? generateId(),
+    resuming: !!resumingMessage,
+    question: view.question,
+    originMessageId: round.ownerMessageId,
+    signal: opts.signal,
+    modelHistory: view.messages,
+    extraMetadata: { roomRoundId: round.id, roomTurn: input.turn },
+  });
+  // Once the reply is saved, the round may be complete.
+  const done = result.done.then(() =>
+    completeRoundIfDone(db, ownerId, room.id, round.id),
+  );
+  return { ...result, done };
+}

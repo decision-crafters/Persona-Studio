@@ -61,17 +61,18 @@ members (FR-001, FR-002); a room left with fewer than 2 refuses new rounds.
 
 ### `room_rounds`
 
-| Column                      | Type                                                        | Rules                                                                                                                 |
-| --------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `id`                        | text PK                                                     |                                                                                                                       |
-| `owner_id`, `room_id`       | text                                                        | FKs, cascade                                                                                                          |
-| `kind`                      | enum `room_round_kind` (`message`, `discuss`)               |                                                                                                                       |
-| `style`                     | enum `room_round_style`                                     | copied from the room at start (a style change affects later rounds only)                                              |
-| `owner_message_id`          | text, nullable                                              | the owner message that started a `message` round                                                                      |
-| `speakers`                  | jsonb `string[]`                                            | ordered persona ids, fixed at start: facilitator first and last when set; named members only when the owner named any |
-| `addressed`                 | jsonb `string[]`                                            | the persona ids the owner named (empty = everyone)                                                                    |
-| `status`                    | enum `room_round_status` (`running`, `complete`, `stopped`) |                                                                                                                       |
-| `created_at`, `finished_at` | timestamptz                                                 |                                                                                                                       |
+| Column                      | Type                                                        | Rules                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                        | text PK                                                     |                                                                                                                                            |
+| `owner_id`, `room_id`       | text                                                        | FKs, cascade                                                                                                                               |
+| `kind`                      | enum `room_round_kind` (`message`, `discuss`)               |                                                                                                                                            |
+| `style`                     | enum `room_round_style`                                     | copied from the room at start (a style change affects later rounds only)                                                                   |
+| `owner_message_id`          | text, nullable                                              | the owner message that started a `message` round                                                                                           |
+| `speakers`                  | jsonb `{ personaId, turn }[]`                               | the ordered speaker slots, fixed at start: facilitator `open` first and `close` last when set; named members only when the owner named any |
+| `claimed`                   | jsonb `string[]`                                            | slot indexes already claimed; a conditional update claims each slot once (RM5); migration `0011_room_turn_claims`                          |
+| `addressed`                 | jsonb `string[]`                                            | the persona ids the owner named (empty = everyone)                                                                                         |
+| `status`                    | enum `room_round_status` (`running`, `complete`, `stopped`) |                                                                                                                                            |
+| `created_at`, `finished_at` | timestamptz                                                 |                                                                                                                                            |
 
 Turn state per speaker is derived from the messages carrying `metadata.roomRoundId` and
 `author_persona_id` (complete, stopped, failed, or waiting on approval), so there is one

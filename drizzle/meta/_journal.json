@@ -78,6 +78,13 @@
       "when": 1794974319512,
       "tag": "0010_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794978363039,
+      "tag": "0011_room_turn_claims",
+      "breakpoints": true
     }
   ]
 }

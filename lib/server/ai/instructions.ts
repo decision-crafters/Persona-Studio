@@ -22,9 +22,9 @@ export type SoulInput = {
  * model still reads the text. Attribute values also escape quotes. "&" is escaped first,
  * so source text can't spell an entity such as "&lt;" (owner review of #27).
  */
-const fence = (s: string) =>
+export const fence = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const attr = (s: string) => fence(s).replace(/"/g, "&quot;");
+export const attr = (s: string) => fence(s).replace(/"/g, "&quot;");
 
 /**
  * What a scheduled run is told about itself (012 FR-036, FR-038; contracts
