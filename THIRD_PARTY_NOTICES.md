@@ -31,7 +31,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @ai-sdk/gateway 4.0.122
+## @ai-sdk/gateway 4.0.135
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
@@ -52,7 +52,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/mcp 2.0.82
+## @ai-sdk/mcp 2.0.90
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
@@ -73,7 +73,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/openai-compatible 3.0.76
+## @ai-sdk/openai-compatible 3.0.84
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
@@ -94,7 +94,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/provider 4.0.32
+## @ai-sdk/provider 4.0.35
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
@@ -115,14 +115,14 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/provider-utils 5.0.66
+## @ai-sdk/provider-utils 5.0.74
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
 
 _No licence file in the package._
 
-## @ai-sdk/react 4.0.153
+## @ai-sdk/react 4.0.166
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
@@ -2669,7 +2669,7 @@ Apache License
    limitations under the License.
 ```
 
-## @vercel/queue 0.8.0
+## @vercel/queue 0.10.0
 
 Licence: MIT
 
@@ -2686,7 +2686,7 @@ Apache License 2.0
 See the LICENSE file in the root of this repository.
 ```
 
-## ai 7.0.149
+## ai 7.0.162
 
 Licence: Apache-2.0
 Homepage: https://ai-sdk.dev/docs
