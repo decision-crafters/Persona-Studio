@@ -41,6 +41,7 @@ export async function createResearchRun(
     searchToolId: string;
     searchGrant: "auto" | "run_grant";
     grantedAt?: Date | null;
+    searchToolFingerprint?: string | null;
     maxSearches?: number;
     maxPages?: number;
     finderToolId?: string | null;
@@ -65,6 +66,7 @@ export async function createResearchRun(
       searchToolId: input.searchToolId,
       searchGrant: input.searchGrant,
       grantedAt: input.grantedAt ?? null,
+      searchToolFingerprint: input.searchToolFingerprint ?? null,
       finderToolId: input.finderToolId ?? null,
       finderStatusToolId: input.finderStatusToolId ?? null,
       readerToolId: input.readerToolId ?? null,

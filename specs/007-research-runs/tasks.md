@@ -192,21 +192,21 @@ A single Next.js app at the repo root:
 
 ### Run grant (PR3, owner's Q14 review)
 
-- [ ] T031 [P] [US1] Write `tests/unit/research-grant.test.ts`:
+- [x] T031 _(Done in PR3, with the review gate: `RESEARCH_RUN_GRANT_REVIEWED` (false until the owner's Q14 review passes), tied by the test to `specs/007-research-runs/reviews/run-grant.md`, as 012 did for schedule pre-approval. Because C-11 never offers `auto`, in practice every search tool needs the grant. Unknown tools are allowed with a grant; write tools never.)_ [P] [US1] Write `tests/unit/research-grant.test.ts`:
   - `needsGrant` is true unless the tool is `kind = 'read'` with `permission = 'auto'`, using `lib/server/mcp/policy.ts`;
   - write tools are never offered;
   - only the one chosen search tool is given to a run (research R4)
-- [ ] T032 [P] [US1] Write `tests/integration/research-grant.test.ts`:
+- [x] T032 _(Done in PR3, plus: the grant pins the tool's fingerprint; every search re-checks `runGrantApplies` (eligible, same fingerprint, gate on) and fails the run otherwise; while the gate is off, grants are refused (`grant_not_reviewed`) and a run holding one can't search.)_ [P] [US1] Write `tests/integration/research-grant.test.ts`:
   - `startResearchRun` for a tool that needs a grant, without `grant: true`, returns `invalid_input`;
   - with the grant it stores `search_grant = 'run_grant'` and `granted_at`;
   - the tool's saved permission in `tools` is unchanged afterwards;
   - the grant is spent only through that run's search budget;
   - no other tool is callable in the run (FR-002)
-- [ ] T033 [US1] Implement `listSearchTools` and the grant handling in `startResearchRun` in `lib/server/actions/research.ts`, and the grant consent ("Allow up to N calls to `<tool>` in this run") in `components/research/start-run-dialog.tsx`. Record the owner's Q14 review on this PR (passes T031, T032)
+- [x] T033 _(Server part done in PR3: `lib/server/actions/research.ts` (listSearchTools, startResearchRun with `grant`, stopResearchRun) and `grantConsentText()`. The start dialog itself comes with the run page in PR4. The owner's Q14 review is recorded in `reviews/run-grant.md`.)_ [US1] Implement `listSearchTools` and the grant handling in `startResearchRun` in `lib/server/actions/research.ts`, and the grant consent ("Allow up to N calls to `<tool>` in this run") in `components/research/start-run-dialog.tsx`. Record the owner's Q14 review on this PR (passes T031, T032)
 
 ### Implementation: actions, stream and run page (PR4)
 
-> **PR4 check (from PR2b):** the Next build discovers workflows through the app's imports, so `pnpm build` must report `researchWorkflow` once the actions or routes import `lib/server/runs/engine.ts` (PR2b's build reports 0 workflows, as nothing imports it yet).
+> **PR4 check (from PR2b):** the Next build discovers workflows through the app's imports, so `pnpm build` must report `researchWorkflow` once the actions or routes import `lib/server/runs/engine.ts` (confirmed in PR3 with a temporary route: importing the engine makes the build compile `researchWorkflow` and its steps; the actions alone aren't enough, since no page imports them yet).
 
 - [ ] T034 [P] [US1] Write `tests/e2e/research.spec.ts`, desktop and mobile, with `AI_PROVIDER=mock`:
   - with the fake search source: start a run, see the steps appear, and get a `complete` brief (V2);

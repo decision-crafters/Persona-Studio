@@ -1,0 +1,1 @@
+ALTER TABLE "research_runs" ADD COLUMN "search_tool_fingerprint" text;

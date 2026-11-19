@@ -1471,6 +1471,8 @@ export const researchRuns = pgTable(
     }),
     searchGrant: runSearchGrant("search_grant").notNull(),
     grantedAt: ts("granted_at"),
+    /** The search tool's definition when the owner granted it; a changed tool loses it. */
+    searchToolFingerprint: text("search_tool_fingerprint"),
     finderToolId: text("finder_tool_id").references(() => tools.id, {
       onDelete: "set null",
     }),
