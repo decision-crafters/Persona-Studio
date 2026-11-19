@@ -5,6 +5,7 @@ import { withOwner } from "../require-owner";
 import { fail } from "./result";
 import * as engine from "../runs/engine";
 import { getResearchRunView } from "../runs/research/view";
+import * as proposals from "../runs/research/proposals";
 
 /**
  * Research run Server Actions (007 contracts/server-actions.md, T033). Each re-checks the
@@ -65,4 +66,14 @@ export async function getResearchRun(input: { runId: string }) {
       ? { ok: true as const, data: view }
       : fail("not_found", "Research run not found");
   });
+}
+
+/** Approve or reject one proposed source (US2). There is no bulk variant (FR-008). */
+export async function decideSourceProposal(input: {
+  proposalId: string;
+  decision: "approve" | "reject";
+}) {
+  return withOwner(async (o) =>
+    proposals.decideSourceProposal(await getDb(), o.ownerId, input),
+  );
 }

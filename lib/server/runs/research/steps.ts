@@ -19,6 +19,7 @@ import {
   runGrantApplies,
 } from "@/lib/server/mcp/policy";
 import * as repo from "@/lib/server/repos/research";
+import { proposeCitedPages } from "./propose";
 import { resolveChatModelId, workspaceRow } from "@/lib/server/model-choice";
 import { claimPage, claimSearch } from "../budget";
 import {
@@ -557,6 +558,9 @@ export async function composeBrief(
     model: modelId,
     citations: built.citations,
   });
+  // US2: each cited page becomes a proposal the owner approves or rejects on its own.
+  if (built.grounded)
+    await proposeCitedPages(db, ownerId, runId, row.run.personaId!);
   return { grounded: built.grounded, citations: built.citations.length };
 }
 
