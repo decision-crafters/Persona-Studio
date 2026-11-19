@@ -277,19 +277,42 @@ describe("research steps", () => {
     }
   });
 
-  it("while the grant gate is off, a run holding a grant can't search", async () => {
-    const { runId } = await createResearchRun(db, ownerId, {
-      personaId,
-      question: "When was the lamp relit?",
-      searchToolId: toolId,
-      searchGrant: "run_grant",
-      grantedAt: new Date(),
-      searchToolFingerprint: "fp",
-    });
-    await beginRun(runId);
-    await expect(searchStep(runId, "s-g", { query: "lamp" })).rejects.toThrow(
-      /unavailable/,
-    );
+  it("a run holding a grant searches while the tool is unchanged, and not after it changes (RR7)", async () => {
+    await db
+      .update(tools)
+      .set({ fingerprint: "fp-1" })
+      .where(eq(tools.id, toolId));
+    const grantRun = async () => {
+      const { runId } = await createResearchRun(db, ownerId, {
+        personaId,
+        question: "When was the lamp relit?",
+        searchToolId: toolId,
+        searchGrant: "run_grant",
+        grantedAt: new Date(),
+        searchToolFingerprint: "fp-1",
+      });
+      await beginRun(runId);
+      return runId;
+    };
+    try {
+      const ok = await grantRun();
+      expect(await searchStep(ok, "s-g", { query: "lamp" })).toHaveProperty(
+        "results",
+      );
+      const changed = await grantRun();
+      await db
+        .update(tools)
+        .set({ fingerprint: "fp-2" })
+        .where(eq(tools.id, toolId));
+      await expect(
+        searchStep(changed, "s-g2", { query: "lamp" }),
+      ).rejects.toThrow(/unavailable/);
+    } finally {
+      await db
+        .update(tools)
+        .set({ fingerprint: null })
+        .where(eq(tools.id, toolId));
+    }
   });
 
   it("numbers steps in order", async () => {

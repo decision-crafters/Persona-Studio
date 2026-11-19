@@ -40,13 +40,13 @@ one run).
 
 ## Record
 
-| Field    | Value                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different |
-| Reviews  | _pending_                                                                                             |
-| Findings | _pending_                                                                                             |
-| Outcome  | **pending**                                                                                           |
-| Date     | _pending_                                                                                             |
+| Field    | Value                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different                                            |
+| Reviews  | [Owner's Q14 comment review on #133](https://github.com/decision-crafters/Persona-Studio/pull/133#issuecomment-7019088100), recorded after merge |
+| Findings | None. The comment accepts all five points above, as built                                                                                        |
+| Outcome  | **passed**                                                                                                                                       |
+| Date     | 2026-11-19                                                                                                                                       |
 
-When the owner's review passes: add its link and any findings with their resolution above,
-set Outcome to **passed**, and switch the literal to `true` in the same PR.
+The review passed: the follow-up PR to #133 added the link above, set Outcome to
+**passed**, and switched `RESEARCH_RUN_GRANT_REVIEWED` to `true` in the same change.
