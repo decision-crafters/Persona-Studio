@@ -73,14 +73,14 @@ request. Then:
 
 Each walkthrough starts read-only. They were checked against the vendor's documentation
 on 2026-11-10; vendors change their setups, so follow their current page if it differs.
-Only Notion has been tested end to end with Persona Studio so far.
+Notion and Google Drive have been tested end to end with Persona Studio so far.
 
-| Server       | URL                                          | Signs in with                          | Tested with Persona Studio                                |
-| ------------ | -------------------------------------------- | -------------------------------------- | --------------------------------------------------------- |
-| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                                                   |
-| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08                                           |
-| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet (L1–L10 run 2026-11-19; one fix awaiting recheck) |
-| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                                                   |
+| Server       | URL                                          | Signs in with                          | Tested with Persona Studio |
+| ------------ | -------------------------------------------- | -------------------------------------- | -------------------------- |
+| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                    |
+| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08            |
+| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Yes, 2026-11-19            |
+| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                    |
 
 ### GitHub
 
@@ -168,10 +168,11 @@ source. They never go in `.env` or in the repo.
 - Pick files, or a folder. A folder shows a preview first (files to add, files skipped and
   why) and is refused over 200 supported files. Nothing is added until you confirm.
 - Google Docs, PDFs, `.txt` and `.md` files are supported; Sheets and other types show as
-  "Not supported yet".
+  "Not supported yet". Saving a reply as a spreadsheet isn't offered yet either.
 - Answers cite Drive files like any source, with **Open in Google Drive**.
 - **Check now**, or the daily check (in the existing tick, no extra setup), picks up edits
-  as new versions and removes a file that's deleted or no longer shared, with a reason. An
+  as new versions and removes a file that's deleted, moved to the trash or no longer
+  shared, with a reason. An
   expired sign-in pauses checks and removes nothing; sign in again from the Tools tab.
 - New files that appear later in a selected folder wait under **pending additions** until
   you confirm or decline them.

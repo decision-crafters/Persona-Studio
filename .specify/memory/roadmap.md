@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.4 → 1.21.5
+Bump rationale: PATCH. A status transition (006 in-progress → implemented); no scope or
+decision change.
+
+Changes this revision:
+  - 006: in-progress → implemented. The owner's live check ran on 2026-11-19 with the
+    Workspace Developer Preview: L1–L8 and L10 pass (L6 after the trash fix in #123), L9
+    recorded (spreadsheets stay off: no CSV path yet). All 65 tasks are checked.
+
+Specs affected: 006 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.21.4 (2026-11-19) 010 deployment-wide OAuth client. Before that:
 Version change: 1.21.3 → 1.21.4
 Bump rationale: PATCH. An owner decision within 010's scope (a deployment-wide OAuth
 client), recorded as a follow-up; Q12 still holds (nothing provider-specific in code).
@@ -1414,7 +1427,7 @@ contested proposals already under discussion, in approval order.
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: in-progress]
+### 006 — Workspace knowledge sources [status: implemented]
 
 - **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
   Google Drive files and folders as indexed, cited persona knowledge, not only as live
@@ -1472,6 +1485,12 @@ contested proposals already under discussion, in approval order.
   T057's date) and T065 (roadmap → implemented, then debrief). **Follow-up (owner,
   2026-11-16):** the concurrent-call gap in the memory proposal tool is a separate PR
   with its own Q14 review.
+  **Implemented 2026-11-19:** the live check ran on production once the owner joined the
+  Workspace Developer Preview, signing in through the deployment-wide OAuth client (010
+  follow-up, #122). L1–L8 and L10 pass; L6 first failed (Google still returns a trashed
+  file, flagged) and passed after #123; L9 recorded (CSV converts, but spreadsheets stay
+  off until a Markdown-table-to-CSV path exists, a follow-up). Guide row "Tested: Yes,
+  2026-11-19". Before verified: the debrief's findings.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1829,4 +1848,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.21.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19

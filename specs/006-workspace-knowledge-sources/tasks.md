@@ -298,7 +298,7 @@ A single Next.js app at the repo root:
 
   Record each in research.md
 
-- [ ] T057 [US4] Update the Google Drive section of `docs/connecting-mcp-servers.md` (written in PR7 except the "Tested" date, which waits for L11; `create_file` must be at Needs approval for Save to Drive and proposals, so the guide says to keep it there rather than Off):
+- [x] T057 _(Done 2026-11-19: Tested date set after L11; the guide already covered the read tools, the restricted scope, Add from Google Drive, Check now, pending additions and Save to Drive; trash and the spreadsheet limit added.)_ [US4] Update the Google Drive section of `docs/connecting-mcp-servers.md` (written in PR7 except the "Tested" date, which waits for L11; `create_file` must be at Needs approval for Save to Drive and proposals, so the guide says to keep it there rather than Off):
   - "Tested with Persona Studio: Yes, <date>";
   - the read tools to turn on for indexing;
   - `drive.readonly` as a restricted scope (fine for your own app in Testing or internal mode);
@@ -329,7 +329,7 @@ A single Next.js app at the repo root:
   Each row links its test
 
 - [x] T064 Run a removal check for each DR row (disable the control, see its test fail, restore byte for byte with a checksum) and log it in `specs/009-security-hardening/reviews/removal-checks.md`. `pnpm threat-model:status` must exit 0
-- [ ] T065 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 006 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
+- [x] T065 _(Done 2026-11-19: roadmap 1.21.5, 006 → implemented; debrief in `roadmap-reviews/`.)_ Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 006 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
 
 ---
 
