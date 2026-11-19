@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,17 @@ export function ResearchRunViewer({
   const router = useRouter();
   const active = ACTIVE.has(run.status);
   const [open, setOpen] = useState<ResearchCitationView | null>(null);
+  // The chip that opened the passage, so Close can return focus to it.
+  const opener = useRef<HTMLElement | null>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    panelHeading.current?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+    panelHeading.current?.focus({ preventScroll: true });
+  }, [open]);
   const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
@@ -74,10 +85,17 @@ export function ResearchRunViewer({
   return (
     <div className="flex flex-col gap-4">
       <section className="editor-surface" aria-labelledby={`${id}-q`}>
-        <p>
-          <Link href={`/personas/${run.personaId}/research`}>New research</Link>
+        <p className="text-sm">
+          <Link
+            href={`/personas/${run.personaId}/research`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            New research
+          </Link>
         </p>
-        <h1 id={`${id}-q`}>{run.question}</h1>
+        <h1 id={`${id}-q`} className="text-xl font-semibold text-foreground">
+          {run.question}
+        </h1>
         <p>
           <Badge
             variant={run.status === "failed" ? "destructive" : "secondary"}
@@ -107,8 +125,17 @@ export function ResearchRunViewer({
       </section>
 
       <section className="editor-surface" aria-labelledby={`${id}-steps`}>
-        <h2 id={`${id}-steps`}>Steps</h2>
-        <ol aria-live="polite" aria-label="Research steps">
+        <h2
+          id={`${id}-steps`}
+          className="text-lg font-semibold text-foreground"
+        >
+          Steps
+        </h2>
+        <ol
+          aria-live="polite"
+          aria-label="Research steps"
+          className="flex list-decimal flex-col gap-1 pl-5 text-sm text-foreground"
+        >
           {run.steps.map((s) => (
             <li key={s.seq}>{stepText(s)}</li>
           ))}
@@ -118,7 +145,12 @@ export function ResearchRunViewer({
 
       {run.brief && (
         <section className="editor-surface" aria-labelledby={`${id}-brief`}>
-          <h2 id={`${id}-brief`}>Brief</h2>
+          <h2
+            id={`${id}-brief`}
+            className="text-lg font-semibold text-foreground"
+          >
+            Brief
+          </h2>
           {run.brief.incomplete && (
             <p role="note">
               This brief is incomplete: the run stopped or hit a limit before it
@@ -136,7 +168,10 @@ export function ResearchRunViewer({
                     type="button"
                     className="citation-chip"
                     aria-label={`Citation ${c.n}: ${c.sourceTitle}`}
-                    onClick={() => setOpen(c)}
+                    onClick={(e) => {
+                      opener.current = e.currentTarget;
+                      setOpen(c);
+                    }}
                   >
                     [{c.n}]
                   </button>
@@ -155,18 +190,36 @@ export function ResearchRunViewer({
           role="region"
           aria-label={`Source passage ${open.n}`}
         >
-          <h2>{open.sourceTitle}</h2>
-          <p>
-            <a href={open.url} target="_blank" rel="noopener noreferrer">
+          <h2
+            ref={panelHeading}
+            tabIndex={-1}
+            className="text-lg font-semibold text-foreground outline-none"
+          >
+            {open.sourceTitle}
+          </h2>
+          <p className="text-sm">
+            <a
+              href={open.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
               Open the page
             </a>
           </p>
-          <blockquote>
+          <blockquote className="text-sm text-foreground">
             {open.contextBefore && <span>…{open.contextBefore}</span>}
             <mark>{open.passage}</mark>
             {open.contextAfter && <span>{open.contextAfter}…</span>}
           </blockquote>
-          <Button type="button" variant="outline" onClick={() => setOpen(null)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setOpen(null);
+              opener.current?.focus();
+            }}
+          >
             Close
           </Button>
         </aside>
