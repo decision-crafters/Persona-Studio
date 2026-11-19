@@ -8,9 +8,9 @@
  * 1: other search (`search_files`, `find_documents`, `query_notes`, `lookup`);
  * null: tools that can't take a search query (metadata, listing, reading), not offered.
  */
-const SEARCH = /(^|_)(search|find|query|lookup)(_|$)/;
+const SEARCH = /(^|[_-])(search|find|query|lookup)([_-]|$)/;
 const WEB =
-  /(^|_)web(_|$)|^(tavily|firecrawl|brave|exa|serper|serpapi|bing|google|duckduckgo)_/;
+  /(^|[_-])web([_-]|$)|^(tavily|firecrawl|brave|exa|serper|serpapi|bing|google|duckduckgo)[_-]/;
 
 export function searchToolRank(name: string): 0 | 1 | null {
   const n = name.toLowerCase();

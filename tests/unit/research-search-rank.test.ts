@@ -20,6 +20,12 @@ describe("research search tool ranking", () => {
       expect(searchToolRank(n)).toBe(0);
   });
 
+  it("accepts hyphens as well as underscores", () => {
+    expect(searchToolRank("tavily-search")).toBe(0);
+    expect(searchToolRank("search-files")).toBe(1);
+    expect(searchToolRank("tavily-extract")).toBeNull();
+  });
+
   it("other search tools come next", () => {
     for (const n of [
       "search_files",
