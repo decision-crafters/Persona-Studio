@@ -1489,13 +1489,6 @@ contested proposals already under discussion, in approval order.
   request through the 009 guarded outbound path.
 - **Scope (out):** OAuth for model providers; multi-user (005); service presets in code
   (Q12); stdio servers; separate sign-ins to one server per persona.
-- **Follow-up (owner, 2026-11-19):** a deployment-wide OAuth client for one sign-in server
-  that can't self-register (`TOOL_OAUTH_CLIENT_ISSUER`, `TOOL_OAUTH_CLIENT_ID`,
-  `TOOL_OAUTH_CLIENT_SECRET`; docs/connecting-mcp-servers.md "A deployment-wide app"). It is
-  keyed by issuer, with no provider named in code (Q12), and its values live only in the
-  deployment's environment (R13, C-13). Prompted by Google's Drive MCP server, which has no
-  dynamic registration. A shared app for other people's accounts (005) would still need
-  Google's app verification for restricted scopes.
 - **Depends on:** none.
 - **Governed by:** C-02, C-06, C-11.
 - **Spec dir:** specs/010-oauth-tool-sources/
@@ -1530,6 +1523,13 @@ contested proposals already under discussion, in approval order.
   follow-up, fixed after the check: a user message's time changed when a card was
   approved. (A second suspected one, landing on the chat after consent, was not a bug: the
   logs show the callback returned to the Tools tab.)
+  **Follow-up (owner, 2026-11-19):** a deployment-wide OAuth client for one sign-in server
+  that can't self-register (`TOOL_OAUTH_CLIENT_ISSUER`, `TOOL_OAUTH_CLIENT_ID`,
+  `TOOL_OAUTH_CLIENT_SECRET`; docs/connecting-mcp-servers.md "A deployment-wide app"). It
+  is keyed by issuer, with no provider named in code (Q12), and its values live only in
+  the deployment's environment (R13, C-13). Prompted by Google's Drive MCP server, which
+  has no dynamic registration. A shared app for other people's accounts (005) would still
+  need Google's app verification for restricted scopes.
 
 ### 009 — Security hardening and release readiness [status: verified]
 
