@@ -157,7 +157,7 @@ export function scheduleApprovalFor(
  * the passed record (specs/007-research-runs/reviews/run-grant.md) may change it, and a
  * test ties it to that record.
  */
-export const RESEARCH_RUN_GRANT_REVIEWED = false;
+export const RESEARCH_RUN_GRANT_REVIEWED = true;
 
 /**
  * Whether a tool can be a research run's search tool, and whether it needs the run grant.
