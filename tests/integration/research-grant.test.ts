@@ -134,4 +134,37 @@ describe("research run grant (server)", () => {
     );
     expect(!r.ok && r.error.code).toBe("not_found");
   });
+
+  it("refuses a read tool that can't search, even if sent directly", async () => {
+    const p = (await createPersona(db, ownerId, { name: "Metadata only" })).id;
+    const [src] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId: p,
+        name: "Files",
+        url: "http://127.0.0.1:9/mcp",
+      })
+      .returning();
+    const [t] = await db
+      .insert(tools)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        toolSourceId: src.id,
+        name: "get_file_metadata",
+        kind: "read",
+        permission: "auto",
+      })
+      .returning();
+    expect(await listSearchTools(db, ownerId, p)).toEqual([]);
+    const r = await startResearchRun(
+      db,
+      ownerId,
+      { personaId: p, question: "What is in my files?", searchToolId: t.id },
+      { start: noStart },
+    );
+    expect(!r.ok && r.error.code).toBe("invalid_input");
+  });
 });
