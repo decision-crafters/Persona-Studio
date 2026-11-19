@@ -110,10 +110,11 @@ describe("threat-model status (US1)", () => {
     );
     const r = evaluateThreatModel(md);
     // 53 rows from 009 (I6–I8 added in #54, I9 for the memory proposal limit),
-    // T1–T11 from 010 (OAuth sign-in), SR1–SR14 from 012 (scheduled runs) and DR1–DR10
-    // from 006 (Drive).
-    expect(r.rows.length).toBe(88);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(88);
+    // T1–T11 from 010 (OAuth sign-in), SR1–SR14 from 012 (scheduled runs), DR1–DR10
+    // from 006 (Drive) and RM1–RM8 from 002 (Rooms).
+    expect(r.rows.length).toBe(96);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(96);
+    expect(r.rows.filter((x) => x.id.startsWith("RM"))).toHaveLength(8);
     expect(r.rows.filter((x) => x.id.startsWith("SR"))).toHaveLength(14);
     expect(r.rows.filter((x) => x.id.startsWith("DR"))).toHaveLength(10);
     expect(r.rows.every((x) => x.state !== "unknown")).toBe(true);

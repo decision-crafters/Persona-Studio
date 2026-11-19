@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.2 → 1.21.3
+Bump rationale: PATCH. A status transition (002 in-progress → implemented) and progress
+notes; no scope or decision change.
+
+Changes this revision:
+  - 002: in-progress → implemented. PR3b (#116, #117: the room UI), PR4 (#118: facilitator),
+    PR5 (#119: outcomes, revisions, HOLD), PR6a (#120: rename, members, delete) and PR6b
+    (threat rows RM1–RM8 with removal checks, docs, quickstart record) complete the tasks
+    (51 of 51). **Q14:** the owner's review of #119 (outcomes) is pending; 002 is not
+    proposed verified until it is recorded.
+
+Specs affected: 002 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.21.2 (2026-11-18) 002 in-progress. Before that:
 Version change: 1.21.1 → 1.21.2
 Bump rationale: PATCH. A status transition (002 specced → in-progress) and progress notes;
 no scope or decision change.
@@ -1318,7 +1333,7 @@ contested proposals already under discussion, in approval order.
 
 ### Phase 2
 
-### 002 — Rooms [status: in-progress]
+### 002 — Rooms [status: implemented]
 
 - **Description:** Group conversations where several personas take turns in one room.
 - **Outcome:** a user can open a room with two or more personas; each reply is grounded
@@ -1352,7 +1367,11 @@ contested proposals already under discussion, in approval order.
   merged; PR3 split into PR3a (server) and PR3b (UI). **Q14:** the owner's post-merge
   review of #115 is a recorded comment on #115
   ([comment](https://github.com/decision-crafters/Persona-Studio/pull/115#issuecomment-6969909515),
-  2026-11-18). Next: PR3b (the room conversation UI).
+  2026-11-18). **Implemented 2026-11-19:** PR3b (#116, #117), PR4 (#118), PR5 (#119:
+  outcomes as immutable revisions; HOLD needs the owner's resolution note; accepting
+  changes nothing else), PR6a (#120) and PR6b (threat rows RM1–RM8 closed with removal
+  checks, README, quickstart record) complete all 51 tasks. The owner's Q14 review of #119
+  is pending; record it before proposing verified.
 
 ### Later phases
 
@@ -1789,4 +1808,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-18
+**Version**: 1.21.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19

@@ -178,12 +178,12 @@ independent replies (FR-016–FR-020).
 ## Phase 8: Polish and cross-cutting (PR6)
 
 - [x] T045 [P] Extend the persona file export test in `tests/integration/` (the test covering `exportPersona`) to assert a persona in a room exports no room data (FR-021) (in `tests/integration/rooms-manage.test.ts`)
-- [ ] T046 [P] Write `tests/e2e/rooms.spec.ts` (desktop, mock model): create a room, run an independent round, discuss, switch to in turn, name one member, approve a card, set a facilitator, draft and accept an outcome; axe on the list and a room with no serious or critical violations; a keyboard-only pass (SC-004, SC-007)
-- [ ] T047 Add rows RM1–RM8 from plan.md to `specs/009-security-hardening/threat-model.md` and raise the row-count pin in `tests/unit/threat-model-status.test.ts` by 8
-- [ ] T048 Run a removal check for each of RM1–RM8 and log it in `specs/009-security-hardening/reviews/removal-checks.md` (control disabled, test run, failing test, file checksum before and after); close each row only after its check
-- [ ] T049 [P] Document rooms (round styles, discuss, facilitator, outcomes and HOLD) in `README.md` and `docs/` where features are listed
-- [ ] T050 Run quickstart V1–V13 in local `pnpm dev` and record the results in `specs/002-rooms/quickstart.md`
-- [ ] T051 Update the roadmap via `/speckit.roadmap.write` (002 → implemented), then run `/speckit.roadmap.debrief` and `/speckit.spec-status.verify-readiness 002`
+- [x] T046 [P] Write `tests/e2e/rooms.spec.ts` (desktop, mock model): create a room, run an independent round, discuss, switch to in turn, name one member, approve a card, set a facilitator, draft and accept an outcome; axe on the list and a room with no serious or critical violations; a keyboard-only pass (SC-004, SC-007) (two tests: the journey, and a keyboard-only room with an approval card)
+- [x] T047 Add rows RM1–RM8 from plan.md to `specs/009-security-hardening/threat-model.md` and raise the row-count pin in `tests/unit/threat-model-status.test.ts` by 8
+- [x] T048 Run a removal check for each of RM1–RM8 and log it in `specs/009-security-hardening/reviews/removal-checks.md` (control disabled, test run, failing test, file checksum before and after); close each row only after its check
+- [x] T049 [P] Document rooms (round styles, discuss, facilitator, outcomes and HOLD) in `README.md` and `docs/` where features are listed (README: a Rooms section; no other `docs/` page lists features)
+- [x] T050 Run quickstart V1–V13 in local `pnpm dev` and record the results in `specs/002-rooms/quickstart.md` (run through the automated suites, recorded in `quickstart.md`; a live-model pass after merge is still worthwhile)
+- [x] T051 Update the roadmap via `/speckit.roadmap.write` (002 → implemented), then run `/speckit.roadmap.debrief` and `/speckit.spec-status.verify-readiness 002` (roadmap 1.21.3: implemented; debrief in `roadmap-reviews/debrief-2026-11-19T0000.md`; verified waits for the Q14 review of #119)
 
 ---
 
