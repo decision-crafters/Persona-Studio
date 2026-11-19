@@ -1689,6 +1689,11 @@ contested proposals already under discussion, in approval order.
   **2026-11-17:** PR0 (#109) records the T001 spike: GO with conditions; the
   required `ai` and `@vercel/queue` upgrades landed in #107. T001 stays open until checks 2
   and 8 run against the owner's live connections. Paused behind 002 (roadmap 1.21.0).
+  **2026-11-19:** checks 2 and 8 passed live, from workflow steps through the owner's
+  OAuth sources (real Tavily search; Firecrawl agent started with an explicit credit cap and
+  polled across a durable sleep), with no token in the event log. T001 done: **GO**, with
+  the model-reference rule (condition 3) applied from PR2. 007 resumes; 003's
+  implementation waits for 007 PR2.
 
 ### 008 — Book writing [status: specced]
 
