@@ -224,6 +224,8 @@ function toFile(f: FakeDriveFile) {
     viewUrl: `https://drive.google.com/file/d/${f.id}/view`,
     createdTime: T0,
     modifiedTime: f.modifiedTime,
+    // Google's get_file_metadata still returns a trashed file, flagged (006 live check L6).
+    ...(f.trashed ? { trashed: true } : {}),
   };
 }
 

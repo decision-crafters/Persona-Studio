@@ -2,14 +2,15 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getSource } from "@/lib/server/repos/knowledge";
 import { findDriveFile, getDriveFile } from "@/lib/server/repos/drive";
-import { addDriveFolder } from "@/lib/server/drive/selections";
+import { addDriveFiles, addDriveFolder } from "@/lib/server/drive/selections";
 import { runDriveCheck } from "@/lib/server/drive/check";
 import { connectFakeDrive } from "./drive-helpers";
 
 /**
  * 006 T036 (US3, FR-009, SC-004): checking folder selections. A file missing from a
- * complete listing (moved out, or trashed) is removed as moved_out; a changed folder file
- * gets a new version; a listing cut short removes nothing.
+ * complete listing is removed: as trashed when Google says so (live check L6), otherwise
+ * as moved_out. A file also added on its own is still checked by itself. A changed folder
+ * file gets a new version; a listing cut short removes nothing.
  */
 process.env.APP_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 
@@ -72,11 +73,32 @@ describe("checking Drive folders", () => {
     );
   });
 
-  it("removes a trashed file (it drops out of the listing)", async () => {
+  it("removes a trashed file with the reason trashed", async () => {
     ctx.fake.drive!.files.get("docLighthouseLog01")!.trashed = true;
     const r = await check();
     expect(r).toMatchObject({ removed: 1 });
     const id = await sourceOf("docLighthouseLog01");
     expect((await getSource(ctx.db, ctx.ownerId, id))!.status).toBe("deleted");
+    expect((await getDriveFile(ctx.db, ctx.ownerId, id))!.removedReason).toBe(
+      "trashed",
+    );
+  });
+
+  it("checks a file also added on its own when it leaves the folder (live check L6)", async () => {
+    // The note is in the folder and also added by itself; then it's trashed.
+    const single = await addDriveFiles(ctx.db, ctx.ownerId, {
+      personaId: ctx.personaId,
+      toolSourceId: ctx.toolSourceId,
+      fileIds: ["mdLighthouseNote01"],
+    });
+    expect(single.ok).toBe(true);
+    ctx.fake.drive!.files.get("mdLighthouseNote01")!.trashed = true;
+    const r = await check();
+    expect(r).toMatchObject({ outcome: "complete", removed: 1 });
+    const id = await sourceOf("mdLighthouseNote01");
+    expect((await getSource(ctx.db, ctx.ownerId, id))!.status).toBe("deleted");
+    expect((await getDriveFile(ctx.db, ctx.ownerId, id))!.removedReason).toBe(
+      "trashed",
+    );
   });
 });

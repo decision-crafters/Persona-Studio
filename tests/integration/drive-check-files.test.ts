@@ -184,9 +184,29 @@ describe("checking Drive files", () => {
     expect(await ctx.blob.get(source!.blobPath!)).not.toBeNull();
   });
 
+  it("removes a trashed file with the reason trashed (live check L6)", async () => {
+    ctx.fake.drive!.files.get("pdfLighthouseMap01")!.trashed = true;
+    const r = await check();
+    expect(r).toMatchObject({ outcome: "complete", removed: 1 });
+    const source = await getSource(
+      ctx.db,
+      ctx.ownerId,
+      sourceOf.pdfLighthouseMap01,
+    );
+    expect(source!.status).toBe("deleted");
+    const file = await getDriveFile(
+      ctx.db,
+      ctx.ownerId,
+      sourceOf.pdfLighthouseMap01,
+    );
+    expect(file!.removedReason).toBe("trashed");
+  });
+
   it("records each check with its counts", async () => {
     const checks = await listChecks(ctx.db, ctx.ownerId, ctx.personaId);
+    // Newest first; the first is the trashed-file check.
     expect(checks.map((c) => c.outcome)).toEqual([
+      "complete",
       "complete",
       "partial",
       "paused",

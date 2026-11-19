@@ -290,7 +290,7 @@ A single Next.js app at the repo root:
 
 - [x] T054 [P] [US4] Write `tests/integration/drive-live-tools.test.ts` with the fake Drive server in chat: the persona reads a file through `read_file_content` with a cited tool result. `create_file` at "needs approval" shows an approval card with the exact arguments, runs once when approved, and doesn't run when declined (US4-1/2, existing R11 rules)
 - [x] T055 [US4] Create `specs/006-workspace-knowledge-sources/checklists/live-check.md` from quickstart L1–L11 (steps, expected, result, evidence). The owner runs it with a test Google account in the Workspace Developer Preview and their own OAuth app in Testing mode; no account or folder names go in the repo (C-13)
-- [ ] T056 [US4] Apply the live results:
+- [x] T056 [US4] _(Done 2026-11-19 from the live run: L8 kept `text/markdown`; L9 kept `DRIVE_SHEETS_ENABLED` false, since CSV converts but no Markdown-table-to-CSV path exists yet; L6 fixed single-file and folder trash handling with tests; L1 confirmed the documented endpoint. Recorded in research.md R3 and R8.)_ Apply the live results:
   - set the text-document default in `lib/server/drive/documents.ts` from L8;
   - set `DRIVE_SHEETS_ENABLED` from L9;
   - adjust single-file trash handling in `lib/server/drive/check.ts` from L6 (research R3);
