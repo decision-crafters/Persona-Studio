@@ -11,7 +11,8 @@ vi.mock("@/lib/server/require-owner", () => ({
 import { POST as chatPOST } from "@/app/api/chat/route";
 import { POST as uploadPOST } from "@/app/api/knowledge/upload/route";
 import { POST as uploadPathPOST } from "@/app/api/knowledge/upload/path/route";
-import nextConfig from "@/next.config.mjs";
+// The base config: the default export is wrapped by withWorkflow (007).
+import { nextConfig } from "@/next.config.mjs";
 
 /**
  * 009 T046 / threat-model S4 (FR-012): a request a browser sends from another site is

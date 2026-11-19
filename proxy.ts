@@ -15,8 +15,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: skip auth endpoints, other APIs (they return 401 themselves), setup/sign-in and static assets.
+  // Pages only: skip auth endpoints, other APIs (they return 401 themselves), setup/sign-in,
+  // static assets, and the workflow engine's runtime routes (007, /.well-known/workflow/).
   matcher: [
-    "/((?!api/|_next/|setup|sign-in|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).+)",
+    "/((?!api/|_next/|\\.well-known/workflow/|setup|sign-in|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).+)",
   ],
 };

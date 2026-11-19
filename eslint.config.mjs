@@ -30,6 +30,11 @@ const config = [
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",
+      // 007: the workflow engine's generated bundles and local data.
+      ".workflow-vitest/**",
+      ".workflow-data/**",
+      "app/.well-known/**",
+      ".swc/**",
     ],
   },
 ];

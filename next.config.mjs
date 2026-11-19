@@ -1,5 +1,7 @@
+import { withWorkflow } from "workflow/next";
+
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+export const nextConfig = {
   images: {
     unoptimized: true,
   },
@@ -29,4 +31,6 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// 007 (research R1): the durable run engine adds its runtime routes under
+// /.well-known/workflow/ (contracts/http-routes.md "Workflow runtime routes").
+export default withWorkflow(nextConfig);
