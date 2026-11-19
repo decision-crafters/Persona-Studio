@@ -23,6 +23,12 @@ export const fakeMcp = {
   auth: "Bearer e2e-tool-token",
 };
 
+/** 007: the fake search server with research tools (playwright.config.ts, port 4114). */
+export const fakeResearch = {
+  url: `http://127.0.0.1:${process.env.E2E_FAKE_RESEARCH_PORT ?? 4114}/mcp`,
+  auth: "Bearer e2e-research-token",
+};
+
 /** 006: the fake Google Drive server (playwright.config.ts, port 4113). */
 export const fakeDrive = {
   url: `http://127.0.0.1:${process.env.E2E_FAKE_DRIVE_PORT ?? 4113}/mcp`,

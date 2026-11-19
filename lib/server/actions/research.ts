@@ -4,6 +4,7 @@ import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import { fail } from "./result";
 import * as engine from "../runs/engine";
+import { getResearchRunView } from "../runs/research/view";
 
 /**
  * Research run Server Actions (007 contracts/server-actions.md, T033). Each re-checks the
@@ -48,5 +49,20 @@ export async function stopResearchRun(input: { runId: string }) {
     const p = z.object({ runId: z.string().min(1) }).safeParse(input);
     if (!p.success) return fail("invalid_input", "Choose a run");
     return engine.requestResearchStop(await getDb(), o.ownerId, p.data.runId);
+  });
+}
+
+export async function getResearchRun(input: { runId: string }) {
+  return withOwner(async (o) => {
+    const p = z.object({ runId: z.string().min(1) }).safeParse(input);
+    if (!p.success) return fail("invalid_input", "Choose a run");
+    const view = await getResearchRunView(
+      await getDb(),
+      o.ownerId,
+      p.data.runId,
+    );
+    return view
+      ? { ok: true as const, data: view }
+      : fail("not_found", "Research run not found");
   });
 }

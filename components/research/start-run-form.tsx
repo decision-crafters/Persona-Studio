@@ -1,0 +1,170 @@
+"use client";
+import { useId, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { startResearchRun } from "@/lib/server/actions/research";
+import { grantConsentText } from "@/lib/server/runs/research/grant";
+import type { SearchToolOption } from "@/lib/server/runs/engine";
+
+/**
+ * Start a research run (007 US1, T037; research R4). The owner asks a question, picks one
+ * search tool and the limits, and, for a tool that needs it, gives the run grant in plain
+ * words. Nothing starts without that consent.
+ */
+export function StartRunForm({
+  personaId,
+  personaName,
+  tools,
+}: {
+  personaId: string;
+  personaName: string;
+  tools: SearchToolOption[];
+}) {
+  const id = useId();
+  const router = useRouter();
+  const [question, setQuestion] = useState("");
+  const [scope, setScope] = useState("");
+  const [toolId, setToolId] = useState(tools[0]?.toolId ?? "");
+  const [maxSearches, setMaxSearches] = useState(5);
+  const [maxPages, setMaxPages] = useState(10);
+  const [grant, setGrant] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tool = tools.find((t) => t.toolId === toolId);
+
+  if (!tools.length)
+    return (
+      <section className="editor-surface" aria-labelledby={`${id}-none`}>
+        <h2 id={`${id}-none`}>Connect a search tool first</h2>
+        <p>
+          {personaName} needs a search tool to research. Add one in the Tools
+          tab, for example Tavily, and turn it on.
+        </p>
+        <Link href={`/personas/${personaId}/edit?tab=tools`}>
+          Open the Tools tab
+        </Link>
+      </section>
+    );
+
+  const canStart =
+    question.trim().length >= 3 &&
+    question.trim().length <= 500 &&
+    !!tool &&
+    (!tool.needsGrant || grant) &&
+    !busy;
+
+  return (
+    <form
+      className="editor-surface flex flex-col gap-3"
+      aria-labelledby={`${id}-title`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!canStart) return;
+        setBusy(true);
+        setError(null);
+        try {
+          const r = await startResearchRun({
+            personaId,
+            question: question.trim(),
+            ...(scope.trim() ? { scopeNote: scope.trim() } : {}),
+            searchToolId: toolId,
+            grant: tool?.needsGrant ? grant : undefined,
+            maxSearches,
+            maxPages,
+          });
+          if (!r.ok) setError(r.error.message);
+          else router.push(`/personas/${personaId}/research/${r.data.runId}`);
+        } catch {
+          setError("Something went wrong. Try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h2 id={`${id}-title`}>Ask {personaName} to research</h2>
+      <label htmlFor={`${id}-q`}>Question</label>
+      <Textarea
+        id={`${id}-q`}
+        value={question}
+        maxLength={500}
+        onChange={(e) => setQuestion(e.target.value)}
+      />
+      <label htmlFor={`${id}-scope`}>Scope note (optional)</label>
+      <Textarea
+        id={`${id}-scope`}
+        value={scope}
+        maxLength={1000}
+        onChange={(e) => setScope(e.target.value)}
+      />
+      <label htmlFor={`${id}-tool`}>Search tool</label>
+      <select
+        id={`${id}-tool`}
+        value={toolId}
+        onChange={(e) => {
+          setToolId(e.target.value);
+          setGrant(false);
+        }}
+      >
+        {tools.map((t) => (
+          <option key={t.toolId} value={t.toolId}>
+            {t.toolName} · {t.sourceName}
+          </option>
+        ))}
+      </select>
+      <div className="flex flex-wrap gap-3">
+        <label htmlFor={`${id}-s`} className="flex flex-col">
+          <small>Searches (1–20)</small>
+          <Input
+            id={`${id}-s`}
+            type="number"
+            min={1}
+            max={20}
+            value={maxSearches}
+            onChange={(e) =>
+              setMaxSearches(
+                Math.min(20, Math.max(1, Number(e.target.value) || 1)),
+              )
+            }
+          />
+        </label>
+        <label htmlFor={`${id}-p`} className="flex flex-col">
+          <small>Pages (1–40)</small>
+          <Input
+            id={`${id}-p`}
+            type="number"
+            min={1}
+            max={40}
+            value={maxPages}
+            onChange={(e) =>
+              setMaxPages(
+                Math.min(40, Math.max(1, Number(e.target.value) || 1)),
+              )
+            }
+          />
+        </label>
+      </div>
+      {tool?.needsGrant && (
+        <div className="flex items-start gap-2">
+          <input
+            id={`${id}-grant`}
+            type="checkbox"
+            checked={grant}
+            onChange={(e) => setGrant(e.target.checked)}
+          />
+          <label htmlFor={`${id}-grant`}>
+            {grantConsentText(tool.toolName, maxSearches)}
+          </label>
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div>
+        <Button type="submit" disabled={!canStart}>
+          {busy ? "Starting…" : "Start research"}
+        </Button>
+      </div>
+    </form>
+  );
+}

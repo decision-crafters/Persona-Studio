@@ -208,28 +208,28 @@ A single Next.js app at the repo root:
 
 > **PR4 check (from PR2b):** the Next build discovers workflows through the app's imports, so `pnpm build` must report `researchWorkflow` once the actions or routes import `lib/server/runs/engine.ts` (confirmed in PR3 with a temporary route: importing the engine makes the build compile `researchWorkflow` and its steps; the actions alone aren't enough, since no page imports them yet).
 
-- [ ] T034 [P] [US1] Write `tests/e2e/research.spec.ts`, desktop and mobile, with `AI_PROVIDER=mock`:
+- [ ] T034 _(Part done in PR4: `tests/e2e/research.spec.ts` covers the Research link, the connect hint, the consent wording, Start disabled until consent, axe, and the refusal while the grant gate is off. The full run (steps, brief, citations, reload: V2, V3, V5) is added when the owner's Q14 review of the run grant opens the gate. Desktop only, as each spec shares one owner database.)_ [P] [US1] Write `tests/e2e/research.spec.ts`, desktop and mobile, with `AI_PROVIDER=mock`:
   - with the fake search source: start a run, see the steps appear, and get a `complete` brief (V2);
   - open each citation chip and see the highlighted passage (V3);
   - reload and open in a new context with the same result (V5);
   - "no search tool" shows the connect hint;
   - axe on the run page fails on serious or critical violations
-- [ ] T035 [US1] Implement in `lib/server/actions/research.ts`, wrapped in `withOwner()` and validated with zod:
+- [x] T035 _(Done in PR4: `run_active` conflict via `hasActiveResearchRun`; `research_run` rate limit, 10/hour, `RATE_LIMIT_RESEARCH_RUNS_PER_HOUR`, migration `0014` adds it to the counter's check; `getResearchRun` returns `ResearchRunView` from `lib/server/runs/research/view.ts`, which includes the brief's citations with their quotes and context, so a separate `getResearchCitation` isn't needed; no `progressIndex` (see T036). Tests: `tests/integration/research-view.test.ts`.)_ [US1] Implement in `lib/server/actions/research.ts`, wrapped in `withOwner()` and validated with zod:
   - `startResearchRun`: limits default 5/10, with caps "1–20" and "1–40"; `conflict` when the persona already has a `running` run; `consumeRateLimit()` with a new `RateAction` `research_run` in `lib/server/rate-limit.ts`;
   - `stopResearchRun`: idempotent;
   - `getResearchRun`: steps, brief, citations, proposals and `progressIndex` from Postgres;
   - `getResearchCitation`
-- [ ] T036 [US1] Implement `app/api/research/runs/[runId]/stream/route.ts` per contracts/http-routes.md:
+- [x] T036 _(Replaced in PR4 by polling: the run page re-renders from Postgres every 2 s while the run is active. Recorded in research R5 and contracts/http-routes.md.)_ [US1] Implement `app/api/research/runs/[runId]/stream/route.ts` per contracts/http-routes.md:
   - owner session, with `404` for any other owner's run;
   - `text/event-stream` from `getRun(workflowRunId).getReadable({ namespace: 'progress', startIndex })`;
   - `204` for terminal runs;
   - `Cache-Control: no-store`, `runtime = "nodejs"`
-- [ ] T037 [P] [US1] Build `components/research/start-run-dialog.tsx`:
+- [x] T037 _(Done in PR4 as a page form, `components/research/start-run-form.tsx` at `/personas/[id]/research`, with the connect hint when there's no search tool, and the grant checkbox using `grantConsentText`; Start stays disabled until consent is given.)_ [P] [US1] Build `components/research/start-run-dialog.tsx`:
   - question (3–500 characters), scope note (≤ 1,000), search tool picker from `listSearchTools`, and limit inputs with their caps;
   - keyboard-operable and labelled (G-VIII)
-- [ ] T038 [P] [US1] Build `components/research/run-steps.tsx`: renders persisted steps, then appends streamed ones from `progressIndex`, in a polite live region. Status changes are announced
-- [ ] T039 [P] [US1] Build `components/research/research-brief.tsx`: the brief rendered with `ReplyMarkdown` and citation chips. Use `uniqueCitations()` from `lib/chat/to-view.ts`, and open the existing source panel with `getResearchCitation`
-- [ ] T040 [US1] Build `app/(studio)/personas/[personaId]/research/[runId]/page.tsx`: a thin page that renders `getResearchRun()`, then attaches to the stream. Add the "Research" entry and the "connect a search tool first" message to the persona chat header in `components/studio-topbar.tsx` (passes T034)
+- [x] T038 _(Done in PR4 in `components/research/run-view.tsx`: persisted steps in a polite live region, refreshed while active.)_ [P] [US1] Build `components/research/run-steps.tsx`: renders persisted steps, then appends streamed ones from `progressIndex`, in a polite live region. Status changes are announced
+- [x] T039 _(Done in PR4 in `run-view.tsx`: `ReplyMarkdown` with citation chips that open the verified quote with its context and the page link.)_ [P] [US1] Build `components/research/research-brief.tsx`: the brief rendered with `ReplyMarkdown` and citation chips. Use `uniqueCitations()` from `lib/chat/to-view.ts`, and open the existing source panel with `getResearchCitation`
+- [x] T040 _(Done in PR4: thin pages under `app/(studio)/personas/[personaId]/research/`; the "Research" link is in the persona chat header, `components/chat/chat-header.tsx`. The build now compiles `researchWorkflow` (38 steps, 1 workflow).)_ [US1] Build `app/(studio)/personas/[personaId]/research/[runId]/page.tsx`: a thin page that renders `getResearchRun()`, then attaches to the stream. Add the "Research" entry and the "connect a search tool first" message to the persona chat header in `components/studio-topbar.tsx` (passes T034)
 
 **Checkpoint**: US1 works end to end with the mock model and the fake search source.
 

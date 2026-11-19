@@ -1,0 +1,181 @@
+import "server-only";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "@/lib/server/db/client";
+import { toolSources, tools } from "@/lib/server/db/schema";
+import * as repo from "@/lib/server/repos/research";
+
+/**
+ * The research run page's read model (007 T035, FR-003): everything the page shows, from
+ * Postgres, owner-scoped. It never includes the engine's run id, tool credentials or page
+ * snapshots (only the verified quotes and their context).
+ */
+export type RunStatus =
+  "queued" | "running" | "complete" | "stopped" | "failed";
+
+export type ResearchStepView =
+  | { seq: number; kind: "search"; query: string; resultCount: number }
+  | { seq: number; kind: "read"; url: string; pageId: string; title: string }
+  | { seq: number; kind: "note"; pageId: string; quote: string }
+  | { seq: number; kind: "skip"; url?: string; reason: string }
+  | { seq: number; kind: "limit"; which: "searches" | "pages" }
+  | { seq: number; kind: "stop" }
+  | { seq: number; kind: "error"; message: string };
+
+export type ResearchCitationView = {
+  n: string;
+  sourceTitle: string;
+  url: string;
+  passage: string;
+  contextBefore: string;
+  contextAfter: string;
+};
+
+export type ResearchRunView = {
+  id: string;
+  personaId: string;
+  question: string;
+  scopeNote: string | null;
+  status: RunStatus;
+  error: string | null;
+  stopRequested: boolean;
+  createdAt: string;
+  finishedAt: string | null;
+  searchTool: {
+    toolName: string;
+    sourceName: string;
+    grant: "auto" | "run_grant";
+  } | null;
+  limits: {
+    maxSearches: number;
+    maxPages: number;
+    searchesUsed: number;
+    pagesUsed: number;
+    limitReached: boolean;
+  };
+  steps: ResearchStepView[];
+  brief: {
+    text: string;
+    grounded: boolean;
+    incomplete: boolean;
+    citations: ResearchCitationView[];
+  } | null;
+};
+
+const str = (v: unknown, fallback = "") =>
+  typeof v === "string" ? v : fallback;
+
+export async function getResearchRunView(
+  db: Db,
+  ownerId: string,
+  runId: string,
+): Promise<ResearchRunView | null> {
+  const found = await repo.getResearchRun(db, ownerId, runId);
+  if (!found) return null;
+  const { run, research } = found;
+  const [steps, pages, notes, brief, citations] = await Promise.all([
+    repo.listResearchSteps(db, ownerId, runId),
+    repo.listResearchPages(db, ownerId, runId),
+    repo.listResearchNotes(db, ownerId, runId),
+    repo.getResearchBrief(db, ownerId, runId),
+    repo.listResearchCitations(db, ownerId, runId),
+  ]);
+  const pageTitle = new Map(pages.map((p) => [p.id, p.title]));
+  const noteQuote = new Map(notes.map((n) => [n.id, n.quote]));
+  const [tool] = research.searchToolId
+    ? await db
+        .select({ name: tools.name, source: toolSources.name })
+        .from(tools)
+        .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+        .where(
+          and(eq(tools.ownerId, ownerId), eq(tools.id, research.searchToolId)),
+        )
+    : [];
+  return {
+    id: run.id,
+    personaId: run.personaId!,
+    question: research.question,
+    scopeNote: research.scopeNote,
+    status: run.status,
+    error: run.error,
+    stopRequested: run.stopRequested,
+    createdAt: run.createdAt.toISOString(),
+    finishedAt: run.finishedAt?.toISOString() ?? null,
+    searchTool: tool
+      ? {
+          toolName: tool.name,
+          sourceName: tool.source,
+          grant: research.searchGrant,
+        }
+      : null,
+    limits: {
+      maxSearches: research.maxSearches,
+      maxPages: research.maxPages,
+      searchesUsed: research.searchesUsed,
+      pagesUsed: research.pagesUsed,
+      limitReached: research.limitReached,
+    },
+    steps: steps.map((s): ResearchStepView => {
+      const d = s.detail as Record<string, unknown>;
+      switch (s.kind) {
+        case "search":
+          return {
+            seq: s.seq,
+            kind: "search",
+            query: str(d.query),
+            resultCount: Number(d.resultCount ?? 0),
+          };
+        case "read":
+          return {
+            seq: s.seq,
+            kind: "read",
+            url: str(d.url),
+            pageId: str(d.pageId),
+            title: pageTitle.get(str(d.pageId)) ?? str(d.url),
+          };
+        case "note":
+          return {
+            seq: s.seq,
+            kind: "note",
+            pageId: str(d.pageId),
+            quote: noteQuote.get(str(d.noteId)) ?? "",
+          };
+        case "skip":
+          return {
+            seq: s.seq,
+            kind: "skip",
+            ...(d.url ? { url: str(d.url) } : {}),
+            reason: str(d.reason, "skipped"),
+          };
+        case "limit":
+          return {
+            seq: s.seq,
+            kind: "limit",
+            which: d.which === "pages" ? "pages" : "searches",
+          };
+        case "stop":
+          return { seq: s.seq, kind: "stop" };
+        default:
+          return {
+            seq: s.seq,
+            kind: "error",
+            message: str(d.message, "Something went wrong."),
+          };
+      }
+    }),
+    brief: brief
+      ? {
+          text: brief.text,
+          grounded: brief.grounded,
+          incomplete: brief.incomplete,
+          citations: citations.map((c) => ({
+            n: c.n,
+            sourceTitle: c.sourceTitle,
+            url: c.url,
+            passage: c.passage,
+            contextBefore: c.contextBefore,
+            contextAfter: c.contextAfter,
+          })),
+        }
+      : null,
+  };
+}

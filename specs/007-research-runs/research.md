@@ -140,6 +140,14 @@ approval on every search would be unusable.
 - **Alternatives rejected**: workflow event log as the UI's source of truth (needs
   hydration, is World-specific, and leaks engine details into the UI).
 
+**Amended in PR4 (2026-11-19): polling instead of the progress stream.** The run page
+re-renders the run from Postgres every 2 s while it is queued or running, and stops when it
+ends. Every step is already persisted before it is shown (above), so this shows the same
+steps as the stream would, survives reloads and new tabs with no event index, and needs no
+long-held connection or extra route. `ResearchRunView` has no `progressIndex`, and
+`app/api/research/runs/[runId]/stream` (contracts/http-routes.md) is not built. Revisit if
+2 s feels slow in the live check.
+
 ## R6. Enforcing limits (FR-009, SC-004)
 
 - **Decision**:

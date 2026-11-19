@@ -10,6 +10,7 @@ import {
   type PolicyTool,
 } from "../mcp/policy";
 import { getPersona } from "../repos/personas";
+import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
 import { researchWorkflow } from "./research/workflow";
@@ -115,6 +116,18 @@ export async function startResearchRun(
       "invalid_input",
       "Allow this run to use the search tool to start it.",
       { reason: "needs_grant" },
+    );
+  if (await repo.hasActiveResearchRun(db, ownerId, input.personaId))
+    return fail(
+      "conflict",
+      "This persona is already researching. Wait for it to finish, or stop it.",
+      { reason: "run_active" },
+    );
+  const rate = await consumeRateLimit(db, ownerId, "research_run");
+  if (!rate.ok)
+    return fail(
+      "rate_limited",
+      rateLimitMessage("research_run", rate.retryAfterSeconds),
     );
   const { runId } = await repo.createResearchRun(db, ownerId, {
     personaId: input.personaId,

@@ -13,6 +13,9 @@ process.env.E2E_FAKE_MANUAL_PORT = String(fakeManualPort);
 // 006: a fourth one that acts as a Google Drive server with synthetic files.
 const fakeDrivePort = Number(process.env.E2E_FAKE_DRIVE_PORT ?? 4113);
 process.env.E2E_FAKE_DRIVE_PORT = String(fakeDrivePort);
+// 007: a fake search server with research tools (its own port, so tool specs are unchanged).
+const fakeResearchPort = Number(process.env.E2E_FAKE_RESEARCH_PORT ?? 4114);
+process.env.E2E_FAKE_RESEARCH_PORT = String(fakeResearchPort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -74,6 +77,16 @@ export default defineConfig({
       env: { FAKE_MCP_DRIVE: "1", FAKE_MCP_AUTH: "Bearer e2e-drive-token" },
     },
     {
+      command: `pnpm mcp:fake ${fakeResearchPort}`,
+      port: fakeResearchPort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: {
+        FAKE_MCP_RESEARCH: "1",
+        FAKE_MCP_AUTH: "Bearer e2e-research-token",
+      },
+    },
+    {
       command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
       port,
       timeout: 240_000,
@@ -95,6 +108,9 @@ export default defineConfig({
           "e2e-only-secret-not-for-production-0000",
         // The fake MCP server is plain http on 127.0.0.1; `next start` is NODE_ENV=production.
         ALLOW_LOOPBACK_TOOL_SOURCES: "1",
+        // 007: research runs refuse to start on self-host until the flow route is
+        // protected (lib/server/runs/guard.ts). This test server is local and short-lived.
+        WORKFLOW_FLOW_ROUTE_PROTECTED: "1",
         // e2e-only key (32 zero-ish bytes); CI sets its own test key.
         APP_ENCRYPTION_KEY:
           process.env.APP_ENCRYPTION_KEY ??

@@ -858,6 +858,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         : {}),
       // 006: FAKE_MCP_DRIVE=1 serves a fake Google Drive with synthetic files.
       ...(process.env.FAKE_MCP_DRIVE === "1" ? { drive: {} } : {}),
+      // 007: FAKE_MCP_RESEARCH=1 adds research tools over the synthetic fixture pages.
+      ...(process.env.FAKE_MCP_RESEARCH === "1"
+        ? {
+            research: {
+              results: ["lamp-history", "keeper-log", "planted"].map((p) => ({
+                url: `https://research.fixture.test/${p}`,
+                title: p,
+                snippet: "",
+              })),
+            },
+          }
+        : {}),
     },
     port,
   ).then((fake) => {
