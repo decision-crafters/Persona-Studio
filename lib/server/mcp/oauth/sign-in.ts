@@ -54,6 +54,7 @@ import {
   OAuthRefusedError,
   SignInNeededError,
 } from "./resource";
+import { deploymentClientFor } from "./deployment-client";
 
 /**
  * The OAuth sign-in flow for tool sources (010 US1; contracts/oauth-flow.md).
@@ -169,6 +170,26 @@ export async function startSignIn(
     const serverInfo = await discoverServer(issuer, outbound);
     const redirect = redirectUri();
     let client = await findClient(db, ownerId, serverInfo.issuer, redirect);
+    // A client the deployment holds for this issuer wins over a stored one that differs
+    // (it was changed in the environment, or the owner had entered one by hand).
+    const deployment = deploymentClientFor(serverInfo.issuer);
+    if (
+      deployment &&
+      (!client ||
+        client.clientId !== deployment.clientId ||
+        storedClient(client).clientSecret !== deployment.clientSecret)
+    )
+      client = await saveClient(db, ownerId, {
+        issuer: serverInfo.issuer,
+        redirectUri: redirect,
+        clientId: deployment.clientId,
+        clientSecretCiphertext: deployment.clientSecret
+          ? encryptSecret(deployment.clientSecret)
+          : null,
+        clientSecretExpiresAt: null,
+        registration: "manual",
+        serverInfo,
+      });
     if (!client && !serverInfo.registrationEndpoint)
       return ok({
         kind: "needs_client",
