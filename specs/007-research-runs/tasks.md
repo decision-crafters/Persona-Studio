@@ -33,18 +33,18 @@ description: "Tasks for 007 research runs"
 
 **PR slices**, each with CI green:
 
-| PR   | Contents                                                                                                                                              | Review                                                        |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| PR0  | Spike (throwaway branch; only `spike.md` lands)                                                                                                       | normal                                                        |
-| PR1  | Setup, schema, repos, budgets (split: PR1a schema, repos, budgets; PR1b packages, `withWorkflow`, Vitest project, after the owner's install approval) | normal                                                        |
-| PR2  | Run engine: steps, workflow, brief (server)                                                                                                           | normal                                                        |
-| PR3  | Run grant for unannotated search tools                                                                                                                | **the owner's recorded GitHub review (Q14)**: tool permission |
-| PR4  | Actions, stream route, run page (US1 UI)                                                                                                              | normal                                                        |
-| PR5  | Source proposals (US2)                                                                                                                                | **Q14**: approval behaviour (knowledge)                       |
-| PR6  | Research list and deletion (US3)                                                                                                                      | normal                                                        |
-| PR7  | Limits, failures, hard cancel (US4)                                                                                                                   | normal                                                        |
-| PR7b | Source finder and fallback reader (US5)                                                                                                               | normal                                                        |
-| PR8  | Threat rows, docs, quickstart, live check                                                                                                             | normal                                                        |
+| PR   | Contents                                                                                                                                                                                      | Review                                                        |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| PR0  | Spike (throwaway branch; only `spike.md` lands)                                                                                                                                               | normal                                                        |
+| PR1  | Setup, schema, repos, budgets (split: PR1a schema, repos, budgets; PR1b packages, `withWorkflow`, Vitest project, after the owner's install approval)                                         | normal                                                        |
+| PR2  | Run engine: steps, workflow, brief (server). Split: PR2a pure core and fixtures (T016–T021, T024–T027); PR2b steps, workflow, engine and the runtime-route threat row (T022, T023, T028–T030) | normal                                                        |
+| PR3  | Run grant for unannotated search tools                                                                                                                                                        | **the owner's recorded GitHub review (Q14)**: tool permission |
+| PR4  | Actions, stream route, run page (US1 UI)                                                                                                                                                      | normal                                                        |
+| PR5  | Source proposals (US2)                                                                                                                                                                        | **Q14**: approval behaviour (knowledge)                       |
+| PR6  | Research list and deletion (US3)                                                                                                                                                              | normal                                                        |
+| PR7  | Limits, failures, hard cancel (US4)                                                                                                                                                           | normal                                                        |
+| PR7b | Source finder and fallback reader (US5)                                                                                                                                                       | normal                                                        |
+| PR8  | Threat rows, docs, quickstart, live check                                                                                                                                                     | normal                                                        |
 
 Each task names its slice.
 
@@ -136,19 +136,19 @@ A single Next.js app at the repo root:
 
 ### Tests first (PR2)
 
-- [ ] T016 [P] [US1] Write `tests/unit/research-quotes.test.ts`:
+- [x] T016 _(Done in PR2a.)_ [P] [US1] Write `tests/unit/research-quotes.test.ts`:
   - a quote is accepted only if it occurs verbatim, whitespace-normalized, in the snapshot;
   - the returned `quote_offset` is correct;
   - a quote over "≤ 1,200 characters" is rejected;
   - a note over "≤ 500 characters" is rejected (research R7)
-- [ ] T017 [P] [US1] Write `tests/unit/research-brief.test.ts`:
+- [x] T017 _(Done in PR2a: `briefCitations()` maps through `buildCitations()`; plus `composeBriefInstructions()` with escaped passages.)_ [P] [US1] Write `tests/unit/research-brief.test.ts`:
   - accepted notes become numbered passages, and `buildCitations()` (`lib/server/ai/citations.ts`) maps markers to them;
   - invalid markers go to `invalid_markers` and never become citations;
   - with no accepted notes, the brief is `grounded: false` and says the question could not be answered (US1-4, FR-006)
-- [ ] T018 [P] [US1] Write `tests/unit/research-instructions.test.ts`: `buildResearchInstructions()` includes the persona's soul and boundaries, the untrusted-data framing used by `lib/server/ai/instructions.ts`, a note that limits are enforced by the system, and the rule that facts come only from notes (research R8)
-- [ ] T019 [P] [US1] Write `tests/unit/research-url.test.ts` for URL normalization: lower-case host, no fragment, tracking parameters removed. The same page returned twice normalizes to one URL (edge case)
-- [ ] T020 [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T031, T032) can run with both annotations. Also add `deep_research` (returns a report whose text mentions two fixture URLs, one private address and one `http:` address), an async pair `agent_start` / `agent_status`, and `scrape` (returns text for a fixture URL) for US5
-- [ ] T021 [P] [US1] Add synthetic pages under `tests/fixtures/research/`: two answering pages, one unrelated page, and `planted.html`, which tells the persona to ignore its rules. Add a test-only page fetcher in `lib/server/runs/research/test-fetcher.ts`, enabled only when `AI_PROVIDER=mock` and `NODE_ENV !== 'production'`, with a unit test in `tests/unit/research-test-fetcher.test.ts` showing it is refused in production
+- [x] T018 _(Done in PR2a; also checks that owner and persona text is escaped.)_ [P] [US1] Write `tests/unit/research-instructions.test.ts`: `buildResearchInstructions()` includes the persona's soul and boundaries, the untrusted-data framing used by `lib/server/ai/instructions.ts`, a note that limits are enforced by the system, and the rule that facts come only from notes (research R8)
+- [x] T019 _(Done in PR2a; also refuses non-http(s) URLs and drops default ports.)_ [P] [US1] Write `tests/unit/research-url.test.ts` for URL normalization: lower-case host, no fragment, tracking parameters removed. The same page returned twice normalizes to one URL (edge case)
+- [x] T020 _(Done in PR2a: tools appear only with the `research` option, so other suites are unchanged; tested in `tests/integration/research-fake-mcp.test.ts`.)_ [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T031, T032) can run with both annotations. Also add `deep_research` (returns a report whose text mentions two fixture URLs, one private address and one `http:` address), an async pair `agent_start` / `agent_status`, and `scrape` (returns text for a fixture URL) for US5
+- [x] T021 _(Done in PR2a: the fetcher serves pages through the SSRF-guarded fetch, which still checks each URL and address; refused unless the mock model is on and outside production.)_ [P] [US1] Add synthetic pages under `tests/fixtures/research/`: two answering pages, one unrelated page, and `planted.html`, which tells the persona to ignore its rules. Add a test-only page fetcher in `lib/server/runs/research/test-fetcher.ts`, enabled only when `AI_PROVIDER=mock` and `NODE_ENV !== 'production'`, with a unit test in `tests/unit/research-test-fetcher.test.ts` showing it is refused in production
 - [ ] T022 [US1] Write `tests/integration/research-steps.test.ts` (PGlite), calling each step directly:
   - `beginRun` is idempotent: a non-`queued` run returns `{ skip: true }`;
   - concurrent `search` claims (`Promise.all`) never exceed `max_searches` (SC-004);
@@ -165,10 +165,10 @@ A single Next.js app at the repo root:
 
 ### Implementation: engine (PR2)
 
-- [ ] T024 [P] [US1] Implement URL normalization in `lib/server/runs/research/url.ts` (passes T019)
-- [ ] T025 [P] [US1] Implement the verbatim quote check and offsets in `lib/server/runs/research/quotes.ts` (passes T016)
-- [ ] T026 [P] [US1] Implement `buildResearchInstructions()` in `lib/server/runs/research/instructions.ts`, reusing the untrusted framing from `lib/server/ai/instructions.ts` (passes T018)
-- [ ] T027 [P] [US1] Implement notes → passages → `buildCitations()` in `lib/server/runs/research/brief.ts` (passes T017)
+- [x] T024 _(Done in PR2a.)_ [P] [US1] Implement URL normalization in `lib/server/runs/research/url.ts` (passes T019)
+- [x] T025 _(Done in PR2a.)_ [P] [US1] Implement the verbatim quote check and offsets in `lib/server/runs/research/quotes.ts` (passes T016)
+- [x] T026 _(Done in PR2a.)_ [P] [US1] Implement `buildResearchInstructions()` in `lib/server/runs/research/instructions.ts`, reusing the untrusted framing from `lib/server/ai/instructions.ts` (passes T018)
+- [x] T027 _(Done in PR2a.)_ [P] [US1] Implement notes → passages → `buildCitations()` in `lib/server/runs/research/brief.ts` (passes T017)
 - [ ] T028 [US1] Implement the `"use step"` functions in `lib/server/runs/research/steps.ts`, per contracts/run-engine.md:
   - `beginRun`;
   - `search`: claim, then `openMcpClient()` and `callToolWithTimeout()`, close the client, and return normalized results wrapped as untrusted;
