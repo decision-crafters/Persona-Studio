@@ -137,6 +137,49 @@ describe("research steps", () => {
     );
   });
 
+  it("beginRun claims the run only after the search tool loads, so a retry can begin it", async () => {
+    const [closed] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId,
+        name: "Gone",
+        url: "http://127.0.0.1:9/mcp",
+      })
+      .returning();
+    const [t] = await db
+      .insert(tools)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        toolSourceId: closed.id,
+        name: "web_search",
+        kind: "read",
+        permission: "auto",
+      })
+      .returning();
+    const { runId } = await createResearchRun(db, ownerId, {
+      personaId,
+      question: "When was the lamp at Cape Wren relit?",
+      searchToolId: t.id,
+      searchGrant: "auto",
+    });
+    await expect(beginRun(runId)).rejects.toThrow();
+    expect((await getResearchRun(db, ownerId, runId))!.run.status).toBe(
+      "queued",
+    );
+    // The source comes back: the retry begins the run.
+    await db
+      .update(toolSources)
+      .set({ url: fake.url })
+      .where(eq(toolSources.id, closed.id));
+    expect(await beginRun(runId)).toHaveProperty("question");
+    expect((await getResearchRun(db, ownerId, runId))!.run.status).toBe(
+      "running",
+    );
+  });
+
   it("concurrent searches never exceed the limit (SC-004)", async () => {
     const runId = await newRun({ maxSearches: 2 });
     const out = await Promise.all(

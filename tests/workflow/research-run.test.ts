@@ -172,6 +172,46 @@ describe("research run workflow", () => {
     expect((await getResearchBrief(db, ownerId, runId))?.incomplete).toBe(true);
   });
 
+  it("a run whose search source can't be opened fails with the reason, not stuck running", async () => {
+    const p2 = (await createPersona(db, ownerId, { name: "Locked out" })).id;
+    const [source] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId: p2,
+        name: "Refusing search",
+        url: fake.url,
+        authMethod: "header",
+        authHeaderName: "Authorization",
+        authHeaderCiphertext: encryptSecret("Bearer wrong-token"),
+      })
+      .returning();
+    const [tool] = await db
+      .insert(tools)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        toolSourceId: source.id,
+        name: "web_search",
+        kind: "read",
+        permission: "auto",
+        annotations: { readOnlyHint: true },
+      })
+      .returning();
+    const r = await startResearchRun(db, ownerId, {
+      personaId: p2,
+      question: "When was the lamp at Cape Wren relit?",
+      searchToolId: tool.id,
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    const end = await waitForEnd(r.data.runId);
+    expect(end.run.status).toBe("failed");
+    expect(end.run.error).toBeTruthy();
+    const steps = await listResearchSteps(db, ownerId, r.data.runId);
+    expect(steps.map((s) => s.kind)).toEqual(["error"]);
+  });
+
   it("no tool-source secret reaches the workflow event log (RR12)", () => {
     const root = fileURLToPath(
       new URL("../../.workflow-data/", import.meta.url),

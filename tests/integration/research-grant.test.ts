@@ -4,7 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/server/db/client";
 import { researchRuns, toolSources, tools } from "@/lib/server/db/schema";
 import { createPersona } from "@/lib/server/repos/personas";
-import { listSearchTools, startResearchRun } from "@/lib/server/runs/engine";
+import {
+  listSearchTools,
+  requestResearchStop,
+  startResearchRun,
+} from "@/lib/server/runs/engine";
+import { getResearchRun } from "@/lib/server/repos/research";
 import { seedUser } from "./helpers";
 
 /**
@@ -133,6 +138,64 @@ describe("research run grant (server)", () => {
       { reviewed: true, start: noStart },
     );
     expect(!r.ok && r.error.code).toBe("not_found");
+  });
+
+  it("Stop ends a run whose workflow has already ended; a live one only gets the flag", async () => {
+    const p = (await createPersona(db, ownerId, { name: "Stuck" })).id;
+    const [src] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId: p,
+        name: "S",
+        url: "http://127.0.0.1:9/mcp",
+      })
+      .returning();
+    const [t] = await db
+      .insert(tools)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        toolSourceId: src.id,
+        name: "web_search",
+        kind: "read",
+        permission: "auto",
+      })
+      .returning();
+    const startOne = async () => {
+      const r = await startResearchRun(
+        db,
+        ownerId,
+        { personaId: p, question: "Is this run stuck?", searchToolId: t.id },
+        { start: noStart },
+      );
+      if (!r.ok) throw new Error(r.error.message);
+      return r.data.runId;
+    };
+    const live = await startOne();
+    expect(
+      (
+        await requestResearchStop(db, ownerId, live, {
+          workflowStatus: async () => "running",
+        })
+      ).ok,
+    ).toBe(true);
+    const liveRow = (await getResearchRun(db, ownerId, live))!.run;
+    expect(liveRow).toMatchObject({ status: "queued", stopRequested: true });
+
+    // Its workflow ended without finishing the run: Stop ends it, so the persona is free.
+    expect(
+      (
+        await requestResearchStop(db, ownerId, live, {
+          workflowStatus: async () => "completed",
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await getResearchRun(db, ownerId, live))!.run.status).toBe(
+      "stopped",
+    );
+    expect((await startOne()).length).toBeGreaterThan(0);
   });
 
   it("refuses a read tool that can't search, even if sent directly", async () => {

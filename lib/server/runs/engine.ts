@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { start as startWorkflow } from "workflow/api";
+import { getRun, start as startWorkflow } from "workflow/api";
 import type { Db } from "../db/client";
 import { toolSources, tools } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
@@ -167,8 +167,33 @@ export async function requestResearchStop(
   db: Db,
   ownerId: string,
   runId: string,
+  deps: {
+    /** The engine's status for a workflow run; tests replace it. */
+    workflowStatus?: (workflowRunId: string) => Promise<string>;
+  } = {},
 ): Promise<ActionResult<{ runId: string }>> {
-  return (await repo.requestStop(db, ownerId, runId))
-    ? ok({ runId })
-    : fail("not_found", "This run isn't running.");
+  if (!(await repo.requestStop(db, ownerId, runId)))
+    return fail("not_found", "This run isn't running.");
+  // If the run's workflow has already ended without finishing the run, nothing will act
+  // on the flag: end the run now, so it never stays active (and blocks new runs) for good.
+  const found = await repo.getResearchRun(db, ownerId, runId);
+  const workflowRunId = found?.run.workflowRunId;
+  if (workflowRunId) {
+    const status = await (
+      deps.workflowStatus ?? ((id: string) => getRun(id).status)
+    )(workflowRunId).catch(() => null);
+    if (status && ["completed", "failed", "cancelled"].includes(status))
+      await repo.setRunStatus(
+        db,
+        ownerId,
+        runId,
+        ["queued", "running"],
+        "stopped",
+        {
+          error:
+            "The run had stopped working; it was ended when you pressed Stop.",
+        },
+      );
+  }
+  return ok({ runId });
 }
