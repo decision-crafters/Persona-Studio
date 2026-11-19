@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.23.0 → 1.24.0
+Bump rationale: MINOR. Material scope changes to two entries (owner, 2026-11-19).
+
+Changes this revision:
+  - 007 scope (in): save a research brief to Google Drive through 006's Save to Drive,
+    a write behind the approval card (C-11). 006 already refuses origin 'brief' with
+    "comes with research runs (007)"; 007 turns it on.
+  - 007 scope (out): saving to Notion, which goes to 011.
+  - 011 scope (in): save an artifact (research brief, book chapter) to a connected Notion
+    tool source, a write behind the approval card (C-11).
+
+Specs affected: 007, 011 (roadmap entries only)
+Open questions added/resolved: none
+
+Previous revisions: 1.23.0 (2026-11-19). Before that:
 Version change: 1.22.0 → 1.23.0
 Bump rationale: MINOR. Two items recorded verified by the owner (002, 006), and an owner
 scope decision (006 spreadsheets become a follow-up).
@@ -1690,8 +1705,11 @@ contested proposals already under discussion, in approval order.
 - **Outcome:** an owner gets a cited brief within minutes, can keep individual sources
   as persona knowledge with one approval each, and runs never exceed their limits.
 - **Scope (in):** start/stop runs, visible steps, captured pages, cited brief, per-run
-  limits, promote sources to knowledge with approval, durable runs, run history.
-- **Scope (out):** several personas researching together (003), images/video, non-English.
+  limits, promote sources to knowledge with approval, durable runs, run history; save a
+  brief to Google Drive through 006's Save to Drive, a write behind the approval card
+  (C-11; owner, 2026-11-19).
+- **Scope (out):** several personas researching together (003), images/video, non-English;
+  saving to Notion (011; owner, 2026-11-19).
 - **Depends on:** 001 (US3 live tools).
 - **Governed by:** C-01, C-02, C-06, C-08, C-10.
 - **Spec dir:** specs/007-research-runs/
@@ -1749,7 +1767,9 @@ contested proposals already under discussion, in approval order.
 - **Scope (in):** artifact list by persona and type; open an artifact with its sources and
   citations; version history; download; delete (real deletion, as in 009); saving or
   changing an artifact through a tool is a write and stays behind an approval card (C-11,
-  R11); a data model that 007 reports and 008 chapters can store into.
+  R11); a data model that 007 reports and 008 chapters can store into; save an artifact
+  (a research brief, a book chapter) to a connected Notion tool source, a write behind
+  the approval card (C-11; owner, 2026-11-19).
 - **Scope (out):** sharing with other people (005); publishing; editing artifacts in place
   beyond creating a new version (_to be defined_ when specced).
 - **Depends on:** 001 (R11 write tools and storage).
@@ -1925,4 +1945,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.23.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.24.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
