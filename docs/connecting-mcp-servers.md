@@ -73,14 +73,17 @@ request. Then:
 
 Each walkthrough starts read-only. They were checked against the vendor's documentation
 on 2026-11-10; vendors change their setups, so follow their current page if it differs.
-Notion and Google Drive have been tested end to end with Persona Studio so far.
+Notion and Google Drive have been tested end to end with Persona Studio so far. Tavily and
+Firecrawl connect and list their tools (2026-11-19); their use in research runs is still
+being checked.
 
 | Server       | URL                                          | Signs in with                          | Tested with Persona Studio |
 | ------------ | -------------------------------------------- | -------------------------------------- | -------------------------- |
 | GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                    |
 | Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08            |
 | Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Yes, 2026-11-19            |
-| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                    |
+| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Connected, 2026-11-19      |
+| Firecrawl    | `https://mcp.firecrawl.dev/v2/mcp`           | A header token (API key)               | Connected, 2026-11-19      |
 
 ### GitHub
 
@@ -199,17 +202,42 @@ Docs: [Configure the Drive MCP server](https://developers.google.com/workspace/d
 
 ### Tavily
 
-Tavily's remote server provides web search and page extraction with an API key.
+Tavily's remote server provides web search and page extraction with an API key. It is the
+default search service for research runs.
 
 1. Create an API key in your Tavily account.
 2. Add a server with the URL `https://mcp.tavily.com/mcp/`, the header `Authorization`
    and the value `Bearer <your API key>`. Don't put the key in the URL: a URL can end up
    in logs, while the header value is stored encrypted.
-3. Turn on `tavily-search` and `tavily-extract` at Needs approval. If the server doesn't
-   mark them read-only, they show as Write; they still run only when you approve each
-   call.
+3. The server lists `tavily_search`, `tavily_extract`, `tavily_crawl`, `tavily_map` and
+   `tavily_research`, all marked read-only (Read). Turn on `tavily_search` (and
+   `tavily_extract` if you want it in chat) at Needs approval.
 
 Docs: [tavily-mcp](https://github.com/tavily-ai/tavily-mcp).
+
+### Firecrawl
+
+Firecrawl's remote server provides web search and page scraping with an API key. Research
+runs can use it instead of Tavily.
+
+1. Create an API key in your Firecrawl account.
+2. Add a server with the URL `https://mcp.firecrawl.dev/v2/mcp`, the header
+   `Authorization` and the value `Bearer <your API key>`. As with Tavily, keep the key out
+   of the URL.
+3. The server lists `firecrawl_search`, `firecrawl_scrape` and `firecrawl_parse`, all
+   marked read-only (Read). Turn on `firecrawl_search` (and `firecrawl_scrape` if you want
+   it in chat) at Needs approval.
+
+Docs: [firecrawl-mcp-server](https://github.com/firecrawl/firecrawl-mcp-server).
+
+### Using a search service for research
+
+A persona's Research page offers its web search tools first (`tavily_search`,
+`firecrawl_search`) and picks one by default; other search tools such as Drive's
+`search_files` come after, and tools that can't search aren't offered. The search tool must
+be turned on. When you start a run you allow it a set number of searches for that run
+only; the tool's saved setting doesn't change. The run reads pages itself, so you don't
+need to turn on `tavily_extract` or `firecrawl_scrape` for research.
 
 ## OAuth sign-in
 
