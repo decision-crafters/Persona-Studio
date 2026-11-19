@@ -11,7 +11,12 @@ import {
  */
 const stored = { modifiedTime: new Date("2026-11-01T10:00:00.000Z") };
 const file = (
-  over: Partial<{ modifiedTime: string; mimeType: string; title: string }> = {},
+  over: Partial<{
+    modifiedTime: string;
+    mimeType: string;
+    title: string;
+    trashed: boolean;
+  }> = {},
 ) => ({
   file: {
     title: "Keeper's log",
@@ -22,6 +27,13 @@ const file = (
 });
 
 describe("Drive change rules", () => {
+  it("removes a trashed file as trashed (Google still returns it; live check L6)", () => {
+    expect(classifyFileCheck(stored, file({ trashed: true }))).toEqual({
+      kind: "remove",
+      reason: "trashed",
+    });
+  });
+
   it("leaves an unchanged file alone", () => {
     expect(classifyFileCheck(stored, file())).toEqual({ kind: "unchanged" });
   });

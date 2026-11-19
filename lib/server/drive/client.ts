@@ -74,6 +74,8 @@ const fileSchema = z.object({
   fileSize: z.union([z.string(), z.number()]).optional(),
   viewUrl: z.string().optional(),
   modifiedTime: z.string(),
+  // get_file_metadata still returns a trashed file, flagged (006 live check L6).
+  trashed: z.boolean().optional(),
 });
 const pageSchema = z.object({
   files: z.array(fileSchema),
@@ -92,6 +94,7 @@ export type DriveFile = {
   sizeBytes?: number;
   viewUrl?: string;
   modifiedTime: string;
+  trashed?: boolean;
 };
 export type DrivePage = { files: DriveFile[]; nextPageToken?: string };
 
@@ -106,6 +109,7 @@ function toDriveFile(f: z.infer<typeof fileSchema>): DriveFile {
     // Only https links are kept; anything else would not be a Drive link.
     ...(f.viewUrl?.startsWith("https://") ? { viewUrl: f.viewUrl } : {}),
     modifiedTime: f.modifiedTime,
+    ...(f.trashed ? { trashed: true } : {}),
   };
 }
 

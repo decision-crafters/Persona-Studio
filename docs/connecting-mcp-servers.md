@@ -75,12 +75,12 @@ Each walkthrough starts read-only. They were checked against the vendor's docume
 on 2026-11-10; vendors change their setups, so follow their current page if it differs.
 Only Notion has been tested end to end with Persona Studio so far.
 
-| Server       | URL                                          | Signs in with                          | Tested with Persona Studio   |
-| ------------ | -------------------------------------------- | -------------------------------------- | ---------------------------- |
-| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                      |
-| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08              |
-| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet (live check pending) |
-| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                      |
+| Server       | URL                                          | Signs in with                          | Tested with Persona Studio                                |
+| ------------ | -------------------------------------------- | -------------------------------------- | --------------------------------------------------------- |
+| GitHub       | `https://api.githubcopilot.com/mcp/readonly` | A header token (personal access token) | Not yet                                                   |
+| Notion       | `https://mcp.notion.com/mcp`                 | OAuth sign-in (automatic)              | Yes, 2026-11-08                                           |
+| Google Drive | `https://drivemcp.googleapis.com/mcp/v1`     | OAuth sign-in (registered app)         | Not yet (L1–L10 run 2026-11-19; one fix awaiting recheck) |
+| Tavily       | `https://mcp.tavily.com/mcp/`                | A header token (API key)               | Not yet                                                   |
 
 ### GitHub
 

@@ -35,7 +35,14 @@ const PAUSE: DriveErrorCode[] = [
 export function classifyFileCheck(
   stored: { modifiedTime: Date },
   result:
-    | { file: { title: string; mimeType: string; modifiedTime: string } }
+    | {
+        file: {
+          title: string;
+          mimeType: string;
+          modifiedTime: string;
+          trashed?: boolean;
+        };
+      }
     | { error: DriveErrorCode },
 ): FileDecision {
   if ("error" in result) {
@@ -46,6 +53,8 @@ export function classifyFileCheck(
     return { kind: "partial", code: result.error };
   }
   const { file } = result;
+  // Google still returns a trashed file from get_file_metadata (006 live check L6).
+  if (file.trashed) return { kind: "remove", reason: "trashed" };
   if (
     !driveFileSupport({ title: file.title, mimeType: file.mimeType }).supported
   )

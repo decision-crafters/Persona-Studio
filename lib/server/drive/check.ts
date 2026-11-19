@@ -221,9 +221,15 @@ export async function runDriveCheck(
               const member = files.find((f) => f.sourceId === sourceId);
               if (!member || listed.has(member.driveFileId)) continue;
               await removeSelectionFile(db, ownerId, folder.id, sourceId);
+              // Still selected elsewhere (added on its own, or another folder): its own
+              // metadata check below decides (006 live check L6).
+              if ((await countSelectionsForSource(db, ownerId, sourceId)) > 0)
+                continue;
               handled.add(sourceId);
-              if ((await countSelectionsForSource(db, ownerId, sourceId)) === 0)
-                await removeDriveSource(member, "moved_out");
+              await removeDriveSource(
+                member,
+                await leftFolderReason(session, member.driveFileId),
+              );
             }
             for (const child of children) {
               if (outOfTime()) return;
@@ -400,4 +406,23 @@ export async function runDueDriveChecks(
     }
   }
   return ran;
+}
+
+/**
+ * Why a file left a folder's complete listing: trashed or gone when Google says so (006
+ * live check L6), otherwise moved out. A failed lookup still removes it as moved out,
+ * since the listing was complete.
+ */
+async function leftFolderReason(
+  session: DriveSession,
+  driveFileId: string,
+): Promise<RemovedReason> {
+  try {
+    const meta = await session.getMetadata(driveFileId);
+    return meta.trashed ? "trashed" : "moved_out";
+  } catch (e) {
+    if (e instanceof DriveError && e.code === "file_gone")
+      return "deleted_or_unshared";
+    return "moved_out";
+  }
 }
