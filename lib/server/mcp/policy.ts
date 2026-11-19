@@ -150,6 +150,47 @@ export function scheduleApprovalFor(
   return approvalFor(t);
 }
 
+/**
+ * The research run grant gate (007 research R4; amends roadmap C-11; Q14). With the owner's
+ * grant, a research run calls its one search tool up to its search limit without a card,
+ * for that run only. A literal in code, like the gates above: only a reviewed PR that links
+ * the passed record (specs/007-research-runs/reviews/run-grant.md) may change it, and a
+ * test ties it to that record.
+ */
+export const RESEARCH_RUN_GRANT_REVIEWED = false;
+
+/**
+ * Whether a tool can be a research run's search tool, and whether it needs the run grant.
+ * Exposed read or unknown tools only; write tools are never given to a run. A tool stored
+ * as `auto` (never offered today) is the only one that skips the grant.
+ */
+export function researchSearchTool(t: PolicyTool): {
+  eligible: boolean;
+  needsGrant: boolean;
+} {
+  const eligible = t.kind !== "write" && isExposed(t);
+  return {
+    eligible,
+    needsGrant: !(t.kind === "read" && t.permission === "auto"),
+  };
+}
+
+/** Whether a run's grant still applies: eligible, same definition, and the gate is on. */
+export function runGrantApplies(
+  t: PolicyTool | undefined,
+  grantedFingerprint: string | null | undefined,
+  currentFingerprint: string | null | undefined,
+  reviewed: boolean,
+): boolean {
+  return (
+    reviewed &&
+    !!t &&
+    researchSearchTool(t).eligible &&
+    !!grantedFingerprint &&
+    grantedFingerprint === currentFingerprint
+  );
+}
+
 /** The internal memory tool (T092). Not an MCP tool: MCP names are always `source__tool`. */
 export const PROPOSE_MEMORY_TOOL = "propose_memory";
 

@@ -12,7 +12,12 @@ import { callToolWithTimeout } from "@/lib/server/mcp/client";
 import { openSourceClient } from "@/lib/server/mcp/oauth/sign-in";
 import { getPersona } from "@/lib/server/repos/personas";
 import { getToolSource } from "@/lib/server/repos/tools";
-import { tools as toolsTable } from "@/lib/server/db/schema";
+import { toolSources, tools as toolsTable } from "@/lib/server/db/schema";
+import {
+  RESEARCH_RUN_GRANT_REVIEWED,
+  researchSearchTool,
+  runGrantApplies,
+} from "@/lib/server/mcp/policy";
 import * as repo from "@/lib/server/repos/research";
 import { resolveChatModelId, workspaceRow } from "@/lib/server/model-choice";
 import { claimPage, claimSearch } from "../budget";
@@ -136,6 +141,52 @@ export async function beginRun(runId: string): Promise<
   };
 }
 
+/**
+ * The run's search tool, if it may still be used (research R4; threat row RR7): with a run
+ * grant, the tool must be eligible, unchanged since the grant (same fingerprint), and the
+ * review gate on; without one, it must be a stored read+auto tool. Otherwise the run fails
+ * with a readable reason. Checked on every search, so a tool that drifts, is switched off
+ * or loses its source mid-run can't be called.
+ */
+async function usableSearchTool(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  row: NonNullable<Awaited<ReturnType<typeof repo.getRunForEngine>>>,
+) {
+  const toolId = row.research.searchToolId;
+  const [found] = toolId
+    ? await db
+        .select({ tool: toolsTable, source: toolSources })
+        .from(toolsTable)
+        .innerJoin(toolSources, eq(toolSources.id, toolsTable.toolSourceId))
+        .where(and(eq(toolsTable.ownerId, ownerId), eq(toolsTable.id, toolId)))
+    : [];
+  if (!found) throw new Error("The search tool was removed.");
+  const policy = {
+    kind: found.tool.kind,
+    permission: found.tool.permission,
+    drifted: found.tool.drifted,
+    sourceEnabled: found.source.enabled,
+  };
+  const usable =
+    row.research.searchGrant === "run_grant"
+      ? runGrantApplies(
+          policy,
+          row.research.searchToolFingerprint,
+          found.tool.fingerprint,
+          RESEARCH_RUN_GRANT_REVIEWED,
+        )
+      : (() => {
+          const st = researchSearchTool(policy);
+          return st.eligible && !st.needsGrant;
+        })();
+  if (!usable)
+    throw new Error(
+      `The search tool "${found.tool.name}" is unavailable: it changed, was switched off, or its grant no longer applies.`,
+    );
+  return found;
+}
+
 /** Pulls results out of a search tool's MCP result: JSON `results`, or URLs in text. */
 export function parseSearchResults(result: unknown): SearchResult[] {
   const content =
@@ -200,17 +251,7 @@ export async function searchStep(
       ? { limitReached: true }
       : { stopped: true };
   }
-  const toolId = row.research.searchToolId;
-  const [tool] = toolId
-    ? await db
-        .select()
-        .from(toolsTable)
-        .where(and(eq(toolsTable.ownerId, ownerId), eq(toolsTable.id, toolId)))
-    : [];
-  const source = tool
-    ? await getToolSource(db, ownerId, tool.toolSourceId)
-    : null;
-  if (!tool || !source) throw new Error("The search tool was removed.");
+  const { tool, source } = await usableSearchTool(db, ownerId, row);
   const client = await openSourceClient(db, ownerId, source);
   let results: SearchResult[];
   try {

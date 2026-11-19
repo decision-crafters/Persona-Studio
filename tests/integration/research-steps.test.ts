@@ -262,6 +262,36 @@ describe("research steps", () => {
     expect((await research(runId)).searchesUsed).toBe(0);
   });
 
+  it("a drifted search tool can't be called mid-run (RR7)", async () => {
+    const runId = await newRun();
+    await db.update(tools).set({ drifted: true }).where(eq(tools.id, toolId));
+    try {
+      await expect(
+        searchStep(runId, "s-drift", { query: "lamp" }),
+      ).rejects.toThrow(/unavailable/);
+    } finally {
+      await db
+        .update(tools)
+        .set({ drifted: false })
+        .where(eq(tools.id, toolId));
+    }
+  });
+
+  it("while the grant gate is off, a run holding a grant can't search", async () => {
+    const { runId } = await createResearchRun(db, ownerId, {
+      personaId,
+      question: "When was the lamp relit?",
+      searchToolId: toolId,
+      searchGrant: "run_grant",
+      grantedAt: new Date(),
+      searchToolFingerprint: "fp",
+    });
+    await beginRun(runId);
+    await expect(searchStep(runId, "s-g", { query: "lamp" })).rejects.toThrow(
+      /unavailable/,
+    );
+  });
+
   it("numbers steps in order", async () => {
     const runId = await newRun();
     await searchStep(runId, "s1", { query: "lamp" });

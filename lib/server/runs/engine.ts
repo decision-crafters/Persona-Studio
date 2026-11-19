@@ -1,19 +1,77 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { start } from "workflow/api";
+import { start as startWorkflow } from "workflow/api";
 import type { Db } from "../db/client";
-import { tools } from "../db/schema";
+import { toolSources, tools } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
+import {
+  RESEARCH_RUN_GRANT_REVIEWED,
+  researchSearchTool,
+  type PolicyTool,
+} from "../mcp/policy";
 import { getPersona } from "../repos/personas";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
 import { researchWorkflow } from "./research/workflow";
 
 /**
- * The shared run engine's entry points (007 T030; reused by 003 under C-10). Starting
- * inserts the run as queued, then starts the workflow and stores its id; a failed start
- * marks the run failed. Stop is cooperative here (research R9); the hard cancel is US4.
+ * The shared run engine's entry points (007 T030, T033; reused by 003 under C-10).
+ * Starting checks the search tool and the owner's run grant (research R4), inserts the run
+ * as queued, then starts the workflow and stores its id; a failed start marks the run
+ * failed. Stop is cooperative here (research R9); the hard cancel is US4.
  */
+export type SearchToolOption = {
+  toolId: string;
+  toolName: string;
+  sourceName: string;
+  needsGrant: boolean;
+};
+
+type ToolRow = typeof tools.$inferSelect;
+type SourceRow = typeof toolSources.$inferSelect;
+
+export const policyToolOf = (t: ToolRow, s: SourceRow): PolicyTool => ({
+  kind: t.kind,
+  permission: t.permission,
+  drifted: t.drifted,
+  sourceEnabled: s.enabled,
+});
+
+async function personaTools(db: Db, ownerId: string, personaId: string) {
+  return db
+    .select({ tool: tools, source: toolSources })
+    .from(tools)
+    .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+    .where(
+      and(eq(tools.ownerId, ownerId), eq(toolSources.personaId, personaId)),
+    );
+}
+
+/** The persona's tools a research run may search with (never a write tool). */
+export async function listSearchTools(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<SearchToolOption[]> {
+  return (await personaTools(db, ownerId, personaId))
+    .map((r) => ({ r, s: researchSearchTool(policyToolOf(r.tool, r.source)) }))
+    .filter((x) => x.s.eligible)
+    .map(({ r, s }) => ({
+      toolId: r.tool.id,
+      toolName: r.tool.name,
+      sourceName: r.source.name,
+      needsGrant: s.needsGrant,
+    }))
+    .sort((a, b) => a.toolName.localeCompare(b.toolName));
+}
+
+type StartDeps = {
+  /** The review literal; tests pass it explicitly. */
+  reviewed?: boolean;
+  /** The workflow start; tests replace it. */
+  start?: (runId: string) => Promise<{ runId: string }>;
+};
+
 export async function startResearchRun(
   db: Db,
   ownerId: string,
@@ -22,38 +80,57 @@ export async function startResearchRun(
     question: string;
     scopeNote?: string | null;
     searchToolId: string;
+    /** The owner's run grant ("Allow up to N calls to <tool> in this run"). */
+    grant?: boolean;
     maxSearches?: number;
     maxPages?: number;
   },
+  deps: StartDeps = {},
 ): Promise<ActionResult<{ runId: string }>> {
+  const reviewed = deps.reviewed ?? RESEARCH_RUN_GRANT_REVIEWED;
   const allowed = durableRunsAllowed();
   if (!allowed.ok)
     return fail("conflict", allowed.reason, { reason: "runs_not_protected" });
   const persona = await getPersona(db, ownerId, input.personaId);
   if (!persona) return fail("not_found", "Persona not found");
-  const [tool] = await db
-    .select()
-    .from(tools)
-    .where(and(eq(tools.ownerId, ownerId), eq(tools.id, input.searchToolId)));
-  if (!tool) return fail("invalid_input", "Choose a search tool");
-  // PR2: only a read tool the owner set to run without a card; the run grant is PR3.
-  if (tool.kind !== "read" || tool.permission !== "auto")
+  const row = (await personaTools(db, ownerId, input.personaId)).find(
+    (r) => r.tool.id === input.searchToolId,
+  );
+  if (!row)
+    return fail("invalid_input", "Choose one of this persona's search tools");
+  const status = researchSearchTool(policyToolOf(row.tool, row.source));
+  if (!status.eligible)
+    return fail(
+      "invalid_input",
+      "This tool can't be used for research: turn it on, or choose a read-only search tool.",
+    );
+  if (status.needsGrant && !reviewed)
     return fail(
       "conflict",
-      "This search tool needs a run grant, which isn't available yet.",
+      "Research runs with a search grant aren't available yet.",
+      { reason: "grant_not_reviewed" },
+    );
+  if (status.needsGrant && input.grant !== true)
+    return fail(
+      "invalid_input",
+      "Allow this run to use the search tool to start it.",
       { reason: "needs_grant" },
     );
   const { runId } = await repo.createResearchRun(db, ownerId, {
     personaId: input.personaId,
     question: input.question,
     scopeNote: input.scopeNote ?? null,
-    searchToolId: tool.id,
-    searchGrant: "auto",
+    searchToolId: row.tool.id,
+    searchGrant: status.needsGrant ? "run_grant" : "auto",
+    grantedAt: status.needsGrant ? new Date() : null,
+    searchToolFingerprint: row.tool.fingerprint,
     maxSearches: input.maxSearches,
     maxPages: input.maxPages,
   });
   try {
-    const run = await start(researchWorkflow, [runId]);
+    const run = await (
+      deps.start ?? ((id) => startWorkflow(researchWorkflow, [id]))
+    )(runId);
     await repo.setWorkflowRunId(db, ownerId, runId, run.runId);
   } catch {
     await repo.setRunStatus(db, ownerId, runId, ["queued"], "failed", {
