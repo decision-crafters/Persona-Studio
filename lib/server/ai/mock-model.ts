@@ -104,10 +104,15 @@ function mockResearchStep(
   if (results.some((r) => r.value.stopped))
     return { kind: "reply", text: "Stopped." };
   const firstUser = prompt.find((m) => m.role === "user");
+  const content = firstUser?.content;
   const question =
-    typeof firstUser?.content === "string"
-      ? firstUser.content
-      : JSON.stringify(firstUser?.content ?? "");
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? (content as { type?: string; text?: string }[])
+            .flatMap((c) => (c.type === "text" && c.text ? [c.text] : []))
+            .join(" ")
+        : "";
   const searches = results.filter((r) => r.toolName === "search");
   if (!searches.length)
     return { kind: "call", toolName: "search", input: { query: question } };
