@@ -224,7 +224,7 @@ A single Next.js app at the repo root:
   - `text/event-stream` from `getRun(workflowRunId).getReadable({ namespace: 'progress', startIndex })`;
   - `204` for terminal runs;
   - `Cache-Control: no-store`, `runtime = "nodejs"`
-- [x] T037 _(Done in PR4 as a page form, `components/research/start-run-form.tsx` at `/personas/[id]/research`, with the connect hint when there's no search tool, and the grant checkbox using `grantConsentText`; Start stays disabled until consent is given.)_ [P] [US1] Build `components/research/start-run-dialog.tsx`:
+- [x] T037 _(Done in PR4 as a page form, `components/research/start-run-form.tsx` at `/personas/[id]/research`, with the connect hint when there's no search tool, and the grant checkbox using `grantConsentText`; Start stays disabled until consent is given. After the first production test (2026-11-19), the picker offers web search first and chooses it by default, offers other search tools next, and leaves out read tools that can't search (`lib/server/runs/research/search-rank.ts`; start refuses them too); the connect hint names Tavily and Firecrawl.)_ [P] [US1] Build `components/research/start-run-dialog.tsx`:
   - question (3–500 characters), scope note (≤ 1,000), search tool picker from `listSearchTools`, and limit inputs with their caps;
   - keyboard-operable and labelled (G-VIII)
 - [x] T038 _(Done in PR4 in `components/research/run-view.tsx`: persisted steps in a polite live region, refreshed while active.)_ [P] [US1] Build `components/research/run-steps.tsx`: renders persisted steps, then appends streamed ones from `progressIndex`, in a polite live region. Status changes are announced

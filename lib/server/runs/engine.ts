@@ -10,6 +10,7 @@ import {
   type PolicyTool,
 } from "../mcp/policy";
 import { getPersona } from "../repos/personas";
+import { rankSearchTools, searchToolRank } from "./research/search-rank";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
@@ -26,6 +27,8 @@ export type SearchToolOption = {
   toolName: string;
   sourceName: string;
   needsGrant: boolean;
+  /** A web search tool (offered first and chosen by default). */
+  webSearch: boolean;
 };
 
 type ToolRow = typeof tools.$inferSelect;
@@ -54,16 +57,22 @@ export async function listSearchTools(
   ownerId: string,
   personaId: string,
 ): Promise<SearchToolOption[]> {
-  return (await personaTools(db, ownerId, personaId))
-    .map((r) => ({ r, s: researchSearchTool(policyToolOf(r.tool, r.source)) }))
-    .filter((x) => x.s.eligible)
-    .map(({ r, s }) => ({
-      toolId: r.tool.id,
-      toolName: r.tool.name,
-      sourceName: r.source.name,
-      needsGrant: s.needsGrant,
-    }))
-    .sort((a, b) => a.toolName.localeCompare(b.toolName));
+  // Web search first (the default), then other search tools; tools that can't search
+  // aren't offered (search-rank.ts).
+  return rankSearchTools(
+    (await personaTools(db, ownerId, personaId))
+      .map((r) => ({
+        r,
+        s: researchSearchTool(policyToolOf(r.tool, r.source)),
+      }))
+      .filter((x) => x.s.eligible)
+      .map(({ r, s }) => ({
+        toolId: r.tool.id,
+        toolName: r.tool.name,
+        sourceName: r.source.name,
+        needsGrant: s.needsGrant,
+      })),
+  );
 }
 
 type StartDeps = {
@@ -100,7 +109,7 @@ export async function startResearchRun(
   if (!row)
     return fail("invalid_input", "Choose one of this persona's search tools");
   const status = researchSearchTool(policyToolOf(row.tool, row.source));
-  if (!status.eligible)
+  if (!status.eligible || searchToolRank(row.tool.name) === null)
     return fail(
       "invalid_input",
       "This tool can't be used for research: turn it on, or choose a read-only search tool.",

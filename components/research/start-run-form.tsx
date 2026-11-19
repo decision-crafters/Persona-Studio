@@ -38,12 +38,19 @@ export function StartRunForm({
   if (!tools.length)
     return (
       <section className="editor-surface" aria-labelledby={`${id}-none`}>
-        <h2 id={`${id}-none`}>Connect a search tool first</h2>
-        <p>
-          {personaName} needs a search tool to research. Add one in the Tools
-          tab, for example Tavily, and turn it on.
+        <h2 id={`${id}-none`} className="text-lg font-semibold text-foreground">
+          Connect a search tool first
+        </h2>
+        <p className="text-sm text-foreground">
+          {personaName} needs a web search tool to research. Add Tavily (
+          <code>https://mcp.tavily.com/mcp/</code>) or Firecrawl (
+          <code>https://mcp.firecrawl.dev/v2/mcp</code>) in the Tools tab with
+          your API key, and turn its search tool on.
         </p>
-        <Link href={`/personas/${personaId}/edit?tab=tools`}>
+        <Link
+          href={`/personas/${personaId}/edit?tab=tools`}
+          className="text-sm font-medium text-foreground underline underline-offset-4"
+        >
           Open the Tools tab
         </Link>
       </section>
@@ -84,7 +91,9 @@ export function StartRunForm({
         }
       }}
     >
-      <h2 id={`${id}-title`}>Ask {personaName} to research</h2>
+      <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">
+        Ask {personaName} to research
+      </h2>
       <label htmlFor={`${id}-q`}>Question</label>
       <Textarea
         id={`${id}-q`}
@@ -111,9 +120,23 @@ export function StartRunForm({
         {tools.map((t) => (
           <option key={t.toolId} value={t.toolId}>
             {t.toolName} · {t.sourceName}
+            {t.webSearch ? " (web search)" : ""}
           </option>
         ))}
       </select>
+      {!tools.some((t) => t.webSearch) && (
+        <p className="text-sm text-foreground">
+          None of these tools searches the web. For research on the web, add
+          Tavily or Firecrawl in the{" "}
+          <Link
+            href={`/personas/${personaId}/edit?tab=tools`}
+            className="underline underline-offset-4"
+          >
+            Tools tab
+          </Link>
+          .
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
         <label htmlFor={`${id}-s`} className="flex flex-col">
           <small>Searches (1–20)</small>
