@@ -72,6 +72,11 @@ export type FakeResearchOptions = {
   scrapeText?: Record<string, string>;
   /** When set, `web_search` answers with this error (isError), as a service does for a bad key. */
   searchError?: string;
+  /**
+   * With `searchError`, answer as Tavily does for a bad key (checked live 2026-11-19): a
+   * normal result (`isError: false`) whose text is a JSON error with a documentation link.
+   */
+  searchErrorAsJson?: boolean;
 };
 
 /** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
@@ -234,6 +239,15 @@ function researchCall(
   const [first, second] = r.results;
   switch (name) {
     case "web_search":
+      if (r.searchError && r.searchErrorAsJson)
+        return text(
+          JSON.stringify({
+            error: "Search failed",
+            status: 401,
+            detail: { error: r.searchError },
+            documentation: "https://docs.example.com/search",
+          }),
+        );
       return r.searchError
         ? { content: [{ type: "text", text: r.searchError }], isError: true }
         : text(JSON.stringify({ query: args.query, results: r.results }));

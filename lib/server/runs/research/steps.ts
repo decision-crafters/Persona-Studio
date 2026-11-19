@@ -189,16 +189,51 @@ async function usableSearchTool(
   return found;
 }
 
-/** The text of a tool's error result, short and on one line. */
-function toolErrorText(result: unknown): string {
-  const content =
-    (result as { content?: { type: string; text?: string }[] })?.content ?? [];
-  const text = content
-    .map((c) => c.text ?? "")
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text ? text.slice(0, 200) : "no details";
+/**
+ * Why a search was refused, or null when it wasn't. A service may say so with an MCP error
+ * result, or, as Tavily does for a bad key (checked live 2026-11-19), with a normal result
+ * whose text is a JSON error (`{ error, status, detail, documentation }`) and no results.
+ * Either way it is not a result: its documentation link must never be read as one.
+ */
+export function searchErrorOf(result: unknown): string | null {
+  const r = result as {
+    isError?: boolean;
+    content?: { type: string; text?: string }[];
+  } | null;
+  const texts = (r?.content ?? []).map((c) => c.text ?? "");
+  const oneLine = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 200);
+  if (r?.isError) return oneLine(texts.join(" ")) || "no details";
+  for (const text of texts) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      continue;
+    const o = parsed as {
+      error?: unknown;
+      status?: unknown;
+      results?: unknown;
+      detail?: { error?: unknown } | unknown;
+      message?: unknown;
+    };
+    if (Array.isArray(o.results)) continue;
+    const status = typeof o.status === "number" ? o.status : undefined;
+    if (!o.error && !(status !== undefined && status >= 400)) continue;
+    const detail =
+      o.detail && typeof o.detail === "object"
+        ? (o.detail as { error?: unknown }).error
+        : o.detail;
+    const parts = [o.error, detail, o.message]
+      .filter((x): x is string => typeof x === "string" && x.length > 0)
+      .filter((x, i, all) => all.indexOf(x) === i);
+    return oneLine(
+      `${parts.join(": ") || "the service refused the search"}${status ? ` (status ${status})` : ""}`,
+    );
+  }
+  return null;
 }
 
 /** Pulls results out of a search tool's MCP result: JSON `results`, or URLs in text. */
@@ -279,8 +314,9 @@ export async function searchStep(
   // A service that refuses (a bad key, no quota) answers with an error, often with a
   // link in it; that is not a result. The run fails with the reason and keeps its
   // findings (US4-2), and every later tool call sees it has ended.
-  if ((raw as { isError?: boolean } | null)?.isError) {
-    const message = `The search tool "${tool.name}" (${source.name}) returned an error: ${toolErrorText(raw)}`;
+  const refused = searchErrorOf(raw);
+  if (refused !== null) {
+    const message = `The search tool "${tool.name}" (${source.name}) returned an error: ${refused}`;
     await failRun(runId, message);
     return { failed: message };
   }

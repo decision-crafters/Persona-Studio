@@ -213,11 +213,13 @@ describe("research run workflow", () => {
   });
 
   it("a search the service refuses ends the run failed with the source's name (US4-2)", async () => {
+    // Tavily's shape (checked live 2026-11-19): isError false, a JSON error with a link.
     const refusing = await startFakeMcpServer({
       research: {
         results: [],
         searchError:
           "Unauthorized: missing or invalid API key. Get one at https://keys.example.com/",
+        searchErrorAsJson: true,
       },
     });
     try {
