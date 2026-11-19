@@ -47,6 +47,16 @@ export const ACCEPTED: Record<string, Acceptance> = {
     reason:
       "File-level copyleft; used unmodified as a dependency, which is compatible with an MIT project.",
   },
+  "@vercel/cli-auth": {
+    licence: "Unknown",
+    reason:
+      "Ships the Apache-2.0 licence text but its package.json omits the field; pulled in by the workflow engine's CLI (007, owner 2026-11-19).",
+  },
+  argparse: {
+    licence: "Python-2.0",
+    reason:
+      "PSF licence: permissive and OSI-approved; reaches production through @workflow/world-postgres > graphile-worker (007, owner 2026-11-19).",
+  },
   "caniuse-lite": {
     licence: "CC-BY-4.0",
     reason:

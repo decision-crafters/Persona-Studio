@@ -178,6 +178,7 @@ All variables are listed with comments in [.env.example](.env.example). The main
 | `EMBEDDING_MODEL`, `AI_GATEWAY_API_KEY`, `EMBEDDING_BASE_URL`                       | optional                | Embeddings (`none` = full-text only)                                                                                                    |
 | `INGESTION_MODE`, `KNOWLEDGE_MAX_*`, `RATE_LIMIT_*`                                 | optional                | Ingestion mode and limits                                                                                                               |
 | `TOOL_OAUTH_CLIENT_ISSUER`, `TOOL_OAUTH_CLIENT_ID`, `TOOL_OAUTH_CLIENT_SECRET`      | optional                | One OAuth app for a provider that can't self-register, such as Google ([details](docs/connecting-mcp-servers.md#a-deployment-wide-app)) |
+| `WORKFLOW_TARGET_WORLD`                                                             | optional                | Self-hosting: `@workflow/world-postgres` keeps durable run state in your Postgres ([details](docs/deploy.md#durable-runs-research))     |
 | `CRON_SECRET`                                                                       | optional                | Lets the scheduler start scheduled persona runs (spec 012)                                                                              |
 
 Never commit real values.

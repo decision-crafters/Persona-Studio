@@ -152,6 +152,21 @@ export function verify(rawBody: string, header: string, secret: string) {
 Use the raw request body exactly as received. Parsing and re-serialising the JSON changes the
 bytes and breaks the signature.
 
+## Durable runs (research)
+
+Research runs (spec 007) use the Workflow SDK as a durable run engine: a run survives
+restarts, waits for approvals and can be stopped. No setting is needed:
+
+- **On Vercel**, the engine uses Vercel's managed Workflow service.
+- **In development and tests**, it uses the Local World, which keeps its data in
+  `.workflow-data/` (ignored by git).
+- **Self-hosting:** to keep run state in your own Postgres, set
+  `WORKFLOW_TARGET_WORLD=@workflow/world-postgres`. It uses `DATABASE_URL`, so there's no
+  new secret.
+
+The engine adds its own routes under `/.well-known/workflow/`; keep them reachable (they
+are outside the sign-in redirect).
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace

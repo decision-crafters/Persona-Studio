@@ -26,3 +26,9 @@ test-results/
 .pglite-e2e/
 .blob-local/
 .blob-e2e/
+
+# 007: workflow engine local data (Local World) and the SWC build cache.
+.workflow-data/
+.workflow-vitest/
+/.swc
+app/.well-known/workflow/

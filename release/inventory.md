@@ -30,6 +30,11 @@ notices and licence texts in `THIRD_PARTY_NOTICES.md`:
 
 - `@vercel/analytics` (MPL-2.0): file-level copyleft, used unmodified as a dependency.
 - `caniuse-lite` (CC-BY-4.0): browser-support data used at build time; attributed.
+- `@vercel/cli-auth` (Apache-2.0 text, no `license` field): pulled in by the workflow
+  engine's CLI (`workflow` → `@workflow/cli`); accepted by the owner on 2026-11-19 (007 PR1b).
+- `argparse` (Python-2.0, the PSF licence: permissive, OSI-approved): reaches production
+  through `@workflow/world-postgres` → `graphile-worker`; accepted by the owner on
+  2026-11-19 (007 PR1b).
 
 ## Dependency audit
 
@@ -42,6 +47,10 @@ critical** (3 moderate remain):
 - Overrides in `pnpm-workspace.yaml` raise six transitive packages to the first fixed
   release in the same major: brace-expansion 5.0.12, browserslist 4.29.4, nanoid 3.3.20,
   source-map-js 1.2.2, undici 7.30.1, zod 4.6.7.
+- 007 PR1b (owner, 2026-11-19): `fast-uri` 3.1.7, the first release fixing the seven high
+  advisories reached through `@ai-sdk/workflow` → `ajv` (GHSA-v2hh-gcrm-f6hx,
+  GHSA-7p8r-x3mc-p8w7, GHSA-f65p-4m7j-42xc, GHSA-fph4-wmhf-6fwf, GHSA-jqff-g426-hqxp,
+  GHSA-4c8g-83qw-93j6, GHSA-qw65-cvwx-89v3); released 2026-09-02.
 
 ### Accepted exceptions
 
