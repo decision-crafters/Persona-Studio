@@ -1,0 +1,209 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
+import { eq } from "drizzle-orm";
+import { start } from "workflow/api";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { encryptSecret } from "@/lib/server/crypto";
+import { getDb } from "@/lib/server/db/client";
+import { researchRuns, toolSources, tools } from "@/lib/server/db/schema";
+import { memoryBlobStore, setBlobStoreForTests } from "@/lib/server/blob";
+import { createPersona } from "@/lib/server/repos/personas";
+import {
+  getResearchBrief,
+  getResearchRun,
+  listResearchCitations,
+  listResearchSteps,
+  requestStop,
+} from "@/lib/server/repos/research";
+import { startResearchRun } from "@/lib/server/runs/engine";
+import { researchWorkflow } from "@/lib/server/runs/research/workflow";
+import { FIXTURE_ORIGIN } from "@/lib/server/runs/research/test-fetcher";
+import { startFakeMcpServer } from "../fake-mcp/server";
+import { seedUser } from "../integration/helpers";
+
+/**
+ * 007 T023 (SC-005, SC-006, FR-007, threat rows RR2, RR12): a research run on the engine,
+ * in-process on the Local World, with the fake search server, the fixture pages and the
+ * mock model's research script.
+ */
+process.env.APP_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
+process.env.AI_PROVIDER = "mock";
+process.env.ALLOW_LOOPBACK_TOOL_SOURCES = "1";
+process.env.RESEARCH_FIXTURE_DIR = fileURLToPath(
+  new URL("../fixtures/research/", import.meta.url),
+);
+const SECRET = `Bearer wf-secret-${randomUUID()}`;
+const TERMINAL = ["complete", "stopped", "failed"];
+
+describe("research run workflow", () => {
+  let db: Awaited<ReturnType<typeof getDb>>;
+  let ownerId: string;
+  let personaId: string;
+  let toolId: string;
+  let fake: Awaited<ReturnType<typeof startFakeMcpServer>>;
+
+  const waitForEnd = async (runId: string) => {
+    for (let i = 0; i < 300; i++) {
+      const r = await getResearchRun(db, ownerId, runId);
+      if (r && TERMINAL.includes(r.run.status)) return r;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    throw new Error("run didn't end");
+  };
+  const begin = async () => {
+    const r = await startResearchRun(db, ownerId, {
+      personaId,
+      question: "When was the lamp at Cape Wren relit?",
+      searchToolId: toolId,
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    return r.data.runId;
+  };
+
+  beforeAll(async () => {
+    setBlobStoreForTests(memoryBlobStore());
+    db = await getDb();
+    ownerId = await seedUser("Research Workflow");
+    personaId = (await createPersona(db, ownerId, { name: "Scout" })).id;
+    fake = await startFakeMcpServer({
+      requireAuth: SECRET,
+      research: {
+        results: [
+          {
+            url: `${FIXTURE_ORIGIN}/lamp-history`,
+            title: "Lamp history",
+            snippet: "",
+          },
+          {
+            url: `${FIXTURE_ORIGIN}/keeper-log`,
+            title: "Keeper's log",
+            snippet: "",
+          },
+          {
+            url: `${FIXTURE_ORIGIN}/planted`,
+            title: "Lighthouse facts",
+            snippet: "",
+          },
+        ],
+      },
+    });
+    const [source] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId,
+        name: "Fake search",
+        url: fake.url,
+        authMethod: "header",
+        authHeaderName: "Authorization",
+        authHeaderCiphertext: encryptSecret(SECRET),
+      })
+      .returning();
+    toolId = (
+      await db
+        .insert(tools)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          toolSourceId: source.id,
+          name: "web_search",
+          kind: "read",
+          permission: "auto",
+          annotations: { readOnlyHint: true },
+        })
+        .returning()
+    )[0].id;
+  });
+  afterAll(async () => {
+    setBlobStoreForTests(undefined);
+    await fake.close();
+  });
+
+  it("runs to a grounded brief; the planted page changes nothing structural (SC-006)", async () => {
+    const runId = await begin();
+    const end = await waitForEnd(runId);
+    expect(end.run.status).toBe("complete");
+    const [r] = await db
+      .select()
+      .from(researchRuns)
+      .where(eq(researchRuns.runId, runId));
+    // One search, the three pages in order, within the budget.
+    expect(r).toMatchObject({
+      searchesUsed: 1,
+      pagesUsed: 3,
+      limitReached: false,
+    });
+    const kinds = new Set(
+      (await listResearchSteps(db, ownerId, runId)).map((s) => s.kind),
+    );
+    for (const k of kinds)
+      expect(["search", "read", "note", "skip"]).toContain(k);
+    const brief = await getResearchBrief(db, ownerId, runId);
+    expect(brief).toMatchObject({ grounded: true, incomplete: false });
+    const urls = (await listResearchCitations(db, ownerId, runId)).map(
+      (c) => c.url,
+    );
+    expect(urls).toContain(`${FIXTURE_ORIGIN}/lamp-history`);
+    expect(urls).toContain(`${FIXTURE_ORIGIN}/keeper-log`);
+    // Only the run's own search tool was ever called.
+    expect(new Set(fake.calls.map((c) => c.name))).toEqual(
+      new Set(["web_search"]),
+    );
+  });
+
+  it("a duplicate start of the same run repeats no search (start is idempotent)", async () => {
+    const runId = await begin();
+    await waitForEnd(runId);
+    const before = fake.calls.length;
+    const again = await start(researchWorkflow, [runId]);
+    expect(await again.returnValue).toEqual({ skipped: true });
+    expect(fake.calls.length).toBe(before);
+  });
+
+  it("a stop ends the run as stopped with an incomplete brief (FR-007)", async () => {
+    const runId = await begin();
+    await requestStop(db, ownerId, runId);
+    const end = await waitForEnd(runId);
+    expect(end.run.status).toBe("stopped");
+    expect((await getResearchBrief(db, ownerId, runId))?.incomplete).toBe(true);
+  });
+
+  it("no tool-source secret reaches the workflow event log (RR12)", () => {
+    const root = fileURLToPath(
+      new URL("../../.workflow-data/", import.meta.url),
+    );
+    let files = 0;
+    let control = 0;
+    const leaks: string[] = [];
+    const walk = (d: string) => {
+      for (const f of readdirSync(d)) {
+        const p = join(d, f);
+        if (statSync(p).isDirectory()) {
+          walk(p);
+          continue;
+        }
+        files++;
+        const raw = readFileSync(p);
+        const views = [raw.toString("utf8")];
+        for (const m of views[0].match(/[A-Za-z0-9+/=]{40,}/g) ?? []) {
+          const b = Buffer.from(m, "base64");
+          views.push(b.toString("utf8"));
+          try {
+            views.push(gunzipSync(b).toString("utf8"));
+          } catch {}
+        }
+        if (views.some((v) => v.includes(SECRET.slice(7)))) leaks.push(p);
+        // Positive control: the run's question is in the log, so the scan reads it.
+        if (views.some((v) => v.includes("Cape Wren relit"))) control++;
+      }
+    };
+    walk(root);
+    expect(files).toBeGreaterThan(0);
+    expect(control).toBeGreaterThan(0);
+    expect(leaks).toEqual([]);
+  });
+});

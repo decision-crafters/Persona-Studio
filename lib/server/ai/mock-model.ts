@@ -13,6 +13,13 @@ import { MockLanguageModelV4 } from "ai/test";
  */
 export function mockReplyFor(prompt: unknown): string {
   const raw = JSON.stringify(prompt);
+  // 007: a research brief cites every verified quote it was given.
+  if (raw.includes("Verified quotes from the pages you read")) {
+    const ns = [...raw.matchAll(/<passage n=\\"(\d+)\\"/g)].map((m) => m[1]);
+    return ns.length
+      ? `From the pages I read: ${ns.map((n) => `see [${n}]`).join(", ")}.`
+      : "The pages I read don't answer this question.";
+  }
   // 002: a room outcome draft (structured output): every member agrees, unless the
   // owner's message says "contested", which makes the draft a HOLD (e2e V8, V9).
   if (raw.includes("ROOM_OUTCOME_DRAFT")) {
@@ -72,6 +79,70 @@ type MockToolResult = {
  * once-schedule with `propose_schedule`. 006: "Propose a Drive document titled X" proposes
  * one with `propose_drive_document`.
  */
+/**
+ * 007: a deterministic research agent for tests (AI_PROVIDER=mock). Offered search,
+ * read_page and take_note, it searches once with the question, reads up to three result
+ * pages in order, and after each page notes the first sentence that shares a word with the
+ * question. It stops when a tool reports a stop or when it has read enough. It reads the
+ * whole prompt each call, since the model is stateless.
+ */
+function mockResearchStep(
+  prompt: MockPrompt,
+):
+  | { kind: "call"; toolName: string; input: Record<string, unknown> }
+  | { kind: "reply"; text: string } {
+  type Result = { toolName: string; value: Record<string, unknown> };
+  const results: Result[] = [];
+  for (const m of prompt)
+    if (m.role === "tool" && Array.isArray(m.content))
+      for (const c of m.content as MockToolResult[])
+        if (c.type === "tool-result")
+          results.push({
+            toolName: c.toolName ?? "",
+            value: (c.output?.value ?? {}) as Record<string, unknown>,
+          });
+  if (results.some((r) => r.value.stopped))
+    return { kind: "reply", text: "Stopped." };
+  const firstUser = prompt.find((m) => m.role === "user");
+  const question =
+    typeof firstUser?.content === "string"
+      ? firstUser.content
+      : JSON.stringify(firstUser?.content ?? "");
+  const searches = results.filter((r) => r.toolName === "search");
+  if (!searches.length)
+    return { kind: "call", toolName: "search", input: { query: question } };
+  const urls = searches.flatMap((r) =>
+    ((r.value.results as { url: string }[] | undefined) ?? []).map(
+      (x) => x.url,
+    ),
+  );
+  const reads = results.filter((r) => r.toolName === "read_page");
+  const last = results.at(-1);
+  if (last?.toolName === "read_page" && typeof last.value.text === "string") {
+    const words = question
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4);
+    const sentence = last.value.text
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((x) => x.trim())
+      .find((x) => words.some((w) => x.toLowerCase().includes(w)));
+    if (sentence)
+      return {
+        kind: "call",
+        toolName: "take_note",
+        input: { pageId: last.value.pageId, quote: sentence },
+      };
+  }
+  if (reads.length < Math.min(3, urls.length))
+    return {
+      kind: "call",
+      toolName: "read_page",
+      input: { url: urls[reads.length] },
+    };
+  return { kind: "reply", text: "I have what I need for the brief." };
+}
+
 export function mockToolStep(
   prompt: MockPrompt,
   tools: Array<{ type: string; name: string }> | undefined,
@@ -79,6 +150,9 @@ export function mockToolStep(
   | { kind: "call"; toolName: string; input: Record<string, unknown> }
   | { kind: "reply"; text: string }
   | null {
+  const names = new Set((tools ?? []).map((t) => t.name));
+  if (names.has("read_page") && names.has("take_note") && names.has("search"))
+    return mockResearchStep(prompt);
   const last = prompt.at(-1);
   if (last?.role === "tool" && Array.isArray(last.content)) {
     const results = (last.content as MockToolResult[]).filter(

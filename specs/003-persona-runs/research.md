@@ -27,7 +27,7 @@ Decisions behind [plan.md](./plan.md). The engine is 007's (roadmap C-10). Its s
   model is a **model reference** that resolves `getChatModel()` for that persona inside the
   model step (007 spike check 1b). MCP clients are opened and closed inside the step that
   calls a tool (check 2). A workflow test decodes the event log and checks that no secret is
-  present (threat row RR6).
+  present (threat row RN6).
 - **Rationale**: the spike found that a provider instance serializes its resolved headers
   (the API key) into the event log (check 1c).
 - **Alternatives rejected**: passing provider instances, which leaks keys and drops the
@@ -38,7 +38,7 @@ Decisions behind [plan.md](./plan.md). The engine is 007's (roadmap C-10). Its s
 - **Decision**: one step per member turn: `memberTurn(runId, roundId, personaId)`.
   - It calls 002's persona turn core on the server and consumes the stream to the end.
   - It claims the slot with 002's conditional update, so a replayed step finds the turn
-    already done and returns its stored result (RR4).
+    already done and returns its stored result (RN4).
   - It stores the reply as a normal room message, with the persona as author, its
     citations and usage.
 
@@ -96,7 +96,7 @@ Decisions behind [plan.md](./plan.md). The engine is 007's (roadmap C-10). Its s
   - **Goal met:** only the facilitator's **closing** turn of a round is offered a built-in
     tool, `report_goal_met({ reason })`. Its call is recorded, and the run ends after that
     round as `goal_met`. No other turn gets the tool, and no text in any reply is read as a
-    signal (FR-019, RR2).
+    signal (FR-019, RN2).
   - On `goal_met` or a limit, a `draftOutcome` step calls 002's `draftOutcome` with the
     facilitator, or the first member, as drafter. It's keyed by the run, so it drafts once.
   - Stopped, expired and failed runs don't draft (FR-014).

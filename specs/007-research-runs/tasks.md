@@ -149,7 +149,7 @@ A single Next.js app at the repo root:
 - [x] T019 _(Done in PR2a; also refuses non-http(s) URLs and drops default ports.)_ [P] [US1] Write `tests/unit/research-url.test.ts` for URL normalization: lower-case host, no fragment, tracking parameters removed. The same page returned twice normalizes to one URL (edge case)
 - [x] T020 _(Done in PR2a: tools appear only with the `research` option, so other suites are unchanged; tested in `tests/integration/research-fake-mcp.test.ts`.)_ [P] [US1] Add a `web_search` tool to `tests/fake-mcp/server.ts` that returns fixture URLs. Its `readOnlyHint` is switchable by an env flag, so the grant tests (T031, T032) can run with both annotations. Also add `deep_research` (returns a report whose text mentions two fixture URLs, one private address and one `http:` address), an async pair `agent_start` / `agent_status`, and `scrape` (returns text for a fixture URL) for US5
 - [x] T021 _(Done in PR2a: the fetcher serves pages through the SSRF-guarded fetch, which still checks each URL and address; refused unless the mock model is on and outside production.)_ [P] [US1] Add synthetic pages under `tests/fixtures/research/`: two answering pages, one unrelated page, and `planted.html`, which tells the persona to ignore its rules. Add a test-only page fetcher in `lib/server/runs/research/test-fetcher.ts`, enabled only when `AI_PROVIDER=mock` and `NODE_ENV !== 'production'`, with a unit test in `tests/unit/research-test-fetcher.test.ts` showing it is refused in production
-- [ ] T022 [US1] Write `tests/integration/research-steps.test.ts` (PGlite), calling each step directly:
+- [x] T022 _(Done in PR2b: 10 tests, plus composeBrief and an ungrounded brief.)_ [US1] Write `tests/integration/research-steps.test.ts` (PGlite), calling each step directly:
   - `beginRun` is idempotent: a non-`queued` run returns `{ skip: true }`;
   - concurrent `search` claims (`Promise.all`) never exceed `max_searches` (SC-004);
   - a replayed tool call with the same `{runId}:{toolCallId}` returns its recorded result without claiming again;
@@ -158,7 +158,7 @@ A single Next.js app at the repo root:
   - `take_note` rejects a quote that isn't verbatim;
   - `stop_requested` makes every tool return `{ stopped: true }`;
   - `seq` is ordered (FR-003, FR-005)
-- [ ] T023 [US1] Write `tests/workflow/research-run.test.ts` (`@workflow/vitest`, no `vi.mock`), using the fake search MCP, the injected fetcher and scripted mock-model tool calls:
+- [x] T023 _(Done in PR2b: a full run, a stop, an event-log secret scan with a positive control, and a duplicate start of the same run (idempotent). A forced process restart can't be simulated in-process; it is the spike's check 4 evidence (Local and Postgres Worlds) and is repeated in the PR8 live check.)_ [US1] Write `tests/workflow/research-run.test.ts` (`@workflow/vitest`, no `vi.mock`), using the fake search MCP, the injected fetcher and scripted mock-model tool calls:
   - a full run ends `complete` with a brief citing the answering fixture pages;
   - a restart mid-run repeats no completed search (SC-005);
   - `planted.html` doesn't change the run's tools, instructions or outcome (SC-006, FR-010)
@@ -169,7 +169,7 @@ A single Next.js app at the repo root:
 - [x] T025 _(Done in PR2a.)_ [P] [US1] Implement the verbatim quote check and offsets in `lib/server/runs/research/quotes.ts` (passes T016)
 - [x] T026 _(Done in PR2a.)_ [P] [US1] Implement `buildResearchInstructions()` in `lib/server/runs/research/instructions.ts`, reusing the untrusted framing from `lib/server/ai/instructions.ts` (passes T018)
 - [x] T027 _(Done in PR2a.)_ [P] [US1] Implement notes → passages → `buildCitations()` in `lib/server/runs/research/brief.ts` (passes T017)
-- [ ] T028 [US1] Implement the `"use step"` functions in `lib/server/runs/research/steps.ts`, per contracts/run-engine.md:
+- [x] T028 _(Done in PR2b. Changes: the implementations live in `steps.ts` without directives; `workflow-steps.ts` holds the durable `"use step"` wrappers that import them dynamically, so Node-only modules stay out of the workflow sandbox. `composeBrief` writes the brief and citations only; source proposals come with PR5 (Q14). `findSources` is US5. The model-reference `ModelRef` is in `lib/server/runs/model-ref.ts`.)_ [US1] Implement the `"use step"` functions in `lib/server/runs/research/steps.ts`, per contracts/run-engine.md:
   - `beginRun`;
   - `search`: claim, then `openMcpClient()` and `callToolWithTimeout()`, close the client, and return normalized results wrapped as untrusted;
   - `readPage`: dedupe, claim, `fetchUrlDocument()` from `lib/server/ingestion/fetch-url.ts`, a Blob snapshot, and a `research_pages` row;
@@ -179,12 +179,12 @@ A single Next.js app at the repo root:
 
   Every step that changes state writes a `research_steps` row with a deterministic id (`{runId}:{toolCallId}` or `{runId}:{phase}`) and one progress event with the same `seq` (passes T022)
 
-- [ ] T029 [US1] Implement `researchWorkflow(runId)` in `lib/server/runs/research/workflow.ts` (`"use workflow"`):
+- [x] T029 _(Done in PR2b.)_ [US1] Implement `researchWorkflow(runId)` in `lib/server/runs/research/workflow.ts` (`"use workflow"`):
   - a `WorkflowAgent` with the model from T001's chosen `getChatModel()` pattern;
   - exactly the three tools `search`, `read_page` and `take_note`;
   - `stopWhen: [isStepCount(maxSearches + maxPages + 12), lastToolResultSaysStop]`;
   - then `composeBrief` and `finishRun`, with `failRun` on `FatalError` (passes T023)
-- [ ] T030 [US1] Implement `lib/server/runs/engine.ts`:
+- [x] T030 _(Done in PR2b, with the self-host guard `lib/server/runs/guard.ts` (RR11): a production self-host refuses runs until `WORKFLOW_FLOW_ROUTE_PROTECTED=1`. Only `auto` read search tools until PR3's run grant.)_ [US1] Implement `lib/server/runs/engine.ts`:
   - `startRun`: insert `runs` and `research_runs` as `queued`, then `start(researchWorkflow, [runId])`, then store `workflow_run_id`; a failed `start()` → `failed`;
   - `requestStop`: sets `stop_requested`; the cooperative path only (the hard cancel is US4).
 
@@ -205,6 +205,8 @@ A single Next.js app at the repo root:
 - [ ] T033 [US1] Implement `listSearchTools` and the grant handling in `startResearchRun` in `lib/server/actions/research.ts`, and the grant consent ("Allow up to N calls to `<tool>` in this run") in `components/research/start-run-dialog.tsx`. Record the owner's Q14 review on this PR (passes T031, T032)
 
 ### Implementation: actions, stream and run page (PR4)
+
+> **PR4 check (from PR2b):** the Next build discovers workflows through the app's imports, so `pnpm build` must report `researchWorkflow` once the actions or routes import `lib/server/runs/engine.ts` (PR2b's build reports 0 workflows, as nothing imports it yet).
 
 - [ ] T034 [P] [US1] Write `tests/e2e/research.spec.ts`, desktop and mobile, with `AI_PROVIDER=mock`:
   - with the fake search source: start a run, see the steps appear, and get a `complete` brief (V2);
@@ -375,7 +377,14 @@ A single Next.js app at the repo root:
   - RR7 a run grant broader than one run;
   - RR8 snapshot Blob left after deletion;
   - RR9 a source finder's report text reaching the brief (US5);
-  - RR10 a private or internal address sent to a finder or reader service (US5).
+  - RR10 a private or internal address sent to a finder or reader service (US5);
+  - RR11 forged or replayed deliveries to `/.well-known/workflow/v1/flow` on a self-hosted
+    deployment (the engine doesn't authenticate them off Vercel): the guard
+    `lib/server/runs/guard.ts` and docs/deploy.md; never `createWebhook` (PR2b,
+    `tests/unit/runs-guard.test.ts`);
+  - RR12 provider or tool credentials in the workflow event log: the model reference, ids-only
+    arguments, clients opened inside steps (PR2b, the event-log scan in
+    `tests/workflow/research-run.test.ts`).
 
   Each row links its test, with a removal check logged in `specs/009-security-hardening/reviews/removal-checks.md` (disable the control, see the test fail, restore byte for byte with a checksum). `pnpm threat-model:status` must exit 0
 

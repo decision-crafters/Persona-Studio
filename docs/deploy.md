@@ -164,8 +164,22 @@ restarts, waits for approvals and can be stopped. No setting is needed:
   `WORKFLOW_TARGET_WORLD=@workflow/world-postgres`. It uses `DATABASE_URL`, so there's no
   new secret.
 
-The engine adds its own routes under `/.well-known/workflow/`; keep them reachable (they
-are outside the sign-in redirect).
+The engine adds its own routes under `/.well-known/workflow/` (outside the sign-in
+redirect).
+
+**Self-hosting: block the flow route first.** Off Vercel, the engine's
+`POST /.well-known/workflow/v1/flow` route has **no authentication**: anyone who can reach
+it can forge or replay a run's steps. The engine delivers to it over loopback, so:
+
+1. Block external requests to `/.well-known/workflow/v1/flow` at your reverse proxy,
+   ingress or firewall. Loopback delivery never passes through that layer.
+2. Then set `WORKFLOW_FLOW_ROUTE_PROTECTED=1`. Until you do, a self-hosted production
+   deployment refuses to start research runs, and says why.
+
+Self-hosted run state (step inputs and results) is stored **unencrypted** in your
+database; it never includes model keys or tool credentials (they stay in the steps), but
+protect the database and its backups. On Vercel, the engine authenticates and encrypts its
+traffic itself, and neither step is needed.
 
 ## Replacing the encryption key
 

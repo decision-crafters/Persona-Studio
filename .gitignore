@@ -32,3 +32,4 @@ test-results/
 .workflow-vitest/
 /.swc
 app/.well-known/workflow/
+.pglite-workflow-test/

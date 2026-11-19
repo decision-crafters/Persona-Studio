@@ -521,3 +521,52 @@ export async function deleteResearchRun(
     snapshotPaths: pages.map((p) => p.path),
   };
 }
+
+/**
+ * Engine-only (007 contracts/run-engine.md): a run by its id, with its owner. Workflow
+ * steps receive only the run id (no owner), so they look the owner up here and pass it to
+ * every owner-scoped function. Never reachable from a request.
+ */
+export async function getRunForEngine(db: Db, runId: string) {
+  const [row] = await db
+    .select({ run: runs, research: researchRuns })
+    .from(runs)
+    .innerJoin(researchRuns, eq(researchRuns.runId, runs.id))
+    .where(and(eq(runs.id, runId), eq(runs.kind, "research")));
+  return row ?? null;
+}
+
+export async function setWorkflowRunId(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  workflowRunId: string,
+) {
+  await db
+    .update(runs)
+    .set({ workflowRunId })
+    .where(and(eq(runs.ownerId, ownerId), eq(runs.id, runId)));
+}
+
+export async function getResearchStep(db: Db, ownerId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(researchSteps)
+    .where(and(eq(researchSteps.ownerId, ownerId), eq(researchSteps.id, id)));
+  return row ?? null;
+}
+
+/** Marks the limit once (the first refused claim), so one `limit` step is written. */
+export async function markLimitStepOnce(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  which: "searches" | "pages",
+) {
+  return upsertResearchStep(db, ownerId, {
+    id: `${runId}:limit:${which}`,
+    runId,
+    kind: "limit",
+    detail: { which },
+  });
+}

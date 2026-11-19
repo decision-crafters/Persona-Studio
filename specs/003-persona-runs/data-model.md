@@ -79,7 +79,7 @@ queued ──start──▶ running ──tool needs approval──▶ awaiting_
 ```
 
 Every transition is a conditional update on the current status, so a replayed step can't
-apply it twice (RR4).
+apply it twice (RN4).
 
 ## DTOs (never include `workflow_run_id`, secrets or other owners' data)
 
