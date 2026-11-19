@@ -14,7 +14,11 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: 0 },
 };
 
-/** A model that streams one word every 25 ms, so a test can stop it midway. */
+/**
+ * A model that streams one word every 250 ms (about 10 s in all), so a stop sent after the
+ * first word lands midway even on a loaded CI machine. At 25 ms the whole reply could finish
+ * before the stop arrived, and it was saved as `complete` (a flaky failure).
+ */
 function slowModel() {
   const words = Array.from({ length: 40 }, (_, i) => `word${i} `);
   return new MockLanguageModelV4({
@@ -22,7 +26,7 @@ function slowModel() {
     modelId: "mock-slow",
     doStream: async () => ({
       stream: simulateReadableStream({
-        chunkDelayInMs: 25,
+        chunkDelayInMs: 250,
         chunks: [
           { type: "text-start" as const, id: "t" },
           ...words.map((delta) => ({
