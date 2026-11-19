@@ -55,6 +55,21 @@ export type FakeMcpOptions = {
   oauth?: FakeOAuthOptions;
   /** 006: serve Google Drive's eight tools instead of the notes tools. */
   drive?: FakeDriveOptions;
+  /** 007: add research tools (web_search, deep_research, agent_start/status, scrape). */
+  research?: FakeResearchOptions;
+};
+
+/**
+ * 007 T020: research tools over fixture pages. `web_search` is annotated read-only unless
+ * `readOnly` is false (or FAKE_RESEARCH_READONLY=0 for the standalone server), so both run
+ * grant paths can be tested.
+ */
+export type FakeResearchOptions = {
+  readOnly?: boolean;
+  /** Pages search can return, in order. */
+  results: { url: string; title: string; snippet: string }[];
+  /** Text `scrape` returns, by URL. */
+  scrapeText?: Record<string, string>;
 };
 
 /** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
@@ -156,9 +171,98 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+function researchToolList(r: FakeResearchOptions) {
+  const readOnly = r.readOnly ?? process.env.FAKE_RESEARCH_READONLY !== "0";
+  const q = {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"],
+    additionalProperties: false,
+  };
+  return [
+    {
+      name: "web_search",
+      description: "Search the web and return result titles and URLs.",
+      inputSchema: q,
+      ...(readOnly ? { annotations: { readOnlyHint: true } } : {}),
+    },
+    {
+      name: "deep_research",
+      description: "Research a question and return a report.",
+      inputSchema: q,
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: "agent_start",
+      description: "Start an asynchronous research agent.",
+      inputSchema: q,
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: "agent_status",
+      description: "Get an agent job's status and result.",
+      inputSchema: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: "scrape",
+      description: "Return a page's text.",
+      inputSchema: {
+        type: "object",
+        properties: { url: { type: "string" } },
+        required: ["url"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true },
+    },
+  ];
+}
+
+function researchCall(
+  r: FakeResearchOptions,
+  name: string,
+  args: Record<string, unknown>,
+) {
+  const text = (t: string) => ({ content: [{ type: "text", text: t }] });
+  const [first, second] = r.results;
+  switch (name) {
+    case "web_search":
+      return text(JSON.stringify({ query: args.query, results: r.results }));
+    case "deep_research":
+      // Mentions two fixture URLs, one private address and one http: address.
+      return text(
+        `Report on ${String(args.query)}. See ${first?.url ?? ""} and ${second?.url ?? ""}. Also http://10.0.0.5/admin and http://example.org/plain.`,
+      );
+    case "agent_start":
+      return text(JSON.stringify({ id: "job-1", status: "processing" }));
+    case "agent_status":
+      return text(
+        JSON.stringify({
+          id: args.id,
+          status: "completed",
+          urls: r.results.map((x) => x.url),
+        }),
+      );
+    case "scrape": {
+      const t = r.scrapeText?.[String(args.url)];
+      return t === undefined
+        ? { content: [{ type: "text", text: "Not found." }], isError: true }
+        : text(t);
+    }
+    default:
+      return undefined;
+  }
+}
+
 function toolList(options: FakeMcpOptions) {
   if (options.drive) return driveToolList();
   return [
+    ...(options.research ? researchToolList(options.research) : []),
     {
       name: "lookup_note",
       description: options.driftLookup
@@ -241,6 +345,10 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         calls.push({ name, arguments: args });
         if (drive) {
           const out = driveCall(drive, name, args);
+          if (out !== undefined) return out;
+        }
+        if (options.research) {
+          const out = researchCall(options.research, name, args);
           if (out !== undefined) return out;
         }
         if (name === "lookup_note") {
