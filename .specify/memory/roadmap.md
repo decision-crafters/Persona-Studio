@@ -1445,7 +1445,11 @@ contested proposals already under discussion, in approval order.
   engine, so 007 resumes after 003's plan. **Specced 2026-11-19:**
   [spec](../../specs/003-persona-runs/spec.md), 5 stories (goal run P1, approvals pause
   the run P1, control while it runs P2, scheduled room runs P2, run history P3),
-  FR-001–FR-022, SC-001–SC-008. Next: `/speckit-plan`.
+  FR-001–FR-022, SC-001–SC-008. **Planned 2026-11-19:** plan (engine 007, model
+  reference, a step per member turn, hook plus deadline for approvals, typing window, a
+  goal-met tool only in the facilitator's closing slot), research R1–R9, data model,
+  contracts, quickstart V1–V12, 39 tasks in PR1–PR6 (Q14 on PR3 and PR4), threat rows
+  RR1–RR8. Implementation waits for 007 PR2 (engine); 007 resumes next.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
