@@ -189,6 +189,18 @@ async function usableSearchTool(
   return found;
 }
 
+/** The text of a tool's error result, short and on one line. */
+function toolErrorText(result: unknown): string {
+  const content =
+    (result as { content?: { type: string; text?: string }[] })?.content ?? [];
+  const text = content
+    .map((c) => c.text ?? "")
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text ? text.slice(0, 200) : "no details";
+}
+
 /** Pulls results out of a search tool's MCP result: JSON `results`, or URLs in text. */
 export function parseSearchResults(result: unknown): SearchResult[] {
   const content =
@@ -234,7 +246,10 @@ export async function searchStep(
   toolCallId: string,
   input: Record<string, unknown>,
 ): Promise<
-  Stopped | LimitReached | { untrusted: string; results: SearchResult[] }
+  | Stopped
+  | LimitReached
+  | { failed: string }
+  | { untrusted: string; results: SearchResult[] }
 > {
   const { db, ownerId, row } = await engineRun(runId);
   const stepId = `${runId}:${toolCallId}`;
@@ -255,14 +270,21 @@ export async function searchStep(
   }
   const { tool, source } = await usableSearchTool(db, ownerId, row);
   const client = await openSourceClient(db, ownerId, source);
-  let results: SearchResult[];
+  let raw: unknown;
   try {
-    results = parseSearchResults(
-      await callToolWithTimeout(client, tool.name, input),
-    );
+    raw = await callToolWithTimeout(client, tool.name, input);
   } finally {
     await client.close();
   }
+  // A service that refuses (a bad key, no quota) answers with an error, often with a
+  // link in it; that is not a result. The run fails with the reason and keeps its
+  // findings (US4-2), and every later tool call sees it has ended.
+  if ((raw as { isError?: boolean } | null)?.isError) {
+    const message = `The search tool "${tool.name}" (${source.name}) returned an error: ${toolErrorText(raw)}`;
+    await failRun(runId, message);
+    return { failed: message };
+  }
+  const results = parseSearchResults(raw);
   const output = { untrusted: UNTRUSTED, results };
   await repo.upsertResearchStep(db, ownerId, {
     id: stepId,
@@ -423,6 +445,7 @@ export async function runState(runId: string) {
   return {
     stopped: row.run.stopRequested,
     limitReached: row.research.limitReached,
+    failed: row.run.status === "failed",
   };
 }
 
