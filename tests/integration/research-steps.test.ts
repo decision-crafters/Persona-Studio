@@ -358,6 +358,66 @@ describe("research steps", () => {
     }
   });
 
+  it("a search the service refuses fails the run, naming the tool and source (US4-2)", async () => {
+    // Found live (V8): a service answering a bad key with an error that contains a link
+    // was read as one search result, and the run went on as if it had searched.
+    const refusing = await startFakeMcpServer({
+      research: {
+        results: [],
+        searchError:
+          "Unauthorized: missing or invalid API key. Get one at https://keys.example.com/",
+      },
+    });
+    try {
+      const [source] = await db
+        .insert(toolSources)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          personaId,
+          name: "Refusing search",
+          url: refusing.url,
+        })
+        .returning();
+      const [t] = await db
+        .insert(tools)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          toolSourceId: source.id,
+          name: "web_search",
+          kind: "read",
+          permission: "auto",
+          annotations: { readOnlyHint: true },
+        })
+        .returning();
+      const { runId } = await createResearchRun(db, ownerId, {
+        personaId,
+        question: "When was the lamp at Cape Wren relit?",
+        searchToolId: t.id,
+        searchGrant: "auto",
+      });
+      await beginRun(runId);
+      const out = await searchStep(runId, "s-refused", { query: "lamp" });
+      expect(out).toMatchObject({ failed: expect.any(String) });
+      const run = (await getResearchRun(db, ownerId, runId))!.run;
+      expect(run.status).toBe("failed");
+      expect(run.error).toContain('"web_search"');
+      expect(run.error).toContain("Refusing search");
+      expect(run.error).toContain("invalid API key");
+      const steps = await listResearchSteps(db, ownerId, runId);
+      expect(steps.map((s) => s.kind)).toEqual(["error"]);
+      // Every later tool call sees the run has ended.
+      expect(
+        await readPageStep(runId, "r-after", {
+          url: `${FIXTURE_ORIGIN}/lamp-history`,
+        }),
+      ).toEqual({ stopped: true });
+    } finally {
+      await refusing.close();
+    }
+  });
+
   it("numbers steps in order", async () => {
     const runId = await newRun();
     await searchStep(runId, "s1", { query: "lamp" });

@@ -67,12 +67,13 @@ export async function researchWorkflow(runId: string) {
     },
     stopWhen: [
       isStepCount(begun.limits.maxSearches + begun.limits.maxPages + 12),
-      // A tool reported the owner's stop (research R9).
+      // A tool reported the owner's stop (research R9), or the search failed the run.
       ({ steps }) =>
-        (steps.at(-1)?.toolResults ?? []).some(
-          (r) =>
-            (r.output as { stopped?: boolean } | undefined)?.stopped === true,
-        ),
+        (steps.at(-1)?.toolResults ?? []).some((r) => {
+          const o = r.output as
+            { stopped?: boolean; failed?: string } | undefined;
+          return o?.stopped === true || typeof o?.failed === "string";
+        }),
     ],
   });
   try {
@@ -88,6 +89,8 @@ export async function researchWorkflow(runId: string) {
     return { status: "failed" as const };
   }
   const state = await runStateDurable(runId);
+  // A refused search already failed the run with its reason and kept the findings.
+  if (state.failed) return { status: "failed" as const };
   await composeBriefDurable(runId, {
     incomplete: state.stopped || state.limitReached,
   });

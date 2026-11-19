@@ -36,7 +36,10 @@ function stepText(s: ResearchStepView): string {
     case "note":
       return `Noted: "${s.quote}"`;
     case "skip":
-      return `Skipped${s.url ? ` ${s.url}` : ""}: ${s.reason}`;
+      // A skip without an address is a note the run didn't keep (its quote didn't check out).
+      return s.url
+        ? `Skipped ${s.url}: ${s.reason}`
+        : `Didn't keep a note: ${s.reason}`;
     case "limit":
       return `Reached the ${s.which === "pages" ? "page" : "search"} limit`;
     case "stop":
@@ -59,13 +62,12 @@ export function ResearchRunViewer({
   const [open, setOpen] = useState<ResearchCitationView | null>(null);
   // The chip that opened the passage, so Close can return focus to it.
   const opener = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!open) return;
-    panelHeading.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "smooth",
-    });
+    // The whole panel (quote and Close), not just its heading at the bottom edge.
+    panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     panelHeading.current?.focus({ preventScroll: true });
   }, [open]);
   const [stopping, setStopping] = useState(false);
@@ -186,6 +188,7 @@ export function ResearchRunViewer({
 
       {open && (
         <aside
+          ref={panel}
           className="editor-surface"
           role="region"
           aria-label={`Source passage ${open.n}`}

@@ -70,6 +70,8 @@ export type FakeResearchOptions = {
   results: { url: string; title: string; snippet: string }[];
   /** Text `scrape` returns, by URL. */
   scrapeText?: Record<string, string>;
+  /** When set, `web_search` answers with this error (isError), as a service does for a bad key. */
+  searchError?: string;
 };
 
 /** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
@@ -232,7 +234,9 @@ function researchCall(
   const [first, second] = r.results;
   switch (name) {
     case "web_search":
-      return text(JSON.stringify({ query: args.query, results: r.results }));
+      return r.searchError
+        ? { content: [{ type: "text", text: r.searchError }], isError: true }
+        : text(JSON.stringify({ query: args.query, results: r.results }));
     case "deep_research":
       // Mentions two fixture URLs, one private address and one http: address.
       return text(
