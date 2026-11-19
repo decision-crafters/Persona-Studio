@@ -94,6 +94,27 @@ export async function getResearchRun(db: Db, ownerId: string, runId: string) {
   return row ?? null;
 }
 
+/** Whether the persona has a research run that hasn't ended (one at a time, T035). */
+export async function hasActiveResearchRun(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.ownerId, ownerId),
+        eq(runs.personaId, personaId),
+        eq(runs.kind, "research"),
+        inArray(runs.status, ["queued", "running"]),
+      ),
+    )
+    .limit(1);
+  return !!row;
+}
+
 /** A persona's research runs, newest first (US3). */
 export async function listResearchRuns(
   db: Db,

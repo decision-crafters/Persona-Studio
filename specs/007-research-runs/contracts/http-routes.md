@@ -1,5 +1,8 @@
 # Route Handlers: Research Runs
 
+> **Not built (amended in PR4):** the run page polls the persisted run every 2 s instead;
+> see research R5. This route is kept here as the design if live streaming is wanted later.
+
 ## `GET /api/research/runs/[runId]/stream?startIndex=N`
 
 Live progress for one run.

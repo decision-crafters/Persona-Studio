@@ -37,6 +37,12 @@ export function ChatHeader({
           <History />
         </Button>
         <Link
+          href={`/personas/${persona.id}/research`}
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          Research
+        </Link>
+        <Link
           href={`/personas/${persona.id}/edit?tab=soul`}
           className={buttonVariants({ variant: "ghost", size: "sm" })}
         >

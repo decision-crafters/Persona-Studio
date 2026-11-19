@@ -17,7 +17,8 @@ export type RateAction =
   | "scheduled_run"
   | "schedule_proposal"
   | "webhook_test"
-  | "drive_check";
+  | "drive_check"
+  | "research_run";
 
 const CONFIG: Record<
   RateAction,
@@ -80,6 +81,13 @@ const CONFIG: Record<
     limit: 12,
     windowMs: 60 * 60_000,
     label: "Drive checks",
+  },
+  // 007 T035: starting research runs (each also spends its own search and page budget).
+  research_run: {
+    env: "RATE_LIMIT_RESEARCH_RUNS_PER_HOUR",
+    limit: 10,
+    windowMs: 60 * 60_000,
+    label: "research runs",
   },
 };
 
