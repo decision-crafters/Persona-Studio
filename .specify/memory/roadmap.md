@@ -1,6 +1,23 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.22.0 → 1.23.0
+Bump rationale: MINOR. Two items recorded verified by the owner (002, 006), and an owner
+scope decision (006 spreadsheets become a follow-up).
+
+Changes this revision:
+  - 002: implemented → verified (owner, 2026-11-19). Q14 for #119 (outcomes) is the
+    owner's recorded comment on #119 (2026-11-19). 51/51 tasks, 001 verified, no
+    diagnostics. Optional follow-up: a short room pass with a live model.
+  - 006: implemented → verified (owner, 2026-11-19). 65/65 tasks, 001 and 010 verified,
+    no diagnostics. Spreadsheets (indexing Sheets, saving a reply as a Sheet) become a
+    follow-up under 006. Optional follow-up: the unreproduced report of a Drive source
+    that disappeared before sign-in.
+
+Specs affected: 002, 006 (roadmap entries only)
+Open questions added/resolved: none
+
+Previous revisions: 1.22.0 (2026-11-19). Before that:
 Version change: 1.21.5 → 1.22.0
 Bump rationale: MINOR. Two open questions resolved by the owner (Q1, Q2) and entry 003
 defined (outcome, scope, governing constraints) and moved undecided → specced.
@@ -1377,7 +1394,7 @@ contested proposals already under discussion, in approval order.
 
 ### Phase 2
 
-### 002 — Rooms [status: implemented]
+### 002 — Rooms [status: verified]
 
 - **Description:** Group conversations where several personas take turns in one room.
 - **Outcome:** a user can open a room with two or more personas; each reply is grounded
@@ -1415,7 +1432,11 @@ contested proposals already under discussion, in approval order.
   outcomes as immutable revisions; HOLD needs the owner's resolution note; accepting
   changes nothing else), PR6a (#120) and PR6b (threat rows RM1–RM8 closed with removal
   checks, README, quickstart record) complete all 51 tasks. The owner's Q14 review of #119
-  is pending; record it before proposing verified.
+  is pending; record it before proposing verified. **Verified 2026-11-19 (owner):** the Q14
+  review of #119 is the owner's recorded comment on #119
+  ([comment](https://github.com/decision-crafters/Persona-Studio/pull/119#issuecomment-7016565808),
+  2026-11-19); 51/51 tasks, no diagnostics. Optional follow-up: a short room pass with a
+  live model (the quickstart ran on the automated suites).
 
 ### Later phases
 
@@ -1467,7 +1488,7 @@ contested proposals already under discussion, in approval order.
 - **Depends on:** 001.
 - **Governed by:** C-03, C-04.
 
-### 006 — Workspace knowledge sources [status: implemented]
+### 006 — Workspace knowledge sources [status: verified]
 
 - **Description:** ~~Notion, Google Drive and similar as indexed knowledge, not only as live tools.~~
   Google Drive files and folders as indexed, cited persona knowledge, not only as live
@@ -1530,7 +1551,11 @@ contested proposals already under discussion, in approval order.
   follow-up, #122). L1–L8 and L10 pass; L6 first failed (Google still returns a trashed
   file, flagged) and passed after #123; L9 recorded (CSV converts, but spreadsheets stay
   off until a Markdown-table-to-CSV path exists, a follow-up). Guide row "Tested: Yes,
-  2026-11-19". Before verified: the debrief's findings.
+  2026-11-19". ~~Before verified: the debrief's findings.~~ **Verified 2026-11-19 (owner):**
+  spreadsheets (indexing Sheets and saving a reply as a Sheet, which needs a
+  Markdown-table-to-CSV path) become a follow-up under 006; 65/65 tasks, no diagnostics.
+  Optional follow-up: the unreproduced report of a Drive source that disappeared before
+  sign-in.
 
 ### 010 — OAuth sign-in for tool sources [status: verified]
 
@@ -1900,4 +1925,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.22.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.23.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19

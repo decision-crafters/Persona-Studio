@@ -188,9 +188,9 @@ Added with spec 002 (several personas in one room; rounds, approvals and outcome
 Attackers A4 (an author of text one member reads or writes, which another member then
 sees) and A2 (a malicious tool server) are the main ones. Test files are under
 `tests/` unless a path is given. Removal checks are logged in
-[reviews/removal-checks.md](./reviews/removal-checks.md). The approval behaviour had the
-owner's Q14 review on #115 (room turns and approvals); the owner's Q14 review of #119
-(outcomes) is pending.
+[reviews/removal-checks.md](./reviews/removal-checks.md). The approval and outcome behaviour had the owner's Q14 reviews: #115 (room turns and
+approvals) and #119 (outcomes,
+[comment](https://github.com/decision-crafters/Persona-Studio/pull/119#issuecomment-7016565808)).
 
 | ID  | Risk                                                                                          | Attacker | Control                                                                                                                                                      | Test                                                                                                                                             | Status |
 | --- | --------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
