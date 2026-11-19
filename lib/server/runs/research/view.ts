@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/server/db/client";
 import { toolSources, tools } from "@/lib/server/db/schema";
 import * as repo from "@/lib/server/repos/research";
+import { SOURCE_PROPOSALS_REVIEWED } from "./proposal-review";
 
 /**
  * The research run page's read model (007 T035, FR-003): everything the page shows, from
@@ -59,6 +60,17 @@ export type ResearchRunView = {
     incomplete: boolean;
     citations: ResearchCitationView[];
   } | null;
+  /** US2: each cited page, for the owner to approve into knowledge or reject. */
+  proposals: SourceProposalView[];
+  /** Whether approving is switched on (the owner's Q14 review passed). */
+  approvalsEnabled: boolean;
+};
+
+export type SourceProposalView = {
+  id: string;
+  url: string;
+  title: string;
+  status: "proposed" | "approved" | "rejected" | "already_in_knowledge";
 };
 
 const str = (v: unknown, fallback = "") =>
@@ -72,12 +84,13 @@ export async function getResearchRunView(
   const found = await repo.getResearchRun(db, ownerId, runId);
   if (!found) return null;
   const { run, research } = found;
-  const [steps, pages, notes, brief, citations] = await Promise.all([
+  const [steps, pages, notes, brief, citations, proposals] = await Promise.all([
     repo.listResearchSteps(db, ownerId, runId),
     repo.listResearchPages(db, ownerId, runId),
     repo.listResearchNotes(db, ownerId, runId),
     repo.getResearchBrief(db, ownerId, runId),
     repo.listResearchCitations(db, ownerId, runId),
+    repo.listSourceProposals(db, ownerId, runId),
   ]);
   const pageTitle = new Map(pages.map((p) => [p.id, p.title]));
   const noteQuote = new Map(notes.map((n) => [n.id, n.quote]));
@@ -177,5 +190,12 @@ export async function getResearchRunView(
           })),
         }
       : null,
+    proposals: proposals.map((p) => ({
+      id: p.id,
+      url: p.url,
+      title: p.title,
+      status: p.status,
+    })),
+    approvalsEnabled: SOURCE_PROPOSALS_REVIEWED,
   };
 }

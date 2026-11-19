@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   researchBriefs,
@@ -479,6 +479,64 @@ export async function listSourceProposals(
       ),
     )
     .orderBy(asc(sourceProposals.createdAt));
+}
+
+export async function getSourceProposal(
+  db: Db,
+  ownerId: string,
+  proposalId: string,
+) {
+  const [row] = await db
+    .select()
+    .from(sourceProposals)
+    .where(
+      and(
+        eq(sourceProposals.ownerId, ownerId),
+        eq(sourceProposals.id, proposalId),
+      ),
+    );
+  return row ?? null;
+}
+
+/** Records the knowledge source an approved proposal became. */
+export async function setProposalKnowledgeSource(
+  db: Db,
+  ownerId: string,
+  proposalId: string,
+  knowledgeSourceId: string,
+) {
+  await db
+    .update(sourceProposals)
+    .set({ knowledgeSourceId })
+    .where(
+      and(
+        eq(sourceProposals.ownerId, ownerId),
+        eq(sourceProposals.id, proposalId),
+        eq(sourceProposals.status, "approved"),
+      ),
+    );
+}
+
+/**
+ * Undoes a claimed approval whose source couldn't be added, so the owner can try again;
+ * only a claim that never got its knowledge source moves back (research R12).
+ */
+export async function releaseSourceProposal(
+  db: Db,
+  ownerId: string,
+  proposalId: string,
+) {
+  await db
+    .update(sourceProposals)
+    .set({ status: "proposed", decidedAt: null })
+    .where(
+      and(
+        eq(sourceProposals.ownerId, ownerId),
+        eq(sourceProposals.id, proposalId),
+        eq(sourceProposals.status, "approved"),
+        isNull(sourceProposals.knowledgeSourceId),
+      ),
+    );
 }
 
 /** Decides a proposal once: only `proposed` moves (research R12). */

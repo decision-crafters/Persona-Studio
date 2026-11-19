@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ReplyMarkdown } from "@/components/chat/reply-markdown";
+import { SourceProposals } from "./source-proposals";
 import { stopResearchRun } from "@/lib/server/actions/research";
 import type {
   ResearchCitationView,
@@ -185,6 +186,12 @@ export function ResearchRunViewer({
           />
         </section>
       )}
+
+      <SourceProposals
+        proposals={run.proposals}
+        personaName={personaName}
+        approvalsEnabled={run.approvalsEnabled}
+      />
 
       {open && (
         <aside

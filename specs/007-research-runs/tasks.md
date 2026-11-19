@@ -243,20 +243,20 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T041 [P] [US2] Write `tests/integration/research-proposals.test.ts`:
+- [x] T041 _(Done in PR5, plus the review-gate tie in `tests/unit/research-proposal-review.test.ts`.)_ [P] [US2] Write `tests/integration/research-proposals.test.ts`:
   - `composeBrief` creates one proposal per cited page;
   - a page whose normalized URL matches a non-deleted knowledge source is `already_in_knowledge` and can't be approved;
   - two concurrent approvals create exactly one knowledge source, and the other gets `conflict` (SC-003);
   - an `addUrlSource()` error (for example a refused workspace host) is returned unchanged, and the proposal stays `proposed`;
   - reject is terminal and never re-proposed;
   - no bulk action exists (FR-008)
-- [ ] T042 [P] [US2] Extend `tests/e2e/research.spec.ts`: approve one source and reject another. Only the approved page appears under Knowledge, and the rejected one shows as rejected (V4)
+- [ ] T042 _(Changed in PR5: the e2e runs on the production build, which never uses the test page fetcher, so its runs cite no pages and propose nothing. Proposals are covered by the integration test; V4 is checked live once the Q14 review passes.)_ [P] [US2] Extend `tests/e2e/research.spec.ts`: approve one source and reject another. Only the approved page appears under Knowledge, and the rejected one shows as rejected (V4)
 
 ### Implementation
 
-- [ ] T043 [US2] Create `source_proposals` in `composeBrief` (`lib/server/runs/research/steps.ts`), deduplicated against the persona's non-deleted knowledge sources by normalized URL (research R12)
-- [ ] T044 [US2] Implement `decideSourceProposal({ proposalId, decision })` in `lib/server/actions/research.ts`: a claim `UPDATE … WHERE status = 'proposed'`, where 0 rows → `conflict` with the current status. `approve` calls `addUrlSource()` from `lib/server/knowledge-service.ts` in the same transaction and sets `knowledge_source_id` and `decided_at` (passes T041)
-- [ ] T045 [US2] Build `components/research/source-proposals.tsx`: approve and reject one at a time, with labelled buttons and the status shown. Record the owner's Q14 review on this PR (passes T042)
+- [x] T043 _(Done in PR5: `proposeCitedPages` in `lib/server/runs/research/propose.ts`, apart from `proposals.ts` because the knowledge service can't load in the workflow step bundle.)_ [US2] Create `source_proposals` in `composeBrief` (`lib/server/runs/research/steps.ts`), deduplicated against the persona's non-deleted knowledge sources by normalized URL (research R12)
+- [x] T044 _(Done in PR5. Changes: the service is `lib/server/runs/research/proposals.ts`. Instead of one transaction, the claim moves `proposed` → `approved` first, then `addUrlSource()` runs; if it refuses, the claim is released back to `proposed` and the error returned unchanged. Approving is behind `SOURCE_PROPOSALS_REVIEWED` (off until Q14); rejecting is not.)_ [US2] Implement `decideSourceProposal({ proposalId, decision })` in `lib/server/actions/research.ts`: a claim `UPDATE … WHERE status = 'proposed'`, where 0 rows → `conflict` with the current status. `approve` calls `addUrlSource()` from `lib/server/knowledge-service.ts` in the same transaction and sets `knowledge_source_id` and `decided_at` (passes T041)
+- [ ] T045 _(Built in PR5; waits for the owner's Q14 review, recorded in `reviews/source-proposals.md`, and the follow-up PR that switches approvals on.)_ [US2] Build `components/research/source-proposals.tsx`: approve and reject one at a time, with labelled buttons and the status shown. Record the owner's Q14 review on this PR (passes T042)
 
 **Checkpoint**: US1 and US2 together are the first releasable increment.
 
