@@ -3,9 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { createPersona, fakeResearch, signIn } from "./helpers";
 
 /**
- * 007 T034 (PR4, part 1): the research pages up to the run grant gate. While the owner's
- * Q14 review of the run grant (#133) isn't recorded, a run that needs the grant is refused
- * with a clear message; the full run (steps, brief, citations) is added when the gate opens.
+ * 007 T034: the research pages and a run, end to end on the production build with the mock
+ * model and the fake search server: the connect hint, the run grant's consent wording, a
+ * run that searches, records its steps and finishes with a brief, and reopening it.
  */
 async function noSeriousViolations(page: Page, where: string) {
   const r = await new AxeBuilder({ page }).analyze();
@@ -16,13 +16,15 @@ async function noSeriousViolations(page: Page, where: string) {
   ).toEqual([]);
 }
 
-test("research: connect hint, consent wording, and the grant gate", async ({
+test("research: connect hint, consent, and a run from start to finish", async ({
   page,
 }, testInfo) => {
   test.skip(
     testInfo.project.name !== "desktop",
     "one owner per database; desktop only",
   );
+  // A whole run (search, three page reads, the brief) runs in the background.
+  test.setTimeout(180_000);
   await signIn(page);
   const editor = await createPersona(page, "Research Scout");
   const personaId = /personas\/([0-9a-f-]{36})/.exec(editor)![1];
@@ -76,9 +78,39 @@ test("research: connect hint, consent wording, and the grant gate", async ({
   await expect(startButton).toHaveCSS("opacity", "1");
   await noSeriousViolations(page, "research start form");
 
-  // The grant gate is off until the owner's Q14 review: the run is refused, clearly.
+  // The run grant is reviewed (#133, #135): the run starts and runs in the background.
   await startButton.click();
-  await expect(form.getByRole("alert")).toContainText(
-    "Research runs with a search grant aren't available yet.",
+  await expect(page).toHaveURL(
+    new RegExp(`/personas/${personaId}/research/[0-9a-f-]{36}$`),
+    { timeout: 20_000 },
   );
+  const runUrl = page.url();
+  await expect(
+    page.getByRole("heading", {
+      name: "When was the lamp at Cape Wren relit?",
+    }),
+  ).toBeVisible();
+  const steps = page.getByRole("list", { name: "Research steps" });
+  await expect(steps).toContainText(
+    'Searched for "When was the lamp at Cape Wren relit?" (3 results)',
+    { timeout: 60_000 },
+  );
+  // The production build never uses the test page fetcher, so the fixture pages are
+  // skipped with a reason; the grounded brief and its citations are covered by the
+  // integration and workflow tests.
+  await expect(page.getByText("Complete", { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(
+    steps.getByRole("listitem").filter({ hasText: "Skipped" }),
+  ).toHaveCount(3);
+  await expect(page.getByText("searches 1 of 5")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brief" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
+  await noSeriousViolations(page, "finished research run");
+
+  // Reopening the run's address shows the same run (V5).
+  await page.goto(runUrl);
+  await expect(page.getByText("Complete", { exact: true })).toBeVisible();
+  await expect(steps.getByRole("listitem")).toHaveCount(4);
 });
