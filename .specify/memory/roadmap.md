@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.3 → 1.21.4
+Bump rationale: PATCH. An owner decision within 010's scope (a deployment-wide OAuth
+client), recorded as a follow-up; Q12 still holds (nothing provider-specific in code).
+
+Changes this revision:
+  - 010: follow-up (owner, 2026-11-19): a deployment can set one OAuth client for a sign-in
+    server that doesn't let apps register themselves (`TOOL_OAUTH_CLIENT_ISSUER`, `_ID`,
+    `_SECRET`), so owners never see the client form for it. Generic by issuer, so Q12
+    holds; the values live only in the deployment's environment (R13, C-13).
+
+Specs affected: 010 (roadmap entry only), 006 (its Drive sign-in uses it)
+Open questions added/resolved: none
+
+Previous revisions: 1.21.3 (2026-11-19) 002 implemented. Before that:
 Version change: 1.21.2 → 1.21.3
 Bump rationale: PATCH. A status transition (002 in-progress → implemented) and progress
 notes; no scope or decision change.
@@ -1509,6 +1523,13 @@ contested proposals already under discussion, in approval order.
   follow-up, fixed after the check: a user message's time changed when a card was
   approved. (A second suspected one, landing on the chat after consent, was not a bug: the
   logs show the callback returned to the Tools tab.)
+  **Follow-up (owner, 2026-11-19):** a deployment-wide OAuth client for one sign-in server
+  that can't self-register (`TOOL_OAUTH_CLIENT_ISSUER`, `TOOL_OAUTH_CLIENT_ID`,
+  `TOOL_OAUTH_CLIENT_SECRET`; docs/connecting-mcp-servers.md "A deployment-wide app"). It
+  is keyed by issuer, with no provider named in code (Q12), and its values live only in
+  the deployment's environment (R13, C-13). Prompted by Google's Drive MCP server, which
+  has no dynamic registration. A shared app for other people's accounts (005) would still
+  need Google's app verification for restricted scopes.
 
 ### 009 — Security hardening and release readiness [status: verified]
 
@@ -1808,4 +1829,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.21.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19

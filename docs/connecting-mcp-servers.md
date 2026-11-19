@@ -155,7 +155,9 @@ source. They never go in `.env` or in the repo.
 6. **In Persona Studio,** add a server with the URL `https://drivemcp.googleapis.com/mcp/v1`.
    When the Tools tab asks for a client, enter the client ID and secret, then **Save and
    sign in** with the Google account (see
-   [Providers that need a registered app](#providers-that-need-a-registered-app)).
+   [Providers that need a registered app](#providers-that-need-a-registered-app)). Or set
+   the client once for the whole deployment, so no persona ever asks for it (see
+   [A deployment-wide app](#a-deployment-wide-app)).
 7. Turn on the read tools Drive knowledge uses: `search_files`, `get_file_metadata`,
    `read_file_content` and `list_recent_files`, at Needs approval. Leave `copy_file` Off,
    and `create_file` Off unless you want to save documents to Drive (below).
@@ -261,6 +263,36 @@ address** to register, ending in `/api/tools/oauth/callback`:
 The secret is stored encrypted and never shown again. Preview deployments have a
 different address, so a registered app works reliably only on your stable production URL
 (set `BETTER_AUTH_URL` to it).
+
+### A deployment-wide app
+
+Instead of entering the client in the Tools tab, the person who deploys can set it once in
+the deployment's environment. "Sign in with …" then goes straight to the provider's
+consent page, for every persona, with no client form:
+
+| Variable                   | Value                                                                 |
+| -------------------------- | --------------------------------------------------------------------- |
+| `TOOL_OAUTH_CLIENT_ISSUER` | The sign-in server's issuer, for Google `https://accounts.google.com` |
+| `TOOL_OAUTH_CLIENT_ID`     | The client ID registered with this deployment's callback address      |
+| `TOOL_OAUTH_CLIENT_SECRET` | Its secret (leave unset if the provider gave none)                    |
+
+How it works:
+
+- It applies to one sign-in server only: the one named by `TOOL_OAUTH_CLIENT_ISSUER`, and
+  only when an MCP server you added lists that issuer as its sign-in server. Every other
+  server still registers itself or asks for a client.
+- On the next sign-in, the deployment's client replaces any client stored for that issuer
+  (one entered by hand, or an older value of the variables). Existing sign-ins keep working
+  until they need to sign in again.
+- The secret is copied into the database encrypted, like one entered in the Tools tab, and
+  is never shown or logged. The values live only in your deployment's settings, never in
+  the repository; on Vercel, add them under Settings → Environment Variables (Production),
+  then redeploy.
+- Register the client with your stable production callback address. Preview deployments
+  have different addresses, so they fall back to asking for a client.
+
+Each owner still signs in with their own account and consents on the provider's page;
+the deployment's app only identifies Persona Studio to the provider.
 
 ### Troubleshooting
 
