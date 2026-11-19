@@ -36,5 +36,5 @@
 ## Exit check
 
 - V1–V12 pass.
-- RR1–RR8 are closed with removal checks.
+- RN1–RN8 are closed with removal checks.
 - The 002 rooms and 012 schedules suites pass unchanged.

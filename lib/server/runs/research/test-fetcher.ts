@@ -47,3 +47,32 @@ export function createTestFetchOptions(
   }) as typeof fetch;
   return { resolve, fetchImpl };
 }
+
+/**
+ * Fetch options for a fixture URL in tests: the pages in RESEARCH_FIXTURE_DIR (`*.html`,
+ * served at FIXTURE_ORIGIN/<name>). Undefined for any other URL, or outside tests.
+ */
+export async function fixtureFetchOptionsFor(
+  url: string,
+  env: Env = process.env,
+): Promise<{ resolve: Resolver; fetchImpl: typeof fetch } | undefined> {
+  if (!testFetcherAllowed(env) || !env.RESEARCH_FIXTURE_DIR) return undefined;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+  if (host !== new URL(FIXTURE_ORIGIN).hostname) return undefined;
+  const { readdir, readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const dir = env.RESEARCH_FIXTURE_DIR;
+  const pages: Record<string, string> = {};
+  for (const f of await readdir(dir))
+    if (f.endsWith(".html"))
+      pages[`${FIXTURE_ORIGIN}/${f.slice(0, -5)}`] = await readFile(
+        path.join(dir, f),
+        "utf8",
+      );
+  return createTestFetchOptions(pages, env);
+}

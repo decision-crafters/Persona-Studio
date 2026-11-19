@@ -1470,7 +1470,7 @@ contested proposals already under discussion, in approval order.
   reference, a step per member turn, hook plus deadline for approvals, typing window, a
   goal-met tool only in the facilitator's closing slot), research R1–R9, data model,
   contracts, quickstart V1–V12, 39 tasks in PR1–PR6 (Q14 on PR3 and PR4), threat rows
-  RR1–RR8. Implementation waits for 007 PR2 (engine); 007 resumes next.
+  RN1–RN8 (renamed from RR; 007 owns RR1–RR12). Implementation waits for 007 PR2 (engine); 007 resumes next.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 

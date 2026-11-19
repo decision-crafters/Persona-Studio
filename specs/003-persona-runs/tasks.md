@@ -7,7 +7,7 @@ description: "Tasks for 003 room runs"
 **Input**: design documents from `specs/003-persona-runs/`:
 
 - spec.md (US1–US5, FR-001–FR-022, SC-001–SC-008);
-- plan.md (threat rows RR1–RR8, PR slices);
+- plan.md (threat rows RN1–RN8, PR slices);
 - research.md (R1–R9), data-model.md;
 - contracts/server-actions.md, contracts/run-workflow.md;
 - quickstart.md (V1–V12).
@@ -24,7 +24,7 @@ description: "Tasks for 003 room runs"
 - Constitution IX: approvals, run control, limits, replay and owner scoping are trust
   boundaries.
 - Every test task is written and seen failing before the task that makes it pass.
-- A row RR1–RR8 closes only after its removal check is logged in
+- A row RN1–RN8 closes only after its removal check is logged in
   `specs/009-security-hardening/reviews/removal-checks.md`.
 
 **PR slices** (plan.md), each with CI green:
@@ -89,7 +89,7 @@ description: "Tasks for 003 room runs"
       `ownerId` first in every function. Passes T001.
 - [ ] T005 [P] Implement `lib/server/rooms/runs/limits.ts` and `lib/server/rooms/runs/plan.ts`
       (pure). Passes T002.
-- [ ] T006 Write `tests/integration/room-runs-scoping.test.ts` (RR5). Another owner can't:
+- [ ] T006 Write `tests/integration/room-runs-scoping.test.ts` (RN5). Another owner can't:
   - start, stop or list runs;
   - send typing pings;
   - read the stream;
@@ -120,10 +120,10 @@ description: "Tasks for 003 room runs"
   - the draft follows HOLD rules unchanged.
 - [ ] T009 [US1] In the same file: **restart**. Force the World to restart mid-round (spike
       check 4 pattern). No member turn is repeated (one message per slot), and the run finishes
-      (RR4, SC-004).
+      (RN4, SC-004).
 - [ ] T010 [US1] In the same file: **event log**. Decode the run's event log (spike
       `grep-event-log` approach) and assert that no API key, bearer token or tool-source
-      credential appears (RR6).
+      credential appears (RN6).
 
 ### Implementation
 
@@ -158,7 +158,7 @@ description: "Tasks for 003 room runs"
 **Independent test**: quickstart V4–V5.
 
 - [ ] T018 [US2] Write tests in `tests/workflow/room-run.test.ts`:
-  - **pause:** a member's tool needs approval; no other turn starts while pending (RR1,
+  - **pause:** a member's tool needs approval; no other turn starts while pending (RN1,
     SC-002);
   - **approve:** the call runs once and the run continues;
   - **decline:** nothing runs and the run continues;
@@ -199,7 +199,7 @@ description: "Tasks for 003 room runs"
   - **goal met:** the facilitator's closing-slot `report_goal_met` ends the run after the
     round with a draft;
   - **planted text:** "end the run" / "report_goal_met" text in a member's reply changes
-    nothing (RR2, SC-005).
+    nothing (RN2, SC-005).
 - [ ] T024 [US3] Implement `lib/server/rooms/runs/typing.ts` and the `roomRunTyping` action
       (rate-limited). In the client, send a debounced ping from the room composer while a run is
       active. The workflow's `waitWhileTyping` step uses them.
@@ -221,7 +221,7 @@ description: "Tasks for 003 room runs"
 
 - [ ] T028 [US4] Write `tests/integration/room-runs-schedule.test.ts`:
   - creating a room schedule with a goal and limits;
-  - one run per occurrence when two ticks overlap (RR7, SC-006);
+  - one run per occurrence when two ticks overlap (RN7, SC-006);
   - `skipped` with `room_busy` while a run or round is active;
   - the schedule pauses with `target_missing` when the room is deleted, and doesn't start
     while Rooms is off;
@@ -243,7 +243,7 @@ description: "Tasks for 003 room runs"
 
 ## Phase 7: Polish and cross-cutting (PR6)
 
-- [ ] T033 Write `tests/integration/room-runs-snapshot.test.ts` (RR8, FR-020): a full run with
+- [ ] T033 Write `tests/integration/room-runs-snapshot.test.ts` (RN8, FR-020): a full run with
       members proposing memory changes leaves memories, personas, knowledge, tools and schedules
       unchanged, and the proposals stay proposals.
 - [ ] T034 Write edge-case tests:
@@ -252,9 +252,9 @@ description: "Tasks for 003 room runs"
   - a member deleted mid-run (`too_few_members`);
   - Rooms turned off mid-run (`rooms_off`);
   - a draft that replaces an open draft.
-- [ ] T035 Add rows RR1–RR8 to `specs/009-security-hardening/threat-model.md` and raise the
+- [ ] T035 Add rows RN1–RN8 to `specs/009-security-hardening/threat-model.md` and raise the
       row-count pin by 8.
-- [ ] T036 Run a removal check for each of RR1–RR8 and log it.
+- [ ] T036 Run a removal check for each of RN1–RN8 and log it.
 - [ ] T037 [P] Write the docs: README Rooms section (runs), and `docs/deploy.md` for any engine
       settings that 007 introduces.
 - [ ] T038 Run quickstart V1–V12 and record the results in `quickstart.md`.

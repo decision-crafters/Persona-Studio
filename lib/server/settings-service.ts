@@ -1,5 +1,4 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "./db/client";
 import { workspaceSettings } from "./db/schema";
@@ -26,22 +25,9 @@ import { logError } from "./log";
  */
 export type Features = { rooms: boolean; evolution: boolean };
 
-export async function workspaceRow(db: Db, ownerId: string) {
-  const [row] = await db
-    .select()
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.ownerId, ownerId));
-  return row ?? null;
-}
-
-/** The model a reply uses: persona → workspace → deployment default. */
-export function resolveChatModelId(
-  personaModel: string | null | undefined,
-  workspaceModel: string | null | undefined,
-  env: Record<string, string | undefined> = process.env,
-): string {
-  return personaModel || workspaceModel || defaultChatModelId(env);
-}
+// Moved to ./model-choice (007): workflow steps need them without this module's imports.
+export { resolveChatModelId, workspaceRow } from "./model-choice";
+import { resolveChatModelId, workspaceRow } from "./model-choice";
 
 export type SettingsDTO = {
   defaultChatModel: string;

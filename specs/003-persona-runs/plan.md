@@ -106,14 +106,14 @@ Re-check after Phase 1: no violations. The only new mechanism is the engine itse
 
 | ID  | Risk                                                                      | Control                                                                                                                                           | Test                               |
 | --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| RR1 | A turn runs while an approval is pending, or a call runs without approval | The workflow awaits the hook before any further step. A pre-approval for runs covers read-only tools only (012 rules).                            | workflow: pause, decline, deadline |
-| RR2 | Reply content steers the run (ends, extends or skips rounds)              | Only the server plan decides rounds. The goal-met tool exists only in the facilitator's closing turn. Other replies are untrusted data (002 RM1). | workflow: planted instruction      |
-| RR3 | Limits exceeded                                                           | A limits check before each step: rounds, wall time, tokens summed from message usage                                                              | unit and workflow                  |
-| RR4 | A turn, tool call or draft is repeated after a restart                    | Steps keyed by run, round and slot. Claims as conditional updates (002 slot claim). Draft keyed by run.                                           | workflow: forced restart           |
-| RR5 | Another owner reads or controls a run                                     | Owner-scoped repos and actions; route sweep                                                                                                       | integration: scoping               |
-| RR6 | A secret in the workflow event log                                        | Model reference only; MCP clients opened inside steps; an event-log grep test                                                                     | workflow: event-log scan           |
-| RR7 | A scheduled room run starts twice                                         | 012's occurrence unique index, plus `rooms.active_run_id` set by a conditional update                                                             | integration: schedule claim        |
-| RR8 | A run changes memory, personas, knowledge, tools or schedules             | The run only writes room tables and messages; proposals stay proposals                                                                            | integration: snapshot              |
+| RN1 | A turn runs while an approval is pending, or a call runs without approval | The workflow awaits the hook before any further step. A pre-approval for runs covers read-only tools only (012 rules).                            | workflow: pause, decline, deadline |
+| RN2 | Reply content steers the run (ends, extends or skips rounds)              | Only the server plan decides rounds. The goal-met tool exists only in the facilitator's closing turn. Other replies are untrusted data (002 RM1). | workflow: planted instruction      |
+| RN3 | Limits exceeded                                                           | A limits check before each step: rounds, wall time, tokens summed from message usage                                                              | unit and workflow                  |
+| RN4 | A turn, tool call or draft is repeated after a restart                    | Steps keyed by run, round and slot. Claims as conditional updates (002 slot claim). Draft keyed by run.                                           | workflow: forced restart           |
+| RN5 | Another owner reads or controls a run                                     | Owner-scoped repos and actions; route sweep                                                                                                       | integration: scoping               |
+| RN6 | A secret in the workflow event log                                        | Model reference only; MCP clients opened inside steps; an event-log grep test                                                                     | workflow: event-log scan           |
+| RN7 | A scheduled room run starts twice                                         | 012's occurrence unique index, plus `rooms.active_run_id` set by a conditional update                                                             | integration: schedule claim        |
+| RN8 | A run changes memory, personas, knowledge, tools or schedules             | The run only writes room tables and messages; proposals stay proposals                                                                            | integration: snapshot              |
 
 ## Project Structure
 
@@ -170,7 +170,7 @@ engine; 003 owns only the room-run workflow.
 | PR3 | US2: approval pause, hook and deadline, Runs inbox and room cards                              | **owner Q14 review** (approval behaviour)                       |
 | PR4 | US3: typing pause, owner input mid-run, limits UX, goal-met tool for the facilitator           | **owner Q14 review** (the goal-met tool changes how a run ends) |
 | PR5 | US4: schedules targeting rooms (tick, claim, inbox)                                            | normal                                                          |
-| PR6 | US5: run history; threat rows RR1–RR8 with removal checks; docs; e2e polish; quickstart        | normal                                                          |
+| PR6 | US5: run history; threat rows RN1–RN8 with removal checks; docs; e2e polish; quickstart        | normal                                                          |
 
 ## Complexity Tracking
 

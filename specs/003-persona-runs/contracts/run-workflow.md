@@ -1,7 +1,7 @@
 # Contract: the room-run workflow (003)
 
 `roomRunWorkflow(runId)` runs on 007's engine (`lib/server/runs/`). It takes **ids only**:
-no models, clients, secrets or room content as arguments (research R2, threat row RR6).
+no models, clients, secrets or room content as arguments (research R2, threat row RN6).
 
 ## Steps (`"use step"`; each is idempotent)
 
@@ -41,9 +41,9 @@ for position in 1..:
 
 ## Guarantees
 
-- No step starts while `status = awaiting_approval` (RR1).
+- No step starts while `status = awaiting_approval` (RN1).
 - Only `nextStep`, the owner's stop, the deadline and the facilitator's `report_goal_met` in
-  the closing slot can end a run. No reply text is read for control (RR2).
+  the closing slot can end a run. No reply text is read for control (RN2).
 - After a restart, completed steps aren't run again. `memberTurn` returns the stored
-  result for a claimed slot (RR4).
+  result for a claimed slot (RN4).
 - The owner's stop also cancels the workflow, which aborts a turn in progress (FR-012).
