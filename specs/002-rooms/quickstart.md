@@ -32,3 +32,30 @@
 
 All V1–V13 pass, the RM1–RM8 threat rows are closed with removal checks, and the existing
 chat, schedules and Drive suites pass unchanged after the turn-core refactor (research R4).
+
+## Results (2026-11-19, branch `002-pr6b-threats-docs`, base `8e17fe8`)
+
+T050 was run through the automated suites, not by hand in `pnpm dev`. The browser scenarios
+ran in Playwright against a production build with the mock model (`AI_PROVIDER=mock`) and
+the fake MCP server; the rest ran in the integration suite (PGlite, scripted per-persona
+model). A pass with a live model is still worth doing once after merge.
+
+| #   | Result | Evidence                                                                                                                                                                                                        |
+| --- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1  | pass   | e2e `rooms.spec.ts` (both members reply under their names); integration `rooms-grounding` (each cites only its own sources)                                                                                     |
+| V2  | pass   | integration `rooms-turns` "independent: no member sees another member's reply from the same round"                                                                                                              |
+| V3  | pass   | e2e (Discuss); integration `rooms-turns` "discuss: members reply again in order and see everything"                                                                                                             |
+| V4  | pass   | e2e (In turn); integration `rooms-turns` "in turn: each member sees the replies before it"                                                                                                                      |
+| V5  | pass   | e2e "@Room Keeper": only that member replies                                                                                                                                                                    |
+| V6  | pass   | e2e "keyboard only: create a room and approve a member's tool call"; integration `rooms-approvals` (own card, approve once, decline never, in turn holds the next speaker)                                      |
+| V7  | pass   | e2e (facilitator opens and closes); integration `rooms-turns` "a facilitator opens first and closes last"                                                                                                       |
+| V8  | pass   | e2e (revision 1 edited, revision 2); integration `rooms-outcomes` (revision 1 unchanged)                                                                                                                        |
+| V9  | pass   | e2e (contested round → HOLD, accept disabled until a note); integration `rooms-outcomes` "a HOLD draft needs the owner's resolution note"                                                                       |
+| V10 | pass   | integration `rooms-outcomes` "accepting an outcome changes no memory, persona, knowledge, tool or schedule"                                                                                                     |
+| V11 | pass   | integration `rooms-turns` (no turns after a stop), `rooms-failure` (one member's model fails: only that turn fails, the others reply, the round ends), `rooms-approvals` (planted text: no call without a card) |
+| V12 | pass   | e2e (rename, delete through the dialog); integration `rooms-manage` (members, delete cascade, personas untouched, persona file has no room data)                                                                |
+| V13 | pass   | e2e axe checks (rooms list, new room and delete dialogs, a room after rounds, approval card, draft and revisions) and the keyboard-only test                                                                    |
+
+Exit check: RM1–RM8 are closed with removal checks
+([removal-checks.md](../009-security-hardening/reviews/removal-checks.md)), and the full
+unit, integration and e2e suites pass (counts in the PR).

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createPersona, signIn } from "./helpers";
+import { addFakeToolSource, createPersona, signIn } from "./helpers";
 
 /**
  * 002 PR2 (FR-001, FR-004, SC-007): Rooms are off until the owner turns them on in
@@ -214,4 +214,91 @@ test("turn rooms on, create a room with two personas", async ({
     page.getByRole("heading", { name: "Rooms are off" }),
   ).toBeVisible();
   await expect(page.getByText("Lamp review")).toHaveCount(0);
+});
+
+test("keyboard only: create a room and approve a member's tool call", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.setTimeout(120_000);
+  await signIn(page);
+  // Setup (with the mouse): a member with an approval-only tool, and Rooms on.
+  const editor = await createPersona(page, "Card Keeper");
+  await page.goto(editor.replace("tab=knowledge", "tab=tools"));
+  await addFakeToolSource(page);
+  await page
+    .getByLabel("Fake notes · lookup_note permission")
+    .selectOption("approval");
+  await createPersona(page, "Card Gardener");
+  await page.goto("/settings");
+  const toggle = page.getByRole("switch", { name: "Rooms" });
+  if ((await toggle.getAttribute("aria-checked")) !== "true")
+    await toggle.click();
+  await expect(page.getByText("Rooms are on.")).toBeVisible();
+
+  // From here on, only the keyboard (SC-004, SC-007).
+  async function tabTo(name: RegExp) {
+    for (let i = 0; i < 60; i++) {
+      const label = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el) return "";
+        const id = el.getAttribute("id");
+        const byFor = id
+          ? document.querySelector(`label[for="${CSS.escape(id)}"]`)
+          : null;
+        return (
+          byFor?.textContent ??
+          el.getAttribute("aria-label") ??
+          el.closest("label")?.textContent ??
+          el.textContent ??
+          ""
+        ).trim();
+      });
+      if (name.test(label)) return;
+      await page.keyboard.press("Tab");
+    }
+    throw new Error(`Couldn't reach ${name} by keyboard`);
+  }
+  await page.goto("/rooms");
+  await tabTo(/^New room$/);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "New room" });
+  await expect(dialog).toBeVisible();
+  await tabTo(/^Name$/);
+  await page.keyboard.type("Card check");
+  await tabTo(/^Card Keeper$/);
+  await page.keyboard.press("Space");
+  await tabTo(/^Card Gardener$/);
+  await page.keyboard.press("Space");
+  await tabTo(/^Create room$/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
+
+  await tabTo(/^Message$/);
+  await page.keyboard.type('What does the note titled "Harbor schedule" say?');
+  await tabTo(/^Send$/);
+  await page.keyboard.press("Enter");
+  const card = page.getByRole("region", {
+    name: "Card Keeper requests approval: lookup_note · Fake notes",
+  });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card).toContainText("Nothing runs until you approve.");
+  await noSeriousViolations(page, "room with an approval card");
+  await card.getByRole("button", { name: "Approve" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Harbor schedule/).last()).toBeVisible({
+    timeout: 30_000,
+  });
+  const composer = page.getByRole("form", { name: "Message the room" });
+  await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+
+  // Leave the shared database as other specs expect it.
+  await page.goto("/settings");
+  await page.getByRole("switch", { name: "Rooms" }).click();
+  await expect(
+    page.getByText("Rooms are off. Your rooms are hidden, not deleted."),
+  ).toBeVisible();
 });

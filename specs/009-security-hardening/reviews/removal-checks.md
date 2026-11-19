@@ -435,3 +435,24 @@ passed before each check and again after the restore.
 | --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
 | I9  | The count moved back after the awaits (`ai/memory-tool.ts`)                           | `memory-proposal-limit.test.ts` (filter "more often than allowed") | 1 failed: five concurrent calls stored 5 proposals, limit 3 |
 | I9  | The count ignores proposals already stored for the user message (`ai/memory-tool.ts`) | `memory-proposal-limit.test.ts` (filter "resumed")                 | 1 failed: a resumed reply stored a fourth proposal          |
+
+### 2026-11-18, base `8e17fe8`, branch `002-pr6b-threats-docs`
+
+002 PR6b (T048): the Rooms rows RM1–RM8. A script disabled each control, ran the named
+test (it must fail), then restored the file from a byte copy and compared SHA-256 before
+and after; every file was identical (`rooms/history-view.ts` `dab7c23f…`, `rooms/turn.ts`
+`d5164153…`, `repos/rooms.ts` `753d2d77…`, `rooms/outcomes.ts` `11671eea…`). Every named
+test passed before the checks (unit 8, integration 23), and the tree was clean after.
+
+| Row | Control disabled                                                                                           | Tests run                                                     | Result: failing tests                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| RM1 | Peer replies placed in the view without escaping (`rooms/history-view.ts`)                                 | `unit/rooms-history-view.test.ts` (filter "escapes a peer")   | 1 failed: "escapes a peer's reply so it can't close its fence or pose as the owner"                                         |
+| RM2 | A turn runs as the round's first speaker instead of its own (`rooms/turn.ts`)                              | `rooms-grounding.test.ts`                                     | 1 failed: "cites only the replying persona's own sources"                                                                   |
+| RM3 | Approvals checked against whichever message holds the approval id, not the speaker's own (`rooms/turn.ts`) | `rooms-approvals.test.ts` (filter "own card")                 | 1 failed: "each member's call waits for its own card; approve runs once, decline never"                                     |
+| RM4 | Independent rounds keep same-round replies in the view (`rooms/history-view.ts`)                           | `rooms-turns.test.ts` (filter "independent: no member sees")  | 1 failed: "independent: no member sees another member's reply from the same round"                                          |
+| RM5 | The ready check skipped (`rooms/turn.ts`)                                                                  | `rooms-turns.test.ts` (filter "in turn: each member sees")    | 1 failed: "in turn: each member sees the replies before it" (Gardener ran before Keeper)                                    |
+| RM5 | The slot claim no longer conditional (`repos/rooms.ts`)                                                    | `rooms-turns.test.ts` (filter "claimed only once")            | 1 failed: "a speaker's turn can be claimed only once"                                                                       |
+| RM6 | Accept no longer requires a draft, in the check and the conditional update (`rooms/outcomes.ts`)           | `rooms-outcomes.test.ts` (filter "a draft is not an outcome") | 1 failed: "a draft is not an outcome; accepting writes revision 1, checked against the room"                                |
+| RM6 | A HOLD draft accepted without a resolution note (`rooms/outcomes.ts`)                                      | `rooms-outcomes.test.ts` (filter "HOLD draft needs")          | 1 failed: "a HOLD draft needs the owner's resolution note"                                                                  |
+| RM7 | Accept also changes the owner's personas (`rooms/outcomes.ts`)                                             | `rooms-outcomes.test.ts` (filter "changes no memory")         | 1 failed: "accepting an outcome changes no memory, persona, knowledge, tool or schedule"                                    |
+| RM8 | `getRoomRow` drops its owner condition (`repos/rooms.ts`)                                                  | `rooms-scoping.test.ts`                                       | 2 failed: "another owner can't read the room", "another owner can't start or stop a round, take a turn, or change the room" |

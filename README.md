@@ -32,6 +32,9 @@ your database, your model provider.
   delete.
 - **Schedules.** Put a persona on a schedule, and it runs while you're away. Tool calls
   still wait for your approval in a Runs inbox. See [Schedules and runs](#schedules-and-runs).
+- **Rooms.** Put 2–5 personas in one room and hear each answer from its own knowledge,
+  then draft an outcome you accept or hold. Off by default; turn it on in Settings. See
+  [Rooms](#rooms).
 - **Model choice.** Ollama (Cloud or self-hosted) by default, or any OpenAI-compatible chat
   endpoint, chosen in Settings.
 - **Security hardening.** Outbound requests pinned to checked addresses, encrypted secrets
@@ -63,10 +66,39 @@ Scheduled times need `CRON_SECRET` and a scheduler calling the tick every 15 min
 Vercel's Hobby plan a run can start up to about 30 minutes late. See
 [Scheduled runs](docs/deploy.md#scheduled-runs) in the deploy guide.
 
+## Rooms
+
+Turn on **Rooms** in Settings, then create a room with 2–5 of your personas. Each message
+starts a **round**: every member replies under its own name, from its own knowledge, with
+its own citations and tools.
+
+- **Round styles.** _Independent_ (the default): members answer without seeing each other's
+  replies from the same round, so you get separate views. _In turn_: members reply one
+  after another, each seeing the replies before it. The style applies from the next round.
+- **Discuss** runs another round on the room's last message, so members can respond to each
+  other. **Name a member** (the @ buttons) and only that member replies.
+- **Facilitator** (optional): one member opens and closes each round. It has no extra
+  powers.
+- **Approvals still apply.** A member's tool call waits for your approval on its own card;
+  the other members carry on, and the round waits for the card only when a later member
+  needs that reply.
+- **Outcomes.** Ask a member to draft the room's outcome: a summary, each member's position,
+  and whether they agree. Nothing is kept until you accept it, and accepting changes nothing
+  else (no memory, persona, knowledge, tool or schedule). Accepted outcomes are numbered
+  revisions that never change.
+- **HOLD.** When members disagree, agreement is unclear or the drafter isn't confident, the
+  draft is held: you can accept it only with a note saying how you resolved it.
+  Disagreement is judged from the latest independent round, where members couldn't
+  influence each other.
+- **Managing a room.** Rename it, change its members (not during a round) or delete it.
+  Deleting a room deletes its conversation, rounds and outcomes, never the personas.
+  Deleting a persona removes it from rooms and keeps its earlier replies. Persona files
+  never include room content.
+
+Turning Rooms off hides rooms without deleting them.
+
 ## Coming soon
 
-- **Group rooms** (R7): several personas — for example a skeptic, a builder and a user
-  advocate — discuss a topic from their own points of view and reach a solution together.
 - **Research runs** (spec 007): a persona researches a question with web tools and returns a
   cited brief.
 - **Book writing** (spec 008): chapters drafted from research or a story bible, every change
