@@ -33,18 +33,18 @@ description: "Tasks for 007 research runs"
 
 **PR slices**, each with CI green:
 
-| PR   | Contents                                        | Review                                                        |
-| ---- | ----------------------------------------------- | ------------------------------------------------------------- |
-| PR0  | Spike (throwaway branch; only `spike.md` lands) | normal                                                        |
-| PR1  | Setup, schema, repos, budgets                   | normal                                                        |
-| PR2  | Run engine: steps, workflow, brief (server)     | normal                                                        |
-| PR3  | Run grant for unannotated search tools          | **the owner's recorded GitHub review (Q14)**: tool permission |
-| PR4  | Actions, stream route, run page (US1 UI)        | normal                                                        |
-| PR5  | Source proposals (US2)                          | **Q14**: approval behaviour (knowledge)                       |
-| PR6  | Research list and deletion (US3)                | normal                                                        |
-| PR7  | Limits, failures, hard cancel (US4)             | normal                                                        |
-| PR7b | Source finder and fallback reader (US5)         | normal                                                        |
-| PR8  | Threat rows, docs, quickstart, live check       | normal                                                        |
+| PR   | Contents                                                                                                                                              | Review                                                        |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| PR0  | Spike (throwaway branch; only `spike.md` lands)                                                                                                       | normal                                                        |
+| PR1  | Setup, schema, repos, budgets (split: PR1a schema, repos, budgets; PR1b packages, `withWorkflow`, Vitest project, after the owner's install approval) | normal                                                        |
+| PR2  | Run engine: steps, workflow, brief (server)                                                                                                           | normal                                                        |
+| PR3  | Run grant for unannotated search tools                                                                                                                | **the owner's recorded GitHub review (Q14)**: tool permission |
+| PR4  | Actions, stream route, run page (US1 UI)                                                                                                              | normal                                                        |
+| PR5  | Source proposals (US2)                                                                                                                                | **Q14**: approval behaviour (knowledge)                       |
+| PR6  | Research list and deletion (US3)                                                                                                                      | normal                                                        |
+| PR7  | Limits, failures, hard cancel (US4)                                                                                                                   | normal                                                        |
+| PR7b | Source finder and fallback reader (US5)                                                                                                               | normal                                                        |
+| PR8  | Threat rows, docs, quickstart, live check                                                                                                             | normal                                                        |
 
 Each task names its slice.
 
@@ -82,7 +82,7 @@ A single Next.js app at the repo root:
 
   Record pass/fail with evidence for each check in `specs/007-research-runs/spike.md` (PR0)
 
-- [ ] T002 Make the go/no-go call in `specs/007-research-runs/spike.md`:
+- [x] T002 _(Done 2026-11-19: GO, recorded in spike.md; check 6 selects the auto path for Tavily and Firecrawl, the run grant (PR3) stays for unannotated services.)_ Make the go/no-go call in `specs/007-research-runs/spike.md`:
   - **go** when checks 1, 2, 4 and 5 pass. Record which R4 path check 6 selects: auto, or the run grant (PR3).
   - **no-go**: stop. Update research R1 and plan.md to the fallback the owner picks (the Queues loop, or 012's database-driven engine), reopen C-10 via `/speckit-roadmap-write`, and run `/speckit-tasks` again. Delete the throwaway branch only with the owner's explicit approval (PR0)
 
@@ -95,7 +95,7 @@ A single Next.js app at the repo root:
 - [ ] T003 Add the owner-approved versions from T001 to `package.json` (`workflow`, `@ai-sdk/workflow`; dev `@workflow/vitest`; optional `@workflow/world-postgres`) and update `pnpm-lock.yaml`. Confirm `pnpm licence:check` passes and the `.github/workflows/security.yml` audit stays green (PR1)
 - [ ] T004 Wrap `next.config.mjs` with `withWorkflow()` from `workflow/next`. Confirm the `proxy.ts` matcher leaves `/.well-known/workflow/` outside the owner-session redirect (contracts/http-routes.md "Workflow runtime routes") (PR1)
 - [ ] T005 [P] Add a `workflow` project to `vitest.config.mts` using `@workflow/vitest` (no `vi.mock`), a `test:workflow` script to `package.json`, and a step that runs it to `.github/workflows/ci.yml` (PR1)
-- [ ] T006 [P] Copy `specs/007-research-runs/contracts/research-types.ts` to `lib/research/types.ts`, importing `CitationPartData` from `lib/types.ts` (PR1)
+- [x] T006 _(Done in PR1a.)_ [P] Copy `specs/007-research-runs/contracts/research-types.ts` to `lib/research/types.ts`, importing `CitationPartData` from `lib/types.ts` (PR1)
 - [ ] T007 [P] Ignore the Local World data directory in `.gitignore`. Document the optional self-host `WORKFLOW_TARGET_WORLD=@workflow/world-postgres` as a commented line in `.env.example` and in the env table of `docs/deploy.md`. No new required secret (research R11) (PR1)
 
 ---
@@ -104,25 +104,25 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T008 [P] Write `tests/integration/research-schema.test.ts` (PGlite). It must check:
+- [x] T008 _(Done in PR1a, with the schema change below.)_ [P] Write `tests/integration/research-schema.test.ts` (PGlite). It must check:
   - the CHECKs "`1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`", "`searches_used ≤ max_searches`, `pages_used ≤ max_pages`" and "`search_grant = 'auto' OR granted_at IS NOT NULL`";
   - `research_runs.question` "3–500 characters" and `scope_note` "≤ 1,000 characters";
   - `research_notes.quote` "≤ 1,200 characters" and `note` "≤ 500 characters";
   - `research_pages` unique per `(run_id, url)`, and `research_steps.seq` unique per `run_id`;
   - deleting a persona cascades through `runs` to every research table (PR1)
-- [ ] T009 [P] Write `tests/integration/research-scoping.test.ts`: every method in `lib/server/repos/research.ts` filters by `ownerId`. Another owner's run id resolves to nothing, and a run is never listed under another persona (FR-012, 001 FR-029a) (PR1)
-- [ ] T010 [P] Write `tests/unit/research-budget.test.ts` for the claim helpers' SQL builders and results: a claim at the limit returns `{ limitReached: true }`, and a claim on a terminal run never succeeds (research R6) (PR1)
+- [x] T009 _(Done in PR1a.)_ [P] Write `tests/integration/research-scoping.test.ts`: every method in `lib/server/repos/research.ts` filters by `ownerId`. Another owner's run id resolves to nothing, and a run is never listed under another persona (FR-012, 001 FR-029a) (PR1)
+- [x] T010 _(Done in PR1a as `tests/integration/research-budget.test.ts`: the claim is SQL, so it runs on PGlite; also checks concurrent claims.)_ [P] Write `tests/unit/research-budget.test.ts` for the claim helpers' SQL builders and results: a claim at the limit returns `{ limitReached: true }`, and a claim on a terminal run never succeeds (research R6) (PR1)
 
 ### Implementation
 
-- [ ] T011 Add to `lib/server/db/schema.ts`:
+- [x] T011 _(Done in PR1a. Changed: `runs` stays generic and the research columns live on `research_runs`, so 003 can share `runs`; `runs.persona_id` is nullable with a research CHECK; `search_tool_id` is ON DELETE SET NULL, since RESTRICT would block removing a tool source forever. data-model.md updated.)_ Add to `lib/server/db/schema.ts`:
   - the enums `run_kind` (`research`), `run_status` (`queued`, `running`, `complete`, `stopped`, `failed`), `run_search_grant` (`auto`, `run_grant`), `research_step_kind` (`search`, `read`, `note`, `skip`, `limit`, `stop`, `error`) and `source_proposal_status` (`proposed`, `approved`, `rejected`, `already_in_knowledge`);
   - the tables `runs`, `research_runs`, `research_steps`, `research_pages`, `research_notes`, `research_briefs`, `research_citations` and `source_proposals`, with every column, FK, CHECK and default exactly as in data-model.md;
   - the index `(owner_id, persona_id, created_at DESC)` on `runs` (PR1)
-- [ ] T012 Run `pnpm db:generate`. Name the file `drizzle/NNNN_research_runs.sql`, keep the journal tag in sync, and confirm the migration is additive only (PR1)
-- [ ] T013 Implement `lib/server/repos/research.ts`: owner-scoped queries for every research table, with `ownerId` as the first parameter (AGENTS.md conventions) (PR1)
-- [ ] T014 Implement `lib/server/runs/budget.ts`: `claimSearch(db, ownerId, runId)` and `claimPage(...)` as `UPDATE runs SET searches_used = searches_used + 1 WHERE id = $1 AND searches_used < max_searches AND status = 'running' RETURNING …` (the same for pages). The first refused claim sets `limit_reached` (research R6) (PR1)
-- [ ] T015 [P] Add research snapshot helpers to `lib/server/blob.ts`: a private put to `research/{ownerId}/{personaId}/{runId}/{pageId}.txt` (at most the 001 file limit), a get, and a delete of the run prefix (PR1)
+- [x] T012 _(Done: `drizzle/0012_research_runs.sql`, additive only.)_ Run `pnpm db:generate`. Name the file `drizzle/NNNN_research_runs.sql`, keep the journal tag in sync, and confirm the migration is additive only (PR1)
+- [x] T013 _(Done in PR1a.)_ Implement `lib/server/repos/research.ts`: owner-scoped queries for every research table, with `ownerId` as the first parameter (AGENTS.md conventions) (PR1)
+- [x] T014 _(Done in PR1a, with the claims on `research_runs` and the running check through `runs`.)_ Implement `lib/server/runs/budget.ts`: `claimSearch(db, ownerId, runId)` and `claimPage(...)` as `UPDATE runs SET searches_used = searches_used + 1 WHERE id = $1 AND searches_used < max_searches AND status = 'running' RETURNING …` (the same for pages). The first refused claim sets `limit_reached` (research R6) (PR1)
+- [x] T015 _(Done in PR1a. Deletion takes the snapshot paths from `research_pages`, because the Blob store can't list a prefix.)_ [P] Add research snapshot helpers to `lib/server/blob.ts`: a private put to `research/{ownerId}/{personaId}/{runId}/{pageId}.txt` (at most the 001 file limit), a get, and a delete of the run prefix (PR1)
 
 **Checkpoint**: schema, repos and budgets are green. User stories can start.
 

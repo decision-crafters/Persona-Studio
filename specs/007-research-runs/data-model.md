@@ -25,26 +25,21 @@ it later. Everything else is research-specific and hangs off `run_id`.
 
 ### `runs`
 
-| Field                                     | Type               | Rules                                                                                                                          |
-| ----------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                                                                  |
-| `owner_id`, `persona_id`                  | `text` NOT NULL    | `persona_id` FK → `personas` ON DELETE CASCADE                                                                                 |
-| `kind`                                    | `run_kind`         | `research` in 007                                                                                                              |
-| `status`                                  | `run_status`       | see transitions                                                                                                                |
-| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel                                                                                    |
-| `search_tool_id`                          | `text` NOT NULL    | FK → `tools` ON DELETE RESTRICT while running. The one search tool this run may call (research R4)                             |
-| `search_grant`                            | `run_search_grant` | `auto` when the tool is `read` + `auto`; otherwise `run_grant`, which needs `granted_at`                                       |
-| `granted_at`                              | `timestamptz` NULL | CHECK `search_grant = 'auto' OR granted_at IS NOT NULL`                                                                        |
-| `finder_tool_id`                          | `text` NULL        | FK → `tools` ON DELETE SET NULL. Optional source finder (US5, research R14); same read-only rules as `search_tool_id`          |
-| `finder_status_tool_id`                   | `text` NULL        | FK → `tools` ON DELETE SET NULL. Only for an async finder; CHECK `finder_status_tool_id IS NULL OR finder_tool_id IS NOT NULL` |
-| `reader_tool_id`                          | `text` NULL        | FK → `tools` ON DELETE SET NULL. Optional fallback reader (US5)                                                                |
-| `finder_used`                             | `boolean`          | default false; set by the one finder claim (`UPDATE … WHERE finder_used = false`)                                              |
-| `max_searches`, `max_pages`               | `integer` NOT NULL | defaults 5 and 10; CHECK `1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`                                                         |
-| `searches_used`, `pages_used`             | `integer` NOT NULL | default 0; CHECK `searches_used ≤ max_searches`, `pages_used ≤ max_pages` (research R6)                                        |
-| `limit_reached`                           | `boolean`          | default false                                                                                                                  |
-| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                                                               |
-| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                                                          |
-| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                                                                    |
+The generic run table. **Changed 2026-11-19 (PR1):** the research-only columns (search tool,
+grant, finder and reader tools, budgets) moved to `research_runs`, so 003's room runs can
+share this table with a new kind.
+
+| Field                                     | Type               | Rules                                                                                   |
+| ----------------------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                           |
+| `owner_id`                                | `text` NOT NULL    |                                                                                         |
+| `persona_id`                              | `text` NULL        | FK → `personas` ON DELETE CASCADE; CHECK `kind <> 'research' OR persona_id IS NOT NULL` |
+| `kind`                                    | `run_kind`         | `research` in 007 (003 adds `room`)                                                     |
+| `status`                                  | `run_status`       | see transitions                                                                         |
+| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel; never sent to the client                   |
+| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                        |
+| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                   |
+| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                             |
 
 Index `(owner_id, persona_id, created_at DESC)` for the persona's research list (US3).
 
@@ -63,12 +58,22 @@ Terminal states never change again. A budget claim never succeeds once a run is 
 
 One row per research run (1:1 with `runs` where `kind = 'research'`).
 
-| Field        | Type            | Rules                         |
-| ------------ | --------------- | ----------------------------- |
-| `run_id`     | `text` PK       | FK → `runs` ON DELETE CASCADE |
-| `owner_id`   | `text` NOT NULL |                               |
-| `question`   | `text` NOT NULL | 3–500 characters              |
-| `scope_note` | `text` NULL     | ≤ 1,000 characters            |
+| Field                         | Type               | Rules                                                                                                                       |
+| ----------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `run_id`                      | `text` PK          | FK → `runs` ON DELETE CASCADE                                                                                               |
+| `owner_id`                    | `text` NOT NULL    |                                                                                                                             |
+| `question`                    | `text` NOT NULL    | 3–500 characters                                                                                                            |
+| `scope_note`                  | `text` NULL        | ≤ 1,000 characters                                                                                                          |
+| `search_tool_id`              | `text` NULL        | FK → `tools` ON DELETE SET NULL (was RESTRICT: that would block removing a tool source forever). The one search tool (R4)   |
+| `search_grant`                | `run_search_grant` | `auto` when the tool is `read` + `auto`; otherwise `run_grant`, which needs `granted_at`                                    |
+| `granted_at`                  | `timestamptz` NULL | CHECK `search_grant = 'auto' OR granted_at IS NOT NULL`                                                                     |
+| `finder_tool_id`              | `text` NULL        | FK → `tools` ON DELETE SET NULL (US5, R14)                                                                                  |
+| `finder_status_tool_id`       | `text` NULL        | FK → `tools` ON DELETE SET NULL; CHECK `finder_status_tool_id IS NULL OR finder_tool_id IS NOT NULL`                        |
+| `reader_tool_id`              | `text` NULL        | FK → `tools` ON DELETE SET NULL (US5)                                                                                       |
+| `finder_used`                 | `boolean`          | default false; set by the one finder claim                                                                                  |
+| `max_searches`, `max_pages`   | `integer` NOT NULL | defaults 5 and 10; CHECK `1 ≤ max_searches ≤ 20`, `1 ≤ max_pages ≤ 40`                                                      |
+| `searches_used`, `pages_used` | `integer` NOT NULL | default 0; CHECK `0 ≤ used ≤ max` (research R6). Claims are conditional updates that also require `runs.status = 'running'` |
+| `limit_reached`               | `boolean`          | default false; set by the first refused claim at the limit                                                                  |
 
 ### `research_steps`
 
@@ -165,8 +170,9 @@ already_in_knowledge             (set at creation when the normalized URL matche
 
 ## Deletion (US3 scenario 2)
 
-`deleteResearchRun` deletes the `runs` row, which cascades to every research table, and
-then deletes Blob objects under `research/{ownerId}/{personaId}/{runId}/`. Knowledge
+`deleteResearchRun` reads the run's snapshot paths from `research_pages`, then deletes the
+`runs` row, which cascades to every research table. The caller deletes those Blob paths
+(the store can't list a prefix). Knowledge
 sources created from approved proposals are not touched. Deleting a persona cascades
 through `runs`.
 
@@ -188,6 +194,6 @@ through `runs`.
 
 | Spec          | Planned change                                                                                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 003 runs      | new `run_kind` values; `runs.parent_run_id` NULL for child runs; `messages.run_id` NULL                                                                                                                                                                                         |
+| 003 runs      | `run_kind` gains `room`; a `room_runs` table 1:1 with `runs` (like `research_runs`); `run_status` gains `awaiting_approval`; `persona_id` is NULL for room runs                                                                                                                 |
 | 008 books     | `book_materials.run_id` → `runs` (a brief is linked, not copied)                                                                                                                                                                                                                |
 | 011 artifacts | a finished brief becomes an artifact by **linking** to its run (`run_id` → `runs`), as 008 does; `research_briefs` and `research_citations` stay where they are, so citations keep resolving. 011 decides versions and download. 007 does not depend on 011 (owner, 2026-11-15) |

@@ -1387,3 +1387,270 @@ export const driveDocumentCreations = pgTable(
     ),
   ],
 );
+
+// --- Runs (007 research runs; 003 adds kinds) ---
+export const runKind = pgEnum("run_kind", ["research"]);
+export const runStatus = pgEnum("run_status", [
+  "queued",
+  "running",
+  "complete",
+  "stopped",
+  "failed",
+]);
+export const runSearchGrant = pgEnum("run_search_grant", ["auto", "run_grant"]);
+export const researchStepKind = pgEnum("research_step_kind", [
+  "search",
+  "read",
+  "note",
+  "skip",
+  "limit",
+  "stop",
+  "error",
+  "finder",
+]);
+export const researchPageSource = pgEnum("research_page_source", [
+  "built_in",
+  "reader_tool",
+]);
+export const sourceProposalStatus = pgEnum("source_proposal_status", [
+  "proposed",
+  "approved",
+  "rejected",
+  "already_in_knowledge",
+]);
+
+/**
+ * A durable run (007 data-model.md). Generic: research-only columns live on
+ * `research_runs`, so 003's room runs can share this table with a new kind.
+ */
+export const runs = pgTable(
+  "runs",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    /** Required for research runs; a room run (003) has none. */
+    personaId: text("persona_id").references(() => personas.id, {
+      onDelete: "cascade",
+    }),
+    kind: runKind("kind").notNull(),
+    status: runStatus("status").notNull().default("queued"),
+    /** The engine's run id: used to stream and cancel; never sent to the client. */
+    workflowRunId: text("workflow_run_id").unique(),
+    stopRequested: boolean("stop_requested").notNull().default(false),
+    error: text("error"),
+    createdAt: createdAt(),
+    startedAt: ts("started_at"),
+    finishedAt: ts("finished_at"),
+  },
+  (t) => [
+    index("runs_owner_persona_created_idx").on(
+      t.ownerId,
+      t.personaId,
+      t.createdAt.desc(),
+    ),
+    check(
+      "runs_research_has_persona",
+      sql`${t.kind} <> 'research' or ${t.personaId} is not null`,
+    ),
+  ],
+);
+
+/** One per research run: the question, its tools and its budgets (research R4, R6). */
+export const researchRuns = pgTable(
+  "research_runs",
+  {
+    runId: text("run_id")
+      .primaryKey()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    question: text("question").notNull(),
+    scopeNote: text("scope_note"),
+    /** Set null when the tool is removed, so past runs survive. */
+    searchToolId: text("search_tool_id").references(() => tools.id, {
+      onDelete: "set null",
+    }),
+    searchGrant: runSearchGrant("search_grant").notNull(),
+    grantedAt: ts("granted_at"),
+    finderToolId: text("finder_tool_id").references(() => tools.id, {
+      onDelete: "set null",
+    }),
+    finderStatusToolId: text("finder_status_tool_id").references(
+      () => tools.id,
+      { onDelete: "set null" },
+    ),
+    readerToolId: text("reader_tool_id").references(() => tools.id, {
+      onDelete: "set null",
+    }),
+    finderUsed: boolean("finder_used").notNull().default(false),
+    maxSearches: integer("max_searches").notNull().default(5),
+    maxPages: integer("max_pages").notNull().default(10),
+    searchesUsed: integer("searches_used").notNull().default(0),
+    pagesUsed: integer("pages_used").notNull().default(0),
+    limitReached: boolean("limit_reached").notNull().default(false),
+  },
+  (t) => [
+    check(
+      "research_runs_question_len",
+      sql`char_length(${t.question}) between 3 and 500`,
+    ),
+    check(
+      "research_runs_scope_len",
+      sql`${t.scopeNote} is null or char_length(${t.scopeNote}) <= 1000`,
+    ),
+    check(
+      "research_runs_grant",
+      sql`${t.searchGrant} = 'auto' or ${t.grantedAt} is not null`,
+    ),
+    check(
+      "research_runs_finder_status",
+      sql`${t.finderStatusToolId} is null or ${t.finderToolId} is not null`,
+    ),
+    check(
+      "research_runs_max_bounds",
+      sql`${t.maxSearches} between 1 and 20 and ${t.maxPages} between 1 and 40`,
+    ),
+    check(
+      "research_runs_used_bounds",
+      sql`${t.searchesUsed} between 0 and ${t.maxSearches} and ${t.pagesUsed} between 0 and ${t.maxPages}`,
+    ),
+  ],
+);
+
+/** The visible step log (FR-003); ids are deterministic so a retried step upserts. */
+export const researchSteps = pgTable(
+  "research_steps",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    kind: researchStepKind("kind").notNull(),
+    detail: jsonb("detail").$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("research_steps_run_seq_uq").on(t.runId, t.seq)],
+);
+
+/** Captured pages (FR-005); the text lives in private Blob. */
+export const researchPages = pgTable(
+  "research_pages",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    snapshotBlobPath: text("snapshot_blob_path").notNull(),
+    snapshotBytes: integer("snapshot_bytes").notNull(),
+    fetchedVia: researchPageSource("fetched_via").notNull().default("built_in"),
+    fetchedAt: ts("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("research_pages_run_url_uq").on(t.runId, t.url)],
+);
+
+/** Evidence recorded with take_note (research R7). */
+export const researchNotes = pgTable(
+  "research_notes",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => researchPages.id, { onDelete: "cascade" }),
+    quote: text("quote").notNull(),
+    quoteOffset: integer("quote_offset").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "research_notes_quote_len",
+      sql`char_length(${t.quote}) between 1 and 1200`,
+    ),
+    check(
+      "research_notes_note_len",
+      sql`${t.note} is null or char_length(${t.note}) <= 500`,
+    ),
+  ],
+);
+
+export const researchBriefs = pgTable("research_briefs", {
+  runId: text("run_id")
+    .primaryKey()
+    .references(() => runs.id, { onDelete: "cascade" }),
+  ownerId: ownerId(),
+  text: text("text").notNull(),
+  grounded: boolean("grounded").notNull().default(false),
+  incomplete: boolean("incomplete").notNull().default(false),
+  invalidMarkers: jsonb("invalid_markers")
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  model: text("model").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+/** Same snapshot columns as 001 citations, keyed to a brief. */
+export const researchCitations = pgTable(
+  "research_citations",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    n: text("n").notNull(),
+    noteId: text("note_id").references(() => researchNotes.id, {
+      onDelete: "set null",
+    }),
+    pageId: text("page_id").references(() => researchPages.id, {
+      onDelete: "set null",
+    }),
+    sourceTitle: text("source_title").notNull(),
+    url: text("url").notNull(),
+    location: text("location").notNull().default(""),
+    passage: text("passage").notNull(),
+    contextBefore: text("context_before").notNull().default(""),
+    contextAfter: text("context_after").notNull().default(""),
+  },
+  (t) => [
+    uniqueIndex("research_citations_run_n_uq").on(t.runId, t.n),
+    check(
+      "research_citations_context_len",
+      sql`char_length(${t.contextBefore}) <= 600 and char_length(${t.contextAfter}) <= 600`,
+    ),
+  ],
+);
+
+/** One proposal per cited page (FR-008, research R12). */
+export const sourceProposals = pgTable(
+  "source_proposals",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    personaId: personaId(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => researchPages.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    status: sourceProposalStatus("status").notNull().default("proposed"),
+    knowledgeSourceId: text("knowledge_source_id").references(
+      () => knowledgeSources.id,
+      { onDelete: "set null" },
+    ),
+    decidedAt: ts("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("source_proposals_run_page_uq").on(t.runId, t.pageId)],
+);
