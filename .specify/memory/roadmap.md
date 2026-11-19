@@ -1658,7 +1658,7 @@ contested proposals already under discussion, in approval order.
 
 ### Research and writing
 
-### 007 — Research runs [status: specced]
+### 007 — Research runs [status: in-progress]
 
 - **Description:** A persona researches one question with web search and page-reading
   tools over several steps and returns a cited research brief.
@@ -1693,7 +1693,10 @@ contested proposals already under discussion, in approval order.
   OAuth sources (real Tavily search; Firecrawl agent started with an explicit credit cap and
   polled across a durable sleep), with no token in the event log. T001 done: **GO**, with
   the model-reference rule (condition 3) applied from PR2. 007 resumes; 003's
-  implementation waits for 007 PR2.
+  implementation waits for 007 PR2. **In progress 2026-11-19:** PR1a (schema, repos,
+  budgets, snapshot helpers; migration 0012) keeps `runs` generic so 003 shares it. PR1b
+  (packages, `withWorkflow`, the Vitest workflow project) waits for the owner's install
+  approval.
 
 ### 008 — Book writing [status: specced]
 

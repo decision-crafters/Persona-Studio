@@ -4,6 +4,18 @@ These build on the 002 tables (`rooms`, `room_members`, `room_rounds`, `room_out
 the 012 tables (`persona_schedules`, `scheduled_runs`). Every new row carries `owner_id`
 (C-03), and every repo function takes `ownerId` first.
 
+## Shared run table (007): `runs`
+
+**Aligned 2026-11-19 with 007 PR1:** a room run is a row in 007's generic `runs` table with
+`kind = 'room'` and `persona_id` NULL. 007 keeps `runs` generic: owner, kind, status,
+`workflow_run_id`, `stop_requested`, error and times. 003's migration adds `room` to
+`run_kind` and `awaiting_approval` to `run_status`.
+
+In the table below, `id`, `owner_id`, `status`, `workflow_run_id`, `stop_requested` and
+the times are on `runs`. The rest is the room-specific child table, **`room_runs`**, keyed by
+`run_id` (1:1, like 007's `research_runs`). `end_reason` stays on `room_runs`, because the
+`runs` terminal states (complete, stopped, failed) are coarser than 003's end reasons.
+
 ## New table: `room_runs`
 
 | Column                                               | Type                                                                                                                        | Notes                                          |

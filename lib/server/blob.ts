@@ -219,3 +219,38 @@ export function getBlobStore(): BlobStore {
 export function setBlobStoreForTests(store: BlobStore | undefined) {
   g.__personaBlob = store;
 }
+
+/** 007 research snapshots: research/{ownerId}/{personaId}/{runId}/{pageId}.txt (private). */
+export function researchSnapshotPath(
+  ownerId: string,
+  personaId: string,
+  runId: string,
+  pageId: string,
+) {
+  return `research/${ownerId}/${personaId}/${runId}/${pageId}.txt`;
+}
+
+/** Stores a captured page's text, refusing more than the 001 file limit. */
+export async function putResearchSnapshot(
+  pathname: string,
+  text: string,
+): Promise<{ bytes: number }> {
+  const body = new TextEncoder().encode(text);
+  if (body.byteLength > maxUploadBytes())
+    throw new Error("research snapshot too large");
+  await getBlobStore().put(pathname, body, "text/plain; charset=utf-8");
+  return { bytes: body.byteLength };
+}
+
+export async function getResearchSnapshot(
+  pathname: string,
+): Promise<string | null> {
+  const r = await getBlobStore().get(pathname);
+  return r ? new TextDecoder().decode(r.bytes) : null;
+}
+
+/** Deletes a run's snapshots (paths come from its research_pages rows). */
+export async function deleteResearchSnapshots(pathnames: string[]) {
+  const own = pathnames.filter((p) => p.startsWith("research/"));
+  if (own.length) await getBlobStore().del(own);
+}
