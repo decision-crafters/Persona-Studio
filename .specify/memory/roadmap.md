@@ -1,6 +1,23 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.21.5 → 1.22.0
+Bump rationale: MINOR. Two open questions resolved by the owner (Q1, Q2) and entry 003
+defined (outcome, scope, governing constraints) and moved undecided → specced.
+
+Changes this revision:
+  - Q1 resolved (owner, 2026-11-19): 003 is next after 002.
+  - Q2 resolved (owner, 2026-11-19): an approval pauses the whole run, with a deadline, in
+    the Runs inbox; nothing continues until the owner decides, nothing runs after the
+    deadline.
+  - 003: undecided → specced (spec dir specs/003-persona-runs/). Owner decisions 2026-11-19: a run is a room working on a goal
+    without the owner (not a handoff chain); it starts on demand or from a schedule (012);
+    it ends in the room's outcome flow (002).
+
+Specs affected: 003 (roadmap entry only)
+Open questions added/resolved: Q1, Q2 resolved
+
+Previous revisions: 1.21.5 (2026-11-19) 006 implemented. Before that:
 Version change: 1.21.4 → 1.21.5
 Bump rationale: PATCH. A status transition (006 in-progress → implemented); no scope or
 decision change.
@@ -1402,14 +1419,33 @@ contested proposals already under discussion, in approval order.
 
 ### Later phases
 
-### 003 — Persona-to-persona runs [status: undecided]
+### 003 — Persona-to-persona runs [status: specced]
 
 - **Description:** Personas work through a task together without a turn from the user, on durable workflows.
-- **Outcome:** _to be defined_
-- **Scope (in):** _to be defined_
-- **Depends on:** 002, 007 (the durable run engine it builds under C-10).
-- **Notes:** The constitution names durable workflows for multi-persona runs. How approvals
-  pause a run is open (Q2).
+- **Outcome:** the owner gives a room a goal and the room's members work on it without the
+  owner, round after round, within limits; the run survives restarts, pauses whole for any
+  approval, and ends with an outcome draft (or HOLD) that the owner accepts, edits or
+  discards in the room. A run can start on demand or from a schedule.
+- **Scope (in):** a room run with a goal; rounds driven by the room's style and facilitator;
+  per-run limits (rounds, steps, time, tokens) and a stop; durable, resumable execution on
+  007's engine; the whole run pausing for an approval with a deadline in the Runs inbox;
+  ending in 002's outcome draft (HOLD rules unchanged); starting from a 012 schedule
+  (its reserved room column); run history in the room.
+- **Scope (out):** handoff chains between personas (a fixed A → B → C pipeline); shared
+  memory (004); multi-user rooms (005); research inside a run beyond the members' own tools
+  (007 runs separately); notifications beyond 012's inbox and webhook (R15).
+- **Depends on:** 002, 007 (the durable run engine it builds under C-10), 012 (schedules and
+  the Runs inbox).
+- **Governed by:** C-02, C-06, C-10, C-11, C-12, C-13; constitution IV (runs pause while an
+  approval is pending and while the owner is typing) and VII (durable, capped runs).
+- **Spec dir:** specs/003-persona-runs/
+- **Notes:** The constitution names durable workflows for multi-persona runs. ~~How approvals
+  pause a run is open (Q2).~~ **Planned 2026-11-19 (owner):** a run is a room working on a
+  goal (Q1, Q2 resolved). Specify, clarify and plan now; implementation waits for 007's
+  engine, so 007 resumes after 003's plan. **Specced 2026-11-19:**
+  [spec](../../specs/003-persona-runs/spec.md), 5 stories (goal run P1, approvals pause
+  the run P1, control while it runs P2, scheduled room runs P2, run history P3),
+  FR-001–FR-022, SC-001–SC-008. Next: `/speckit-plan`.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
@@ -1763,8 +1799,12 @@ contested proposals already under discussion, in approval order.
 
 ## Open Questions
 
-- **Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next? Needs a decision from the maintainer.
-- **Q2** — How does an approval pause and resume a persona-to-persona run (003)?
+- ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
+  2026-11-19 (owner):** 003 is next.
+- ~~**Q2** — How does an approval pause and resume a persona-to-persona run (003)?~~
+  **Resolved 2026-11-19 (owner):** the whole run pauses at that step with a deadline in
+  the Runs inbox; nothing continues until the owner decides, and nothing runs after the
+  deadline.
 - **Q3** — Does shared memory (004) need a new approval UX, or does the 001 proposal card stretch to it?
 - **Q4** — Which business add-ons, if any, get their own spec, and where do they live (separate package or repo)?
 - ~~**Q5** — Which search vendor is the documented default for 007?~~ **Resolved
@@ -1848,4 +1888,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.21.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.22.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
