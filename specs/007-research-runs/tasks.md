@@ -67,7 +67,7 @@ A single Next.js app at the repo root:
 
 ## Phase 0: Spike gate (PR0) ⛔ blocks everything
 
-- [ ] T001 Run the research R1 spike on a throwaway branch `spike/007-workflow`, after the owner approves installing `workflow@^5.2.3`, `@ai-sdk/workflow@^2.0.84`, `@workflow/vitest@^5.0.6` and `@workflow/world-postgres@^5.0.5`. Prove the six checks:
+- [x] T001 _(Done: spike 2026-11-17 (#109); checks 2 and 8 passed live on 2026-11-19. GO with conditions 1–3; 1 and 2 done in #107; 3 applies from PR2. See spike.md.)_ Run the research R1 spike on a throwaway branch `spike/007-workflow`, after the owner approves installing `workflow@^5.2.3`, `@ai-sdk/workflow@^2.0.84`, `@workflow/vitest@^5.0.6` and `@workflow/world-postgres@^5.0.5`. Prove the six checks:
   1. a `WorkflowAgent` runs with the model from `getChatModel()`, which is now async: resolve it in a step, or pass the provider instance, inside the workflow sandbox; it also runs with `createMockChatModel()` (`lib/server/ai/mock-model.ts`) in tests;
   2. a Tavily tool source (001 `tool_sources`) is called from a `"use step"` tool, with `openMcpClient()` opened and closed inside that step;
   3. a `needsApproval` tool suspends the run and resumes exactly once;

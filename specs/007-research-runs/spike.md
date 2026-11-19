@@ -42,17 +42,17 @@ Final Vitest run: **6 passed (6)**, 4 s.
 
 ## Results
 
-| #   | Check                                                                   | Result                                                                                                                                        |
-| --- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `WorkflowAgent` with the app's models                                   | **Pass with conditions**. Works through a serializable model reference; fails with a raw mock or provider instance (details below)            |
-| 2   | MCP tool from a `"use step"` tool, client opened and closed in the step | **Pass (mechanism, fake MCP server)**. Real Tavily: **pending owner key**                                                                     |
-| 3   | `needsApproval` suspends and resumes exactly once                       | **Pass**                                                                                                                                      |
-| 4   | Forced restart doesn't repeat a completed step                          | **Pass** (Local World and Postgres World)                                                                                                     |
-| 5   | Local World in tests; Postgres World against a real Postgres            | **Pass** (with the version workarounds below)                                                                                                 |
-| 6   | Tavily `readOnlyHint`                                                   | **Already answered** 2026-11-15 (research R1, R2): yes                                                                                        |
-| 7   | `tavily_research` returns within the call, with page addresses          | **Pass** (owner's account, chat path, 2026-11-17; see below)                                                                                  |
-| 8   | `firecrawl_agent` start and poll from steps                             | **Not run**: connection ready; two chat attempts declined because the model left `maxCredits` empty. Run from spike code with an explicit cap |
-| 9   | Tavily header format; 010 OAuth for Tavily or Firecrawl                 | **Pass: OAuth, no key needed** (see below)                                                                                                    |
+| #   | Check                                                                   | Result                                                                                                                             |
+| --- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `WorkflowAgent` with the app's models                                   | **Pass with conditions**. Works through a serializable model reference; fails with a raw mock or provider instance (details below) |
+| 2   | MCP tool from a `"use step"` tool, client opened and closed in the step | **Pass** (fake MCP server, 2026-11-17; real Tavily through the owner's OAuth source, 2026-11-19)                                   |
+| 3   | `needsApproval` suspends and resumes exactly once                       | **Pass**                                                                                                                           |
+| 4   | Forced restart doesn't repeat a completed step                          | **Pass** (Local World and Postgres World)                                                                                          |
+| 5   | Local World in tests; Postgres World against a real Postgres            | **Pass** (with the version workarounds below)                                                                                      |
+| 6   | Tavily `readOnlyHint`                                                   | **Already answered** 2026-11-15 (research R1, R2): yes                                                                             |
+| 7   | `tavily_research` returns within the call, with page addresses          | **Pass** (owner's account, chat path, 2026-11-17; see below)                                                                       |
+| 8   | `firecrawl_agent` start and poll from steps                             | **Pass** (2026-11-19): started with `maxCredits: 50` from a step, polled from steps across a durable `sleep`, completed            |
+| 9   | Tavily header format; 010 OAuth for Tavily or Firecrawl                 | **Pass: OAuth, no key needed** (see below)                                                                                         |
 
 ### Check 1: WorkflowAgent and models (Pass with conditions)
 
@@ -88,7 +88,8 @@ Test: `agent.integration.test.ts` › "check 2".
 - The MCP client is created and closed within the step, so nothing non-serializable crosses a step boundary.
 - `lib/server/mcp/client.ts` imports `server-only`. It loaded inside the step in this test harness. In Next.js it relies on the `react-server` condition, so check that again under `withWorkflow`.
 - **Real Tavily: pending owner key.** The same step with a Tavily `tool_sources` row (encrypted auth header) has not been run.
-- This check is **provisionally passing**: the mechanism is proven and only the real-key run remains.
+- ~~This check is **provisionally passing**: the mechanism is proven and only the real-key run remains.~~
+- **Live run (2026-11-19): Pass.** See "Checks 2 and 8, live" below.
 
 ### Check 3: `needsApproval` (Pass)
 
@@ -168,6 +169,34 @@ chat path rather than a workflow step.
   shown to the owner and fingerprinted (001/010), but research runs add untrusted text;
   the planted-instruction row should cover tool descriptions too.
 
+## Checks 2 and 8, live (2026-11-19)
+
+These ran from spike code on a new throwaway branch, `spike/007-checks-2-8`. The four
+packages were reinstalled at the same pins, which the owner approved again on 2026-11-19.
+`ai` resolves to a single copy, 7.0.162, since #107, so the earlier resolve hook and the
+`@vercel/queue` alias are no longer needed (`SPIKE_NO_QUEUE_ALIAS=1`).
+
+- **Setup:** the owner's local dev database, with the "Research Spike" persona's Tavily and
+  Firecrawl sources (010 OAuth). Workflow arguments carry ids only (owner, source). Each
+  step opens the source with `openSourceClient()`, which also refreshes the token, calls
+  one tool with `callToolWithTimeout()`, and closes the client in `finally`.
+- **Check 2: Pass.** One `tavily_search` (3 results), run from a step, returned 3 page
+  addresses; the run completed.
+- **Check 8: Pass.**
+  - One step called `firecrawl_agent` with `maxCredits: 50`, `effort: low` and one public
+    page with `strictConstrainToURLs`. It returned a job id at once.
+  - The workflow then slept 10 s (a durable `sleep`), and a second step called
+    `firecrawl_agent_status({ id })`, which answered `completed`. Total about 12 s.
+  - Starting and polling from separate steps works, so no step waits on a long job.
+  - **Note:** `firecrawl_agent` defaults to 2,500 credits when `maxCredits` is omitted, so
+    007 must always set it.
+  - `firecrawl_agent_status` is marked `readOnlyHint: true`.
+- **Tokens stay out of the event log.** A scan decrypted the four OAuth tokens (two access,
+  two refresh) in memory and searched all 28 Local World files, raw, base64-decoded and
+  gunzipped. 0 files contained a token. A positive control (a page address from check 2's
+  result) was found in 6 files, so the scan works. This supports the plan's rule of passing
+  ids, not clients or credentials, into workflows (003 RR6, the 007 credentials row).
+
 ## Status (2026-11-17)
 
 - The spike code stayed on the throwaway branch `spike/007-workflow`; only this file lands
@@ -176,12 +205,12 @@ chat path rather than a workflow step.
 - 007 is paused by the owner's sequencing (#104, roadmap 1.21.0): Rooms (002) comes
   first. Resume from conditions 3 and 4 below.
 
-## Recommendation: **GO, with conditions** (provisional on check 2's real-key run)
+## Recommendation: **GO, with conditions** (check 2 confirmed live on 2026-11-19)
 
 Per the tasks.md rule (no-go if 1, 2, 4 or 5 fails):
 
 - Checks 1, 3, 4 and 5 passed when run.
-- Check 2 is mechanism-proven with the fake MCP server and **pending only the owner's Tavily key**. It counts as **provisionally passing**.
+- Check 2 passed with the fake MCP server and, on 2026-11-19, against real Tavily through the owner's OAuth source. Check 8 passed on 2026-11-19.
 - Check 1 passes only with the model-reference pattern.
 - Checks 1 and 5 pass only with the dependency versions aligned. Both alignments are package upgrades that need the owner's approval.
 
@@ -192,7 +221,7 @@ Conditions before T003 / PR2:
 1. **Align `ai`** to the exact version `@ai-sdk/workflow` depends on (today `7.0.162`), with matching `@ai-sdk/*` packages, so there is one copy. **Approved by the owner 2026-11-17; done in #107** (`ai` 7.0.162, `@ai-sdk/mcp` 2.0.90, `@ai-sdk/openai-compatible` 3.0.84, `@ai-sdk/react` 4.0.166, pinned exact).
 2. **Upgrade `@vercel/queue` to 0.10.x** (the Worlds' version) and re-test ingestion. **Approved 2026-11-17; done in #107** (0.10.0; `send` and `handleCallback` keep compatible signatures; integration and e2e suites pass).
 3. **Never pass a provider instance (or a raw mock) to `WorkflowAgent`.** Use a serializable model reference resolved by `getChatModel()` in the model step (1b). Add a threat-model row: "provider credentials in the workflow event log". Test it with the event-log grep, and do a removal check that passes an instance and sees the key appear.
-4. Run check 2 against real Tavily (through the owner's OAuth connection, now available) and check 8 from steps with an explicit credit cap. Checks 7 and 9 passed on 2026-11-17.
+4. ~~Run check 2 against real Tavily (through the owner's OAuth connection, now available) and check 8 from steps with an explicit credit cap.~~ **Done 2026-11-19:** both pass (see "Checks 2 and 8, live"). Checks 7 and 9 passed on 2026-11-17.
 
 ## Notes for later tasks
 
