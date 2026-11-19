@@ -94,8 +94,8 @@ export async function beginRun(runId: string): Promise<
     });
     return { skip: true };
   }
-  if (!(await repo.setRunStatus(db, ownerId, runId, ["queued"], "running")))
-    return { skip: true };
+  // Everything that can fail runs before the claim: a failed attempt leaves the run
+  // queued, so the engine's retry begins it, and the workflow fails it if retries run out.
   const source = await getToolSource(db, ownerId, tool.toolSourceId);
   let inputSchema: unknown = {
     type: "object",
@@ -121,6 +121,8 @@ export async function beginRun(runId: string): Promise<
     persona.chatModel,
     (await workspaceRow(db, ownerId))?.defaultChatModel,
   );
+  if (!(await repo.setRunStatus(db, ownerId, runId, ["queued"], "running")))
+    return { skip: true };
   return {
     personaId,
     question: row.research.question,

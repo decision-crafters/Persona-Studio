@@ -22,7 +22,18 @@ import {
  */
 export async function researchWorkflow(runId: string) {
   "use workflow";
-  const begun = await beginRunDurable(runId);
+  let begun: Awaited<ReturnType<typeof beginRunDurable>>;
+  try {
+    begun = await beginRunDurable(runId);
+  } catch (e) {
+    // Retries are spent (a source that needs signing in again, for example): end the
+    // run with the reason instead of leaving it queued.
+    await failRunDurable(
+      runId,
+      e instanceof Error ? e.message : "The research run couldn't start.",
+    );
+    return { status: "failed" as const };
+  }
   if ("skip" in begun) return { skipped: true };
   const agent = new WorkflowAgent({
     model: new ModelRef(begun.modelId),
