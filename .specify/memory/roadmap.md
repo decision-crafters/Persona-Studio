@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.25.1 → 1.25.2
+Bump rationale: PATCH. A status transition (007 implemented → verified); no scope or
+decision change.
+
+Changes this revision:
+  - 007: implemented → verified (owner, 2026-11-21), after verify-readiness found the
+    record consistent and the debrief's findings F1–F5 were resolved (#159, #160, #161).
+    003 and 008 no longer wait on 007.
+
+Specs affected: 007 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.25.1 (2026-11-21). Before that:
 Version change: 1.25.0 → 1.25.1
 Bump rationale: PATCH. Clarifying notes from the 007 debrief (F3, F5; owner decisions
 2026-11-21); no status, scope or decision change.
@@ -1761,7 +1774,7 @@ contested proposals already under discussion, in approval order.
 
 ### Research and writing
 
-### 007 — Research runs [status: implemented]
+### 007 — Research runs [status: verified]
 
 - **Description:** A persona researches one question with web search and page-reading
   tools over several steps and returns a cited research brief.
@@ -1817,6 +1830,13 @@ contested proposals already under discussion, in approval order.
   (#160); F3, SC-002 amended to the by-construction guarantee (owner); F5, approval pauses
   are first delivered by 003 (owner; note on C-10). Next: verify-readiness, then the
   owner's verified call.
+  **Verified 2026-11-21** (owner decision): verify-readiness consistent (74/74 tasks, 001
+  satisfied, no diagnostics) after #161; evidence: the debrief with F1–F5 resolved, unit,
+  integration, workflow and e2e tests (including V11), threat rows RR1–RR12 closed with
+  removal checks, V1–V12 passing live or in automated tests (`checklists/validation.md`),
+  and the owner's Q14 reviews on #133, #145, #154 and #155. Not tried live: saving a brief
+  to Drive (automated tests only). Follow-up: a page read by the fallback reader titles it
+  from its first heading, without the site's name.
 
 ### 008 — Book writing [status: specced]
 
@@ -2022,4 +2042,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.25.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.25.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
