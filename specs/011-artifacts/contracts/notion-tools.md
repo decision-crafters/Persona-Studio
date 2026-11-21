@@ -19,6 +19,7 @@ A `tool_sources` row is recognized as a Notion source when its discovered `tools
 ## Pre-call safety checks (C-11, DR10 pattern)
 
 Before `prepareNotionExport` or `confirmNotionExport`:
+
 1. `toolSource` belongs to `(ownerId, personaId)` (or `ownerId` if workspace-scoped per Clarification 3) and `enabled === true`.
 2. `notion-create-pages` exists on the source, `drifted === false`, and `permission !== "off"` (`approval` only — write tools cannot be `auto` in `lib/server/mcp/policy.ts`).
 3. Live fingerprint / connection health is verified when opening the client; `SignInNeededError` maps to `sign_in_needed` ("Sign in again in the Tools tab").

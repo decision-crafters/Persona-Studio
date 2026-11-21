@@ -20,14 +20,14 @@ description: "Tasks for 011 artifacts"
 
 **PR slices**, each with CI green:
 
-| PR | Contents | Review |
-| --- | --- | --- |
-| PR1 | Setup, schema & migration (`00xx_artifacts.sql`), diff helper, repo, rate-limit action, Blob path helpers | normal |
-| PR2 | US1 & US3 & US2 non-tool versioning: list/filter, viewer + preserved citations, compare/restore/upload/edit, download route, real deletion + `deletePersonaRow` cascade | normal |
-| PR3 | US2 persona proposals (`propose_artifact`, `propose_artifact_revision`, `decideArtifactProposal`, `policy.ts` / `turn-core.ts`, `ArtifactProposalCard`) | **`[Q14 review]`** (approval & tool execution) |
-| PR4 | US4 007 brief linking (`saveResearchBriefAsArtifact`), chat reply save (`saveReplyAsArtifact`), `run-view.tsx` button, 008 chapter hook verification | normal |
-| PR5 | US5 Save to Notion: fake Notion MCP mode, `notion-recognize.ts`, `notion-client.ts`, `notion-export.ts`, `SaveToNotionDialog` | **`[Q14 review]`** (write-tool confirmation / proposal path) |
-| PR6 | Threat rows `AR1`–`AR8` + removal checks, `quickstart.md` A1–A8 / L1–L4 validation, docs & roadmap restatus | normal |
+| PR  | Contents                                                                                                                                                                | Review                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| PR1 | Setup, schema & migration (`00xx_artifacts.sql`), diff helper, repo, rate-limit action, Blob path helpers                                                               | normal                                                       |
+| PR2 | US1 & US3 & US2 non-tool versioning: list/filter, viewer + preserved citations, compare/restore/upload/edit, download route, real deletion + `deletePersonaRow` cascade | normal                                                       |
+| PR3 | US2 persona proposals (`propose_artifact`, `propose_artifact_revision`, `decideArtifactProposal`, `policy.ts` / `turn-core.ts`, `ArtifactProposalCard`)                 | **`[Q14 review]`** (approval & tool execution)               |
+| PR4 | US4 007 brief linking (`saveResearchBriefAsArtifact`), chat reply save (`saveReplyAsArtifact`), `run-view.tsx` button, 008 chapter hook verification                    | normal                                                       |
+| PR5 | US5 Save to Notion: fake Notion MCP mode, `notion-recognize.ts`, `notion-client.ts`, `notion-export.ts`, `SaveToNotionDialog`                                           | **`[Q14 review]`** (write-tool confirmation / proposal path) |
+| PR6 | Threat rows `AR1`–`AR8` + removal checks, `quickstart.md` A1–A8 / L1–L4 validation, docs & roadmap restatus                                                             | normal                                                       |
 
 ## Format: `[ID] [P?] [Story] Description`
 

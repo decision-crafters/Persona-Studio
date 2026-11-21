@@ -4,11 +4,7 @@
  */
 
 export type ArtifactType =
-  | "markdown"
-  | "pdf"
-  | "write_tool_file"
-  | "research_brief"
-  | "book_chapter";
+  "markdown" | "pdf" | "write_tool_file" | "research_brief" | "book_chapter";
 
 export type ArtifactVersionOrigin =
   | "persona_proposal"
@@ -126,7 +122,8 @@ export type ArtifactNotionExportSummaryDTO = {
   artifactVersion: number | null;
   title: string;
   parentTitle: string;
-  status: "proposed" | "prepared" | "creating" | "created" | "failed" | "declined";
+  status:
+    "proposed" | "prepared" | "creating" | "created" | "failed" | "declined";
   createdPageUrl?: string;
   error?: string;
   createdAt: string;
