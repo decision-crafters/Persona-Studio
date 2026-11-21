@@ -11,13 +11,13 @@ Changes this revision:
     (agentskills.io), attach them to personas, and scripts run in a hosted, isolated
     sandbox started from the web app. Conformance with the Agent Skills specification
     is in scope (owner, 2026-11-21).
-  - Open Questions Q18–Q21 added (sandbox provider; whether output files are 011
-    artifacts; network access in v1; whether skills can call persona tools).
+  - Open Questions Q18–Q22 added (sandbox provider; whether output files are 011
+    artifacts; network access in v1; whether skills can call persona tools; who drives a skill run).
   - Sequencing note: 013 is now assigned; it is not inserted into the private-phase
     order. R15 still has no spec number.
 
 Specs affected: 013 (new roadmap entry); R15 (numbering note only)
-Open questions added/resolved: Q18, Q19, Q20, Q21 added
+Open questions added/resolved: Q18, Q19, Q20, Q21, Q22 added
 
 Previous revisions: 1.25.2 (2026-11-21). Before that:
 Version change: 1.25.1 → 1.25.2
@@ -2111,6 +2111,15 @@ approves another proposal (R15 still has no number), in approval order.
   v1 ships with that optional path, or with no network at all.
 - **Q21** — May a running skill call the persona's existing tools (search, Drive, and
   so on), or only return output for the persona to use afterwards?
+- **Q22** — Who drives a skill run (013)? Option A: Persona Studio drives it. The persona's
+  own model loop stays in the app, and the sandbox only executes commands and returns output
+  and files, so approvals (C-11), citations, memory, cost limits and the audit trail stay in
+  one place, and no model key enters the sandbox. Option B: a coding-agent harness (for
+  example opencode) runs inside the sandbox and is handed the task; it already handles
+  skills and scripts well, but it brings its own model loop, tool calls and model key,
+  outside the app's approval cards and audit trail. Lean (Openpersona, 2026-11-21): A
+  first, with a harness as an optional backend to evaluate later; a research question for
+  the 013 spec, awaiting owner.
 
 ## Cross-Cutting Notes
 
