@@ -250,7 +250,7 @@ A single Next.js app at the repo root:
   - an `addUrlSource()` error (for example a refused workspace host) is returned unchanged, and the proposal stays `proposed`;
   - reject is terminal and never re-proposed;
   - no bulk action exists (FR-008)
-- [ ] T042 _(Changed in PR5: the e2e runs on the production build, which never uses the test page fetcher, so its runs cite no pages and propose nothing. Proposals are covered by the integration test; V4 is checked live once the Q14 review passes.)_ [P] [US2] Extend `tests/e2e/research.spec.ts`: approve one source and reject another. Only the approved page appears under Knowledge, and the rejected one shows as rejected (V4)
+- [x] T042 _(Changed in PR5: the e2e runs on the production build, which never uses the test page fetcher, so its runs cite no pages and propose nothing. Proposals are covered by the integration test; V4 is checked live once the Q14 review passes.; covered by research-proposals.test.ts, and V4 passed live on 2026-11-21, #151.)_ [P] [US2] Extend `tests/e2e/research.spec.ts`: approve one source and reject another. Only the approved page appears under Knowledge, and the rejected one shows as rejected (V4)
 
 ### Implementation
 
@@ -348,7 +348,7 @@ A single Next.js app at the repo root:
 
   Then run `pnpm db:generate` for an additive `drizzle/NNNN_research_finder.sql`, with the journal tag in sync
 
-- [ ] T070 [P] [US5] Implement `extractSuggestedUrls()` in `lib/server/runs/research/finder.ts`, reusing `url.ts` normalization and `assertPublicHttpsUrl` (passes T064)
+- [x] T070 _(Done in US5b, in finder.ts. Private and internal addresses are dropped by their text; reading a page still checks the resolved address.)_ [P] [US5] Implement `extractSuggestedUrls()` in `lib/server/runs/research/finder.ts`, reusing `url.ts` normalization and `assertPublicHttpsUrl` (passes T064)
 - [x] T071 _(Done: the reader in US5a; `findSourcesStep` and `pollFinderStep` in US5b, polled from `workflow.ts` with durable sleeps of 5, 10, 20 then 30 s; the suggestions go to the agent as a second, untrusted message. Fingerprints for the finder grant: migration 0017.)_ [US5] Implement the `findSources` step in `lib/server/runs/research/steps.ts` and call it from `workflow.ts` after `beginRun`:
   - the claim, the MCP call and the async polling with a durable sleep;
   - the suggested URLs go into the agent's first message as untrusted "suggested pages";
@@ -364,11 +364,11 @@ A single Next.js app at the repo root:
 ## Phase 8: Polish & Cross-Cutting Concerns (PR8, except where noted)
 
 - [x] T074 _(Done: `briefContent` in `lib/server/drive/documents.ts` builds the question as a heading, the brief and its sources; the run page's Save to Drive button opens 006's dialog with a `brief` origin; a brief that found nothing can't be saved. Tests: `tests/integration/research-brief-drive.test.ts`.)_ [US1] Save a brief to Google Drive (roadmap 1.24.0; owner, 2026-11-19): turn on 006's Save to Drive for `origin: 'brief'` in `lib/server/drive/documents.ts` (it refuses briefs today with "comes with research runs (007)"). The document is the brief with its numbered sources; saving is a write behind the approval card (C-11). Tests first: the brief document's content, owner-only access, and the card. Saving to Notion is 011's
-- [ ] T057 Confirm `tests/integration/route-sweep.test.ts` discovers every new action in `lib/server/actions/research.ts` and the stream route, and that each is owner-only. Extend the sweep if it misses one (every PR that adds an action)
-- [ ] T058 [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source headers and credentials never appear in research DTOs, steps, snapshots, logs or model messages (constitution V)
-- [ ] T059 [P] Add a "Research runs" section to `README.md` and `docs/deploy.md`: Tavily as a tool source, limits and defaults, the Worlds per environment, no new required secret. Add a Tavily example to `docs/connecting-mcp-servers.md`
-- [ ] T060 Record quickstart V1–V12 in `specs/007-research-runs/checklists/validation.md`, with evidence per row
-- [ ] T061 Add the 007 rows RR1–RR10 to `specs/009-security-hardening/threat-model.md`:
+- [x] T057 _(Done in PR8: the sweep discovers every action file; it now also asserts all seven research actions are swept and refused. The stream route was not built.)_ Confirm `tests/integration/route-sweep.test.ts` discovers every new action in `lib/server/actions/research.ts` and the stream route, and that each is owner-only. Extend the sweep if it misses one (every PR that adds an action)
+- [x] T058 _(Done in PR8: a run that searches, reads with the built-in reader and the fallback reader, notes, is refused, and is listed and opened carries no token in views, rows, snapshots, errors or logs; the engine's event log is scanned by the RR12 workflow test.)_ [P] Extend `tests/integration/secrets-sweep.test.ts`: tool-source headers and credentials never appear in research DTOs, steps, snapshots, logs or model messages (constitution V)
+- [x] T059 _(Done in PR8: README "Research runs" (moved out of Coming soon) and docs/deploy.md "Search tools, limits and defaults"; the Tavily and Firecrawl walkthroughs were added in #139.)_ [P] Add a "Research runs" section to `README.md` and `docs/deploy.md`: Tavily as a tool source, limits and defaults, the Worlds per environment, no new required secret. Add a Tavily example to `docs/connecting-mcp-servers.md`
+- [x] T060 _(Done in PR8: V1–V5, V7 and V8 passed live; V6, V9 and V10 pass in automated tests; V11 and V12 pass in automated tests and wait for the finder and reader grant reviews to run live.)_ Record quickstart V1–V12 in `specs/007-research-runs/checklists/validation.md`, with evidence per row
+- [x] T061 _(Done in PR8: RR1–RR12, all closed, each with a removal check in 009's reviews/removal-checks.md; `pnpm threat-model:status` exits 0.)_ Add the 007 rows RR1–RR10 to `specs/009-security-hardening/threat-model.md`:
   - RR1 budget overrun;
   - RR2 planted instructions in pages;
   - RR3 SSRF through `read_page`;

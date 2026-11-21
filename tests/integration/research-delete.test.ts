@@ -35,6 +35,7 @@ import {
 } from "@/lib/server/runs/research/history";
 import { decideSourceProposal } from "@/lib/server/runs/research/proposals";
 import { deletePersona } from "@/lib/server/persona-delete";
+import { getResearchRunView } from "@/lib/server/runs/research/view";
 import { ok } from "@/lib/server/actions/result";
 import { FIXTURE_ORIGIN } from "@/lib/server/runs/research/test-fetcher";
 import { startFakeMcpServer } from "../fake-mcp/server";
@@ -243,6 +244,14 @@ describe("research history and deletion", () => {
       await deleteResearchRun(db, other, { runId, confirm: true }),
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await getResearchRun(db, ownerId, runId)).not.toBeNull();
+  });
+
+  it("another owner can't open a run (RR6)", async () => {
+    const p = await scout();
+    const runId = await run(p, "When was the lamp relit?");
+    const other = await seedUser("Snoop");
+    expect(await getResearchRunView(db, other, runId)).toBeNull();
+    expect(await getResearchRunView(db, ownerId, runId)).not.toBeNull();
   });
 
   it("deleting a persona removes its research snapshots too (US3-2)", async () => {
