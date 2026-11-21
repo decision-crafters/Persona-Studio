@@ -31,6 +31,7 @@ import {
   resolveTurnModel,
   turnError,
 } from "./turn-prep";
+import { requestSignal } from "../request-signal";
 
 /**
  * POST /api/chat pipeline (T057, T083; contracts/chat-stream.md steps 1–10).
@@ -140,7 +141,9 @@ export async function handleChat(
 ): Promise<Response> {
   const parsed = await parseChatRequest(request);
   if (!parsed.ok) return parsed.response;
-  const r = await runChatTurn(deps, parsed.input, { signal: request.signal });
+  const r = await runChatTurn(deps, parsed.input, {
+    signal: requestSignal(request),
+  });
   if (!r.ok)
     return r.retryAfterSeconds === undefined
       ? err(r.status, r.code, r.message)
