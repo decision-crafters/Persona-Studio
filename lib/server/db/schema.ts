@@ -189,6 +189,8 @@ export const scheduleTargetKind = pgEnum("schedule_target_kind", [
 export const scheduleMode = pgEnum("schedule_mode", ["recurring", "goal"]);
 export const schedulePausedReason = pgEnum("schedule_paused_reason", [
   "failures",
+  /** 003: a room schedule whose room was deleted. */
+  "target_missing",
 ]);
 export const scheduleGoalOutcome = pgEnum("schedule_goal_outcome", [
   "met",
@@ -220,6 +222,8 @@ export const scheduledRunReason = pgEnum("scheduled_run_reason", [
   "model_error",
   "deadline_passed",
   "schedule_deleted",
+  /** 003: the target room already had an active run or round. */
+  "room_busy",
 ]);
 export const scheduledRunDelivery = pgEnum("scheduled_run_delivery", [
   "none",
@@ -583,6 +587,8 @@ export const rooms = pgTable(
     ),
     /** The running round, if any: one at a time (FR-008), set and cleared conditionally. */
     activeRoundId: text("active_round_id"),
+    /** 003: the room's active run, if any; set and cleared conditionally (FR-003). */
+    activeRunId: text("active_run_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     lastActivityAt: ts("last_activity_at").notNull().defaultNow(),
@@ -638,10 +644,16 @@ export const roomRounds = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     status: roomRoundStatus("status").notNull().default("running"),
+    /** 003: the run this round belongs to (null for an owner's round), and its position. */
+    runId: text("run_id").references(() => runs.id, { onDelete: "set null" }),
+    runPosition: integer("run_position"),
     createdAt: createdAt(),
     finishedAt: ts("finished_at"),
   },
-  (t) => [index("room_rounds_room_idx").on(t.roomId, t.createdAt)],
+  (t) => [
+    index("room_rounds_room_idx").on(t.roomId, t.createdAt),
+    index("room_rounds_run_idx").on(t.runId),
+  ],
 );
 
 export type RoomPosition = {
@@ -996,8 +1008,10 @@ export const personaSchedules = pgTable(
     personaId: text("persona_id").references(() => personas.id, {
       onDelete: "cascade",
     }),
-    /** Reserved for rooms (R7); no foreign key until rooms exist. */
-    roomId: text("room_id"),
+    /** A room target (003); a schedule left without its room pauses (`target_missing`). */
+    roomId: text("room_id").references(() => rooms.id, {
+      onDelete: "set null",
+    }),
     name: text("name").notNull(),
     instructions: text("instructions").notNull(),
     cadence: jsonb("cadence").$type<ScheduleCadence>().notNull(),
@@ -1033,8 +1047,10 @@ export const personaSchedules = pgTable(
     index("persona_schedules_due_idx").on(t.ownerId, t.enabled, t.nextRunAt),
     check(
       "persona_schedules_target",
+      // 003: a room target's room may be deleted (room_id set null); the schedule then
+      // pauses with `target_missing` instead of blocking the room's deletion.
       sql`(${t.targetKind} = 'persona' and ${t.personaId} is not null and ${t.roomId} is null)
-        or (${t.targetKind} = 'room' and ${t.roomId} is not null and ${t.personaId} is null)`,
+        or (${t.targetKind} = 'room' and ${t.personaId} is null)`,
     ),
     check(
       "persona_schedules_text_len",
@@ -1088,7 +1104,14 @@ export const scheduledRuns = pgTable(
     }),
     /** Copied when claimed, so history still reads well after the schedule is deleted. */
     scheduleName: text("schedule_name").notNull(),
-    personaId: personaId(),
+    /** The persona target; null for a room target (003). */
+    personaId: text("persona_id").references(() => personas.id, {
+      onDelete: "cascade",
+    }),
+    /** 003: the room target; set null so history survives a deleted room. */
+    roomId: text("room_id").references(() => rooms.id, {
+      onDelete: "set null",
+    }),
     /** The scheduled UTC instant (ISO), or `manual:{id}` for Run now. */
     occurrence: text("occurrence").notNull(),
     runNumber: integer("run_number").notNull(),
@@ -1117,6 +1140,11 @@ export const scheduledRuns = pgTable(
     uniqueIndex("scheduled_runs_conversation_uq").on(t.conversationId),
     index("scheduled_runs_owner_status_idx").on(t.ownerId, t.status),
     index("scheduled_runs_schedule_idx").on(t.scheduleId, t.scheduledFor),
+    // 003: at most one target (a deleted room leaves neither, and the history stays).
+    check(
+      "scheduled_runs_one_target",
+      sql`not (${t.personaId} is not null and ${t.roomId} is not null)`,
+    ),
     check(
       "scheduled_runs_reason",
       sql`${t.status} not in ('skipped', 'expired', 'cancelled') or ${t.reason} is not null`,
@@ -1389,10 +1417,12 @@ export const driveDocumentCreations = pgTable(
 );
 
 // --- Runs (007 research runs; 003 adds kinds) ---
-export const runKind = pgEnum("run_kind", ["research"]);
+export const runKind = pgEnum("run_kind", ["research", "room"]);
 export const runStatus = pgEnum("run_status", [
   "queued",
   "running",
+  /** 003: a room run paused for a tool approval (research R4). */
+  "awaiting_approval",
   "complete",
   "stopped",
   "failed",
@@ -1453,6 +1483,81 @@ export const runs = pgTable(
     check(
       "runs_research_has_persona",
       sql`${t.kind} <> 'research' or ${t.personaId} is not null`,
+    ),
+  ],
+);
+
+// --- 003 room runs ---
+export const roomRunStartKind = pgEnum("room_run_start_kind", [
+  "manual",
+  "schedule",
+]);
+export const roomRunEndReason = pgEnum("room_run_end_reason", [
+  "goal_met",
+  "round_limit",
+  "time_limit",
+  "token_limit",
+  "stopped",
+  "expired",
+  "failed",
+  "too_few_members",
+  "rooms_off",
+]);
+
+/**
+ * One per room run (003 data-model.md): a room working on a goal without the owner.
+ * The status, workflow id and stop flag are on the shared `runs` row (kind 'room'); this
+ * child row holds the goal, limits, usage, pauses and why it ended. `ended_at` IS NULL
+ * marks the room's one active run (partial unique index, FR-003).
+ */
+export const roomRuns = pgTable(
+  "room_runs",
+  {
+    runId: text("run_id")
+      .primaryKey()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    goal: text("goal").notNull(),
+    startKind: roomRunStartKind("start_kind").notNull().default("manual"),
+    scheduledRunId: text("scheduled_run_id").references(
+      () => scheduledRuns.id,
+      { onDelete: "set null" },
+    ),
+    limits: jsonb("limits")
+      .$type<{ rounds: number; minutes: number; tokens: number }>()
+      .notNull(),
+    roundsDone: integer("rounds_done").notNull().default(0),
+    tokensUsed: integer("tokens_used").notNull().default(0),
+    /** Time the run was active; pauses for an approval or typing don't count (R7). */
+    activeMs: bigint("active_ms", { mode: "number" }).notNull().default(0),
+    /** Turns wait while the owner is typing in the room (R5). */
+    typingUntil: ts("typing_until"),
+    approvalDeadline: ts("approval_deadline"),
+    pendingToolCallId: text("pending_tool_call_id"),
+    outcomeId: text("outcome_id").references(() => roomOutcomes.id, {
+      onDelete: "set null",
+    }),
+    endReason: roomRunEndReason("end_reason"),
+    endedAt: ts("ended_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("room_runs_owner_room_created_idx").on(
+      t.ownerId,
+      t.roomId,
+      t.createdAt.desc(),
+    ),
+    uniqueIndex("room_runs_one_active_uq")
+      .on(t.roomId)
+      .where(sql`${t.endedAt} IS NULL`),
+    check("room_runs_goal_len", sql`char_length(${t.goal}) BETWEEN 1 AND 1000`),
+    check(
+      "room_runs_end_reason",
+      sql`(${t.endReason} IS NULL) = (${t.endedAt} IS NULL)`,
     ),
   ],
 );

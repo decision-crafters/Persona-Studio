@@ -54,7 +54,7 @@ description: "Tasks for 003 room runs"
 
 ## Phase 1: Foundational — schema, repos, pure rules (PR1)
 
-- [ ] T001 Write `tests/integration/room-runs-repo.test.ts`. Assert that:
+- [x] T001 _(Done in PR1.)_ Write `tests/integration/room-runs-repo.test.ts`. Assert that:
   - a run row is created with defaults;
   - the partial unique index allows one non-ended run per room;
   - `end_reason` is required exactly when the run has ended;
@@ -64,7 +64,7 @@ description: "Tasks for 003 room runs"
 
   It must fail before T003.
 
-- [ ] T002 [P] Write `tests/unit/room-run-limits.test.ts` and `tests/unit/room-run-plan.test.ts`:
+- [x] T002 _(Done in PR1.)_ [P] Write `tests/unit/room-run-limits.test.ts` and `tests/unit/room-run-plan.test.ts`:
   - **limits:** defaults (6 rounds, 30 min, 200,000 tokens); bounds (rounds 1–20, minutes
     5–120, tokens 20,000–1,000,000);
   - **`nextStep`:** ends on round, time or token limit, fewer than 2 members, stop, or every
@@ -72,7 +72,7 @@ description: "Tasks for 003 room runs"
   - **round plan:** position 1 is independent with non-facilitator slots concurrent; later
     positions are discuss rounds in member order; the facilitator is first and last; only
     the facilitator's closing slot is offered `report_goal_met`.
-- [ ] T003 Edit `lib/server/db/schema.ts` and generate migration `00xx_room_runs`. Name the file
+- [x] T003 _(Done in PR1: `drizzle/0018_room_runs.sql`; checked on Postgres 14.24 (all 19 migrations in one transaction; pgvector stood in by `real[]`, as the local server lacks it). Adjustments in data-model.md.)_ Edit `lib/server/db/schema.ts` and generate migration `00xx_room_runs`. Name the file
       and keep the journal tag in sync. The migration:
   - adds `room_runs` (data-model.md), with the enums `room_run_status`,
     `room_run_start_kind` and `room_run_end_reason`;
@@ -84,12 +84,12 @@ description: "Tasks for 003 room runs"
 
   Check the migration against Postgres 14, as for 0010.
 
-- [ ] T004 Implement `lib/server/repos/room-runs.ts`: create, get, list (paged), the
+- [x] T004 _(Done in PR1, plus `deleteRoomRunsForRoom`, called by `deleteRoom`.)_ Implement `lib/server/repos/room-runs.ts`: create, get, list (paged), the
       conditional status transitions, set and clear active run, typing, usage accounting.
       `ownerId` first in every function. Passes T001.
-- [ ] T005 [P] Implement `lib/server/rooms/runs/limits.ts` and `lib/server/rooms/runs/plan.ts`
+- [x] T005 _(Done in PR1.)_ [P] Implement `lib/server/rooms/runs/limits.ts` and `lib/server/rooms/runs/plan.ts`
       (pure). Passes T002.
-- [ ] T006 Write `tests/integration/room-runs-scoping.test.ts` (RN5). Another owner can't:
+- [ ] T006 _(Repo part done in PR1; the actions, stream route and route-sweep part come with PR2.)_ Write `tests/integration/room-runs-scoping.test.ts` (RN5). Another owner can't:
   - start, stop or list runs;
   - send typing pings;
   - read the stream;

@@ -156,7 +156,8 @@ export async function getResearchRunView(
     personaId: run.personaId!,
     question: research.question,
     scopeNote: research.scopeNote,
-    status: run.status,
+    // Research runs never wait for an approval (that status is a room run's, 003).
+    status: run.status === "awaiting_approval" ? "running" : run.status,
     error: run.error,
     stopRequested: run.stopRequested,
     stopRequestedAt: run.stopRequestedAt?.toISOString() ?? null,

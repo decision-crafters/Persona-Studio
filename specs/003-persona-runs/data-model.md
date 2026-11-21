@@ -16,6 +16,24 @@ the times are on `runs`. The rest is the room-specific child table, **`room_runs
 `run_id` (1:1, like 007's `research_runs`). `end_reason` stays on `room_runs`, because the
 `runs` terminal states (complete, stopped, failed) are coarser than 003's end reasons.
 
+**Built in PR1 (2026-11-21, migration `0018_room_runs`), with these adjustments:**
+
+- `status`, `workflow_run_id` and `stop_requested` are on `runs` (above), not repeated on
+  `room_runs`; `run_status` gains `awaiting_approval`, and an ended run's shared status is
+  `complete` (goal met or a limit), `stopped` (stop, too few members, Rooms off) or
+  `failed` (failed, expired).
+- `room_runs` is keyed by `run_id` and adds `ended_at`. **One active run per room** is the
+  partial unique index on `room_id` where `ended_at IS NULL` (status lives on another
+  table), and the check is "`end_reason` is set exactly when `ended_at` is".
+- `scheduled_runs` allows **at most one** target, not exactly one: its room key is
+  `on delete set null`, so a deleted room leaves the run's history with neither.
+- `persona_schedules`' target check now lets a room target lose its room (`room_id` null),
+  so deleting the room isn't blocked; the schedule then pauses with `target_missing`.
+- Deleting a room deletes its runs' shared `runs` rows first (`deleteRoomRunsForRoom`),
+  since they have no room key to cascade.
+
+The table below is the original design; read it with the adjustments above.
+
 ## New table: `room_runs`
 
 | Column                                               | Type                                                                                                                        | Notes                                          |
