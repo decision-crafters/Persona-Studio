@@ -1437,6 +1437,8 @@ export const runs = pgTable(
     /** The engine's run id: used to stream and cancel; never sent to the client. */
     workflowRunId: text("workflow_run_id").unique(),
     stopRequested: boolean("stop_requested").notNull().default(false),
+    /** When Stop was first pressed; 60 s later an unstopped run is cancelled (R9). */
+    stopRequestedAt: ts("stop_requested_at"),
     error: text("error"),
     createdAt: createdAt(),
     startedAt: ts("started_at"),

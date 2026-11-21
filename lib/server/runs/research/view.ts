@@ -39,6 +39,8 @@ export type ResearchRunView = {
   status: RunStatus;
   error: string | null;
   stopRequested: boolean;
+  /** When Stop was first pressed (the 60 s hard stop runs from it). */
+  stopRequestedAt: string | null;
   createdAt: string;
   finishedAt: string | null;
   searchTool: {
@@ -133,6 +135,7 @@ export async function getResearchRunView(
     status: run.status,
     error: run.error,
     stopRequested: run.stopRequested,
+    stopRequestedAt: run.stopRequestedAt?.toISOString() ?? null,
     createdAt: run.createdAt.toISOString(),
     finishedAt: run.finishedAt?.toISOString() ?? null,
     searchTool: tool

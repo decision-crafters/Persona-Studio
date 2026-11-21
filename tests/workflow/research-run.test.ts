@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { eq } from "drizzle-orm";
-import { start } from "workflow/api";
+import { getRun, start } from "workflow/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encryptSecret } from "@/lib/server/crypto";
 import { getDb } from "@/lib/server/db/client";
@@ -18,7 +18,11 @@ import {
   listResearchSteps,
   requestStop,
 } from "@/lib/server/repos/research";
-import { startResearchRun } from "@/lib/server/runs/engine";
+import {
+  HARD_STOP_AFTER_MS,
+  requestResearchStop,
+  startResearchRun,
+} from "@/lib/server/runs/engine";
 import { researchWorkflow } from "@/lib/server/runs/research/workflow";
 import { FIXTURE_ORIGIN } from "@/lib/server/runs/research/test-fetcher";
 import { startFakeMcpServer } from "../fake-mcp/server";
@@ -310,6 +314,71 @@ describe("research run workflow", () => {
       await down.close();
     }
   }, 180_000);
+
+  it("a run still going 60 s after Stop is cancelled through the engine and marked stopped (R9)", async () => {
+    // A search service that takes 20 s to answer keeps the run busy past the first Stop.
+    const slow = await startFakeMcpServer({
+      research: { results: [] },
+      callDelayMs: 20_000,
+    });
+    try {
+      const p5 = (await createPersona(db, ownerId, { name: "Slow" })).id;
+      const [source] = await db
+        .insert(toolSources)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          personaId: p5,
+          name: "Slow search",
+          url: slow.url,
+        })
+        .returning();
+      const [tool] = await db
+        .insert(tools)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          toolSourceId: source.id,
+          name: "web_search",
+          kind: "read",
+          permission: "auto",
+          annotations: { readOnlyHint: true },
+        })
+        .returning();
+      const r = await startResearchRun(db, ownerId, {
+        personaId: p5,
+        question: "When was the lamp at Cape Wren relit?",
+        searchToolId: tool.id,
+      });
+      if (!r.ok) throw new Error(r.error.message);
+      const runId = r.data.runId;
+      // Wait until the run is going (its first search is then held for 20 s).
+      for (
+        let i = 0;
+        i < 200 &&
+        (await getResearchRun(db, ownerId, runId))!.run.status !== "running";
+        i++
+      )
+        await new Promise((res) => setTimeout(res, 50));
+      await new Promise((res) => setTimeout(res, 1000));
+      expect((await requestResearchStop(db, ownerId, runId)).ok).toBe(true);
+      expect((await getResearchRun(db, ownerId, runId))!.run.status).toBe(
+        "running",
+      );
+      // A minute later (by the clock passed in), the next press cancels it.
+      const r2 = await requestResearchStop(db, ownerId, runId, {
+        now: () => new Date(Date.now() + HARD_STOP_AFTER_MS + 1000),
+      });
+      expect(r2.ok).toBe(true);
+      const row = (await getResearchRun(db, ownerId, runId))!;
+      expect(row.run.status).toBe("stopped");
+      expect(await getRun(row.run.workflowRunId!).status).toBe("cancelled");
+      const steps = await listResearchSteps(db, ownerId, runId);
+      expect(steps.at(-1)?.kind).toBe("stop");
+    } finally {
+      await slow.close();
+    }
+  }, 60_000);
 
   it("no tool-source secret reaches the workflow event log (RR12)", () => {
     const root = fileURLToPath(

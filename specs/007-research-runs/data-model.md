@@ -29,17 +29,18 @@ The generic run table. **Changed 2026-11-19 (PR1):** the research-only columns (
 grant, finder and reader tools, budgets) moved to `research_runs`, so 003's room runs can
 share this table with a new kind.
 
-| Field                                     | Type               | Rules                                                                                   |
-| ----------------------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
-| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                           |
-| `owner_id`                                | `text` NOT NULL    |                                                                                         |
-| `persona_id`                              | `text` NULL        | FK → `personas` ON DELETE CASCADE; CHECK `kind <> 'research' OR persona_id IS NOT NULL` |
-| `kind`                                    | `run_kind`         | `research` in 007 (003 adds `room`)                                                     |
-| `status`                                  | `run_status`       | see transitions                                                                         |
-| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel; never sent to the client                   |
-| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                        |
-| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                   |
-| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                             |
+| Field                                     | Type               | Rules                                                                                                  |
+| ----------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `id`                                      | `text` PK          | also the run's address: `/personas/{personaId}/research/{id}`                                          |
+| `owner_id`                                | `text` NOT NULL    |                                                                                                        |
+| `persona_id`                              | `text` NULL        | FK → `personas` ON DELETE CASCADE; CHECK `kind <> 'research' OR persona_id IS NOT NULL`                |
+| `kind`                                    | `run_kind`         | `research` in 007 (003 adds `room`)                                                                    |
+| `status`                                  | `run_status`       | see transitions                                                                                        |
+| `workflow_run_id`                         | `text` NULL UNIQUE | set by `start()`; used to stream and cancel; never sent to the client                                  |
+| `stop_requested`                          | `boolean`          | default false; set only by the owner's stop action (research R9)                                       |
+| `stop_requested_at`                       | `timestamptz`      | nullable; set on the first Stop (PR7b, migration 0015); a Stop 60 s or more later cancels the run (R9) |
+| `error`                                   | `text` NULL        | user-readable; for `tool_source_unreachable` it names the tool source                                  |
+| `created_at`, `started_at`, `finished_at` | `timestamptz`      | `started_at` / `finished_at` NULL until set                                                            |
 
 Index `(owner_id, persona_id, created_at DESC)` for the persona's research list (US3).
 

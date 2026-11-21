@@ -15,6 +15,8 @@ import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
 import { researchWorkflow } from "./research/workflow";
+import { composeBrief } from "./research/steps";
+import { logError } from "../log";
 
 /**
  * The shared run engine's entry points (007 T030, T033; reused by 003 under C-10).
@@ -163,6 +165,15 @@ export async function startResearchRun(
   return ok({ runId });
 }
 
+/** How long a stopped run may keep going before it is cancelled (research R9). */
+export const HARD_STOP_AFTER_MS = 60_000;
+
+/**
+ * Stop a research run (FR-007, research R9). The first press asks: every tool step sees
+ * the flag and the run ends itself with an incomplete brief. A press 60 s or more after
+ * the first (the run page sends one when the time is up) cancels the run through the
+ * engine, marks it stopped with a stop step, and composes the brief from its notes.
+ */
 export async function requestResearchStop(
   db: Db,
   ownerId: string,
@@ -170,30 +181,70 @@ export async function requestResearchStop(
   deps: {
     /** The engine's status for a workflow run; tests replace it. */
     workflowStatus?: (workflowRunId: string) => Promise<string>;
+    /** Cancels a workflow run through the engine; tests replace it. */
+    cancelWorkflow?: (workflowRunId: string) => Promise<void>;
+    now?: () => Date;
   } = {},
 ): Promise<ActionResult<{ runId: string }>> {
   if (!(await repo.requestStop(db, ownerId, runId)))
     return fail("not_found", "This run isn't running.");
-  // If the run's workflow has already ended without finishing the run, nothing will act
-  // on the flag: end the run now, so it never stays active (and blocks new runs) for good.
   const found = await repo.getResearchRun(db, ownerId, runId);
   const workflowRunId = found?.run.workflowRunId;
-  if (workflowRunId) {
-    const status = await (
-      deps.workflowStatus ?? ((id: string) => getRun(id).status)
-    )(workflowRunId).catch(() => null);
-    if (status && ["completed", "failed", "cancelled"].includes(status))
-      await repo.setRunStatus(
-        db,
-        ownerId,
-        runId,
-        ["queued", "running"],
-        "stopped",
-        {
-          error:
-            "The run had stopped working; it was ended when you pressed Stop.",
-        },
-      );
+  if (!found || !workflowRunId) return ok({ runId });
+  // If the run's workflow has already ended without finishing the run, nothing will act
+  // on the flag: end the run now, so it never stays active (and blocks new runs) for good.
+  const status = await (
+    deps.workflowStatus ?? ((id: string) => getRun(id).status)
+  )(workflowRunId).catch(() => null);
+  if (status && ["completed", "failed", "cancelled"].includes(status)) {
+    await repo.setRunStatus(
+      db,
+      ownerId,
+      runId,
+      ["queued", "running"],
+      "stopped",
+      {
+        error:
+          "The run had stopped working; it was ended when you pressed Stop.",
+      },
+    );
+    return ok({ runId });
+  }
+  const since = found.run.stopRequestedAt;
+  const now = (deps.now ?? (() => new Date()))();
+  if (!since || now.getTime() - since.getTime() < HARD_STOP_AFTER_MS)
+    return ok({ runId });
+  // Still going a minute after Stop: cancel it. If the engine can't cancel now, the run
+  // stays active and the next press tries again.
+  try {
+    await (
+      deps.cancelWorkflow ??
+      ((id: string) =>
+        getRun(id).cancel({ cancelReason: "Stopped by the owner (60 s)" }))
+    )(workflowRunId);
+  } catch (e) {
+    logError("research.hard-stop", e, { runId });
+    return ok({ runId });
+  }
+  if (
+    await repo.setRunStatus(
+      db,
+      ownerId,
+      runId,
+      ["queued", "running"],
+      "stopped",
+    )
+  ) {
+    await repo.upsertResearchStep(db, ownerId, {
+      id: `${runId}:stop`,
+      runId,
+      kind: "stop",
+      detail: {},
+    });
+    // The brief from the notes so far, outside the cancelled workflow.
+    await composeBrief(runId, { incomplete: true }).catch((e) =>
+      logError("research.hard-stop.brief", e, { runId }),
+    );
   }
   return ok({ runId });
 }

@@ -184,7 +184,11 @@ export async function requestStop(
 ): Promise<boolean> {
   const rows = await db
     .update(runs)
-    .set({ stopRequested: true })
+    .set({
+      stopRequested: true,
+      // The first press counts: the 60 s hard stop runs from it (research R9).
+      stopRequestedAt: sql`coalesce(${runs.stopRequestedAt}, now())`,
+    })
     .where(
       and(
         eq(runs.ownerId, ownerId),

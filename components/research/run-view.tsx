@@ -20,6 +20,8 @@ import type {
  * quote with its context and a link to the page.
  */
 const ACTIVE = new Set(["queued", "running"]);
+/** Matches HARD_STOP_AFTER_MS on the server (research R9). */
+const HARD_STOP_MS = 60_000;
 const STATUS: Record<ResearchRunView["status"], string> = {
   queued: "Starting",
   running: "Researching",
@@ -73,6 +75,24 @@ export function ResearchRunViewer({
   }, [open]);
   const [stopping, setStopping] = useState(false);
 
+  // Research R9: a run still going a minute after Stop is cancelled. The server does it
+  // on a Stop sent 60 s or more after the first, so the page sends that one itself.
+  useEffect(() => {
+    if (!active || !run.stopRequestedAt) return;
+    const due =
+      new Date(run.stopRequestedAt).getTime() +
+      HARD_STOP_MS +
+      1000 -
+      Date.now();
+    const t = setTimeout(
+      () => {
+        void stopResearchRun({ runId: run.id }).then(() => router.refresh());
+      },
+      Math.max(0, due),
+    );
+    return () => clearTimeout(t);
+  }, [active, run.id, run.stopRequestedAt, router]);
+
   useEffect(() => {
     if (!active) return;
     const t = setInterval(() => router.refresh(), 2000);
@@ -124,6 +144,12 @@ export function ResearchRunViewer({
           >
             {run.stopRequested || stopping ? "Stopping…" : "Stop"}
           </Button>
+        )}
+        {active && run.stopRequested && (
+          <p className="text-sm text-foreground">
+            The run stops after its current step. If it is still going after a
+            minute, it is cancelled.
+          </p>
         )}
       </section>
 
