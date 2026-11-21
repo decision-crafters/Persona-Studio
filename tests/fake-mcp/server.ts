@@ -77,6 +77,8 @@ export type FakeResearchOptions = {
    * normal result (`isError: false`) whose text is a JSON error with a documentation link.
    */
   searchErrorAsJson?: boolean;
+  /** The `status` in that JSON error (default 401). */
+  searchErrorStatus?: number;
 };
 
 /** Which OAuth endpoints answer with a redirect instead (010 T4 tests). */
@@ -243,7 +245,7 @@ function researchCall(
         return text(
           JSON.stringify({
             error: "Search failed",
-            status: 401,
+            status: r.searchErrorStatus ?? 401,
             detail: { error: r.searchError },
             documentation: "https://docs.example.com/search",
           }),

@@ -45,8 +45,8 @@ describe("research run workflow", () => {
   let toolId: string;
   let fake: Awaited<ReturnType<typeof startFakeMcpServer>>;
 
-  const waitForEnd = async (runId: string) => {
-    for (let i = 0; i < 300; i++) {
+  const waitForEnd = async (runId: string, tries = 300) => {
+    for (let i = 0; i < tries; i++) {
       const r = await getResearchRun(db, ownerId, runId);
       if (r && TERMINAL.includes(r.run.status)) return r;
       await new Promise((res) => setTimeout(res, 100));
@@ -262,6 +262,54 @@ describe("research run workflow", () => {
       await refusing.close();
     }
   });
+
+  it("a search service that stays down: the step retries, then the run fails with HTTP 503 (R10)", async () => {
+    const down = await startFakeMcpServer({
+      research: { results: [] },
+      callHttpStatus: 503,
+    });
+    try {
+      const p4 = (await createPersona(db, ownerId, { name: "Down" })).id;
+      const [source] = await db
+        .insert(toolSources)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          personaId: p4,
+          name: "Down search",
+          url: down.url,
+        })
+        .returning();
+      const [tool] = await db
+        .insert(tools)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          toolSourceId: source.id,
+          name: "web_search",
+          kind: "read",
+          permission: "auto",
+          annotations: { readOnlyHint: true },
+        })
+        .returning();
+      const r = await startResearchRun(db, ownerId, {
+        personaId: p4,
+        question: "When was the lamp at Cape Wren relit?",
+        searchToolId: tool.id,
+      });
+      if (!r.ok) throw new Error(r.error.message);
+      const end = await waitForEnd(r.data.runId, 1200);
+      expect(end.run.status).toBe("failed");
+      expect(end.run.error).toBe(
+        'The search tool "web_search" (Down search) is unavailable: the service answered HTTP 503',
+      );
+      // Tried once and retried 3 times; the run is charged for none of them.
+      expect(down.calls.filter((c) => c.name === "web_search")).toHaveLength(4);
+      expect(end.research.searchesUsed).toBe(0);
+    } finally {
+      await down.close();
+    }
+  }, 180_000);
 
   it("no tool-source secret reaches the workflow event log (RR12)", () => {
     const root = fileURLToPath(

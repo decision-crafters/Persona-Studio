@@ -293,20 +293,20 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T050 [P] [US4] Write `tests/integration/research-limits.test.ts`: hitting a limit writes exactly one `limit` step and sets `limit_reached`. The brief is `incomplete` and says the limit was reached, and no search or page call happens past the limit (FR-009, SC-004)
-- [ ] T051 [P] [US4] Write `tests/integration/research-failures.test.ts` with the fake MCP:
+- [x] T050 _(Done in PR7a. The brief's "incomplete" note now names the cause: the search or page limit, a stop, or a failure.)_ [P] [US4] Write `tests/integration/research-limits.test.ts`: hitting a limit writes exactly one `limit` step and sets `limit_reached`. The brief is `incomplete` and says the limit was reached, and no search or page call happens past the limit (FR-009, SC-004)
+- [x] T051 _(Done in PR7a, plus a whole-run workflow test for an outage. Changes: the message is `The search tool "<tool>" (<source>) is unavailable: <reason>`; a retried try gives its search back (refundSearch) instead of keeping the claim, so the run is charged once per search made; the MCP client doesn't expose `Retry-After`, so a 429 always waits the 30 s default.)_ [P] [US4] Write `tests/integration/research-failures.test.ts` with the fake MCP:
   - a 429 maps to `RetryableError` with `retryAfter`, defaulting to 30 s, and keeps the claim;
   - a 401, 402 or 403, a quota response, or unreachable after retries maps to `FatalError` → `failRun`, with `error = 'The search tool "<source name>" is unavailable: <reason>'`;
   - findings are kept, with an incomplete brief;
   - a search tool deleted or drifted mid-run fails the run, naming the tool (research R10, US4-2)
-- [ ] T052 [P] [US4] Write `tests/integration/research-stop.test.ts` with an injectable clock: a run not terminal 60 s after the stop request is cancelled through the World, marked `stopped`, gets a `stop` step, and its brief is composed from existing notes (research R9, FR-007)
-- [ ] T053 [P] [US4] Extend `tests/e2e/research.spec.ts`: Stop during a run ends it `stopped`, with an incomplete brief (V6); a run with max searches = 1 shows one search and one "limit reached" step (V7)
+- [ ] T052 _(PR7b.)_ [P] [US4] Write `tests/integration/research-stop.test.ts` with an injectable clock: a run not terminal 60 s after the stop request is cancelled through the World, marked `stopped`, gets a `stop` step, and its brief is composed from existing notes (research R9, FR-007)
+- [ ] T053 _(PR7b. V7 passed live on 2026-11-19.)_ [P] [US4] Extend `tests/e2e/research.spec.ts`: Stop during a run ends it `stopped`, with an incomplete brief (V6); a run with max searches = 1 shows one search and one "limit reached" step (V7)
 
 ### Implementation
 
-- [ ] T054 [US4] Implement the error mapping in the `search` step in `lib/server/runs/research/steps.ts` (`RetryableError` or `FatalError`), and the limit step and incomplete-brief wording (passes T050, T051)
-- [ ] T055 [US4] Implement the 60-second hard cancel in `requestStop` in `lib/server/runs/engine.ts`: cancel through the World, then a one-off `composeBrief` outside the cancelled workflow (passes T052)
-- [ ] T056 [US4] Add the Stop button, the limit and failure messages, and the incomplete-brief marker to `app/(studio)/personas/[personaId]/research/[runId]/page.tsx` and `components/research/run-steps.tsx` (passes T053)
+- [x] T054 _(Done in PR7a. Changes: the search step handles the failure itself (failRun and `{ failed }`, as in #142) rather than throwing `FatalError`, so the run ends the same way whatever the agent loop does with a tool error; only a retry is thrown (`SearchRetryLater`, turned into `RetryableError` by the durable wrapper, which knows the attempt).)_ [US4] Implement the error mapping in the `search` step in `lib/server/runs/research/steps.ts` (`RetryableError` or `FatalError`), and the limit step and incomplete-brief wording (passes T050, T051)
+- [ ] T055 _(PR7b.)_ [US4] Implement the 60-second hard cancel in `requestStop` in `lib/server/runs/engine.ts`: cancel through the World, then a one-off `composeBrief` outside the cancelled workflow (passes T052)
+- [ ] T056 _(Partly done: the Stop button (PR4), the failure message on the run and the incomplete-brief note with its cause (PR7a). The rest with PR7b.)_ [US4] Add the Stop button, the limit and failure messages, and the incomplete-brief marker to `app/(studio)/personas/[personaId]/research/[runId]/page.tsx` and `components/research/run-steps.tsx` (passes T053)
 
 ---
 

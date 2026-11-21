@@ -21,7 +21,7 @@ import {
 import * as repo from "@/lib/server/repos/research";
 import { proposeCitedPages } from "./propose";
 import { resolveChatModelId, workspaceRow } from "@/lib/server/model-choice";
-import { claimPage, claimSearch } from "../budget";
+import { claimPage, claimSearch, refundSearch } from "../budget";
 import {
   UNGROUNDED_BRIEF,
   briefCitations,
@@ -196,14 +196,16 @@ async function usableSearchTool(
  * whose text is a JSON error (`{ error, status, detail, documentation }`) and no results.
  * Either way it is not a result: its documentation link must never be read as one.
  */
-export function searchErrorOf(result: unknown): string | null {
+export function searchRefusal(
+  result: unknown,
+): { reason: string; status?: number } | null {
   const r = result as {
     isError?: boolean;
     content?: { type: string; text?: string }[];
   } | null;
   const texts = (r?.content ?? []).map((c) => c.text ?? "");
   const oneLine = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 200);
-  if (r?.isError) return oneLine(texts.join(" ")) || "no details";
+  if (r?.isError) return { reason: oneLine(texts.join(" ")) || "no details" };
   for (const text of texts) {
     let parsed: unknown;
     try {
@@ -230,11 +232,44 @@ export function searchErrorOf(result: unknown): string | null {
     const parts = [o.error, detail, o.message]
       .filter((x): x is string => typeof x === "string" && x.length > 0)
       .filter((x, i, all) => all.indexOf(x) === i);
-    return oneLine(
-      `${parts.join(": ") || "the service refused the search"}${status ? ` (status ${status})` : ""}`,
-    );
+    return {
+      reason: oneLine(
+        `${parts.join(": ") || "the service refused the search"}${status ? ` (status ${status})` : ""}`,
+      ),
+      ...(status ? { status } : {}),
+    };
   }
   return null;
+}
+
+/** The reason a search was refused, or null (see searchRefusal). */
+export function searchErrorOf(result: unknown): string | null {
+  return searchRefusal(result)?.reason ?? null;
+}
+
+/**
+ * Thrown by the search step to have the engine retry it later (a rate limit, or a short
+ * outage before the last attempt). The durable wrapper turns it into a RetryableError.
+ */
+export class SearchRetryLater extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterMs: number,
+  ) {
+    super(message);
+    this.name = "SearchRetryLater";
+  }
+}
+
+/** Default wait before retrying a rate-limited search (research R10). */
+export const SEARCH_RETRY_AFTER_MS = 30_000;
+
+/** How a failed search call is handled (research R10). */
+function classifySearchFailure(status: number | undefined) {
+  if (status === 429) return "rate" as const;
+  if (status === 401 || status === 402 || status === 403)
+    return "auth" as const;
+  return "other" as const;
 }
 
 /** Pulls results out of a search tool's MCP result: JSON `results`, or URLs in text. */
@@ -281,6 +316,11 @@ export async function searchStep(
   runId: string,
   toolCallId: string,
   input: Record<string, unknown>,
+  /** This try and how many the engine allows (1 of 1 when called directly). */
+  attempt: { attempt: number; maxAttempts: number } = {
+    attempt: 1,
+    maxAttempts: 1,
+  },
 ): Promise<
   | Stopped
   | LimitReached
@@ -304,23 +344,69 @@ export async function searchStep(
       ? { limitReached: true }
       : { stopped: true };
   }
-  const { tool, source } = await usableSearchTool(db, ownerId, row);
-  const client = await openSourceClient(db, ownerId, source);
-  let raw: unknown;
+  // From here a failure either retries the step (giving the claim back, so the run is
+  // charged once per search made) or fails the run with the reason, keeping its findings
+  // (US4-2, research R10); every later tool call then sees the run has ended.
+  const last = attempt.attempt >= attempt.maxAttempts;
+  const giveUp = async (name: string, reason: string) => {
+    const message = `The search tool ${name} is unavailable: ${reason}`;
+    await failRun(runId, message);
+    return { failed: message };
+  };
+  const failed = async (
+    name: string,
+    reason: string,
+    status: number | undefined,
+    cause?: unknown,
+  ) => {
+    await refundSearch(db, ownerId, runId);
+    const kind = classifySearchFailure(status);
+    if (kind === "rate" && !last)
+      throw new SearchRetryLater(reason, SEARCH_RETRY_AFTER_MS);
+    if (kind === "other" && !last) throw cause ?? new Error(reason);
+    return giveUp(name, reason);
+  };
+  let found: Awaited<ReturnType<typeof usableSearchTool>>;
   try {
-    raw = await callToolWithTimeout(client, tool.name, input);
-  } finally {
-    await client.close();
-  }
-  // A service that refuses (a bad key, no quota) answers with an error, often with a
-  // link in it; that is not a result. The run fails with the reason and keeps its
-  // findings (US4-2), and every later tool call sees it has ended.
-  const refused = searchErrorOf(raw);
-  if (refused !== null) {
-    const message = `The search tool "${tool.name}" (${source.name}) returned an error: ${refused}`;
+    found = await usableSearchTool(db, ownerId, row);
+  } catch (e) {
+    // Removed, switched off, changed or its grant no longer applies: retrying can't help,
+    // and the message already says which.
+    await refundSearch(db, ownerId, runId);
+    const message =
+      e instanceof Error ? e.message : "The search tool can't be used.";
     await failRun(runId, message);
     return { failed: message };
   }
+  const { tool, source } = found;
+  const name = `"${tool.name}" (${source.name})`;
+  let raw: unknown;
+  try {
+    const client = await openSourceClient(db, ownerId, source);
+    try {
+      raw = await callToolWithTimeout(client, tool.name, input);
+    } finally {
+      await client.close();
+    }
+  } catch (e) {
+    const status = (e as { status?: unknown; statusCode?: unknown }) ?? {};
+    const code =
+      typeof status.status === "number"
+        ? status.status
+        : typeof status.statusCode === "number"
+          ? status.statusCode
+          : undefined;
+    const reason = code
+      ? `the service answered HTTP ${code}`
+      : e instanceof Error
+        ? e.message.replace(/\s+/g, " ").slice(0, 200)
+        : "it couldn't be reached";
+    return failed(name, reason, code, e);
+  }
+  // A service that refuses (a bad key, no quota) may answer with an error, often with a
+  // link in it; that is not a result.
+  const refused = searchRefusal(raw);
+  if (refused !== null) return failed(name, refused.reason, refused.status);
   const results = parseSearchResults(raw);
   const output = { untrusted: UNTRUSTED, results };
   await repo.upsertResearchStep(db, ownerId, {
