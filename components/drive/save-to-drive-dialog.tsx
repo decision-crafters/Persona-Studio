@@ -28,6 +28,8 @@ import type { DriveDocumentPreviewDTO, DriveItemDTO } from "@/lib/drive/types";
  */
 export type SaveToDriveOrigin =
   | { kind: "reply"; messageId: string }
+  /** 007 T074: a research run's brief, with its sources. */
+  | { kind: "brief"; runId: string }
   | { kind: "owner_text" }
   /** 006 US5-3: a persona's proposal the owner approved, already prepared. */
   | { kind: "proposal"; preview: DriveDocumentPreviewDTO };
@@ -105,6 +107,14 @@ export function SaveToDriveDialog({
           toolSourceId: usable.toolSourceId,
           origin: "reply",
           messageId: origin.messageId,
+        });
+        if (live) applyPreview(r);
+      } else if (origin.kind === "brief") {
+        const r = await prepareDriveDocument({
+          personaId,
+          toolSourceId: usable.toolSourceId,
+          origin: "brief",
+          runId: origin.runId,
         });
         if (live) applyPreview(r);
       } else if (live) setBusy(false);

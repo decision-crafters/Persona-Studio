@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ReplyMarkdown } from "@/components/chat/reply-markdown";
 import { SourceProposals } from "./source-proposals";
+import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
 import { stopResearchRun } from "@/lib/server/actions/research";
 import type {
   ResearchCitationView,
@@ -74,6 +75,7 @@ export function ResearchRunViewer({
     panelHeading.current?.focus({ preventScroll: true });
   }, [open]);
   const [stopping, setStopping] = useState(false);
+  const [savingToDrive, setSavingToDrive] = useState(false);
 
   // Research R9: a run still going a minute after Stop is cancelled. The server does it
   // on a Stop sent 60 s or more after the first, so the page sends that one itself.
@@ -207,6 +209,25 @@ export function ResearchRunViewer({
               );
             }}
           />
+          {run.brief.grounded && (
+            <p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSavingToDrive(true)}
+              >
+                Save to Drive
+              </Button>
+            </p>
+          )}
+          {savingToDrive && (
+            <SaveToDriveDialog
+              personaId={run.personaId}
+              origin={{ kind: "brief", runId: run.id }}
+              onOpenChange={setSavingToDrive}
+            />
+          )}
         </section>
       )}
 
