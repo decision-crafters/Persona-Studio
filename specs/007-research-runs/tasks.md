@@ -390,7 +390,7 @@ A single Next.js app at the repo root:
   Each row links its test, with a removal check logged in `specs/009-security-hardening/reviews/removal-checks.md` (disable the control, see the test fail, restore byte for byte with a checksum). `pnpm threat-model:status` must exit 0
 
 - [x] T062 _(Done 2026-11-19: V1, V1b, V2, V3, V5, V7 and V8 pass on production, recorded in `checklists/live-check.md`; V8 passed on its third run, after #142 and #143.)_ Live check on the owner's deployment with a real Tavily key (V1, V2, V7, V8), recorded in `specs/007-research-runs/checklists/live-check.md`. The owner runs it; private deployment names stay out of the repo (C-13)
-- [ ] T063 Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 007 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
+- [x] T063 _(Done: 007 in-progress at PR1 (roadmap 1.21.x), implemented on 2026-11-21 (1.24.1, owner decision, with T073 still waiting on the finder grant review). The debrief and verify-readiness come before verified.)_ Update the roadmap (`.specify/memory/roadmap.md`) via `/speckit-roadmap-write` with each status change: 007 `specced` → `in-progress` at PR1, and → `implemented` when every task is done. Then run `/speckit-roadmap-debrief`
 
 ---
 
