@@ -1,6 +1,30 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.26.0 → 1.26.1
+Bump rationale: PATCH. A status transition (011 planned → specced) with its spec dir
+and owner decisions recorded when the spec was written; no new planned spec, constraint,
+or Open Question. Q19 stays open.
+
+Changes this revision:
+  - 011: planned → specced; spec dir specs/011-artifacts/ (spec, plan, research, data
+    model, contracts, quickstart, tasks) and docs PR #165. Owner decisions 2026-11-21
+    recorded in the spec: in-app text edits always create a new immutable version; files
+    enter Artifacts only through the product's own proposal tools or an explicit "Save
+    to Artifacts" action (no automatic capture of other write-tool outputs); Save to
+    Notion for PDF or other binary artifacts creates a summary-and-metadata page, not
+    the file itself, still behind the approval card; only a Notion tool source attached
+    to that persona can be a target; deleting a research run keeps the brief artifact
+    and its citations (the run link is cleared); v1 stores, previews and downloads
+    existing PDFs and does not generate them. A reserved skill_run artifact origin and
+    nullable skill metadata leave room for 013 (Q19).
+  - Q19: still open; 011 reserves the skill_run origin and skill metadata for it.
+    013 notes cross-reference the same.
+
+Specs affected: 011 (status, spec dir, notes); 013 and Q19 (pointer only)
+Open questions added/resolved: none
+
+Previous revisions: 1.26.0 (2026-11-21). Before that:
 Version change: 1.25.2 → 1.26.0
 Bump rationale: MINOR. A new planned spec (013) and new Open Questions; no status
 or decision change on existing entries.
@@ -1878,7 +1902,7 @@ approves another proposal (R15 still has no number), in approval order.
 - **Notes:** US4 (several personas) depends on 002 rooms and 003. Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
   Chapters are stored as artifacts (011, added 2026-11-07).
 
-### 011 — Artifacts [status: planned]
+### 011 — Artifacts [status: specced]
 
 - **Description:** An Artifacts page where personas save the outputs they generate —
   Markdown, PDF, files produced by write tools, research reports (007) and book chapters
@@ -1891,14 +1915,28 @@ approves another proposal (R15 still has no number), in approval order.
   R11); a data model that 007 reports and 008 chapters can store into; save an artifact
   (a research brief, a book chapter) to a connected Notion tool source, a write behind
   the approval card (C-11; owner, 2026-11-19).
-- **Scope (out):** sharing with other people (005); publishing; editing artifacts in place
-  beyond creating a new version (_to be defined_ when specced).
+- **Scope (out):** sharing with other people (005); publishing; ~~editing artifacts in place
+  beyond creating a new version (_to be defined_ when specced).~~ mutating an existing
+  version in place (in-app text edits are allowed and always create a new immutable
+  version; owner, 2026-11-21).
 - **Depends on:** 001 (R11 write tools and storage).
+- **Spec dir:** specs/011-artifacts/
 - **Notes:** Added 2026-11-07 (owner). ~~007 and 008 depend on it, so their data models
   should leave room for artifacts.~~ 008 still plans to store chapters as artifacts; 007
   does not depend on 011 (owner, 2026-11-15: 007 leaves an artifact hook by `run_id`).
-  Not part of the first release unless the owner decides otherwise. Spec dir to be
-  created when specced.
+  Not part of the first release unless the owner decides otherwise. ~~Spec dir to be
+  created when specced.~~
+  **Specced 2026-11-21:** [spec](../../specs/011-artifacts/spec.md) and docs PR #165
+  (spec, plan, research, data model, contracts, quickstart, tasks). Owner decisions
+  2026-11-21: in-app text edits always create a new immutable version; files enter
+  Artifacts only through the product's own proposal tools or an explicit "Save to
+  Artifacts" action (no automatic capture of other write-tool outputs); Save to Notion
+  for PDF or other binary artifacts creates a summary-and-metadata page, not the file
+  itself, still behind the approval card; only a Notion tool source attached to that
+  persona can be a target; deleting a research run keeps the brief artifact and its
+  citations (the run link is cleared); v1 stores, previews and downloads existing PDFs
+  and does not generate them. A reserved `skill_run` artifact origin and nullable skill
+  metadata leave room for 013 (Q19); Q19 stays open until 013 is specced.
 
 ### 012 — Scheduled persona runs [status: verified]
 
@@ -2012,7 +2050,8 @@ approves another proposal (R15 still has no number), in approval order.
 - **Notes:** Added 2026-11-21 (owner). The owner sees hosted sandbox execution from the
   browser, with no computer of the user's own, as a key differentiator. Whether output
   files are stored as 011 artifacts is open (Q19); 013 does not hard-depend on 011 until
-  that is decided.
+  that is decided. 011 (specced, #165) reserves a `skill_run` origin and nullable skill
+  metadata for this question; Q19 stays open.
   **Test skills (owner, 2026-11-21; Relay [internal ref] and [internal ref]):** test skills must be
   real skills from real GitHub repositories, not hypothetical skill types. (1) AnimSpec
   (npm `animspec`), the first dogfood skill: Node 22 with a native canvas module, model-
@@ -2123,7 +2162,9 @@ approves another proposal (R15 still has no number), in approval order.
   Resolve before 013 is specced.
 - **Q19** — Are files a skill script produces stored as 011 artifacts, or only returned
   into the chat (and saved through existing write tools behind cards)? Resolve when 013
-  is specced; 013 does not hard-depend on 011 until this is decided.
+  is specced; 013 does not hard-depend on 011 until this is decided. 011 (specced, #165)
+  reserves a `skill_run` origin and nullable skill metadata for this question; Q19 stays
+  open.
 - **Q20** — May a skill script have network access in v1 at all? The planned guardrail
   is: no network unless the skill declares it and the owner allows it. Decide whether
   v1 ships with that optional path, or with no network at all.
@@ -2154,4 +2195,4 @@ approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.26.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.26.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
