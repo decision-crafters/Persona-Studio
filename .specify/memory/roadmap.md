@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.24.1 → 1.25.0
+Bump rationale: MINOR. A constraint amendment (C-11, research run grants) and a scope
+clarification on 007, from the 007 debrief (F1, F2; owner approved 2026-11-21). No status
+change.
+
+Changes this revision:
+  - C-11: amendment recording the research run grants (search tool, fallback reader,
+    source finder) the owner accepted in Q14 reviews #133, #154 and #155. The behaviour
+    shipped with those reviews; the constraint text hadn't been updated (debrief F1).
+  - 007: Governed by adds C-11; scope (in) names the optional source finder and fallback
+    reader (US5), each behind its own run grant (debrief F2).
+
+Specs affected: 007 (roadmap entry), C-11
+Open questions added/resolved: none
+
+Previous revisions: 1.24.1 (2026-11-21). Before that:
 Version change: 1.24.0 → 1.24.1
 Bump rationale: PATCH. A status transition (007 in-progress → implemented); no scope or
 decision change.
@@ -1365,6 +1381,20 @@ contested proposals already under discussion, in approval order.
   record `specs/012-scheduled-runs/reviews/preapproval.md` says passed~~ now `true`: the
   review record `specs/012-scheduled-runs/reviews/preapproval.md` says passed (2026-11-12).
   Constitution IV already allows allow-listed read tools.
+  **Amendment (research run grants, 007; recorded 2026-11-21 after the debrief, in force
+  since each gate's Q14 review passed):** when the owner starts a research run, they may
+  grant that run its tools: the search tool ("Allow up to N calls to `<tool>` in this run",
+  #133 → #135), an optional fallback reader ("… only for pages the built-in reader can't
+  read", bounded by the page limit, #154 → #158) and an optional source finder ("one call",
+  plus its status tool for up to 5 minutes, #155 → #158). The run then calls them without a
+  card, for that run only. Each grant names one tool, needs the owner's explicit consent at
+  start, stores the tool's fingerprint and re-checks it before every call (a changed tool
+  loses the grant), is refused for write, switched-off, disabled-source or drifted tools,
+  and never changes the tool's saved permission. Chat, schedules and every other tool still
+  wait for a card. Gated in code by `RESEARCH_RUN_GRANT_REVIEWED`,
+  `RESEARCH_READER_GRANT_REVIEWED` and `RESEARCH_FINDER_GRANT_REVIEWED`, each tied by a
+  test to its review record in `specs/007-research-runs/reviews/` (all passed). Threat rows
+  RR1 and RR7.
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -1722,11 +1752,12 @@ contested proposals already under discussion, in approval order.
 - **Scope (in):** start/stop runs, visible steps, captured pages, cited brief, per-run
   limits, promote sources to knowledge with approval, durable runs, run history; save a
   brief to Google Drive through 006's Save to Drive, a write behind the approval card
-  (C-11; owner, 2026-11-19).
+  (C-11; owner, 2026-11-19); an optional source finder and fallback reader (US5, C-08),
+  each behind its own run grant (C-11).
 - **Scope (out):** several personas researching together (003), images/video, non-English;
   saving to Notion (011; owner, 2026-11-19).
 - **Depends on:** 001 (US3 live tools).
-- **Governed by:** C-01, C-02, C-06, C-08, C-10.
+- **Governed by:** C-01, C-02, C-06, C-08, C-10, C-11 (research run grants).
 - **Spec dir:** specs/007-research-runs/
 - **Notes:** Builds the durable run engine itself (C-10). Artifacts: research briefs are
   stored as artifacts (011, added 2026-11-07). Defaults chosen while the owner was undecided are listed in the spec's
@@ -1968,4 +1999,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.24.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.25.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
