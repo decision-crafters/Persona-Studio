@@ -16,8 +16,9 @@ const usage = {
 
 /**
  * A model that streams one word every 250 ms (about 10 s in all), so a stop sent after the
- * first word lands midway even on a loaded CI machine. At 25 ms the whole reply could finish
- * before the stop arrived, and it was saved as `complete` (a flaky failure).
+ * first word lands midway even on a loaded CI machine. (The remaining flakiness was the
+ * Request being garbage-collected mid-stream, which disconnected its signal; fixed by
+ * lib/server/request-signal.ts.)
  */
 function slowModel() {
   const words = Array.from({ length: 40 }, (_, i) => `word${i} `);

@@ -4,6 +4,7 @@ import { ownerOr401 } from "@/lib/server/require-owner";
 import { crossSiteRefusal } from "@/lib/server/request-origin";
 import { runRoomTurn } from "@/lib/server/rooms/turn";
 import { bodyOf } from "@/lib/server/rooms/http";
+import { requestSignal } from "@/lib/server/request-signal";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -25,7 +26,7 @@ export async function POST(
   const r = await runRoomTurn(
     { db: await getDb(), ownerId: owner.ownerId },
     { ...(body && typeof body === "object" ? body : {}), roomId },
-    { signal: request.signal },
+    { signal: requestSignal(request) },
   );
   if (!r.ok)
     return Response.json(
