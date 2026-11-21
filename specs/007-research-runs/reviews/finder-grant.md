@@ -1,6 +1,6 @@
 # Source finder grant review (007 US5, research R14; Q14)
 
-A source finder (or its status tool) that asks for a card stays off
+A source finder (or its status tool) that asks for a card stayed off
 (`RESEARCH_FINDER_GRANT_REVIEWED = false` in `lib/server/mcp/policy.ts`) until **Outcome**
 below says `passed`. A test (`tests/unit/research-finder-grant.test.ts`) ties the literal to
 this record: it may be `true` only while the record says `passed`. Nothing in the
@@ -48,10 +48,13 @@ than one run), and the finder rows.
 
 ## Record
 
-| Field    | Value                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ |
-| Reviews  | _pending_                                                                                       |
-| Findings | _pending_                                                                                       |
-| Outcome  | **pending**                                                                                     |
-| Date     |                                                                                                 |
+| Field    | Value                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ                                                  |
+| Reviews  | [Owner's Q14 comment review on #155](https://github.com/decision-crafters/Persona-Studio/pull/155#issuecomment-7066013816), recorded after merge |
+| Findings | None. The comment accepts all eight points above, as built                                                                                       |
+| Outcome  | **passed**                                                                                                                                       |
+| Date     | 2026-11-21                                                                                                                                       |
+
+The review passed: the follow-up PR to #155 added the link above, set Outcome to
+**passed**, and switched `RESEARCH_FINDER_GRANT_REVIEWED` to `true` in the same change.

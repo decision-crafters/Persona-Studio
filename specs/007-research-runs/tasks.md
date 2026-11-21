@@ -357,7 +357,7 @@ A single Next.js app at the repo root:
   Add the fallback-reader branch to `readPage` (passes T065, T066, T068)
 
 - [x] T072 _(Done: the reader in US5a; `finderToolId`, `finderStatusToolId` and `finderGrant`, with `listFinderTools`, in US5b.)_ [US5] Accept `finderToolId`, `finderStatusToolId` and `readerToolId` in `startResearchRun`, and return `finderTool` and `readerTool` in `getResearchRun`, in `lib/server/actions/research.ts` (passes T067)
-- [ ] T073 _(The pickers, notes and consents are done (reader in US5a, finder and status tool in US5b), and finder steps show in `run-view.tsx`. Left: the V11 e2e. In the UI every tool asks for a card, so a finder needs its grant; the e2e runs once the finder review passes.)_ [US5] In `components/research/start-run-dialog.tsx`, add the optional "Source finder" picker (with a status-tool picker when needed), the "Fallback reader" picker, and a note that both spend the service's credits. Show `finder` steps and "read via reader tool" in `components/research/run-steps.tsx`. Extend `tests/e2e/research.spec.ts` with V11 using the fake finder, including axe
+- [x] T073 _(Done: the pickers, notes and consents (reader in US5a, finder and status tool in US5b), finder steps on the run page, and the V11 e2e with the fake finder and axe, added when the finder review passed (#155).)_ [US5] In `components/research/start-run-dialog.tsx`, add the optional "Source finder" picker (with a status-tool picker when needed), the "Fallback reader" picker, and a note that both spend the service's credits. Show `finder` steps and "read via reader tool" in `components/research/run-steps.tsx`. Extend `tests/e2e/research.spec.ts` with V11 using the fake finder, including axe
 
 ---
 

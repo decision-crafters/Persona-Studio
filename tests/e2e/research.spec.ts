@@ -151,4 +151,58 @@ test("research: connect hint, consent, and a run from start to finish", async ({
       name: "When was the lamp at Cape Wren relit?",
     }),
   ).toHaveCount(0);
+
+  // V11 (T073): a source finder, granted for the run. The fake deep_research report names
+  // two pages, a private address and an http: one; only the two pages are suggested.
+  await page.goto(editor.replace("tab=knowledge", "tab=tools"));
+  await page
+    .getByLabel("Fake search · deep_research permission")
+    .selectOption("approval");
+  await expect(
+    page.getByLabel("Fake search · deep_research permission"),
+  ).toHaveValue("approval");
+  await page.goto(`/personas/${personaId}/research`);
+  const form2 = page.getByRole("form", {
+    name: "Ask Research Scout to research",
+  });
+  await form2
+    .getByLabel("Question")
+    .fill("When was the lamp at Cape Wren relit?");
+  await form2
+    .getByLabel("Search tool")
+    .selectOption({ label: "web_search · Fake search (web search)" });
+  await form2
+    .getByLabel("Source finder (optional)")
+    .selectOption({ label: "deep_research · Fake search" });
+  await form2
+    .getByLabel(
+      "Allow up to 5 calls to web_search in this run. It doesn't change the tool's saved setting.",
+    )
+    .check();
+  const start2 = form2.getByRole("button", { name: "Start research" });
+  await expect(start2).toBeDisabled();
+  await form2
+    .getByLabel(
+      "Allow one call to deep_research in this run. Only the page addresses it suggests are used. It doesn't change the tool's saved setting.",
+    )
+    .check();
+  await expect(start2).toBeEnabled();
+  await expect(start2).toHaveCSS("opacity", "1");
+  await noSeriousViolations(page, "research start form with a source finder");
+  await start2.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/personas/${personaId}/research/[0-9a-f-]{36}$`),
+    { timeout: 20_000 },
+  );
+  await expect(page.getByText("Complete", { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  const steps2 = page.getByRole("list", { name: "Research steps" });
+  await expect(steps2.getByRole("listitem").first()).toHaveText(
+    "deep_research suggested 2 pages",
+  );
+  // The report's text never shows, and the private and http: addresses were dropped.
+  await expect(page.getByText("Report on")).toHaveCount(0);
+  await expect(steps2).not.toContainText("10.0.0.5");
+  await expect(steps2).not.toContainText("http://example.org");
 });

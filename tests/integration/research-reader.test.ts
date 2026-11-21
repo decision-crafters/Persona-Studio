@@ -124,22 +124,42 @@ describe("research fallback reader", () => {
     ]);
   });
 
-  it("while the reader grant's review is pending, a granted reader isn't used", async () => {
-    const { runId } = await createResearchRun(db, ownerId, {
-      personaId,
-      question: "When was the Cape Wren light first lit?",
-      searchToolId: ids.web_search,
-      searchGrant: "auto",
-      readerToolId: ids.firecrawl_scrape,
-      readerToolFingerprint: "fp-firecrawl_scrape",
-    });
-    await beginRun(runId);
-    const before = fake.calls.length;
-    expect(await readPageStep(runId, "r1", { url: HARD })).toMatchObject({
-      skipped: true,
-      reason: "couldn't read the page (the reader tool is unavailable)",
-    });
-    expect(fake.calls.length).toBe(before);
+  it("a granted reader is used while unchanged, and not after its definition changes (RR7)", async () => {
+    const granted = async () => {
+      const { runId } = await createResearchRun(db, ownerId, {
+        personaId,
+        question: "When was the Cape Wren light first lit?",
+        searchToolId: ids.web_search,
+        searchGrant: "auto",
+        readerToolId: ids.firecrawl_scrape,
+        readerToolFingerprint: "fp-firecrawl_scrape",
+      });
+      await beginRun(runId);
+      return runId;
+    };
+    const calls = () =>
+      fake.calls.filter((c) => c.name === "firecrawl_scrape").length;
+    const before = calls();
+    await readPageStep(await granted(), "r1", { url: HARD });
+    expect(calls() - before).toBe(1);
+    await db
+      .update(tools)
+      .set({ fingerprint: "fp-changed" })
+      .where(eq(tools.id, ids.firecrawl_scrape));
+    try {
+      expect(
+        await readPageStep(await granted(), "r1", { url: HARD }),
+      ).toMatchObject({
+        skipped: true,
+        reason: "couldn't read the page (the reader tool is unavailable)",
+      });
+      expect(calls() - before).toBe(1);
+    } finally {
+      await db
+        .update(tools)
+        .set({ fingerprint: "fp-firecrawl_scrape" })
+        .where(eq(tools.id, ids.firecrawl_scrape));
+    }
   });
 
   it("reads a page the built-in reader skipped, under the same page claim", async () => {
@@ -239,8 +259,26 @@ describe("research fallback reader", () => {
         ok: false,
         error: { code: "invalid_input" },
       });
-    // A reader that needs the grant: refused while the review is pending.
+    // A reader that needs the grant: refused without the owner's consent.
     expect(await start(ids.firecrawl_scrape)).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", issues: { reason: "needs_grant" } },
+    });
+    // With the review literal off (as before #154's review), it was refused outright.
+    expect(
+      await startResearchRun(
+        db,
+        ownerId,
+        {
+          personaId,
+          question: "When was the Cape Wren light first lit?",
+          searchToolId: ids.web_search,
+          readerToolId: ids.firecrawl_scrape,
+          readerGrant: true,
+        },
+        { readerReviewed: false, start: async () => ({ runId: "x" }) },
+      ),
+    ).toMatchObject({
       ok: false,
       error: { code: "conflict", issues: { reason: "grant_not_reviewed" } },
     });
