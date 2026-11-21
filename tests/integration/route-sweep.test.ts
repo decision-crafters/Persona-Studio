@@ -123,6 +123,20 @@ describe("owner-only access sweep (S1)", () => {
       }
     }
     expect(swept.length).toBeGreaterThanOrEqual(25);
+    // 007 T057: every research action is among them (the stream route was not built).
+    expect(swept).toEqual(
+      expect.arrayContaining(
+        [
+          "listSearchTools",
+          "startResearchRun",
+          "stopResearchRun",
+          "getResearchRun",
+          "decideSourceProposal",
+          "listResearchRuns",
+          "deleteResearchRun",
+        ].map((n) => `/lib/server/actions/research.ts#${n}`),
+      ),
+    );
   });
 
   it("refuses every non-public route handler", async () => {

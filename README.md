@@ -97,10 +97,39 @@ its own citations and tools.
 
 Turning Rooms off hides rooms without deleting them.
 
+## Research runs
+
+Open a persona's **Research** page (the link is in the chat header), ask a question, and the
+persona researches it over several steps: it searches, reads pages, notes quotes, and writes
+a **brief** in which every claim cites a quote checked against the page it came from.
+
+- **A web search tool first.** Add [Tavily or Firecrawl](docs/connecting-mcp-servers.md#using-a-search-service-for-research)
+  in the persona's Tools tab with your API key and turn its search tool on. Without one, the
+  Research page says what to add. No new deployment secret is needed.
+- **Your consent, per run.** A search tool asks for a card, so you allow it for the run:
+  "Allow up to N calls to `<tool>` in this run". Its saved setting doesn't change.
+- **Limits.** Each run has a search limit (default 5, up to 20) and a page limit (default
+  10, up to 40), and stops at them. A persona runs one research run at a time, and a
+  workspace starts at most 10 an hour (`RATE_LIMIT_RESEARCH_RUNS_PER_HOUR`).
+- **Watch and stop.** The run page shows each step as it happens. **Stop** ends the run after
+  its current step, with the brief so far; a run still going a minute later is cancelled.
+- **When a search tool fails** (a bad key, no quota, a service that stays down), the run
+  fails with a message naming the tool and keeps what it found.
+- **Keep what's useful.** Under a brief, add each cited page to the persona's knowledge, one
+  at a time, or reject it. **Save to Drive** saves the brief with its sources as a new
+  Google Drive document after you confirm it.
+- **History.** The Research page lists past runs, newest first; delete one with
+  confirmation. Sources you added to knowledge stay.
+- **Optional helpers** (each waits for the owner's review before it can be used): a
+  **fallback reader** (`firecrawl_scrape`, `tavily_extract`) for pages the built-in reader
+  can't read, and a **source finder** (`tavily_research`, `firecrawl_agent`) that suggests
+  pages. Both spend the service's credits; only the pages a finder suggests are used.
+
+Runs use a durable run engine: see [Durable runs](docs/deploy.md#durable-runs-research) for
+self-hosting.
+
 ## Coming soon
 
-- **Research runs** (spec 007): a persona researches a question with web tools and returns a
-  cited brief.
 - **Book writing** (spec 008): chapters drafted from research or a story bible, every change
   approved.
 - **Artifacts** (spec 011, backlog): one place for the files personas produce.

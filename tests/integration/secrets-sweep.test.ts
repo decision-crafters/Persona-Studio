@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { eq } from "drizzle-orm";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/server/db/client";
@@ -38,6 +40,32 @@ import {
 } from "@/lib/server/drive/documents";
 import { listToolSourcesWithTools } from "@/lib/server/tool-service";
 import { chatRequest, seedUser } from "./helpers";
+import { encryptSecret } from "@/lib/server/crypto";
+import {
+  getResearchSnapshot,
+  memoryBlobStore,
+  setBlobStoreForTests,
+} from "@/lib/server/blob";
+import {
+  researchBriefs,
+  researchPages,
+  researchRuns,
+  researchSteps,
+  runs,
+  toolSources,
+  tools,
+} from "@/lib/server/db/schema";
+import { createResearchRun } from "@/lib/server/repos/research";
+import {
+  beginRun,
+  readPageStep,
+  searchStep,
+  takeNoteStep,
+} from "@/lib/server/runs/research/steps";
+import { getResearchRunView } from "@/lib/server/runs/research/view";
+import { listResearchRuns } from "@/lib/server/runs/research/history";
+import { FIXTURE_ORIGIN } from "@/lib/server/runs/research/test-fetcher";
+import { startFakeMcpServer } from "../fake-mcp/server";
 import { connectFakeDrive, DRIVE_READ_TOOLS } from "./drive-helpers";
 import { scriptedModel } from "./scripted-model";
 
@@ -251,6 +279,153 @@ describe("the Drive tool source's credential never leaves the server (006 T059)"
       expect(ctx.fake.calls.length).toBeGreaterThan(5);
     } finally {
       await ctx.fake.close();
+    }
+  });
+});
+
+/**
+ * 007 T058 (constitution V, RR12): a research tool source's credential never appears in
+ * research DTOs, steps, page snapshots, briefs, run errors, logs or what the model is
+ * given, through a run that searches, reads (built-in and fallback reader), notes, is
+ * refused, and is listed and opened.
+ */
+describe("a research tool source's credential never leaves the server (007 T058)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("research views, steps, snapshots, briefs, errors, logs and model input carry no token", async () => {
+    vi.stubEnv("APP_ENCRYPTION_KEY", randomBytes(32).toString("base64"));
+    vi.stubEnv("AI_PROVIDER", "mock");
+    vi.stubEnv("ALLOW_LOOPBACK_TOOL_SOURCES", "1");
+    vi.stubEnv(
+      "RESEARCH_FIXTURE_DIR",
+      fileURLToPath(new URL("../fixtures/research/", import.meta.url)),
+    );
+    setBlobStoreForTests(memoryBlobStore());
+    const TOKEN = "research-secret-token-7f3a";
+    const logs: string[] = [];
+    for (const level of ["error", "warn", "log", "info"] as const)
+      vi.spyOn(console, level).mockImplementation((...a: unknown[]) => {
+        logs.push(a.map(String).join(" "));
+      });
+    const HARD = `${FIXTURE_ORIGIN}/official-site`;
+    const fake = await startFakeMcpServer({
+      requireAuth: `Bearer ${TOKEN}`,
+      research: {
+        results: [
+          { url: `${FIXTURE_ORIGIN}/lamp-history`, title: "Lamp", snippet: "" },
+          { url: HARD, title: "Official", snippet: "" },
+        ],
+        scrapeText: { [HARD]: "The Cape Wren light was first lit in 1866." },
+      },
+    });
+    try {
+      const db = await getDb();
+      const ownerId = await seedUser("Research Secrets");
+      const personaId = (await createPersona(db, ownerId, { name: "Scout" }))
+        .id;
+      const [source] = await db
+        .insert(toolSources)
+        .values({
+          id: randomUUID(),
+          ownerId,
+          personaId,
+          name: "Fake research",
+          url: fake.url,
+          authMethod: "header",
+          authHeaderName: "Authorization",
+          authHeaderCiphertext: encryptSecret(`Bearer ${TOKEN}`),
+        })
+        .returning();
+      const toolIds: Record<string, string> = {};
+      for (const name of ["web_search", "scrape"])
+        toolIds[name] = (
+          await db
+            .insert(tools)
+            .values({
+              id: randomUUID(),
+              ownerId,
+              toolSourceId: source.id,
+              name,
+              kind: "read",
+              permission: "auto",
+              annotations: { readOnlyHint: true },
+            })
+            .returning()
+        )[0].id;
+      const { runId } = await createResearchRun(db, ownerId, {
+        personaId,
+        question: "When was the lamp at Cape Wren relit?",
+        searchToolId: toolIds.web_search,
+        searchGrant: "auto",
+        readerToolId: toolIds.scrape,
+      });
+      const outputs: unknown[] = [];
+      const begun = await beginRun(runId);
+      outputs.push(begun);
+      outputs.push(await searchStep(runId, "s1", { query: "lamp" }));
+      const lamp = await readPageStep(runId, "r1", {
+        url: `${FIXTURE_ORIGIN}/lamp-history`,
+      });
+      outputs.push(lamp, await readPageStep(runId, "r2", { url: HARD }));
+      if ("pageId" in lamp)
+        outputs.push(
+          await takeNoteStep(runId, "n1", {
+            pageId: lamp.pageId,
+            quote: "relit on 3 March 1898 by keeper Ada Moss",
+          }),
+        );
+      // The service starts refusing: the run fails with a message, which is logged nowhere
+      // with the token, and the brief is composed from the note.
+      fake.options.requireAuth = "Bearer something-else";
+      outputs.push(await searchStep(runId, "s2", { query: "keeper" }));
+      outputs.push(
+        await getResearchRunView(db, ownerId, runId),
+        await listResearchRuns(db, ownerId, { personaId }),
+      );
+      const pages = await db
+        .select()
+        .from(researchPages)
+        .where(eq(researchPages.runId, runId));
+      const snapshots = await Promise.all(
+        pages.map((p) => getResearchSnapshot(p.snapshotBlobPath)),
+      );
+      const rows = [
+        await db.select().from(runs).where(eq(runs.id, runId)),
+        await db
+          .select()
+          .from(researchRuns)
+          .where(eq(researchRuns.runId, runId)),
+        await db
+          .select()
+          .from(researchSteps)
+          .where(eq(researchSteps.runId, runId)),
+        pages,
+        await db
+          .select()
+          .from(researchBriefs)
+          .where(eq(researchBriefs.runId, runId)),
+      ];
+      const everything = [
+        JSON.stringify(outputs),
+        JSON.stringify(rows),
+        ...snapshots,
+        ...logs,
+      ].join("\n");
+      expect(everything).not.toContain(TOKEN);
+      // The sweep did reach the server with the token: search and the reader answered.
+      expect(fake.calls.map((c) => c.name)).toEqual(
+        expect.arrayContaining(["web_search", "scrape"]),
+      );
+      expect(pages.map((p) => p.fetchedVia).sort()).toEqual([
+        "built_in",
+        "reader_tool",
+      ]);
+    } finally {
+      setBlobStoreForTests(undefined);
+      await fake.close();
     }
   });
 });

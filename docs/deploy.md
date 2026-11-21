@@ -181,6 +181,24 @@ database; it never includes model keys or tool credentials (they stay in the ste
 protect the database and its backups. On Vercel, the engine authenticates and encrypts its
 traffic itself, and neither step is needed.
 
+### Search tools, limits and defaults
+
+- **Search tools** are the persona's own tool sources: Tavily
+  (`https://mcp.tavily.com/mcp/`) or Firecrawl (`https://mcp.firecrawl.dev/v2/mcp`), each
+  with the owner's API key in the Tools tab
+  ([walkthrough](connecting-mcp-servers.md#using-a-search-service-for-research)). Research
+  adds no deployment secret.
+- **Defaults:** 5 searches (1–20) and 10 pages (1–40) per run; one active run per persona;
+  `RATE_LIMIT_RESEARCH_RUNS_PER_HOUR` (default 10) runs started per hour.
+- **Failures:** a rate-limited search (HTTP 429) is retried after 30 s; a refused key (401,
+  402, 403) fails the run at once; an unreachable service is retried and fails the run on
+  the fourth try. A retried try doesn't count against the search limit.
+- **Stop:** cooperative first; a run still going 60 s after Stop is cancelled through the
+  engine and marked stopped, with a brief from its notes.
+- **Pages** are fetched through the same address guard as knowledge URLs (public HTTPS only)
+  and stored as text snapshots in Blob storage under `research/`; deleting a run or its
+  persona deletes them.
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace

@@ -456,3 +456,33 @@ test passed before the checks (unit 8, integration 23), and the tree was clean a
 | RM6 | A HOLD draft accepted without a resolution note (`rooms/outcomes.ts`)                                      | `rooms-outcomes.test.ts` (filter "HOLD draft needs")          | 1 failed: "a HOLD draft needs the owner's resolution note"                                                                  |
 | RM7 | Accept also changes the owner's personas (`rooms/outcomes.ts`)                                             | `rooms-outcomes.test.ts` (filter "changes no memory")         | 1 failed: "accepting an outcome changes no memory, persona, knowledge, tool or schedule"                                    |
 | RM8 | `getRoomRow` drops its owner condition (`repos/rooms.ts`)                                                  | `rooms-scoping.test.ts`                                       | 2 failed: "another owner can't read the room", "another owner can't start or stop a round, take a turn, or change the room" |
+
+### 2026-11-21, base `e74f292`, branch `007-pr8-polish`
+
+007 PR8 (T061): the Research runs rows RR1–RR12. A script disabled each control, ran the
+named test (it must fail), then restored the file from a byte copy and compared SHA-256
+before and after; every file was identical (`runs/budget.ts` `3deeb099…`,
+`research/instructions.ts` `83c77e8b…`, `research/steps.ts` `4407f56d…`,
+`repos/research.ts` `c49bf675…`, `mcp/policy.ts` `5feb3b57…`, `research/history.ts`
+`f6331acb…`, `repos/personas.ts` `8002ac3d…`, `research/finder.ts` `fa14bdca…`,
+`runs/guard.ts` `b443af0c…`). Every named test passed before each check and again after
+the restore. RR6's first check (with `research-delete`'s "another owner can't delete")
+still passed, because delete has its own owner condition; a test that only
+`getResearchRun` guards ("another owner can't open a run") was added and checked instead.
+RR12 ran the whole workflow project with `.workflow-data` cleared before and after.
+
+| Row  | Control disabled                                                                                                         | Tests run                                                                       | Result: failing tests                                                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| RR1  | The claim's `used < max` condition (`runs/budget.ts`)                                                                    | `research-steps.test.ts` (filter "concurrent searches never exceed the limit")  | 1 failed: concurrent searches went past the limit                         |
+| RR2  | The untrusted-data framing in the run's instructions (`research/instructions.ts`)                                        | `unit/research-instructions.test.ts` (filter "frames search results and pages") | 1 failed: "frames search results and pages as untrusted data"             |
+| RR3  | The skip of a refused address before the reader, and the reader's own address check (`research/steps.ts`)                | `research-reader.test.ts` (filter "a refused address never reaches the reader") | 1 failed: the reader was called for a refused address                     |
+| RR4  | Quote verification in `take_note` (`research/steps.ts`)                                                                  | `research-steps.test.ts` (filter "take_note accepts only a verbatim quote")     | 1 failed: a made-up quote was kept                                        |
+| RR5  | The proposal claim's `status = 'proposed'` condition (`repos/research.ts`)                                               | `research-proposals.test.ts` (filter "two concurrent approvals")                | 1 failed: concurrent approvals added more than one source                 |
+| RR6  | `getResearchRun`'s owner condition (`repos/research.ts`)                                                                 | `research-delete.test.ts` (filter "another owner can't open a run")             | 1 failed: another owner opened the run                                    |
+| RR7  | The fingerprint check in `runGrantApplies` (`mcp/policy.ts`)                                                             | `research-steps.test.ts` (filter "a run holding a grant searches")              | 1 failed: a changed tool kept its grant                                   |
+| RR8  | Draining a deleted run's snapshots (`research/history.ts`)                                                               | `research-delete.test.ts` (filter "deletes the run's rows and snapshots")       | 1 failed: the snapshots stayed in storage                                 |
+| RR8  | Queuing a persona's research snapshots (`repos/personas.ts`)                                                             | `research-delete.test.ts` (filter "deleting a persona removes its research")    | 1 failed: the snapshots stayed after the persona was deleted              |
+| RR9  | The finder step keeping addresses only: the check also stores the finder's answer (`research/steps.ts`)                  | `research-finder.test.ts` (filter "never its report")                           | 1 failed: report text was found in a research table                       |
+| RR10 | Dropping private and internal suggestions (`research/finder.ts`)                                                         | `unit/research-finder.test.ts` (filter "drops http, private")                   | 1 failed: private addresses were kept                                     |
+| RR11 | The self-host guard (`runs/guard.ts`)                                                                                    | `unit/runs-guard.test.ts` (filter "refuses self-hosted production")             | 1 failed: self-hosted production allowed runs without the route protected |
+| RR12 | Step results carry no credentials: the check puts the decrypted header in the search step's result (`research/steps.ts`) | the workflow project (`workflow/research-run.test.ts`)                          | 1 failed: "no tool-source secret reaches the workflow event log (RR12)"   |
