@@ -14,6 +14,11 @@ import {
   messages,
 } from "../db/schema";
 import { getPersona } from "../repos/personas";
+import {
+  getResearchBrief,
+  getResearchRun,
+  listResearchCitations,
+} from "../repos/research";
 import { getToolSource, listToolsForSource } from "../repos/tools";
 import {
   claimCreation,
@@ -154,6 +159,43 @@ async function replyContent(
   return { text, entries };
 }
 
+/**
+ * A research run's brief as a document (007 T074): the question as its heading, the
+ * brief's text with its [n] markers, and its sources. Owner-scoped; the run must belong
+ * to the persona and have a brief that found something.
+ */
+async function briefContent(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+  runId: string,
+): Promise<
+  { text: string; entries: SourceEntry[] } | { error: ActionResult<never> }
+> {
+  const found = await getResearchRun(db, ownerId, runId);
+  if (!found || found.run.personaId !== personaId)
+    return { error: fail("not_found", "Research run not found") };
+  const brief = await getResearchBrief(db, ownerId, runId);
+  if (!brief) return { error: fail("not_found", "This run has no brief yet.") };
+  if (!brief.grounded)
+    return {
+      error: fail(
+        "invalid_input",
+        "This brief found nothing to cite, so there is nothing to save.",
+      ),
+    };
+  const cited = await listResearchCitations(db, ownerId, runId);
+  return {
+    text: `# ${found.research.question}\n\n${brief.text.trim()}`,
+    entries: cited.map((c) => ({
+      n: c.n,
+      sourceTitle: c.sourceTitle,
+      location: c.location,
+      link: c.url,
+    })),
+  };
+}
+
 export async function prepareDriveDocument(
   db: Db,
   ownerId: string,
@@ -164,11 +206,6 @@ export async function prepareDriveDocument(
   const input = p.data;
   if (input.docType === "sheet" && !DRIVE_SHEETS_ENABLED)
     return fail("invalid_input", "Spreadsheets can't be created yet.");
-  if (input.origin === "brief")
-    return fail(
-      "invalid_input",
-      "Saving research briefs comes with research runs (007).",
-    );
   if (!(await getPersona(db, ownerId, input.personaId)))
     return fail("not_found", "Persona not found");
   const source = await creatingSource(
@@ -194,6 +231,13 @@ export async function prepareDriveDocument(
     body = reply.text;
     entries = reply.entries;
     originRef = input.messageId;
+  } else if (input.origin === "brief") {
+    // 007 T074: the run's question, its brief and its numbered sources.
+    const brief = await briefContent(db, ownerId, input.personaId, input.runId);
+    if ("error" in brief) return brief.error;
+    body = brief.text;
+    entries = brief.entries;
+    originRef = input.runId;
   } else body = input.text;
 
   const stored = await storeCreation(db, ownerId, {
@@ -203,7 +247,11 @@ export async function prepareDriveDocument(
     originRef,
     title: defaultDocumentTitle(
       body,
-      input.origin === "reply" ? "Persona reply" : "New document",
+      input.origin === "reply"
+        ? "Persona reply"
+        : input.origin === "brief"
+          ? "Research brief"
+          : "New document",
     ),
     body,
     entries,
@@ -232,7 +280,7 @@ export async function storeCreation(
   input: {
     personaId: string;
     toolSourceId: string;
-    origin: "reply" | "owner_text" | "persona_proposal";
+    origin: "reply" | "brief" | "owner_text" | "persona_proposal";
     originRef: string | null;
     title: string;
     body: string;

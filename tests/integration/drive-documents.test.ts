@@ -272,7 +272,8 @@ describe("Save to Drive", () => {
       origin: "brief",
       runId: "no-runs-yet",
     });
-    expect(!brief.ok && brief.error.code).toBe("invalid_input");
+    // 007 T074 turned briefs on; an unknown run is not found.
+    expect(!brief.ok && brief.error.code).toBe("not_found");
     const other = await connectFakeDrive({
       personaName: "Other",
       tools: [...DRIVE_READ_TOOLS, "create_file"],
