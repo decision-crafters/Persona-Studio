@@ -26,6 +26,10 @@ The owner asked to continue with defaults; each can be changed during `/speckit-
 - Q: Which search services does the product document? → A: **Tavily** (`https://mcp.tavily.com/mcp/`) and **Firecrawl** (`https://mcp.firecrawl.dev/v2/mcp`), both as tool sources. Both mark their tools read-only (checked live 2026-11-15, research R2), so neither needs the run-scoped grant. Any other service still works (FR-013).
 - Q: Should runs use the services' own research features (`tavily_research`, `firecrawl_agent`)? → A: Yes, as an optional **source finder** only (owner, option A). Its report text is never shown as the brief, because its claims can't be traced to captured passages (Constitution III); the run reads the pages it suggests and verifies quotes as usual. A service's page reader (for example `firecrawl_scrape`) may also be chosen as a **fallback reader** for pages the built-in reader skips (research R14).
 
+### Session 2026-11-21
+
+- Q: SC-002 asks for an evaluation set measuring that at least 90% of brief claims are supported. Build one, or amend it? → A: Amend it (owner, after the 007 debrief, F3). 007 guarantees support by construction: a brief cites only quotes verified verbatim against the captured page, and every citation opens its passage. Measuring how well a model's claim matches its quote would need a model judge, which isn't part of this feature.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Ask a persona to research a question (Priority: P1)
@@ -146,7 +150,7 @@ When starting a run, the owner can optionally pick a connected research tool (fo
 ### Measurable Outcomes
 
 - **SC-001**: An owner with a search tool connected can start a run and read a cited brief within 5 minutes for a typical question.
-- **SC-002**: In an evaluation set of questions with known answers in the test pages, at least 90% of brief claims cite a passage that supports them, and 100% of citations open a captured passage.
+- **SC-002**: ~~In an evaluation set of questions with known answers in the test pages, at least 90% of brief claims cite a passage that supports them, and 100% of citations open a captured passage.~~ **Amended 2026-11-21 (owner, debrief F3):** every citation in a grounded brief points to a quote verified verbatim against the page it was captured from, and 100% of citations open that captured passage; a brief with no verified quote says it couldn't answer. Verified by automated tests (quote verification, brief citations) and live check V3.
 - **SC-003**: 100% of sources added to knowledge from research have a recorded individual approval, verified by automated tests.
 - **SC-004**: No run ever exceeds its search or page limit, verified by automated tests.
 - **SC-005**: A run interrupted by a server restart resumes and finishes without repeating a completed search, verified by automated tests.
