@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.24.0 → 1.24.1
+Bump rationale: PATCH. A status transition (007 in-progress → implemented); no scope or
+decision change.
+
+Changes this revision:
+  - 007: in-progress → implemented (owner, 2026-11-21, after #156 merged). 73/74 tasks;
+    T073 (the source-finder browser test) waits on the owner's Q14 review of #155, so
+    spec status reports one unchecked task until then. Not verified: the reader and finder
+    grant reviews (#154, #155), T073, live V11/V12, the debrief and verify-readiness come
+    first.
+
+Specs affected: 007 (roadmap entry only)
+Open questions added/resolved: none
+
+Previous revisions: 1.24.0 (2026-11-19). Before that:
 Version change: 1.23.0 → 1.24.0
 Bump rationale: MINOR. Material scope changes to two entries (owner, 2026-11-19).
 
@@ -1698,7 +1713,7 @@ contested proposals already under discussion, in approval order.
 
 ### Research and writing
 
-### 007 — Research runs [status: in-progress]
+### 007 — Research runs [status: implemented]
 
 - **Description:** A persona researches one question with web search and page-reading
   tools over several steps and returns a cited research brief.
@@ -1740,6 +1755,14 @@ contested proposals already under discussion, in approval order.
   budgets, snapshot helpers; migration 0012) keeps `runs` generic so 003 shares it. PR1b
   (packages, `withWorkflow`, the Vitest workflow project) waits for the owner's install
   approval.
+  **Implemented 2026-11-21** (owner decision): PR1–PR8 merged (#126–#156), 73/74 tasks.
+  Built: runs, live steps, cited briefs with verified quotes, the run grant (Q14 #133),
+  source proposals (Q14 #145), history and delete, limits, failure handling, the 60 s
+  hard stop, Save to Drive, and US5's fallback reader and source finder. Threat rows
+  RR1–RR12 closed with removal checks; live checks V1–V5, V7, V8 passed on production
+  (`checklists/validation.md`). **Open:** the reader and finder grants stay off until the
+  owner's Q14 reviews on #154 and #155; then T073 (the V11 browser test) and the live V11
+  and V12 checks. `verified` waits for those, the debrief and verify-readiness.
 
 ### 008 — Book writing [status: specced]
 
@@ -1945,4 +1968,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.24.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-19
+**Version**: 1.24.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
