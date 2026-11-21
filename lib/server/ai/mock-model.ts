@@ -116,11 +116,29 @@ function mockResearchStep(
   const searches = results.filter((r) => r.toolName === "search");
   if (!searches.length)
     return { kind: "call", toolName: "search", input: { query: question } };
-  const urls = searches.flatMap((r) =>
-    ((r.value.results as { url: string }[] | undefined) ?? []).map(
-      (x) => x.url,
+  // 007 US5: the source finder's suggested pages (a later user message) come first.
+  const suggested = prompt
+    .filter((m) => m.role === "user" && m !== firstUser)
+    .flatMap((m) =>
+      typeof m.content === "string"
+        ? [m.content]
+        : Array.isArray(m.content)
+          ? (m.content as { type?: string; text?: string }[]).map(
+              (c) => c.text ?? "",
+            )
+          : [],
+    )
+    .filter((t) => t.startsWith("Suggested pages"))
+    .flatMap((t) => t.match(/^- (https:\/\/\S+)$/gm) ?? [])
+    .map((l) => l.slice(2));
+  const urls = [
+    ...suggested,
+    ...searches.flatMap((r) =>
+      ((r.value.results as { url: string }[] | undefined) ?? []).map(
+        (x) => x.url,
+      ),
     ),
-  );
+  ].filter((u, i, all) => all.indexOf(u) === i);
   const reads = results.filter((r) => r.toolName === "read_page");
   const last = results.at(-1);
   if (last?.toolName === "read_page" && typeof last.value.text === "string") {

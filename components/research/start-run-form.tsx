@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { startResearchRun } from "@/lib/server/actions/research";
 import {
+  finderConsentText,
   grantConsentText,
   readerConsentText,
 } from "@/lib/server/runs/research/grant";
 import type {
+  FinderToolOption,
   ReaderToolOption,
   SearchToolOption,
 } from "@/lib/server/runs/engine";
@@ -25,12 +27,15 @@ export function StartRunForm({
   personaName,
   tools,
   readers = [],
+  finders = { finders: [], statusTools: [] },
 }: {
   personaId: string;
   personaName: string;
   tools: SearchToolOption[];
   /** Optional fallback readers for pages the built-in reader skips (US5). */
   readers?: ReaderToolOption[];
+  /** Optional source finders and their status tools (US5). */
+  finders?: { finders: FinderToolOption[]; statusTools: FinderToolOption[] };
 }) {
   const id = useId();
   const router = useRouter();
@@ -43,6 +48,17 @@ export function StartRunForm({
   const [readerToolId, setReaderToolId] = useState("");
   const [readerGrant, setReaderGrant] = useState(false);
   const reader = readers.find((r) => r.toolId === readerToolId);
+  const [finderToolId, setFinderToolId] = useState("");
+  const [finderStatusToolId, setFinderStatusToolId] = useState("");
+  const [finderGrant, setFinderGrant] = useState(false);
+  const finder = finders.finders.find((f) => f.toolId === finderToolId);
+  const statusOptions = finders.statusTools.filter(
+    (t) => t.sourceId === finder?.sourceId,
+  );
+  const finderStatus = statusOptions.find(
+    (t) => t.toolId === finderStatusToolId,
+  );
+  const finderNeedsGrant = !!(finder?.needsGrant || finderStatus?.needsGrant);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tool = tools.find((t) => t.toolId === toolId);
@@ -74,6 +90,7 @@ export function StartRunForm({
     !!tool &&
     (!tool.needsGrant || grant) &&
     (!reader?.needsGrant || readerGrant) &&
+    (!finderNeedsGrant || finderGrant) &&
     !busy;
 
   return (
@@ -96,6 +113,11 @@ export function StartRunForm({
             maxPages,
             ...(readerToolId ? { readerToolId } : {}),
             ...(reader?.needsGrant ? { readerGrant } : {}),
+            ...(finderToolId ? { finderToolId } : {}),
+            ...(finderStatus
+              ? { finderStatusToolId: finderStatus.toolId }
+              : {}),
+            ...(finderNeedsGrant ? { finderGrant } : {}),
           });
           if (!r.ok) setError(r.error.message);
           else router.push(`/personas/${personaId}/research/${r.data.runId}`);
@@ -184,6 +206,68 @@ export function StartRunForm({
           />
         </label>
       </div>
+      {finders.finders.length > 0 && (
+        <>
+          <label htmlFor={`${id}-finder`}>Source finder (optional)</label>
+          <select
+            id={`${id}-finder`}
+            value={finderToolId}
+            onChange={(e) => {
+              setFinderToolId(e.target.value);
+              setFinderStatusToolId("");
+              setFinderGrant(false);
+            }}
+            aria-describedby={`${id}-finder-note`}
+          >
+            <option value="">None</option>
+            {finders.finders.map((f) => (
+              <option key={f.toolId} value={f.toolId}>
+                {f.toolName} · {f.sourceName}
+              </option>
+            ))}
+          </select>
+          <p id={`${id}-finder-note`} className="text-sm text-foreground">
+            Called once at the start. Only the pages it suggests are used, and{" "}
+            {personaName} still reads and checks each one. It spends the
+            service&apos;s credits.
+          </p>
+          {finder && statusOptions.length > 0 && (
+            <>
+              <label htmlFor={`${id}-finder-status`}>
+                Status tool (for a finder that works in the background)
+              </label>
+              <select
+                id={`${id}-finder-status`}
+                value={finderStatusToolId}
+                onChange={(e) => {
+                  setFinderStatusToolId(e.target.value);
+                  setFinderGrant(false);
+                }}
+              >
+                <option value="">None</option>
+                {statusOptions.map((t) => (
+                  <option key={t.toolId} value={t.toolId}>
+                    {t.toolName}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {finder && finderNeedsGrant && (
+            <div className="flex items-start gap-2">
+              <input
+                id={`${id}-finder-grant`}
+                type="checkbox"
+                checked={finderGrant}
+                onChange={(e) => setFinderGrant(e.target.checked)}
+              />
+              <label htmlFor={`${id}-finder-grant`}>
+                {finderConsentText(finder.toolName, finderStatus?.toolName)}
+              </label>
+            </div>
+          )}
+        </>
+      )}
       {readers.length > 0 && (
         <>
           <label htmlFor={`${id}-reader`}>Fallback reader (optional)</label>

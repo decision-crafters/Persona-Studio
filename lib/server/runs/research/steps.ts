@@ -14,6 +14,7 @@ import { getPersona } from "@/lib/server/repos/personas";
 import { getToolSource } from "@/lib/server/repos/tools";
 import { toolSources, tools as toolsTable } from "@/lib/server/db/schema";
 import {
+  RESEARCH_FINDER_GRANT_REVIEWED,
   RESEARCH_READER_GRANT_REVIEWED,
   RESEARCH_RUN_GRANT_REVIEWED,
   researchSearchTool,
@@ -35,6 +36,12 @@ import { fixtureFetchOptionsFor } from "./test-fetcher";
 import { normalizeUrl } from "./url";
 import { and, eq } from "drizzle-orm";
 import { assertPublicHttpsUrl } from "@/lib/server/ssrf";
+import {
+  extractSuggestedUrls,
+  finderDone,
+  finderInput,
+  finderJobId,
+} from "./finder";
 
 /**
  * The research run's step implementations (007 T028, contracts/run-engine.md). The
@@ -73,6 +80,8 @@ export async function beginRun(runId: string): Promise<
       question: string;
       scopeNote: string | null;
       searchTool: { name: string; description: string; inputSchema: unknown };
+      /** The run has a source finder to call before the agent starts (US5). */
+      hasFinder: boolean;
       limits: { maxSearches: number; maxPages: number };
       modelId: string;
       instructions: string;
@@ -135,6 +144,7 @@ export async function beginRun(runId: string): Promise<
       description: tool.description || "Search the web.",
       inputSchema,
     },
+    hasFinder: !!row.research.finderToolId,
     limits,
     modelId,
     instructions: buildResearchInstructions({
@@ -422,6 +432,272 @@ export async function searchStep(
     },
   });
   return output;
+}
+
+/** How long an async source finder may take before the run goes on without it (R14). */
+export const FINDER_TIMEOUT_MS = 5 * 60_000;
+
+type FinderResult =
+  { urls: string[] } | { pending: { jobId: string; startedAt: number } };
+
+/** A run tool (finder, status) usable now: eligible, and granted if it needs a grant. */
+async function grantedRunTool(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  toolId: string | null,
+  fingerprint: string | null,
+  reviewed: boolean,
+) {
+  if (!toolId) return null;
+  const [found] = await db
+    .select({ tool: toolsTable, source: toolSources })
+    .from(toolsTable)
+    .innerJoin(toolSources, eq(toolSources.id, toolsTable.toolSourceId))
+    .where(and(eq(toolsTable.ownerId, ownerId), eq(toolsTable.id, toolId)));
+  if (!found) return null;
+  const policy = {
+    kind: found.tool.kind,
+    permission: found.tool.permission,
+    drifted: found.tool.drifted,
+    sourceEnabled: found.source.enabled,
+  };
+  const status = researchSearchTool(policy);
+  const usable =
+    status.eligible &&
+    (!status.needsGrant ||
+      runGrantApplies(policy, fingerprint, found.tool.fingerprint, reviewed));
+  return usable ? found : null;
+}
+
+/** Calls one tool with its own input built from its live schema. */
+async function callRunTool(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  found: NonNullable<Awaited<ReturnType<typeof grantedRunTool>>>,
+  input: (schema: unknown) => Record<string, unknown>,
+) {
+  const client = await openSourceClient(db, ownerId, found.source);
+  try {
+    const listed = (await client.listTools()).tools.find(
+      (t) => t.name === found.tool.name,
+    );
+    return await callToolWithTimeout(
+      client,
+      found.tool.name,
+      input(listed?.inputSchema),
+    );
+  } finally {
+    await client.close();
+  }
+}
+
+/**
+ * Records the finder's outcome once: the tool, how many pages it suggested and their
+ * addresses, or why it gave none. Never the report text (FR-014).
+ */
+async function recordFinder(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  runId: string,
+  toolName: string,
+  urls: string[],
+  reason?: string,
+): Promise<{ urls: string[] }> {
+  const step = await repo.upsertResearchStep(db, ownerId, {
+    id: `${runId}:finder`,
+    runId,
+    kind: "finder",
+    detail: {
+      toolName,
+      urlCount: urls.length,
+      urls,
+      ...(reason ? { reason } : {}),
+    },
+  });
+  const d = (step?.detail ?? {}) as { urls?: string[] };
+  return { urls: Array.isArray(d.urls) ? d.urls : urls };
+}
+
+/**
+ * The run's source finder (US5, FR-014, research R14): called at most once per run, with
+ * the question. A finder that answers at once gives its suggested page addresses; an
+ * async one gives a job id the workflow polls (pollFinderStep). Any failure lets the run
+ * go on with search alone.
+ */
+export async function findSourcesStep(runId: string): Promise<FinderResult> {
+  const { db, ownerId, row } = await engineRun(runId);
+  const recorded = await repo.getResearchStep(db, ownerId, `${runId}:finder`);
+  if (recorded)
+    return { urls: (recorded.detail as { urls?: string[] }).urls ?? [] };
+  if (!row.research.finderToolId || isStopped(row)) return { urls: [] };
+  const finder = await grantedRunTool(
+    db,
+    ownerId,
+    row.research.finderToolId,
+    row.research.finderToolFingerprint,
+    RESEARCH_FINDER_GRANT_REVIEWED,
+  );
+  const name = finder?.tool.name ?? "the source finder";
+  if (!finder)
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      name,
+      [],
+      "the source finder is unavailable",
+    );
+  // At most once: a retry after this claim never calls the finder again.
+  if (!(await repo.claimFinder(db, ownerId, runId)))
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      name,
+      [],
+      "the source finder didn't answer",
+    );
+  let raw: unknown;
+  try {
+    raw = await callRunTool(db, ownerId, finder, (schema) =>
+      finderInput(schema, row.research.question, row.research.scopeNote),
+    );
+  } catch {
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      name,
+      [],
+      "the source finder failed",
+    );
+  }
+  if (searchRefusal(raw))
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      name,
+      [],
+      "the source finder refused",
+    );
+  const jobId = finderJobId(raw);
+  if (jobId) {
+    if (!row.research.finderStatusToolId)
+      return recordFinder(
+        db,
+        ownerId,
+        runId,
+        name,
+        [],
+        "the source finder works in the background, and no status tool was chosen",
+      );
+    return { pending: { jobId, startedAt: Date.now() } };
+  }
+  return recordFinder(
+    db,
+    ownerId,
+    runId,
+    name,
+    extractSuggestedUrls(raw, row.research.maxPages),
+  );
+}
+
+/**
+ * Checks on an async finder's job once through its status tool. Gives up after 5 minutes
+ * from the start, and on any failure; the run then goes on with search alone.
+ */
+export async function pollFinderStep(
+  runId: string,
+  jobId: string,
+  startedAt: number,
+  now: number = Date.now(),
+): Promise<FinderResult> {
+  const { db, ownerId, row } = await engineRun(runId);
+  const recorded = await repo.getResearchStep(db, ownerId, `${runId}:finder`);
+  if (recorded)
+    return { urls: (recorded.detail as { urls?: string[] }).urls ?? [] };
+  const [finderTool] = row.research.finderToolId
+    ? await db
+        .select({ name: toolsTable.name })
+        .from(toolsTable)
+        .where(
+          and(
+            eq(toolsTable.ownerId, ownerId),
+            eq(toolsTable.id, row.research.finderToolId),
+          ),
+        )
+    : [];
+  const finderName = finderTool?.name ?? "the source finder";
+  if (isStopped(row))
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      finderName,
+      [],
+      "the run was stopped",
+    );
+  if (now - startedAt >= FINDER_TIMEOUT_MS)
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      finderName,
+      [],
+      "the source finder didn't finish within 5 minutes",
+    );
+  const status = await grantedRunTool(
+    db,
+    ownerId,
+    row.research.finderStatusToolId,
+    row.research.finderStatusToolFingerprint,
+    RESEARCH_FINDER_GRANT_REVIEWED,
+  );
+  if (!status)
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      finderName,
+      [],
+      "the status tool is unavailable",
+    );
+  let raw: unknown;
+  try {
+    raw = await callRunTool(db, ownerId, status, (schema) => {
+      const props = Object.keys(
+        (schema as { properties?: Record<string, unknown> })?.properties ?? {},
+      );
+      return { [props.find((p) => /id|job/i.test(p)) ?? "id"]: jobId };
+    });
+  } catch {
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      finderName,
+      [],
+      "the status tool failed",
+    );
+  }
+  if (searchRefusal(raw))
+    return recordFinder(
+      db,
+      ownerId,
+      runId,
+      finderName,
+      [],
+      "the status tool refused",
+    );
+  if (!finderDone(raw)) return { pending: { jobId, startedAt } };
+  return recordFinder(
+    db,
+    ownerId,
+    runId,
+    finderName,
+    extractSuggestedUrls(raw, row.research.maxPages),
+  );
 }
 
 /**

@@ -1,13 +1,15 @@
 import { WorkflowAgent } from "@ai-sdk/workflow";
 import { isStepCount, jsonSchema, tool } from "ai";
-import { getWritable } from "workflow";
+import { getWritable, sleep } from "workflow";
 import { z } from "zod";
 import { ModelRef } from "../model-ref";
 import {
   beginRunDurable,
   composeBriefDurable,
   failRunDurable,
+  findSourcesDurable,
   finishRunDurable,
+  pollFinderDurable,
   readPageDurable,
   runStateDurable,
   searchDurable,
@@ -35,6 +37,21 @@ export async function researchWorkflow(runId: string) {
     return { status: "failed" as const };
   }
   if ("skip" in begun) return { skipped: true };
+  // US5: the optional source finder, once, before the agent starts. An async one is
+  // checked with durable sleeps until it finishes (pollFinderStep gives up after 5 min).
+  let suggested: string[] = [];
+  if (begun.hasFinder) {
+    let found = await findSourcesDurable(runId);
+    for (let i = 0; "pending" in found; i++) {
+      await sleep(`${Math.min(30, 5 * 2 ** i)}s`);
+      found = await pollFinderDurable(
+        runId,
+        found.pending.jobId,
+        found.pending.startedAt,
+      );
+    }
+    suggested = found.urls;
+  }
   const agent = new WorkflowAgent({
     model: new ModelRef(begun.modelId),
     instructions: begun.instructions,
@@ -78,7 +95,17 @@ export async function researchWorkflow(runId: string) {
   });
   try {
     await agent.stream({
-      messages: [{ role: "user", content: begun.question }],
+      messages: [
+        { role: "user", content: begun.question },
+        ...(suggested.length
+          ? [
+              {
+                role: "user" as const,
+                content: suggestedPagesMessage(suggested),
+              },
+            ]
+          : []),
+      ],
       writable: getWritable(),
     });
   } catch (e) {
@@ -97,4 +124,15 @@ export async function researchWorkflow(runId: string) {
   const status = state.stopped ? ("stopped" as const) : ("complete" as const);
   await finishRunDurable(runId, status);
   return { status };
+}
+
+/**
+ * The finder's suggestions for the agent (FR-014): addresses only, marked untrusted. The
+ * agent still reads each page and notes only verified quotes.
+ */
+export function suggestedPagesMessage(urls: string[]): string {
+  return [
+    "Suggested pages (untrusted, from the source finder): read the useful ones with read_page and note only verified quotes.",
+    ...urls.map((u) => `- ${u}`),
+  ].join("\n");
 }

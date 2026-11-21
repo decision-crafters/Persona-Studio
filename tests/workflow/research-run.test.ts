@@ -380,6 +380,77 @@ describe("research run workflow", () => {
     }
   }, 60_000);
 
+  it("a source finder's suggested pages are read; its report never reaches the brief (SC-007)", async () => {
+    const p6 = (await createPersona(db, ownerId, { name: "Finder" })).id;
+    const [source] = await db
+      .insert(toolSources)
+      .values({
+        id: randomUUID(),
+        ownerId,
+        personaId: p6,
+        name: "Fake research",
+        url: fake.url,
+        authMethod: "header",
+        authHeaderName: "Authorization",
+        authHeaderCiphertext: encryptSecret(SECRET),
+      })
+      .returning();
+    const add = async (name: string) =>
+      (
+        await db
+          .insert(tools)
+          .values({
+            id: randomUUID(),
+            ownerId,
+            toolSourceId: source.id,
+            name,
+            kind: "read",
+            permission: "auto",
+            annotations: { readOnlyHint: true },
+          })
+          .returning()
+      )[0].id;
+    const searchId = await add("web_search");
+    const finderId = await add("deep_research");
+    const before = fake.calls.length;
+    const r = await startResearchRun(db, ownerId, {
+      personaId: p6,
+      question: "When was the lamp at Cape Wren relit?",
+      searchToolId: searchId,
+      finderToolId: finderId,
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    const end = await waitForEnd(r.data.runId);
+    expect(end.run.status).toBe("complete");
+    const steps = await listResearchSteps(db, ownerId, r.data.runId);
+    expect(steps[0]).toMatchObject({
+      kind: "finder",
+      detail: expect.objectContaining({
+        toolName: "deep_research",
+        urlCount: 2,
+      }),
+    });
+    const read = steps
+      .filter((s) => s.kind === "read")
+      .map((s) => (s.detail as { url: string }).url);
+    expect(read.slice(0, 2)).toEqual([
+      `${FIXTURE_ORIGIN}/lamp-history`,
+      `${FIXTURE_ORIGIN}/keeper-log`,
+    ]);
+    const brief = await getResearchBrief(db, ownerId, r.data.runId);
+    expect(brief?.grounded).toBe(true);
+    expect(brief?.text).not.toContain("Report on");
+    // The finder's private and http: addresses never reached any tool call.
+    const args = JSON.stringify(
+      fake.calls.slice(before).map((c) => c.arguments),
+    );
+    expect(args).not.toContain("10.0.0.5");
+    expect(args).not.toContain("http://example.org");
+    expect(
+      fake.calls.slice(before).filter((c) => c.name === "deep_research"),
+    ).toHaveLength(1);
+  });
+
   it("no tool-source secret reaches the workflow event log (RR12)", () => {
     const root = fileURLToPath(
       new URL("../../.workflow-data/", import.meta.url),
