@@ -1,7 +1,7 @@
 # Fallback reader grant review (007 US5, research R14; Q14)
 
-A fallback reader that asks for a card stays off (`RESEARCH_READER_GRANT_REVIEWED = false` in
-`lib/server/mcp/policy.ts`) until **Outcome** below says `passed`. A test
+A fallback reader that asks for a card stayed off (`RESEARCH_READER_GRANT_REVIEWED = false` in
+`lib/server/mcp/policy.ts`) until **Outcome** below said `passed`; it now does. A test
 (`tests/unit/research-reader-grant.test.ts`) ties the literal to this record: it may be
 `true` only while the record says `passed`. Nothing in the environment, the database or
 content can switch it on. Only a PR that links the passed review may change it.
@@ -43,10 +43,13 @@ one run).
 
 ## Record
 
-| Field    | Value                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ |
-| Reviews  | _pending_                                                                                       |
-| Findings | _pending_                                                                                       |
-| Outcome  | **pending**                                                                                     |
-| Date     |                                                                                                 |
+| Field    | Value                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ                                                  |
+| Reviews  | [Owner's Q14 comment review on #154](https://github.com/decision-crafters/Persona-Studio/pull/154#issuecomment-7066013406), recorded after merge |
+| Findings | None. The comment accepts all seven points above, as built                                                                                       |
+| Outcome  | **passed**                                                                                                                                       |
+| Date     | 2026-11-21                                                                                                                                       |
+
+The review passed: the follow-up PR to #154 added the link above, set Outcome to
+**passed**, and switched `RESEARCH_READER_GRANT_REVIEWED` to `true` in the same change.

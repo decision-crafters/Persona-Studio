@@ -248,19 +248,40 @@ describe("research source finder", () => {
     );
   });
 
-  it("a finder that needs the grant isn't called while its review is pending", async () => {
-    const { runId } = await createResearchRun(db, ownerId, {
-      personaId,
-      question: "When was the lamp at Cape Wren relit?",
-      searchToolId: ids.web_search,
-      searchGrant: "auto",
-      finderToolId: ids.gated_research,
-      finderToolFingerprint: "fp-gated_research",
-    });
-    await beginRun(runId);
-    const before = fake.calls.length;
-    expect(await findSourcesStep(runId)).toEqual({ urls: [] });
-    expect(fake.calls.length).toBe(before);
+  it("a granted finder is called while unchanged, and not after its definition changes (RR7)", async () => {
+    const granted = async () => {
+      const { runId } = await createResearchRun(db, ownerId, {
+        personaId,
+        question: "When was the lamp at Cape Wren relit?",
+        searchToolId: ids.web_search,
+        searchGrant: "auto",
+        finderToolId: ids.gated_research,
+        finderToolFingerprint: "fp-gated_research",
+      });
+      await beginRun(runId);
+      return runId;
+    };
+    const before = callsOf("gated_research");
+    await findSourcesStep(await granted());
+    expect(callsOf("gated_research") - before).toBe(1);
+    await db
+      .update(tools)
+      .set({ fingerprint: "fp-changed" })
+      .where(eq(tools.id, ids.gated_research));
+    try {
+      const runId = await granted();
+      expect(await findSourcesStep(runId)).toEqual({ urls: [] });
+      expect(callsOf("gated_research") - before).toBe(1);
+      const [step] = await listResearchSteps(db, ownerId, runId);
+      expect(step.detail).toMatchObject({
+        reason: "the source finder is unavailable",
+      });
+    } finally {
+      await db
+        .update(tools)
+        .set({ fingerprint: "fp-gated_research" })
+        .where(eq(tools.id, ids.gated_research));
+    }
   });
 
   it("startResearchRun checks the finder, its status tool and the grant", async () => {
@@ -296,9 +317,20 @@ describe("research source finder", () => {
         finderStatusToolId: otherSourceTool,
       }),
     ).toMatchObject({ ok: false, error: { code: "invalid_input" } });
-    expect(await start({ finderToolId: ids.gated_research })).toMatchObject({
+    expect(
+      await start(
+        { finderToolId: ids.gated_research, finderGrant: true },
+        {
+          finderReviewed: false,
+        },
+      ),
+    ).toMatchObject({
       ok: false,
       error: { code: "conflict", issues: { reason: "grant_not_reviewed" } },
+    });
+    expect(await start({ finderToolId: ids.gated_research })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", issues: { reason: "needs_grant" } },
     });
     expect(
       await start(
