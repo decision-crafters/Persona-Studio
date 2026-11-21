@@ -1,8 +1,8 @@
 # Source proposals review (007 US2, research R12; Q14)
 
-Approving a research source into a persona's knowledge stays off
+Approving a research source into a persona's knowledge stayed off
 (`SOURCE_PROPOSALS_REVIEWED = false` in `lib/server/runs/research/proposal-review.ts`) until
-**Outcome** below says `passed`. A test (`tests/unit/research-proposal-review.test.ts`) ties
+**Outcome** below said `passed`; it now does. A test (`tests/unit/research-proposal-review.test.ts`) ties
 the literal to this record: it may be `true` only while the record says `passed`. Nothing in
 the environment, the database or content can switch it on. Only a PR that links the passed
 review may change it.
@@ -40,10 +40,13 @@ Threat-model rows (written in PR8, T061): RR5 (duplicate or bulk promotion).
 
 ## Record
 
-| Field    | Value                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ |
-| Reviews  | _pending_                                                                                       |
-| Findings | _pending_                                                                                       |
-| Outcome  | **pending**                                                                                     |
-| Date     |                                                                                                 |
+| Field    | Value                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ                                                  |
+| Reviews  | [Owner's Q14 comment review on #145](https://github.com/decision-crafters/Persona-Studio/pull/145#issuecomment-7064427493), recorded after merge |
+| Findings | None. The comment accepts all six points above, as built                                                                                         |
+| Outcome  | **passed**                                                                                                                                       |
+| Date     | 2026-11-21                                                                                                                                       |
+
+The review passed: the follow-up PR to #145 added the link above, set Outcome to
+**passed**, and switched `SOURCE_PROPOSALS_REVIEWED` to `true` in the same change.
