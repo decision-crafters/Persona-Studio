@@ -6,6 +6,20 @@
 export type ArtifactType =
   "markdown" | "pdf" | "write_tool_file" | "research_brief" | "book_chapter";
 
+/**
+ * How the artifact itself originated. `skill_run` is reserved for 013
+ * (roadmap Q19). 011 does not populate it; there is no skill-run FK or
+ * implementation in this spec. If 013 later uses it, files still enter
+ * Artifacts only via proposal tools or "Save to Artifacts".
+ */
+export type ArtifactOrigin =
+  | "chat"
+  | "research_run"
+  | "book_chapter"
+  | "upload"
+  | "owner_edit"
+  | "skill_run";
+
 export type ArtifactVersionOrigin =
   | "persona_proposal"
   | "owner_save"
@@ -22,6 +36,11 @@ export type ArtifactSummaryDTO = {
   personaName: string;
   personaAccent: string;
   type: ArtifactType;
+  origin: ArtifactOrigin;
+  /** Reserved for 013 (roadmap Q19). Null in 011. */
+  skillRunId?: string;
+  skillName?: string;
+  skillVersion?: string;
   title: string;
   currentVersion: number;
   mimeType: string;

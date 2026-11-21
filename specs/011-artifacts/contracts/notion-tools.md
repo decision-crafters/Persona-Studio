@@ -20,7 +20,7 @@ A `tool_sources` row is recognized as a Notion source when its discovered `tools
 
 Before `prepareNotionExport` or `confirmNotionExport`:
 
-1. `toolSource` belongs to `(ownerId, personaId)` (or `ownerId` if workspace-scoped per Clarification 3) and `enabled === true`.
+1. `toolSource` belongs to `(ownerId, personaId)` of the artifact's persona (matching 006 Save to Drive; workspace-wide sources are out of scope) and `enabled === true`.
 2. `notion-create-pages` exists on the source, `drifted === false`, and `permission !== "off"` (`approval` only — write tools cannot be `auto` in `lib/server/mcp/policy.ts`).
 3. Live fingerprint / connection health is verified when opening the client; `SignInNeededError` maps to `sign_in_needed` ("Sign in again in the Tools tab").
 
@@ -46,7 +46,7 @@ Calls `notion-create-pages` **at most once** (`prepared → creating` conditiona
       {
         "parent": { "page_id": "<optional chosen parentId>" },
         "properties": { "title": "<owner-confirmed title>" },
-        "content": "<exact Markdown + Sources section>"
+        "content": "<exact Markdown + Sources, or summary-and-metadata Markdown for PDF/binary artifacts>"
       }
     ]
   }
@@ -55,3 +55,8 @@ Calls `notion-create-pages` **at most once** (`prepared → creating` conditiona
 - **Never calls**: `notion-update-page`, delete, or move tools.
 - **Output validation**: Extracts created page `id` and `url` (must validate as `https://` before storing into `created_page_url`).
 - **On failure**: Records `status = 'failed'` and a sanitized error message; never retries automatically.
+
+## Export body
+
+- **Text artifacts** (`markdown`, `research_brief`, `book_chapter`, and UTF-8 text files): the exact artifact text plus `buildSourcesSection()` (`lib/server/drive/document-format.ts`).
+- **PDF and other binary artifacts**: a Markdown summary-and-metadata page, not the binary itself. The page includes title, type, filename, content type, byte size, SHA-256, version, created/updated dates, and Sources when citations exist, plus a note that the file can be downloaded from Artifacts. The export is still confirmation-gated (C-11).

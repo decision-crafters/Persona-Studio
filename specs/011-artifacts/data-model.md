@@ -14,13 +14,14 @@ All tables follow 001's rules (`specs/001-grounded-persona-chat/data-model.md`) 
 | Enum                       | Values                                                                                                                           |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `artifact_type`            | `markdown` · `pdf` · `write_tool_file` · `research_brief` · `book_chapter`                                                       |
+| `artifact_origin`          | `chat` · `research_run` · `book_chapter` · `upload` · `owner_edit` · `skill_run` (reserved for 013, roadmap Q19)                 |
 | `artifact_version_origin`  | `persona_proposal` · `owner_save` · `owner_upload` · `owner_edit` · `research_brief` · `book_chapter` · `write_tool` · `restore` |
 | `artifact_proposal_action` | `create` · `revise`                                                                                                              |
 | `artifact_proposal_status` | `proposed` · `approved` · `declined`                                                                                             |
 | `artifact_notion_origin`   | `owner` · `persona_proposal`                                                                                                     |
 | `artifact_notion_status`   | `proposed` · `prepared` · `creating` · `created` · `failed` · `declined`                                                         |
 
-_Note on 013 (Sandboxed Skills, roadmap PR #164 unmerged, Q19)_: 011 does not depend on 013. If 013 later stores sandbox output files into 011 artifacts, it can use `write_tool_file` / `write_tool` or add a new enum value (`sandbox_file` / `sandbox`) in an additive migration without altering existing rows or tables.
+_Note on reserved `skill_run` (013, roadmap Q19)_: Spec 013 is planned on `main` (roadmap PR #164, merged). Q19 remains a roadmap open question, decided when 013 is specced. 011 includes `skill_run` in `artifact_origin` and nullable skill metadata on `artifacts` so 013 can adopt them later. There is no foreign key to a skill-run table, 011 does not populate these fields, and 011 has no runtime dependency on 013. If used later, skill-run files still enter Artifacts only via proposal tools or "Save to Artifacts".
 
 ## Entities
 
@@ -28,24 +29,29 @@ _Note on 013 (Sandboxed Skills, roadmap PR #164 unmerged, Q19)_: 011 does not de
 
 The durable metadata record for one artifact.
 
-| Field             | Type            | Rules                                                                                |
-| ----------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `id`              | `text` PK       | UUID; also the screen URL `/artifacts/{id}`                                          |
-| `owner_id`        | `text` NOT NULL | FK → `user` ON DELETE CASCADE                                                        |
-| `persona_id`      | `text` NOT NULL | FK → `personas` ON DELETE CASCADE                                                    |
-| `type`            | `artifact_type` | `markdown`, `pdf`, `write_tool_file`, `research_brief`, or `book_chapter`            |
-| `title`           | `text` NOT NULL | CHECK `char_length(btrim(title)) between 1 and 200`                                  |
-| `current_version` | `integer`       | NOT NULL, default `1`; CHECK `current_version >= 1`                                  |
-| `run_id`          | `text` NULL     | FK → `runs` ON DELETE SET NULL (007 brief hook; survives run deletion as a snapshot) |
-| `origin_ref`      | `text` NULL     | optional reference (e.g., `messageId`, `toolCallId`, or future 008 `chapterId`)      |
-| `created_at`      | `timestamptz`   | NOT NULL, default `now()`                                                            |
-| `updated_at`      | `timestamptz`   | NOT NULL, default `now()`                                                            |
+| Field             | Type              | Rules                                                                                                                                              |
+| ----------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | `text` PK         | UUID; also the screen URL `/artifacts/{id}`                                                                                                        |
+| `owner_id`        | `text` NOT NULL   | FK → `user` ON DELETE CASCADE                                                                                                                      |
+| `persona_id`      | `text` NOT NULL   | FK → `personas` ON DELETE CASCADE                                                                                                                  |
+| `type`            | `artifact_type`   | `markdown`, `pdf`, `write_tool_file`, `research_brief`, or `book_chapter`                                                                          |
+| `origin`          | `artifact_origin` | NOT NULL; `chat`, `research_run`, `book_chapter`, `upload`, `owner_edit`, or reserved `skill_run`                                                  |
+| `title`           | `text` NOT NULL   | CHECK `char_length(btrim(title)) between 1 and 200`                                                                                                |
+| `current_version` | `integer`         | NOT NULL, default `1`; CHECK `current_version >= 1`                                                                                                |
+| `run_id`          | `text` NULL       | FK → `runs` ON DELETE SET NULL (007 brief hook; survives run deletion as a snapshot)                                                               |
+| `origin_ref`      | `text` NULL       | optional reference (e.g., `messageId`, `toolCallId`, or future 008 `chapterId`)                                                                    |
+| `skill_run_id`    | `text` NULL       | Reserved for 013 (roadmap Q19). No FK. MUST be NULL unless `origin = 'skill_run'`. 011 MUST NOT populate this field.                               |
+| `skill_name`      | `text` NULL       | Reserved for 013. CHECK `skill_name is null or char_length(btrim(skill_name)) between 1 and 200`. MUST be NULL unless `origin = 'skill_run'`.      |
+| `skill_version`   | `text` NULL       | Reserved for 013. CHECK `skill_version is null or char_length(btrim(skill_version)) between 1 and 64`. MUST be NULL unless `origin = 'skill_run'`. |
+| `created_at`      | `timestamptz`     | NOT NULL, default `now()`                                                                                                                          |
+| `updated_at`      | `timestamptz`     | NOT NULL, default `now()`                                                                                                                          |
 
 Indexes:
 
 - `artifacts_owner_updated_idx` on `(owner_id, updated_at DESC)` — default Artifacts list.
 - `artifacts_owner_persona_type_idx` on `(owner_id, persona_id, type, updated_at DESC)` — filtered list.
 - `artifacts_run_uq` UNIQUE partial index on `(owner_id, run_id) WHERE run_id IS NOT NULL` — prevents duplicate links for the same 007 research run.
+- CHECK `origin = 'skill_run' OR (skill_run_id IS NULL AND skill_name IS NULL AND skill_version IS NULL)` — reserved skill metadata may be set only when `origin` is `skill_run`.
 
 ### `artifact_versions`
 
@@ -189,8 +195,8 @@ Save to Notion calls charge `'tool_execution'`, matching 006 Save to Drive.
 
 ## Hooks for 007, 008, and 013
 
-| Spec                                                     | Integration                                                                                                                                                                                                                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **007 Research runs**                                    | `saveResearchBriefAsArtifact(runId)` links `artifacts.run_id` → `runs.id` (unique per `(owner_id, run_id)`), snapshots `# {question}\n\n{brief.text}` into `artifact_versions`, and copies `research_citations` into `artifact_citations`. Deleting the run sets `artifacts.run_id = NULL` while preserving the snapshot. |
-| **008 Book writing**                                     | 008 can insert/append accepted chapter drafts and revisions directly into `artifacts` (`type = 'book_chapter'`, `origin_ref = chapterId`) and `artifact_versions` (`origin = 'book_chapter'`) with `artifact_citations`, using `lib/server/artifacts/service.ts` without modifying 011 tables.                            |
-| **013 Sandboxed skills** _(open question Q19, unmerged)_ | `artifact_versions` stores arbitrary `mime_type`, `filename`, `byte_size`, `sha256`, and `blob_path`, so 013 could save sandbox output files into `artifacts` later with zero schema redesign and zero 011 dependency on 013.                                                                                             |
+| Spec                                                               | Integration                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **007 Research runs**                                              | `saveResearchBriefAsArtifact(runId)` links `artifacts.run_id` → `runs.id` (unique per `(owner_id, run_id)`), snapshots `# {question}\n\n{brief.text}` into `artifact_versions`, and copies `research_citations` into `artifact_citations`. Deleting the run sets `artifacts.run_id = NULL` while preserving the snapshot.                                                              |
+| **008 Book writing**                                               | 008 can insert/append accepted chapter drafts and revisions directly into `artifacts` (`type = 'book_chapter'`, `origin_ref = chapterId`) and `artifact_versions` (`origin = 'book_chapter'`) with `artifact_citations`, using `lib/server/artifacts/service.ts` without modifying 011 tables.                                                                                         |
+| **013 Sandboxed skills** _(roadmap Q19; #164 merged, 013 planned)_ | Reserved `artifacts.origin = 'skill_run'` plus nullable `skill_run_id`, `skill_name`, and `skill_version` (no FK). `artifact_versions` already stores arbitrary `mime_type`, `filename`, `byte_size`, `sha256`, and `blob_path`. 011 does not implement skill runs or populate these fields. If 013 later uses them, files still enter only via proposal tools or "Save to Artifacts". |

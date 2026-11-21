@@ -8,9 +8,11 @@ description: "Tasks for 011 artifacts"
 
 - `spec.md`, `plan.md`, `research.md` (R1–R8), `data-model.md`;
 - `contracts/artifact-types.ts`, `contracts/server-actions.md`, `contracts/http-routes.md`, `contracts/notion-tools.md`;
-- `quickstart.md` (automated checks + A1–A8 + L1–L4).
+- `quickstart.md` (automated checks + A1–A9 + L1–L5).
 
-**Open decisions before implementation starts**: resolve the 3 `[NEEDS CLARIFICATION]` items and 3 open questions recorded in `spec.md` (especially in-UI text edit versioning, external write-tool auto-capture, Notion binary/workspace scope, and PDF generation).
+**Owner decisions (2026-11-21)** are recorded in `spec.md` (Clarifications, Session 2026-11-21): in-app text edits create immutable `vN+1`; files enter Artifacts only via Persona Studio proposal tools or an explicit "Save to Artifacts" button (no auto-capture of external MCP write-tool outputs); Save to Notion for PDF/binary artifacts creates a summary-and-metadata page behind the approval card; only Notion sources attached to that persona are targets; deleting a 007 run keeps the brief artifact (`run_id = NULL`) and its citations; v1 stores, previews, and downloads existing PDFs only (no PDF generation).
+
+**Reserved 013 hook (roadmap Q19; do not implement skill runs in 011)**: the schema includes `artifact_origin` (with reserved `skill_run`) and nullable `skill_run_id`, `skill_name`, and `skill_version` (no FK). 011 tasks must not populate those fields, add skill-run UI, or depend on 013.
 
 **Migration numbering note**: The highest migration on `main` is `drizzle/0018_room_runs.sql` (003 PR1, `#163`). Spec `003` (`003-persona-runs`, PR2–PR6) is actively in progress by Claude Code and may claim `0019+`. Assign 011's migration number (`drizzle/00xx_artifacts.sql`) at implementation time from the then-current `main`.
 
@@ -27,7 +29,7 @@ description: "Tasks for 011 artifacts"
 | PR3 | US2 persona proposals (`propose_artifact`, `propose_artifact_revision`, `decideArtifactProposal`, `policy.ts` / `turn-core.ts`, `ArtifactProposalCard`)                 | **`[Q14 review]`** (approval & tool execution)               |
 | PR4 | US4 007 brief linking (`saveResearchBriefAsArtifact`), chat reply save (`saveReplyAsArtifact`), `run-view.tsx` button, 008 chapter hook verification                    | normal                                                       |
 | PR5 | US5 Save to Notion: fake Notion MCP mode, `notion-recognize.ts`, `notion-client.ts`, `notion-export.ts`, `SaveToNotionDialog`                                           | **`[Q14 review]`** (write-tool confirmation / proposal path) |
-| PR6 | Threat rows `AR1`–`AR8` + removal checks, `quickstart.md` A1–A8 / L1–L4 validation, docs & roadmap restatus                                                             | normal                                                       |
+| PR6 | Threat rows `AR1`–`AR8` + removal checks, `quickstart.md` A1–A9 / L1–L5 validation, docs & roadmap restatus                                                             | normal                                                       |
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -54,17 +56,17 @@ description: "Tasks for 011 artifacts"
 ### Tests first
 
 - [ ] T005 [P] Write `tests/integration/artifacts-schema.test.ts` (PGlite) verifying every constraint from `specs/011-artifacts/data-model.md`:
-  - `artifacts`: `title` "non-empty, ≤ 200 characters", `current_version` "`≥ 1`", `type` enum (`markdown`, `pdf`, `file`, `research_brief`, `book_chapter`), unique `(owner_id, run_id)` when `run_id IS NOT NULL`, `persona_id` `ON DELETE CASCADE`, `run_id` `ON DELETE SET NULL`;
-  - `artifact_versions`: `version` "`≥ 1`", `origin` enum (`proposal`, `upload`, `owner_edit`, `restore`, `research_brief`, `book_chapter`, `write_tool`), `mime_type` "non-empty, ≤ 128 chars", `filename` "≤ 200 chars, sanitized via `safeName`", `byte_size` "`0 ≤ byte_size ≤ maxUploadBytes()` (default 20 MB)", `sha256` "64-char lowercase hex", unique `(artifact_id, version)`;
-  - `artifact_citations`: `quote` "non-empty, ≤ 1,200 characters", `context` "nullable, ≤ 500 characters", `source_title` "non-empty, ≤ 200 characters", `url` "nullable, `http`/`https` only, ≤ 2,000 characters", `source_status` "`'active' | 'removed'`", unique `(artifact_version_id, seq)`;
-  - `artifact_proposals`: `action` enum (`create`, `revise`), `status` enum (`proposed`, `approved`, `rejected`, `superseded`), `title` "non-empty, ≤ 200 characters", `summary` "nullable, ≤ 500 characters", CHECK "`(action = 'create' AND target_artifact_id IS NULL AND base_version IS NULL) OR (action = 'revise' AND target_artifact_id IS NOT NULL AND base_version IS NOT NULL)`", CHECK "`decided_at IS NULL OR status <> 'proposed'`";
-  - `artifact_notion_exports`: `origin` enum (`owner`, `proposal`), `status` enum (`prepared`, `creating`, `created`, `failed`, `rejected`), `title` "non-empty, ≤ 200 characters", `sha256` "64-char hex", `created_page_url` "nullable, `https` only", CHECK "`status <> 'created' OR (created_page_id IS NOT NULL AND created_page_url IS NOT NULL)`";
+  - `artifacts`: `title` CHECK `char_length(btrim(title)) between 1 and 200`, `current_version` CHECK `current_version >= 1`, `type` enum (`markdown`, `pdf`, `write_tool_file`, `research_brief`, `book_chapter`), `origin` enum (`chat`, `research_run`, `book_chapter`, `upload`, `owner_edit`, `skill_run`), unique `(owner_id, run_id)` when `run_id IS NOT NULL`, `persona_id` `ON DELETE CASCADE`, `run_id` `ON DELETE SET NULL`, reserved nullable `skill_run_id` / `skill_name` / `skill_version` with no FK, and CHECK `origin = 'skill_run' OR (skill_run_id IS NULL AND skill_name IS NULL AND skill_version IS NULL)`;
+  - `artifact_versions`: `version` CHECK `version >= 1`, `origin` enum (`persona_proposal`, `owner_save`, `owner_upload`, `owner_edit`, `research_brief`, `book_chapter`, `write_tool`, `restore`), `filename` CHECK `char_length(filename) between 1 and 200`, `byte_size` CHECK `byte_size >= 0`, `sha256` "64-char hex", unique `(artifact_id, version)`;
+  - `artifact_citations`: `n` unique per `(artifact_version_id, n)`, `kind` reuses `citation_kind` (`passage`, `tool_result`), `passage` NOT NULL, `context_before` / `context_after` CHECK `char_length(...) <= 600`, `source_id` and `tool_call_id` `ON DELETE SET NULL`;
+  - `artifact_proposals`: `action` enum (`create`, `revise`), `status` enum (`proposed`, `approved`, `declined`), `summary` CHECK `summary is null or char_length(summary) <= 500`, CHECK `(action = 'create' AND target_artifact_id IS NULL AND base_version IS NULL) OR (action = 'revise' AND target_artifact_id IS NOT NULL AND base_version IS NOT NULL)`;
+  - `artifact_notion_exports`: `origin` enum (`owner`, `persona_proposal`), `status` enum (`proposed`, `prepared`, `creating`, `created`, `failed`, `declined`), `created_page_url` nullable `https` only, CHECK `status <> 'created' OR (created_page_id IS NOT NULL AND created_page_url IS NOT NULL)`;
   - `rate_limit_counters_action` CHECK accepts `'artifact_upload'` (PR1)
 - [ ] T006 [P] Write `tests/integration/artifacts-scoping.test.ts` verifying every method in `lib/server/repos/artifacts.ts` takes `ownerId` first and rejects or hides records belonging to another owner or mismatched persona (AR6) (PR1)
 
 ### Implementation
 
-- [ ] T007 Add the 6 enums (`artifact_type`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`), the 5 tables (`artifacts`, `artifact_versions`, `artifact_citations`, `artifact_proposals`, `artifact_notion_exports`), and `'artifact_upload'` in `rate_limit_counters_action` CHECK to `lib/server/db/schema.ts` matching `specs/011-artifacts/data-model.md` (PR1)
+- [ ] T007 Add the 7 enums (`artifact_type`, `artifact_origin` including reserved `skill_run`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`), the 5 tables (`artifacts` including `origin` and reserved nullable `skill_run_id` / `skill_name` / `skill_version` with no FK, `artifact_versions`, `artifact_citations`, `artifact_proposals`, `artifact_notion_exports`), and `'artifact_upload'` in `rate_limit_counters_action` CHECK to `lib/server/db/schema.ts` matching `specs/011-artifacts/data-model.md`. 011 insert paths MUST leave the reserved skill columns NULL (PR1)
 - [ ] T008 Generate `drizzle/00xx_artifacts.sql` at implementation time (numbered sequentially after the then-highest migration on `main`, currently `0018_room_runs.sql` pre-003) and verify PGlite migrate passes `tests/integration/artifacts-schema.test.ts` (PR1)
 - [ ] T009 [P] Add `'artifact_upload'` to `RateAction` in `lib/server/rate-limit.ts` (PR1)
 - [ ] T010 [P] Add `artifactVersionBlobPath`, `artifactProposalBlobPath`, and `artifactNotionExportBlobPath` helpers (using `safeName`) to `lib/server/blob.ts` (PR1)
@@ -89,7 +91,7 @@ description: "Tasks for 011 artifacts"
 
 - [ ] T014 [US1] Implement `listArtifacts`, `getArtifactDetail`, and `listArtifactsByPersona` read service functions in `lib/server/artifacts/service.ts` (PR2)
 - [ ] T015 [US1] Implement `listArtifactsAction` and `getArtifactAction` (`withOwner`) in `lib/server/actions/artifacts.ts` matching `contracts/server-actions.md` (PR2)
-- [ ] T016 [P] [US1] Build `components/artifacts/artifacts-list.tsx` with persona filter (color paired with persona name/avatar), type filter (`markdown`, `pdf`, `file`, `research_brief`, `book_chapter`), empty state, and accessible table/card grid (PR2)
+- [ ] T016 [P] [US1] Build `components/artifacts/artifacts-list.tsx` with persona filter (color paired with persona name/avatar), type filter (`markdown`, `pdf`, `write_tool_file`, `research_brief`, `book_chapter`), empty state, and accessible table/card grid (PR2)
 - [ ] T017 [P] [US1] Build `components/artifacts/artifact-detail.tsx` rendering Markdown via sanitized `ReplyMarkdown` (`components/chat/reply-markdown.tsx`), safe plain-text preview, PDF/binary metadata summary card (without inline unsanitized HTML/SVG), and a Citations drawer/panel showing `quote`, `context`, `sourceTitle`, link, and `Active` / `Removed` badge (PR2)
 - [ ] T018 [US1] Create `app/(studio)/artifacts/page.tsx` and `app/(studio)/artifacts/[artifactId]/page.tsx` (with `ownerOr401` / `withOwner` server rendering and `version` search param support) (PR2)
 - [ ] T019 [US1] Add `Artifacts` navigation link (`/artifacts`) under `WORKSPACE` in `components/studio-sidebar.tsx` (PR2)
@@ -112,7 +114,8 @@ description: "Tasks for 011 artifacts"
   - `decideArtifactProposal` conditional claim (`proposed → approved` / `rejected`), concurrent double-approve returns already decided without duplicate version;
   - SHA-256 verification detects tampered Blob content (AR2);
   - stale `base_version` conflict marks proposal or prevents silent overwrite and prompts revision;
-  - `MAX_ARTIFACT_PROPOSALS_PER_REPLY` (3) enforced before `await` including resumed turns / planted-instruction text (AR5) (PR3)
+  - `MAX_ARTIFACT_PROPOSALS_PER_REPLY` (3) enforced before `await` including resumed turns / planted-instruction text (AR5);
+  - approving an external MCP write-tool call does not auto-create an artifact (files enter only via `propose_artifact` / `propose_artifact_revision` or an explicit "Save to Artifacts" action) (PR3)
 - [ ] T022 [P] [US2] Write `tests/integration/artifact-versioning.test.ts` covering `compareArtifactVersions`, `restoreArtifactVersion` (creates `vN+1` with `origin: 'restore'`, preserves older versions & citations), and `createArtifactTextVersion` (`origin: 'owner_edit'`, `200` KB/char title bounds) (PR2)
 
 ### Implementation — Owner versioning, upload, compare & restore (PR2)
@@ -120,7 +123,7 @@ description: "Tasks for 011 artifacts"
 - [ ] T023 [US2] Implement `createArtifactFromUpload`, `createArtifactTextVersion`, `compareArtifactVersions`, and `restoreArtifactVersion` in `lib/server/artifacts/service.ts` (PR2)
 - [ ] T024 [US2] Implement `POST /api/artifacts/upload/route.ts` and `POST /api/artifacts/upload/path/route.ts` (`ownerOr401`, `consumeRateLimit(..., 'artifact_upload')`, `isAllowedUpload`, `content-check.ts`) matching `contracts/http-routes.md` (PR2)
 - [ ] T025 [US2] Add `createArtifactTextVersionAction`, `compareArtifactVersionsAction`, and `restoreArtifactVersionAction` (`withOwner`) to `lib/server/actions/artifacts.ts` (PR2)
-- [ ] T026 [P] [US2] Build `components/artifacts/artifact-diff.tsx` (using `computeLineDiff`, accessible additions/deletions indicators beyond color alone) and integrate Version History + Upload New Version + Compare + Restore controls into `components/artifacts/artifact-detail.tsx` and `components/artifacts/artifacts-list.tsx` (PR2)
+- [ ] T026 [P] [US2] Build `components/artifacts/artifact-diff.tsx` (using `computeLineDiff`, accessible additions/deletions indicators beyond color alone) and integrate Version History, Upload New Version, in-app Markdown/plain-text editor that saves immutable `vN+1` via `createArtifactTextVersion`, Compare, and Restore controls into `components/artifacts/artifact-detail.tsx` and `components/artifacts/artifacts-list.tsx` (PR2)
 
 ### Implementation — Persona proposal tools & approval cards (PR3) **`[Q14 review]`**
 
@@ -200,7 +203,8 @@ description: "Tasks for 011 artifacts"
 - [ ] T046 [P] [US5] Add `FAKE_MCP_NOTION=1` mode to `tests/fake-mcp/server.ts` exposing `notion-search`, `notion-fetch`, and `notion-create-pages` (`readOnlyHint` / destructive metadata per `contracts/notion-tools.md`) and recording every tool call (PR5)
 - [ ] T047 [P] [US5] Write `tests/integration/notion-export.test.ts` **`[Q14 review]`** testing against `FAKE_MCP_NOTION=1`:
   - `searchNotionParents` checks `enabled`, `!drifted`, `permission !== 'off'` (AR4);
-  - `prepareNotionExport` stores exact body + `buildSourcesSection` + SHA-256 in Blob; rejects binary/PDF artifact if text-only rule applies;
+  - `prepareNotionExport` stores exact body + `buildSourcesSection` + SHA-256 in Blob for text artifacts, and a Markdown summary-and-metadata page (title, type, filename, content type, size, hash, version, dates, and Sources when present — not the binary) for PDF/binary artifacts;
+  - `listNotionToolSources` / `prepareNotionExport` only accept Notion tool sources attached to the artifact's persona;
   - `confirmNotionExport` claims `prepared → creating` once (concurrent double-confirm calls `notion-create-pages` exactly once, AR3);
   - SHA-256 mismatch aborts before calling Notion (AR2);
   - `notion-update-page` is never called;
@@ -210,10 +214,10 @@ description: "Tasks for 011 artifacts"
 
 - [ ] T048 [P] [US5] Implement tool-name-based Notion recognition in `lib/server/artifacts/notion-recognize.ts` matching `contracts/notion-tools.md` (Q12) (PR5)
 - [ ] T049 [US5] Implement model-free Notion MCP wrappers (`searchNotionParents`, `createNotionPage`) in `lib/server/artifacts/notion-client.ts` using `openSourceClient()` + `callToolWithTimeout()` (`maxRetries: 0`) (PR5)
-- [ ] T050 [US5] **`[Q14 review]`** Implement `prepareNotionExport` and `confirmNotionExport` (and `decideNotionExportProposal` if persona-proposed Notion export is enabled) in `lib/server/artifacts/notion-export.ts` (PR5)
+- [ ] T050 [US5] **`[Q14 review]`** Implement `prepareNotionExport` and `confirmNotionExport` (and `decideNotionExportProposal` if persona-proposed Notion export is enabled) in `lib/server/artifacts/notion-export.ts`, including the PDF/binary summary-and-metadata Markdown body and persona-scoped Notion source check (PR5)
 - [ ] T051 [US5] Add `listNotionSourcesForArtifactAction`, `searchNotionParentsAction`, `prepareNotionExportAction`, and `confirmNotionExportAction` (`withOwner`) to `lib/server/actions/artifacts.ts` (PR5)
-- [ ] T052 [US5] Build `components/artifacts/save-to-notion-dialog.tsx` (source selector, `searchNotionParents` picker, exact Markdown + `## Sources` preview, explicit Confirm / Cancel, live-region status, created page link) and wire into `components/artifacts/artifact-detail.tsx` (PR5)
-- [ ] T053 [US5] Write `tests/e2e/artifacts-notion.spec.ts` (Playwright + `FAKE_MCP_NOTION=1`) verifying quickstart A8 and accessible dialog focus/labels (PR5)
+- [ ] T052 [US5] Build `components/artifacts/save-to-notion-dialog.tsx` (persona-scoped source selector, `searchNotionParents` picker, preview of exact Markdown + `## Sources` or the PDF/binary summary-and-metadata page, explicit Confirm / Cancel, live-region status, created page link) and wire into `components/artifacts/artifact-detail.tsx` (PR5)
+- [ ] T053 [US5] Write `tests/e2e/artifacts-notion.spec.ts` (Playwright + `FAKE_MCP_NOTION=1`) verifying quickstart A8 and A9 and accessible dialog focus/labels (PR5)
 
 **Checkpoint**: Save to Notion works end-to-end against fake Notion MCP with at-most-once guarantee and clean drift/OAuth handling.
 
@@ -225,8 +229,8 @@ description: "Tasks for 011 artifacts"
 
 - [ ] T054 Verify `tests/integration/route-sweep.test.ts` discovers and passes owner-session gating for `/artifacts`, `/artifacts/[artifactId]`, `lib/server/actions/artifacts.ts`, and all three `/api/artifacts/*` routes (PR2/PR6)
 - [ ] T055 Add threat rows `AR1`–`AR8` from `specs/011-artifacts/plan.md` to `specs/009-security-hardening/threat-model.md` and run + log every removal check in `specs/009-security-hardening/reviews/removal-checks.md` (PR6)
-- [ ] T056 Run full CI checks (`typecheck`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `licence:check`) and confirm `quickstart.md` A1–A8 pass (PR6)
-- [ ] T057 Execute live Notion checks `L1`–`L4` (`specs/011-artifacts/quickstart.md`) with owner's connected Notion OAuth source and record observed `notion-search` / `notion-create-pages` behavior (PR6)
+- [ ] T056 Run full CI checks (`typecheck`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `licence:check`) and confirm `quickstart.md` A1–A9 pass (PR6)
+- [ ] T057 Execute live Notion checks `L1`–`L5` (`specs/011-artifacts/quickstart.md`) with owner's connected Notion OAuth source and record observed `notion-search` / `notion-create-pages` behavior, including the PDF summary-and-metadata page (PR6)
 - [ ] T058 Confirm all synthetic test fixtures obey C-13 (zero private brand records, deploy URLs, keys, Relay/Notion registry data) and update 011 status to `implemented`/`verified` via the roadmap skill in a dedicated roadmap PR (PR6)
 
 ---

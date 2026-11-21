@@ -14,20 +14,16 @@ Artifacts (011) adds a workspace library (`/artifacts` and `/artifacts/[artifact
 - **007 & 008 & 013 hooks**:
   - 007 research briefs link via `artifacts.run_id` → `runs.id` (`ON DELETE SET NULL`, unique per `(owner_id, run_id)`), snapshotting the brief Markdown and `research_citations` so the artifact survives run deletion.
   - 008 book chapters (`type = 'book_chapter'`, `origin_ref`) can store accepted drafts and citations directly into `artifacts` / `artifact_versions` without modifying 011 tables.
-  - Generic file metadata (`mime_type`, `filename`, `byte_size`, `sha256`) leaves room for 013 sandbox output files (roadmap PR #164 Q19, unmerged) without depending on 013.
+  - Each artifact has a generic `origin` (`chat`, `research_run`, `book_chapter`, `upload`, `owner_edit`, reserved `skill_run`). Nullable `skill_run_id`, `skill_name`, and `skill_version` are reserved for 013 (roadmap Q19; #164 is merged, 013 is planned on `main`). 011 does not depend on 013 and does not populate those fields. If 013 later uses them, skill-run files still enter Artifacts only via proposal tools or "Save to Artifacts". Generic file metadata (`mime_type`, `filename`, `byte_size`, `sha256`) already supports arbitrary output files.
 - **Approval gating (C-11, R11, Constitution IV)**:
   - Persona-initiated artifact creation/revision uses built-in proposal tools (`propose_artifact`, `propose_artifact_revision` in `lib/server/artifacts/propose-tool.ts`) wired into `runPersonaTurn` (`lib/server/chat/turn-core.ts`) and `CARDLESS_TOOLS` (`lib/server/mcp/policy.ts`). Nothing enters `artifacts` until the owner approves the proposal card (`decideArtifactProposal`, conditional claim + SHA-256 verification; revisions show a before/after diff).
   - External MCP write tools remain gated behind `WRITE_TOOLS_REVIEWED` (`Needs approval`).
 - **Real deletion (009 D3)**: `deleteArtifact` and `deletePersonaRow` (`lib/server/repos/personas.ts`) queue every version, proposal, and export Blob path in `pending_file_deletions` inside the delete transaction and drain via `drainPendingFileDeletions` (`lib/server/persona-delete.ts`) after commit.
-- **Save to Notion (US5, C-11, Q12)**: Recognize connected Notion sources by tool names (`notion-search`, `notion-fetch`, `notion-create-pages`) rather than URLs (`lib/server/artifacts/notion-recognize.ts`). Follow 006's `drive_document_creations` pattern (`lib/server/drive/documents.ts`): `prepareNotionExport` stores exact Markdown + `buildSourcesSection` + SHA-256 in Blob (`prepared`), and `confirmNotionExport` claims `prepared → creating` once and calls `notion-create-pages` once via `openSourceClient()` + `callToolWithTimeout()` (`maxRetries: 0`, never auto-retried, never updating existing pages).
+- **Save to Notion (US5, C-11, Q12)**: Recognize connected Notion sources by tool names (`notion-search`, `notion-fetch`, `notion-create-pages`) rather than URLs (`lib/server/artifacts/notion-recognize.ts`). Follow 006's `drive_document_creations` pattern (`lib/server/drive/documents.ts`): only Notion tool sources attached to that artifact's persona are eligible. `prepareNotionExport` stores exact Markdown + `buildSourcesSection` + SHA-256 in Blob (`prepared`) for text artifacts, or a Markdown summary-and-metadata page (title, type, filename, content type, size, hash, version, dates, and Sources when present — not the binary) for PDF/binary artifacts. `confirmNotionExport` claims `prepared → creating` once and calls `notion-create-pages` once via `openSourceClient()` + `callToolWithTimeout()` (`maxRetries: 0`, never auto-retried, never updating existing pages).
 
 > **Migration numbering note**: The highest migration on `main` right now is `drizzle/0018_room_runs.sql` (003 PR1, #163). Because spec **003 is actively in progress by Claude Code** (PR2–PR6) and may claim `0019+` if any schema changes are needed, 011's migration (`drizzle/00xx_artifacts.sql`) **must be assigned at implementation time** against the then-latest `main`.
 
-> **Unresolved clarifications carried from `spec.md`**:
->
-> - Clarification 1 (in-UI text edits creating `vN+1` vs upload/proposal-only) — plan includes `createArtifactTextVersion` behind Option A default; drop if Tosin selects Option B.
-> - Clarification 2 (external MCP write-tool auto-capture vs dedicated tool + manual save) — plan implements Option A default; extend hook if Tosin selects Option B.
-> - Clarification 3 (Notion export for binary/PDF artifacts & persona-scoped vs workspace-scoped Notion sources) — plan follows 006's persona-scoped text-only default; widen query if Tosin selects workspace-scoped.
+> **Owner decisions (2026-11-21)** recorded in `spec.md` Session 2026-11-21: in-app text edits create immutable `vN+1` (`createArtifactTextVersion`); no auto-capture of external MCP write-tool outputs; Save to Notion for PDF/binary artifacts creates a summary-and-metadata Markdown page (still behind the approval card); only Notion sources attached to that persona are targets; deleting a 007 run keeps the brief artifact (`run_id = NULL`) and its citations; v1 stores/previews/downloads existing PDFs only (no PDF generation).
 
 ## Technical Context
 
@@ -35,13 +31,13 @@ Artifacts (011) adds a workspace library (`/artifacts` and `/artifacts/[artifact
 
 **Primary Dependencies**:
 
-- **No new npm dependencies required** (pending owner confirmation on PDF generation open question #6).
+- **No new npm dependencies required.** Owner decision 2026-11-21: store, preview, and download existing PDFs only; do not add a Markdown-to-PDF generator.
 - Reused from repo: `drizzle-orm` ^0.45.4, `@vercel/blob` ^2.8.2, `@ai-sdk/mcp` 2.0.90 (`openSourceClient`, `callToolWithTimeout`), `ai` 7.0.162 (`tool`), `zod` ^4.6.7, `react-markdown` / `rehype-sanitize` / `remark-gfm` (`components/chat/reply-markdown.tsx`), `unpdf` ^1.9.1 (optional PDF page-count/text summary), `lib/server/drive/document-format.ts` (`buildSourcesSection`), `lib/server/persona-delete.ts` (`drainPendingFileDeletions`), `lib/server/ingestion/content-check.ts`, `lib/server/rate-limit.ts`.
 
 **Storage**:
 
 - **Neon Postgres via Drizzle** (`lib/server/db/schema.ts`, migration `drizzle/00xx_artifacts.sql` numbered at implementation time):
-  - 6 new enums (`artifact_type`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`);
+  - 7 new enums (`artifact_type`, `artifact_origin`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`);
   - 5 new tables (`artifacts`, `artifact_versions`, `artifact_citations`, `artifact_proposals`, `artifact_notion_exports`);
   - `rate_limit_counters_action` CHECK updated to include `'artifact_upload'`.
 - **Private Blob store** (`lib/server/blob.ts`):
@@ -53,7 +49,7 @@ Artifacts (011) adds a workspace library (`/artifacts` and `/artifacts/[artifact
 
 - **Vitest unit** (`tests/unit/`): line diff helper, Notion tool recognition, safe filename/upload type checks, Sources formatting.
 - **Vitest integration on PGlite** (`tests/integration/`): schema & constraints, owner/persona scoping, proposal claim & hash check, 007 brief linking & run deletion, `pending_file_deletions` + persona delete cascade, fake Notion MCP client & at-most-once export, `route-sweep.test.ts` coverage.
-- **Playwright e2e + axe** (`tests/e2e/`): `AI_PROVIDER=mock` + `FAKE_MCP_NOTION=1` covering A1–A8 and WCAG 2.2 AA accessibility.
+- **Playwright e2e + axe** (`tests/e2e/`): `AI_PROVIDER=mock` + `FAKE_MCP_NOTION=1` covering A1–A9 and WCAG 2.2 AA accessibility.
 
 **Target Platform**: Vercel (Node.js runtime) and self-hosted Node 24.
 
@@ -71,7 +67,7 @@ Artifacts (011) adds a workspace library (`/artifacts` and `/artifacts/[artifact
 - Zero unapproved persona writes or Notion exports (C-02, C-11, R11).
 - Zero orphaned Blob files on artifact or persona deletion (009 D3).
 - No secrets, tokens, or raw Notion bodies logged or returned to client.
-- No hard dependency on unimplemented 008 or unmerged 013.
+- No hard dependency on unimplemented 008 or planned 013 (roadmap Q19 reserved only).
 
 **Scale/Scope**:
 
@@ -144,7 +140,7 @@ lib/
 ├── chat/
 │   └── types.ts                                # + ArtifactProposalPartData in PersonaDataParts
 └── server/
-    ├── db/schema.ts                            # + 6 enums, 5 tables, 'artifact_upload' rate action
+    ├── db/schema.ts                            # + 7 enums (incl. reserved skill_run origin), 5 tables, 'artifact_upload' rate action
     ├── blob.ts                                 # + artifactPath, proposalPath, notionExportPath helpers
     ├── rate-limit.ts                           # + 'artifact_upload'
     ├── repos/
@@ -200,7 +196,7 @@ tests/
 │   ├── notion-export.test.ts
 │   └── route-sweep.test.ts                     # automatically picks up new routes/actions/pages
 └── e2e/
-    └── artifacts.spec.ts                       # A1–A8 + axe
+    └── artifacts.spec.ts                       # A1–A9 + axe
 ```
 
 ## Suggested PR Slices
@@ -212,8 +208,8 @@ tests/
 | PR3 | US2 persona proposals: `propose-tool.ts`, `policy.ts` & `turn-core.ts` wiring, `decideArtifactProposal`, `ArtifactProposalCard`, prompt-injection & concurrency tests                  | **Q14 review** (approval & tool execution)                         |
 | PR4 | US4 007 brief linking & reply save (`saveResearchBriefAsArtifact`, `saveReplyAsArtifact`, `run-view.tsx` button, 008 chapter hook verification)                                        | normal                                                             |
 | PR5 | US5 Save to Notion: fake Notion MCP mode, `notion-recognize.ts`, `notion-client.ts`, `notion-export.ts`, `SaveToNotionDialog` (plus optional proposal card if enabled)                 | **Q14 review** if proposal path included (write-tool confirmation) |
-| PR6 | Threat rows AR1–AR8 + removal checks in `specs/009-security-hardening/`, quickstart A1–A8 / L1–L4, docs & roadmap restatus                                                             | normal                                                             |
+| PR6 | Threat rows AR1–AR8 + removal checks in `specs/009-security-hardening/`, quickstart A1–A9 / L1–L5, docs & roadmap restatus                                                             | normal                                                             |
 
 ## Complexity Tracking
 
-No constitution violations. No new npm dependencies are required unless Tosin opts into server-side Markdown-to-PDF rendering (open question #6).
+No constitution violations. No new npm dependencies are required (owner decision 2026-11-21: no Markdown-to-PDF generation in v1).
