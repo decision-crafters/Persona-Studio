@@ -28,3 +28,17 @@ Results use generic words only (C-13): no account, deployment, persona or key na
   follow-up PR (#142) scrolls the whole passage panel into view. Rechecked after deploy:
   the heading, the highlighted quote and Close are all in view, focus is on the heading,
   and a rejected note reads "Didn't keep a note: quote not found in page".
+
+## 2026-11-21: V6, V11 and V12 (after #158)
+
+- **V6, pass.** Stop pressed mid-run: "Stopping…" with the note that the run stops after
+  its current step, then Stopped, a "Stopped by you" step and the incomplete-brief note.
+  Two reads already under way finished first.
+- **V11, pass.** `tavily_research` turned on (Needs approval) and granted for one run:
+  "tavily_research suggested 6 pages"; two were read, quotes verified, a grounded brief
+  with two sources; no report text shown.
+- **V12, pass.** `firecrawl_scrape` turned on (Needs approval) and granted for one run: the
+  page the built-in reader had skipped was read via the reader, charged once, with three
+  verified quotes. Finding: a page read this way takes its title from its first heading,
+  without the site's name, so the brief couldn't say whose account it was; adding the
+  site's name to such titles is a small follow-up.
