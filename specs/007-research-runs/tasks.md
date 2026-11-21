@@ -270,18 +270,18 @@ A single Next.js app at the repo root:
 
 ### Tests first
 
-- [ ] T046 [P] [US3] Write `tests/integration/research-delete.test.ts`:
+- [x] T046 _(Done in PR6.)_ [P] [US3] Write `tests/integration/research-delete.test.ts`:
   - `listResearchRuns` returns runs newest first, with status and `sourceCount`;
   - `deleteResearchRun` refuses a `running` run with `conflict`;
   - deleting cascades every research row and removes the run's Blob prefix;
   - knowledge sources from approved proposals remain;
   - deleting a persona also removes its research Blob prefixes (US3-2)
-- [ ] T047 [P] [US3] Extend `tests/e2e/research.spec.ts`: the research list shows runs newest first; deleting with confirmation removes a run while the approved source stays (V10); axe on the list page
+- [x] T047 _(Done in PR6. Changes: the e2e run cites no pages (the production build never uses the test fetcher), so the approved-source part of V10 is in the integration test.)_ [P] [US3] Extend `tests/e2e/research.spec.ts`: the research list shows runs newest first; deleting with confirmation removes a run while the approved source stays (V10); axe on the list page
 
 ### Implementation
 
-- [ ] T048 [US3] Implement `listResearchRuns` and `deleteResearchRun({ runId, confirm: true })` in `lib/server/actions/research.ts`. Add removal of research Blob prefixes to `lib/server/persona-delete.ts` (passes T046)
-- [ ] T049 [US3] Build `components/research/research-list.tsx` and `app/(studio)/personas/[personaId]/research/page.tsx`: question, date, status and source count, plus a confirmation dialog for delete (passes T047)
+- [x] T048 _(Done in PR6. Changes: the services are in `lib/server/runs/research/history.ts`; the persona's snapshots are queued in `deletePersonaRow` (`lib/server/repos/personas.ts`), which `persona-delete.ts` drains; a run's snapshots are queued and drained the same way.)_ [US3] Implement `listResearchRuns` and `deleteResearchRun({ runId, confirm: true })` in `lib/server/actions/research.ts`. Add removal of research Blob prefixes to `lib/server/persona-delete.ts` (passes T046)
+- [x] T049 _(Done in PR6.)_ [US3] Build `components/research/research-list.tsx` and `app/(studio)/personas/[personaId]/research/page.tsx`: question, date, status and source count, plus a confirmation dialog for delete (passes T047)
 
 ---
 

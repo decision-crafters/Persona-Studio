@@ -6,6 +6,7 @@ import { fail } from "./result";
 import * as engine from "../runs/engine";
 import { getResearchRunView } from "../runs/research/view";
 import * as proposals from "../runs/research/proposals";
+import * as history from "../runs/research/history";
 
 /**
  * Research run Server Actions (007 contracts/server-actions.md, T033). Each re-checks the
@@ -75,5 +76,22 @@ export async function decideSourceProposal(input: {
 }) {
   return withOwner(async (o) =>
     proposals.decideSourceProposal(await getDb(), o.ownerId, input),
+  );
+}
+
+/** A persona's research runs, newest first (US3). */
+export async function listResearchRuns(input: { personaId: string }) {
+  return withOwner(async (o) =>
+    history.listResearchRuns(await getDb(), o.ownerId, input),
+  );
+}
+
+/** Delete one finished run; `confirm: true` is required (US3, FR-011). */
+export async function deleteResearchRun(input: {
+  runId: string;
+  confirm: true;
+}) {
+  return withOwner(async (o) =>
+    history.deleteResearchRun(await getDb(), o.ownerId, input),
   );
 }

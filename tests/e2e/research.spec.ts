@@ -113,4 +113,42 @@ test("research: connect hint, consent, and a run from start to finish", async ({
   await page.goto(runUrl);
   await expect(page.getByText("Complete", { exact: true })).toBeVisible();
   await expect(steps.getByRole("listitem")).toHaveCount(4);
+
+  // The research page lists the run (US3); deleting it needs a confirmation (V10).
+  await page.goto(`/personas/${personaId}/research`);
+  const list = page.getByRole("list", { name: "Research runs" });
+  const item = list
+    .getByRole("listitem")
+    .filter({ hasText: "When was the lamp at Cape Wren relit?" });
+  await expect(item).toHaveCount(1);
+  await expect(item).toContainText("Complete");
+  await noSeriousViolations(page, "research list");
+  await item
+    .getByRole("button", {
+      name: "Delete: When was the lamp at Cape Wren relit?",
+    })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Delete this research run?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(item).toHaveCount(1);
+  await item
+    .getByRole("button", {
+      name: "Delete: When was the lamp at Cape Wren relit?",
+    })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await expect(page.getByText("Research run deleted.")).toBeVisible();
+  await expect(page.getByText("No research yet.")).toBeVisible();
+  // The deleted run's address no longer opens (the streamed page renders not-found).
+  await page.goto(runUrl);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "When was the lamp at Cape Wren relit?",
+    }),
+  ).toHaveCount(0);
 });

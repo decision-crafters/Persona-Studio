@@ -8,6 +8,8 @@ import {
   pendingFileDeletions,
   personas,
   personaVersions,
+  researchPages,
+  runs,
   type AvatarJson,
   type PersonaIdentitySnapshot,
 } from "../db/schema";
@@ -348,6 +350,13 @@ export async function deletePersonaRow(
       paths.add(v.snapshot);
     }
     if (persona.avatar.kind === "image") paths.add(persona.avatar.blobPath);
+    // 007 US3-2: research page snapshots go with the persona.
+    const snapshots = await tx
+      .select({ path: researchPages.snapshotBlobPath })
+      .from(researchPages)
+      .innerJoin(runs, eq(runs.id, researchPages.runId))
+      .where(and(eq(researchPages.ownerId, ownerId), eq(runs.personaId, id)));
+    for (const s of snapshots) paths.add(s.path);
     if (paths.size)
       await tx
         .insert(pendingFileDeletions)
