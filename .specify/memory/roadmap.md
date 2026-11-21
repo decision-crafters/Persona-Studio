@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.25.0 → 1.25.1
+Bump rationale: PATCH. Clarifying notes from the 007 debrief (F3, F5; owner decisions
+2026-11-21); no status, scope or decision change.
+
+Changes this revision:
+  - C-10: note that 007 doesn't use approval pauses (its tools run under run grants) and
+    that 003 is the first to deliver them (debrief F5).
+  - 007: a note recording the debrief and how each finding was resolved (F1, F2 in 1.25.0;
+    F4 live checks passed; F3 SC-002 amended in the spec; F5 as above).
+
+Specs affected: 007 (roadmap entry), C-10
+Open questions added/resolved: none
+
+Previous revisions: 1.25.0 (2026-11-21). Before that:
 Version change: 1.24.1 → 1.25.0
 Bump rationale: MINOR. A constraint amendment (C-11, research run grants) and a scope
 clarification on 007, from the 007 debrief (F1, F2; owner approved 2026-11-21). No status
@@ -1361,6 +1375,10 @@ contested proposals already under discussion, in approval order.
   approval resuming exactly once, no repeated step after a restart, and the Postgres World.
   If the spike fails, 007 uses a step loop on Vercel Queues instead. 003 reuses the engine
   for several personas. Details: `specs/007-research-runs/research.md` R1.
+  **Note (owner, 2026-11-21, 007 debrief F5):** the spike proved approval pauses (check 2:
+  an approval resuming exactly once), but 007's runs don't use them: their tools run under
+  run grants (C-11). **003 is the first to deliver approval pauses**, for its runs' tool
+  approvals (Q2: the whole run pauses, with a deadline, in the Runs inbox).
 
 - **C-11 — R3 approves every tool call; write tools wait (owner decisions 2026-11-03):**
   in R3 every live tool call, read included, shows an approval card naming the requesting
@@ -1794,6 +1812,11 @@ contested proposals already under discussion, in approval order.
   (`checklists/validation.md`). **Open:** the reader and finder grants stay off until the
   owner's Q14 reviews on #154 and #155; then T073 (the V11 browser test) and the live V11
   and V12 checks. `verified` waits for those, the debrief and verify-readiness.
+  **Debrief 2026-11-21** (`roadmap-reviews/debrief-2026-11-21T1711.md`, ⚠️ proceed with
+  updates): F1 and F2 applied in 1.25.0 (#159); F4, the live checks V6, V11 and V12, passed
+  (#160); F3, SC-002 amended to the by-construction guarantee (owner); F5, approval pauses
+  are first delivered by 003 (owner; note on C-10). Next: verify-readiness, then the
+  owner's verified call.
 
 ### 008 — Book writing [status: specced]
 
@@ -1999,4 +2022,4 @@ contested proposals already under discussion, in approval order.
 
 ---
 
-**Version**: 1.25.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.25.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
