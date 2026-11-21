@@ -80,8 +80,8 @@ export function RunsInbox() {
     const reason = reasonSentence(r.reason, r.reasonDetail);
     return (
       <li key={r.id}>
-        <b>{name(r.personaId)}</b> · {r.scheduleName} · Run {r.runNumber} ·{" "}
-        {STATUS_LABEL[r.status]}
+        <b>{r.personaId ? name(r.personaId) : "Room"}</b> · {r.scheduleName} ·
+        Run {r.runNumber} · {STATUS_LABEL[r.status]}
         {reason && <> · {reason}</>} ·{" "}
         <time dateTime={r.scheduledFor}>{localTime(r.scheduledFor)}</time>
         {r.status === "awaiting_approval" && r.approvalDeadline && (

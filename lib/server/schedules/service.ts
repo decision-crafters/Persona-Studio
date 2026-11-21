@@ -61,7 +61,7 @@ export type ScheduleDTO = {
   approvalDeadlineHours: number;
   maxRunsPerDay: number | null;
   enabled: boolean;
-  pausedReason: "failures" | null;
+  pausedReason: "failures" | "target_missing" | null;
   nextRunAt: string | null;
   mode: "recurring" | "goal";
   goalText: string | null;
@@ -94,7 +94,8 @@ export type RunDTO = {
   id: string;
   scheduleId: string | null;
   scheduleName: string;
-  personaId: string;
+  /** Null for a room target (003). */
+  personaId: string | null;
   runNumber: number;
   status: RunRow["status"];
   reason: RunRow["reason"];

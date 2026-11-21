@@ -31,7 +31,8 @@ describe("run reason sentences (012 T038)", () => {
   const contract = contractSentences();
 
   test("the contract, the database enum and the code list the same reasons", () => {
-    expect(contract.size).toBe(10);
+    // 10 from 012, plus room_busy from 003 (a room target's room was busy).
+    expect(contract.size).toBe(11);
     expect([...contract.keys()].sort()).toEqual(
       [...scheduledRunReason.enumValues].sort(),
     );

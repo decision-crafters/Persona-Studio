@@ -22,6 +22,7 @@ import {
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
+import { deleteRoomRunsForRoom } from "../repos/room-runs";
 
 /**
  * Rooms (002): several of the owner's personas in one conversation. This service holds
@@ -370,6 +371,8 @@ export async function deleteRoom(
   if (!parsed.success)
     return fail("invalid_input", "Confirm that you want to delete the room");
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  // 003: a room's runs go with it (the shared `runs` rows have no room key to cascade).
+  await deleteRoomRunsForRoom(db, ownerId, parsed.data.roomId);
   const rows = await db
     .delete(rooms)
     .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, parsed.data.roomId)))

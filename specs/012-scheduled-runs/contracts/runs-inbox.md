@@ -60,6 +60,7 @@ seconds while the page is visible.
 | `model_error`             | "Failed: the model couldn't answer."                            |
 | `deadline_passed`         | "Expired: no answer before the deadline, nothing ran."          |
 | `schedule_deleted`        | "Cancelled: the schedule was deleted."                          |
+| `room_busy`               | "Skipped: the room was busy with another run or round."         |
 
 ## Accessibility (FR-027, SC-008)
 

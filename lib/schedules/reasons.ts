@@ -23,7 +23,8 @@ export type RunReason =
   | "provider_not_configured"
   | "model_error"
   | "deadline_passed"
-  | "schedule_deleted";
+  | "schedule_deleted"
+  | "room_busy";
 
 export const STATUS_LABEL: Record<RunStatus, string> = {
   queued: "Queued",
@@ -62,6 +63,8 @@ export function reasonSentence(
       return "Expired: no answer before the deadline, nothing ran.";
     case "schedule_deleted":
       return "Cancelled: the schedule was deleted.";
+    case "room_busy":
+      return "Skipped: the room was busy with another run or round.";
     default:
       return null;
   }

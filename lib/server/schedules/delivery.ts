@@ -163,6 +163,8 @@ async function prepare(db: Db, run: RunRow, at: Date) {
   const schedule = await getSchedule(db, run.ownerId, run.scheduleId);
   const hook = schedule && webhookOf(schedule);
   if (!schedule || !hook || !hook.events.includes(event)) return null;
+  // A room target's delivery comes with 003 PR5.
+  if (!run.personaId) return null;
   const persona = await getPersona(db, run.ownerId, run.personaId);
   return {
     hook,

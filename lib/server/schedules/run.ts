@@ -82,8 +82,11 @@ export async function executeScheduledRun(
       ? await getSchedule(db, ownerId, run.scheduleId)
       : null;
     if (!schedule) return await fail("schedule_deleted");
+    // Room targets start a room run instead (003 PR5); none can be scheduled before then.
+    const personaId = run.personaId;
+    if (!personaId) throw new Error("A room target is started as a room run.");
 
-    const conversation = await createConversation(db, ownerId, run.personaId);
+    const conversation = await createConversation(db, ownerId, personaId);
     await renameConversation(
       db,
       ownerId,
@@ -102,7 +105,7 @@ export async function executeScheduledRun(
       },
       {
         conversationId: conversation.id,
-        personaId: run.personaId,
+        personaId,
         message: {
           id: randomUUID(),
           role: "user",
