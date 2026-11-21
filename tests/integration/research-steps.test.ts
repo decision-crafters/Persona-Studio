@@ -309,9 +309,13 @@ describe("research steps", () => {
     const runId = await newRun();
     await db.update(tools).set({ drifted: true }).where(eq(tools.id, toolId));
     try {
-      await expect(
-        searchStep(runId, "s-drift", { query: "lamp" }),
-      ).rejects.toThrow(/unavailable/);
+      const out = await searchStep(runId, "s-drift", { query: "lamp" });
+      expect(out).toMatchObject({
+        failed: expect.stringMatching(/unavailable/),
+      });
+      expect((await getResearchRun(db, ownerId, runId))!.run.status).toBe(
+        "failed",
+      );
     } finally {
       await db
         .update(tools)
@@ -347,9 +351,9 @@ describe("research steps", () => {
         .update(tools)
         .set({ fingerprint: "fp-2" })
         .where(eq(tools.id, toolId));
-      await expect(
-        searchStep(changed, "s-g2", { query: "lamp" }),
-      ).rejects.toThrow(/unavailable/);
+      expect(
+        await searchStep(changed, "s-g2", { query: "lamp" }),
+      ).toMatchObject({ failed: expect.stringMatching(/unavailable/) });
     } finally {
       await db
         .update(tools)

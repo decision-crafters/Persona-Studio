@@ -154,11 +154,8 @@ export function ResearchRunViewer({
           >
             Brief
           </h2>
-          {run.brief.incomplete && (
-            <p role="note">
-              This brief is incomplete: the run stopped or hit a limit before it
-              finished.
-            </p>
+          {run.brief.incompleteReason && (
+            <p role="note">{run.brief.incompleteReason}</p>
           )}
           <ReplyMarkdown
             text={run.brief.text}

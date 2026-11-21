@@ -14,8 +14,24 @@ export async function searchDurable(
   input: Record<string, unknown>,
 ) {
   "use step";
-  return (await import("./steps")).searchStep(runId, toolCallId, input);
+  const { searchStep, SearchRetryLater } = await import("./steps");
+  const { getStepMetadata, RetryableError } = await import("workflow");
+  // 1 initial attempt + searchDurable.maxRetries.
+  const attempt = {
+    attempt: getStepMetadata().attempt,
+    maxAttempts: SEARCH_MAX_RETRIES + 1,
+  };
+  try {
+    return await searchStep(runId, toolCallId, input, attempt);
+  } catch (e) {
+    if (e instanceof SearchRetryLater)
+      throw new RetryableError(e.message, { retryAfter: e.retryAfterMs });
+    throw e;
+  }
 }
+const SEARCH_MAX_RETRIES = 3;
+searchDurable.maxRetries = SEARCH_MAX_RETRIES;
+
 export async function readPageDurable(
   runId: string,
   toolCallId: string,

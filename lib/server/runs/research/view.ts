@@ -58,6 +58,8 @@ export type ResearchRunView = {
     text: string;
     grounded: boolean;
     incomplete: boolean;
+    /** Why it is incomplete, in a sentence (null when complete). */
+    incompleteReason: string | null;
     citations: ResearchCitationView[];
   } | null;
   /** US2: each cited page, for the owner to approve into knowledge or reject. */
@@ -72,6 +74,26 @@ export type SourceProposalView = {
   title: string;
   status: "proposed" | "approved" | "rejected" | "already_in_knowledge";
 };
+
+/** Why a brief is incomplete (US4-1, FR-007): the limit reached, a stop, or a failure. */
+function incompleteReason(
+  status: string,
+  stopRequested: boolean,
+  steps: { kind: string; detail: unknown }[],
+): string {
+  const lead = "This brief is incomplete: the run";
+  if (status === "failed") return `${lead} failed before it finished.`;
+  if (stopRequested || status === "stopped")
+    return `${lead} was stopped before it finished.`;
+  const which = steps
+    .filter((s) => s.kind === "limit")
+    .map((s) =>
+      (s.detail as { which?: string })?.which === "pages" ? "page" : "search",
+    );
+  if (which.length)
+    return `${lead} reached its ${[...new Set(which)].join(" and ")} limit before it finished.`;
+  return `${lead} stopped or hit a limit before it finished.`;
+}
 
 const str = (v: unknown, fallback = "") =>
   typeof v === "string" ? v : fallback;
@@ -180,6 +202,9 @@ export async function getResearchRunView(
           text: brief.text,
           grounded: brief.grounded,
           incomplete: brief.incomplete,
+          incompleteReason: brief.incomplete
+            ? incompleteReason(run.status, run.stopRequested, steps)
+            : null,
           citations: citations.map((c) => ({
             n: c.n,
             sourceTitle: c.sourceTitle,

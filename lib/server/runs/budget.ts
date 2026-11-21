@@ -61,3 +61,16 @@ export const claimSearch = (db: Db, ownerId: string, runId: string) =>
   claim(db, ownerId, runId, "searches");
 export const claimPage = (db: Db, ownerId: string, runId: string) =>
   claim(db, ownerId, runId, "pages");
+
+/**
+ * Gives back a search claim whose call never got an answer (a retry, or a failure), so a
+ * retried step charges the run once per search actually made (research R10).
+ */
+export async function refundSearch(db: Db, ownerId: string, runId: string) {
+  await db
+    .update(researchRuns)
+    .set({ searchesUsed: sql`greatest(${researchRuns.searchesUsed} - 1, 0)` })
+    .where(
+      and(eq(researchRuns.ownerId, ownerId), eq(researchRuns.runId, runId)),
+    );
+}
