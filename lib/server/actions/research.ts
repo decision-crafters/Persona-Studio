@@ -20,6 +20,8 @@ const startInput = z.object({
   grant: z.boolean().optional(),
   maxSearches: z.number().int().min(1).max(20).optional(),
   maxPages: z.number().int().min(1).max(40).optional(),
+  readerToolId: z.string().min(1).optional(),
+  readerGrant: z.boolean().optional(),
 });
 
 export async function listSearchTools(input: { personaId: string }) {

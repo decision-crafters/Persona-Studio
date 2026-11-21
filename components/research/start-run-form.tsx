@@ -6,8 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { startResearchRun } from "@/lib/server/actions/research";
-import { grantConsentText } from "@/lib/server/runs/research/grant";
-import type { SearchToolOption } from "@/lib/server/runs/engine";
+import {
+  grantConsentText,
+  readerConsentText,
+} from "@/lib/server/runs/research/grant";
+import type {
+  ReaderToolOption,
+  SearchToolOption,
+} from "@/lib/server/runs/engine";
 
 /**
  * Start a research run (007 US1, T037; research R4). The owner asks a question, picks one
@@ -18,10 +24,13 @@ export function StartRunForm({
   personaId,
   personaName,
   tools,
+  readers = [],
 }: {
   personaId: string;
   personaName: string;
   tools: SearchToolOption[];
+  /** Optional fallback readers for pages the built-in reader skips (US5). */
+  readers?: ReaderToolOption[];
 }) {
   const id = useId();
   const router = useRouter();
@@ -31,6 +40,9 @@ export function StartRunForm({
   const [maxSearches, setMaxSearches] = useState(5);
   const [maxPages, setMaxPages] = useState(10);
   const [grant, setGrant] = useState(false);
+  const [readerToolId, setReaderToolId] = useState("");
+  const [readerGrant, setReaderGrant] = useState(false);
+  const reader = readers.find((r) => r.toolId === readerToolId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tool = tools.find((t) => t.toolId === toolId);
@@ -61,6 +73,7 @@ export function StartRunForm({
     question.trim().length <= 500 &&
     !!tool &&
     (!tool.needsGrant || grant) &&
+    (!reader?.needsGrant || readerGrant) &&
     !busy;
 
   return (
@@ -81,6 +94,8 @@ export function StartRunForm({
             grant: tool?.needsGrant ? grant : undefined,
             maxSearches,
             maxPages,
+            ...(readerToolId ? { readerToolId } : {}),
+            ...(reader?.needsGrant ? { readerGrant } : {}),
           });
           if (!r.ok) setError(r.error.message);
           else router.push(`/personas/${personaId}/research/${r.data.runId}`);
@@ -169,6 +184,44 @@ export function StartRunForm({
           />
         </label>
       </div>
+      {readers.length > 0 && (
+        <>
+          <label htmlFor={`${id}-reader`}>Fallback reader (optional)</label>
+          <select
+            id={`${id}-reader`}
+            value={readerToolId}
+            onChange={(e) => {
+              setReaderToolId(e.target.value);
+              setReaderGrant(false);
+            }}
+            aria-describedby={`${id}-reader-note`}
+          >
+            <option value="">None</option>
+            {readers.map((r) => (
+              <option key={r.toolId} value={r.toolId}>
+                {r.toolName} · {r.sourceName}
+              </option>
+            ))}
+          </select>
+          <p id={`${id}-reader-note`} className="text-sm text-foreground">
+            Used only for pages the built-in reader can&apos;t read. Each use
+            counts as a page and spends the service&apos;s credits.
+          </p>
+          {reader?.needsGrant && (
+            <div className="flex items-start gap-2">
+              <input
+                id={`${id}-reader-grant`}
+                type="checkbox"
+                checked={readerGrant}
+                onChange={(e) => setReaderGrant(e.target.checked)}
+              />
+              <label htmlFor={`${id}-reader-grant`}>
+                {readerConsentText(reader.toolName, maxPages)}
+              </label>
+            </div>
+          )}
+        </>
+      )}
       {tool?.needsGrant && (
         <div className="flex items-start gap-2">
           <input
