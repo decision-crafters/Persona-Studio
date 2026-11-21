@@ -15,7 +15,15 @@ export type RunStatus =
 
 export type ResearchStepView =
   | { seq: number; kind: "search"; query: string; resultCount: number }
-  | { seq: number; kind: "read"; url: string; pageId: string; title: string }
+  | {
+      seq: number;
+      kind: "read";
+      url: string;
+      pageId: string;
+      title: string;
+      /** The fallback reader's tool name when it read the page (US5). */
+      viaTool?: string;
+    }
   | { seq: number; kind: "note"; pageId: string; quote: string }
   | { seq: number; kind: "skip"; url?: string; reason: string }
   | { seq: number; kind: "limit"; which: "searches" | "pages" }
@@ -117,6 +125,15 @@ export async function getResearchRunView(
     repo.listSourceProposals(db, ownerId, runId),
   ]);
   const pageTitle = new Map(pages.map((p) => [p.id, p.title]));
+  const [reader] = research.readerToolId
+    ? await db
+        .select({ name: tools.name })
+        .from(tools)
+        .where(
+          and(eq(tools.ownerId, ownerId), eq(tools.id, research.readerToolId)),
+        )
+    : [];
+  const readerName = reader?.name ?? "the fallback reader";
   const noteQuote = new Map(notes.map((n) => [n.id, n.quote]));
   const [tool] = research.searchToolId
     ? await db
@@ -169,6 +186,9 @@ export async function getResearchRunView(
             url: str(d.url),
             pageId: str(d.pageId),
             title: pageTitle.get(str(d.pageId)) ?? str(d.url),
+            ...(d.via === "reader_tool" && readerName
+              ? { viaTool: readerName }
+              : {}),
           };
         case "note":
           return {

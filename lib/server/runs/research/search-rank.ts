@@ -27,3 +27,14 @@ export function rankSearchTools<T extends { toolName: string }>(
     .sort((a, b) => a.rank - b.rank || a.t.toolName.localeCompare(b.t.toolName))
     .map(({ t, rank }) => ({ ...t, webSearch: rank === 0 }));
 }
+
+/**
+ * Page readers a run may use as its fallback reader (007 US5, research R14): tools that
+ * read one page (`firecrawl_scrape`, `tavily_extract`, `fetch`). Crawlers and site maps
+ * are left out: they spend many credits for one page.
+ */
+const READER = /(^|[_-])(scrape|extract|fetch)([_-]|$)/;
+
+export function isPageReaderTool(name: string): boolean {
+  return READER.test(name.toLowerCase());
+}

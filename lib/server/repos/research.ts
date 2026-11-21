@@ -47,6 +47,7 @@ export async function createResearchRun(
     finderToolId?: string | null;
     finderStatusToolId?: string | null;
     readerToolId?: string | null;
+    readerToolFingerprint?: string | null;
   },
 ): Promise<{ runId: string }> {
   const runId = randomUUID();
@@ -70,6 +71,7 @@ export async function createResearchRun(
       finderToolId: input.finderToolId ?? null,
       finderStatusToolId: input.finderStatusToolId ?? null,
       readerToolId: input.readerToolId ?? null,
+      readerToolFingerprint: input.readerToolFingerprint ?? null,
       ...(input.maxSearches !== undefined
         ? { maxSearches: input.maxSearches }
         : {}),

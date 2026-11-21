@@ -5,12 +5,17 @@ import type { Db } from "../db/client";
 import { toolSources, tools } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
 import {
+  RESEARCH_READER_GRANT_REVIEWED,
   RESEARCH_RUN_GRANT_REVIEWED,
   researchSearchTool,
   type PolicyTool,
 } from "../mcp/policy";
 import { getPersona } from "../repos/personas";
-import { rankSearchTools, searchToolRank } from "./research/search-rank";
+import {
+  isPageReaderTool,
+  rankSearchTools,
+  searchToolRank,
+} from "./research/search-rank";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
@@ -77,9 +82,41 @@ export async function listSearchTools(
   );
 }
 
+export type ReaderToolOption = {
+  toolId: string;
+  toolName: string;
+  sourceName: string;
+  /** Needs the owner's reader grant for this run (every reader that asks for a card). */
+  needsGrant: boolean;
+};
+
+/**
+ * The persona's tools a run may use as its fallback reader (US5, FR-015): exposed page
+ * readers that aren't write tools. One that asks for a card needs the owner's reader
+ * grant for the run (research R14), like the search tool.
+ */
+export async function listReaderTools(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<ReaderToolOption[]> {
+  return (await personaTools(db, ownerId, personaId))
+    .map((r) => ({ r, s: researchSearchTool(policyToolOf(r.tool, r.source)) }))
+    .filter(({ r, s }) => s.eligible && isPageReaderTool(r.tool.name))
+    .map(({ r, s }) => ({
+      toolId: r.tool.id,
+      toolName: r.tool.name,
+      sourceName: r.source.name,
+      needsGrant: s.needsGrant,
+    }))
+    .sort((a, b) => a.toolName.localeCompare(b.toolName));
+}
+
 type StartDeps = {
   /** The review literal; tests pass it explicitly. */
   reviewed?: boolean;
+  /** The reader grant's review literal (US5); tests pass it explicitly. */
+  readerReviewed?: boolean;
   /** The workflow start; tests replace it. */
   start?: (runId: string) => Promise<{ runId: string }>;
 };
@@ -96,6 +133,10 @@ export async function startResearchRun(
     grant?: boolean;
     maxSearches?: number;
     maxPages?: number;
+    /** An optional fallback reader for pages the built-in reader skips (US5). */
+    readerToolId?: string | null;
+    /** The owner's reader grant, for a reader that asks for a card. */
+    readerGrant?: boolean;
   },
   deps: StartDeps = {},
 ): Promise<ActionResult<{ runId: string }>> {
@@ -128,6 +169,30 @@ export async function startResearchRun(
       "Allow this run to use the search tool to start it.",
       { reason: "needs_grant" },
     );
+  const reader = input.readerToolId
+    ? (await listReaderTools(db, ownerId, input.personaId)).find(
+        (r) => r.toolId === input.readerToolId,
+      )
+    : undefined;
+  if (input.readerToolId && !reader)
+    return fail(
+      "invalid_input",
+      "Choose one of this persona's read-only page readers, or none.",
+    );
+  if (reader?.needsGrant) {
+    if (!(deps.readerReviewed ?? RESEARCH_READER_GRANT_REVIEWED))
+      return fail(
+        "conflict",
+        "A fallback reader isn't available yet: it is waiting for the owner's review.",
+        { reason: "grant_not_reviewed" },
+      );
+    if (input.readerGrant !== true)
+      return fail(
+        "invalid_input",
+        "Allow this run to use the fallback reader to start it.",
+        { reason: "needs_grant" },
+      );
+  }
   if (await repo.hasActiveResearchRun(db, ownerId, input.personaId))
     return fail(
       "conflict",
@@ -150,6 +215,12 @@ export async function startResearchRun(
     searchToolFingerprint: row.tool.fingerprint,
     maxSearches: input.maxSearches,
     maxPages: input.maxPages,
+    readerToolId: reader?.toolId ?? null,
+    readerToolFingerprint: reader?.needsGrant
+      ? ((await personaTools(db, ownerId, input.personaId)).find(
+          (r) => r.tool.id === reader.toolId,
+        )?.tool.fingerprint ?? null)
+      : null,
   });
   try {
     const run = await (

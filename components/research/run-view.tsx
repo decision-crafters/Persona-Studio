@@ -36,7 +36,9 @@ function stepText(s: ResearchStepView): string {
     case "search":
       return `Searched for "${s.query}" (${s.resultCount} results)`;
     case "read":
-      return `Read ${s.title}`;
+      return s.viaTool
+        ? `Read ${s.title} (via ${s.viaTool})`
+        : `Read ${s.title}`;
     case "note":
       return `Noted: "${s.quote}"`;
     case "skip":

@@ -330,18 +330,18 @@ A single Next.js app at the repo root:
   - an async finder is polled through its status tool and gives up after 5 minutes (injectable clock), writing a `finder` step with the reason;
   - a failing finder, or one with no URLs, lets the run continue with search alone;
   - the private and `http:` addresses from the fake report never reach any MCP call (FR-014)
-- [ ] T066 [P] [US5] Write `tests/integration/research-reader.test.ts`:
+- [x] T066 _(Done in US5a, with the reader grant cases.)_ [P] [US5] Write `tests/integration/research-reader.test.ts`:
   - a page the built-in reader skips is read with the fallback reader under the same page claim (no second charge);
   - it is stored with `fetched_via = 'reader_tool'` and a `read` step `{via: 'reader_tool'}`;
   - its quotes are verified like any page;
   - a private address is refused before the reader is called;
   - without a reader tool the page stays a `skip` (FR-015)
-- [ ] T067 [P] [US5] Extend `tests/integration/research-grant.test.ts`: `finderToolId`, `finderStatusToolId` and `readerToolId` follow the search tool's rules (enabled, not drifted, never `write`, the grant when unannotated). `finderStatusToolId` without `finderToolId` is `invalid_input`, and no other tool is callable
+- [ ] T067 _(Reader part done in US5a (`research-reader.test.ts`, `tests/unit/research-reader-grant.test.ts`); the finder part comes with US5b.)_ [P] [US5] Extend `tests/integration/research-grant.test.ts`: `finderToolId`, `finderStatusToolId` and `readerToolId` follow the search tool's rules (enabled, not drifted, never `write`, the grant when unannotated). `finderStatusToolId` without `finderToolId` is `invalid_input`, and no other tool is callable
 - [ ] T068 [US5] Extend `tests/workflow/research-run.test.ts`: a run with the fake finder reads the suggested pages and composes a brief whose text contains no sentence from the finder's report (SC-007)
 
 ### Implementation
 
-- [ ] T069 [US5] Add to `lib/server/db/schema.ts`:
+- [x] T069 _(The columns and enums were added in PR1 (migration 0012). US5a adds `research_runs.reader_tool_fingerprint` (migration 0016) for the reader grant.)_ [US5] Add to `lib/server/db/schema.ts`:
   - `runs.finder_tool_id`, `finder_status_tool_id` and `reader_tool_id` (`text` NULL, FK → `tools` ON DELETE SET NULL);
   - `runs.finder_used` (`boolean` default false), with CHECK "`finder_status_tool_id IS NULL OR finder_tool_id IS NOT NULL`";
   - the `finder` value in `research_step_kind`, and the enum `research_page_source` (`built_in`, `reader_tool`) as `research_pages.fetched_via` (default `built_in`).
@@ -349,15 +349,15 @@ A single Next.js app at the repo root:
   Then run `pnpm db:generate` for an additive `drizzle/NNNN_research_finder.sql`, with the journal tag in sync
 
 - [ ] T070 [P] [US5] Implement `extractSuggestedUrls()` in `lib/server/runs/research/finder.ts`, reusing `url.ts` normalization and `assertPublicHttpsUrl` (passes T064)
-- [ ] T071 [US5] Implement the `findSources` step in `lib/server/runs/research/steps.ts` and call it from `workflow.ts` after `beginRun`:
+- [ ] T071 _(The fallback-reader branch is done in US5a (`readWithReaderTool` in `steps.ts`); `findSources` comes with US5b.)_ [US5] Implement the `findSources` step in `lib/server/runs/research/steps.ts` and call it from `workflow.ts` after `beginRun`:
   - the claim, the MCP call and the async polling with a durable sleep;
   - the suggested URLs go into the agent's first message as untrusted "suggested pages";
   - the report text is discarded.
 
   Add the fallback-reader branch to `readPage` (passes T065, T066, T068)
 
-- [ ] T072 [US5] Accept `finderToolId`, `finderStatusToolId` and `readerToolId` in `startResearchRun`, and return `finderTool` and `readerTool` in `getResearchRun`, in `lib/server/actions/research.ts` (passes T067)
-- [ ] T073 [US5] In `components/research/start-run-dialog.tsx`, add the optional "Source finder" picker (with a status-tool picker when needed), the "Fallback reader" picker, and a note that both spend the service's credits. Show `finder` steps and "read via reader tool" in `components/research/run-steps.tsx`. Extend `tests/e2e/research.spec.ts` with V11 using the fake finder, including axe
+- [ ] T072 _(`readerToolId` and `readerGrant` done in US5a, with `listReaderTools`; the finder in US5b.)_ [US5] Accept `finderToolId`, `finderStatusToolId` and `readerToolId` in `startResearchRun`, and return `finderTool` and `readerTool` in `getResearchRun`, in `lib/server/actions/research.ts` (passes T067)
+- [ ] T073 _(Reader part done in US5a: the "Fallback reader (optional)" picker with its credits note and consent in `start-run-form.tsx`, and "(via <tool>)" on read steps in `run-view.tsx`. The finder and the V11 e2e come with US5b.)_ [US5] In `components/research/start-run-dialog.tsx`, add the optional "Source finder" picker (with a status-tool picker when needed), the "Fallback reader" picker, and a note that both spend the service's credits. Show `finder` steps and "read via reader tool" in `components/research/run-steps.tsx`. Extend `tests/e2e/research.spec.ts` with V11 using the fake finder, including axe
 
 ---
 

@@ -1475,6 +1475,8 @@ export const researchRuns = pgTable(
     grantedAt: ts("granted_at"),
     /** The search tool's definition when the owner granted it; a changed tool loses it. */
     searchToolFingerprint: text("search_tool_fingerprint"),
+    /** The fallback reader's definition when granted; a changed reader loses the grant. */
+    readerToolFingerprint: text("reader_tool_fingerprint"),
     finderToolId: text("finder_tool_id").references(() => tools.id, {
       onDelete: "set null",
     }),

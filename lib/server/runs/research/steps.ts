@@ -14,6 +14,7 @@ import { getPersona } from "@/lib/server/repos/personas";
 import { getToolSource } from "@/lib/server/repos/tools";
 import { toolSources, tools as toolsTable } from "@/lib/server/db/schema";
 import {
+  RESEARCH_READER_GRANT_REVIEWED,
   RESEARCH_RUN_GRANT_REVIEWED,
   researchSearchTool,
   runGrantApplies,
@@ -33,6 +34,7 @@ import { checkNote, verifyQuote } from "./quotes";
 import { fixtureFetchOptionsFor } from "./test-fetcher";
 import { normalizeUrl } from "./url";
 import { and, eq } from "drizzle-orm";
+import { assertPublicHttpsUrl } from "@/lib/server/ssrf";
 
 /**
  * The research run's step implementations (007 T028, contracts/run-engine.md). The
@@ -422,6 +424,111 @@ export async function searchStep(
   return output;
 }
 
+/**
+ * Reads one page with the run's fallback reader (US5, FR-015, research R14). The address
+ * has passed the public-HTTPS check (the built-in reader refuses others first, and it is
+ * checked again here). The tool must still be a read-only page reader that runs without
+ * a card; its answer is the page's text, verified like any page's.
+ */
+async function readWithReaderTool(
+  db: Awaited<ReturnType<typeof getDb>>,
+  ownerId: string,
+  row: NonNullable<Awaited<ReturnType<typeof repo.getRunForEngine>>>,
+  url: string,
+): Promise<{ title?: string; text: string } | { skip: string }> {
+  try {
+    // In tests the fixture host resolves through the test fetcher, as the built-in reader's.
+    await assertPublicHttpsUrl(
+      url,
+      (await fixtureFetchOptionsFor(url))?.resolve,
+    );
+  } catch {
+    return { skip: "address not allowed" };
+  }
+  const [found] = await db
+    .select({ tool: toolsTable, source: toolSources })
+    .from(toolsTable)
+    .innerJoin(toolSources, eq(toolSources.id, toolsTable.toolSourceId))
+    .where(
+      and(
+        eq(toolsTable.ownerId, ownerId),
+        eq(toolsTable.id, row.research.readerToolId!),
+      ),
+    );
+  const policy = found && {
+    kind: found.tool.kind,
+    permission: found.tool.permission,
+    drifted: found.tool.drifted,
+    sourceEnabled: found.source.enabled,
+  };
+  const status = policy && researchSearchTool(policy);
+  // A reader that asks for a card is usable only under the owner's reader grant for this
+  // run, while it is unchanged and the gate is on (research R14, like the search tool).
+  const usable =
+    !!found &&
+    !!status?.eligible &&
+    (!status.needsGrant ||
+      runGrantApplies(
+        policy,
+        row.research.readerToolFingerprint,
+        found.tool.fingerprint,
+        RESEARCH_READER_GRANT_REVIEWED,
+      ));
+  if (!found || !usable)
+    return { skip: "couldn't read the page (the reader tool is unavailable)" };
+  // tavily_extract and firecrawl_extract take a list; page readers take one URL.
+  const input = /extract/i.test(found.tool.name) ? { urls: [url] } : { url };
+  let raw: unknown;
+  try {
+    const client = await openSourceClient(db, ownerId, found.source);
+    try {
+      raw = await callToolWithTimeout(client, found.tool.name, input);
+    } finally {
+      await client.close();
+    }
+  } catch {
+    return { skip: `couldn't read the page (${found.tool.name} failed)` };
+  }
+  if (searchRefusal(raw))
+    return { skip: `couldn't read the page (${found.tool.name} refused)` };
+  const text = readerText(raw).trim();
+  if (!text)
+    return {
+      skip: `couldn't read the page (${found.tool.name} found no text)`,
+    };
+  const heading = /^#\s+(.+)$/m.exec(text)?.[1]?.trim();
+  return { title: heading, text };
+}
+
+/** The page text in a reader tool's answer: JSON content fields, or the plain text. */
+function readerText(result: unknown): string {
+  const content =
+    (result as { content?: { type: string; text?: string }[] })?.content ?? [];
+  const out: string[] = [];
+  for (const c of content) {
+    const text = c.text ?? "";
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      out.push(text);
+      continue;
+    }
+    const o = parsed as Record<string, unknown>;
+    const first = Array.isArray(o?.results)
+      ? (o.results[0] as Record<string, unknown> | undefined)
+      : o;
+    const field = [
+      first?.raw_content,
+      first?.markdown,
+      first?.content,
+      first?.text,
+    ].find((x): x is string => typeof x === "string" && x.trim().length > 0);
+    out.push(field ?? "");
+  }
+  return out.join("\n\n");
+}
+
 export async function readPageStep(
   runId: string,
   toolCallId: string,
@@ -478,6 +585,7 @@ export async function readPageStep(
     return { stopped: true };
   }
   let doc: { title?: string; text: string };
+  let via: "built_in" | "reader_tool" = "built_in";
   try {
     doc = await fetchUrlDocument(
       url,
@@ -485,7 +593,15 @@ export async function readPageStep(
     );
   } catch (e) {
     const refused = e instanceof Error && e.name === "UrlRefusedError";
-    return skip(refused ? "address not allowed" : "couldn't read the page");
+    if (refused) return skip("address not allowed");
+    // US5 (FR-015): the run's fallback reader tries the page once, under the same claim.
+    const read = row.research.readerToolId
+      ? await readWithReaderTool(db, ownerId, row, url)
+      : null;
+    if (!read || "skip" in read)
+      return skip(read?.skip ?? "couldn't read the page");
+    doc = read;
+    via = "reader_tool";
   }
   const pageId = randomUUID();
   const path = researchSnapshotPath(ownerId, row.run.personaId!, runId, pageId);
@@ -501,12 +617,13 @@ export async function readPageStep(
     title: (doc.title || url).slice(0, 300),
     snapshotBlobPath: path,
     snapshotBytes: bytes,
+    fetchedVia: via,
   });
   await repo.upsertResearchStep(db, ownerId, {
     id: stepId,
     runId,
     kind: "read",
-    detail: { url, pageId: page.id, via: "built_in" },
+    detail: { url, pageId: page.id, via },
   });
   return pageResult(page.id);
 }
