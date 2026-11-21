@@ -7,8 +7,10 @@ or decision change on existing entries.
 
 Changes this revision:
   - Added spec 013 — Persona skills with sandboxed execution [status: planned]
-    (owner, 2026-11-21): owners install SKILL.md skills, attach them to personas,
-    and scripts run in a hosted, isolated sandbox started from the web app.
+    (owner, 2026-11-21): owners install skills in the Agent Skills format
+    (agentskills.io), attach them to personas, and scripts run in a hosted, isolated
+    sandbox started from the web app. Conformance with the Agent Skills specification
+    is in scope (owner, 2026-11-21).
   - Open Questions Q18–Q21 added (sandbox provider; whether output files are 011
     artifacts; network access in v1; whether skills can call persona tools).
   - Sequencing note: 013 is now assigned; it is not inserted into the private-phase
@@ -1975,8 +1977,9 @@ approves another proposal (R15 still has no number), in approval order.
 
 ### 013 — Persona skills with sandboxed execution [status: planned]
 
-- **Description:** Owners install skills in the open SKILL.md format (instructions, plus
-  optional scripts and files) and attach them to personas. The persona sees each skill's
+- **Description:** Owners install skills in the open Agent Skills format
+  (https://agentskills.io: a folder with a SKILL.md, plus optional scripts, references and
+  assets) and attach them to personas. The persona sees each skill's
   name and description and loads the full instructions on demand. Skills with scripts
   actually run in a hosted, isolated sandbox started from the web app, so a user needs no
   computer, desktop app or local CLI of their own.
@@ -1984,7 +1987,10 @@ approves another proposal (R15 still has no number), in approval order.
   full text on an approval card, switch it on per persona, and have a persona run its
   scripts in a sandbox from the browser, with the output and any files coming back into
   the chat (or saved through existing write tools behind cards).
-- **Scope (in):** skill import (GitHub URL, ZIP); per-persona on and off; on-demand
+- **Scope (in):** conformance with the Agent Skills specification (frontmatter fields,
+  folder layout, and its three loading stages: discovery by name and description,
+  activation of the full SKILL.md, execution of bundled scripts), so a skill written for
+  another compatible client runs unchanged; skill import (GitHub URL, ZIP); per-persona on and off; on-demand
   loading; version pinning; an install approval card that shows the full skill text; a
   hosted, isolated sandbox per run; sandbox guardrails: the first code run of a skill
   waits behind an approval card (C-11), no network unless the skill declares it and the
