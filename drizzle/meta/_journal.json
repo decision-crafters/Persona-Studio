@@ -120,6 +120,13 @@
       "when": 1795276514879,
       "tag": "0016_research_reader_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795277260780,
+      "tag": "0017_research_finder_fingerprints",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,8 @@ export async function createResearchRun(
     finderStatusToolId?: string | null;
     readerToolId?: string | null;
     readerToolFingerprint?: string | null;
+    finderToolFingerprint?: string | null;
+    finderStatusToolFingerprint?: string | null;
   },
 ): Promise<{ runId: string }> {
   const runId = randomUUID();
@@ -72,6 +74,8 @@ export async function createResearchRun(
       finderStatusToolId: input.finderStatusToolId ?? null,
       readerToolId: input.readerToolId ?? null,
       readerToolFingerprint: input.readerToolFingerprint ?? null,
+      finderToolFingerprint: input.finderToolFingerprint ?? null,
+      finderStatusToolFingerprint: input.finderStatusToolFingerprint ?? null,
       ...(input.maxSearches !== undefined
         ? { maxSearches: input.maxSearches }
         : {}),
@@ -656,4 +660,20 @@ export async function markLimitStepOnce(
     kind: "limit",
     detail: { which },
   });
+}
+
+/** Claims a run's one source-finder call (US5): true only for the first caller. */
+export async function claimFinder(db: Db, ownerId: string, runId: string) {
+  const rows = await db
+    .update(researchRuns)
+    .set({ finderUsed: true })
+    .where(
+      and(
+        eq(researchRuns.ownerId, ownerId),
+        eq(researchRuns.runId, runId),
+        eq(researchRuns.finderUsed, false),
+      ),
+    )
+    .returning({ runId: researchRuns.runId });
+  return rows.length > 0;
 }

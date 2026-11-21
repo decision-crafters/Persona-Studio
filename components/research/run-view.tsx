@@ -50,6 +50,10 @@ function stepText(s: ResearchStepView): string {
       return `Reached the ${s.which === "pages" ? "page" : "search"} limit`;
     case "stop":
       return "Stopped by you";
+    case "finder":
+      return s.reason
+        ? `No suggested pages: ${s.reason}`
+        : `${s.toolName} suggested ${s.urlCount === 1 ? "1 page" : `${s.urlCount} pages`}`;
     default:
       return `Error: ${s.message}`;
   }

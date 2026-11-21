@@ -5,6 +5,7 @@ import type { Db } from "../db/client";
 import { toolSources, tools } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
 import {
+  RESEARCH_FINDER_GRANT_REVIEWED,
   RESEARCH_READER_GRANT_REVIEWED,
   RESEARCH_RUN_GRANT_REVIEWED,
   researchSearchTool,
@@ -20,6 +21,7 @@ import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import * as repo from "../repos/research";
 import { durableRunsAllowed } from "./guard";
 import { researchWorkflow } from "./research/workflow";
+import { isFinderStatusTool, isFinderTool } from "./research/finder";
 import { composeBrief } from "./research/steps";
 import { logError } from "../log";
 
@@ -112,11 +114,48 @@ export async function listReaderTools(
     .sort((a, b) => a.toolName.localeCompare(b.toolName));
 }
 
+export type FinderToolOption = {
+  toolId: string;
+  toolName: string;
+  sourceId: string;
+  sourceName: string;
+  needsGrant: boolean;
+};
+
+/**
+ * The persona's tools a run may use as its source finder, and status tools for an async
+ * one (US5, FR-014): exposed research agents and status checks that aren't write tools.
+ * One that asks for a card needs the owner's finder grant for the run (research R14).
+ */
+export async function listFinderTools(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<{ finders: FinderToolOption[]; statusTools: FinderToolOption[] }> {
+  const all = (await personaTools(db, ownerId, personaId))
+    .map((r) => ({ r, s: researchSearchTool(policyToolOf(r.tool, r.source)) }))
+    .filter(({ s }) => s.eligible)
+    .map(({ r, s }) => ({
+      toolId: r.tool.id,
+      toolName: r.tool.name,
+      sourceId: r.source.id,
+      sourceName: r.source.name,
+      needsGrant: s.needsGrant,
+    }))
+    .sort((a, b) => a.toolName.localeCompare(b.toolName));
+  return {
+    finders: all.filter((t) => isFinderTool(t.toolName)),
+    statusTools: all.filter((t) => isFinderStatusTool(t.toolName)),
+  };
+}
+
 type StartDeps = {
   /** The review literal; tests pass it explicitly. */
   reviewed?: boolean;
   /** The reader grant's review literal (US5); tests pass it explicitly. */
   readerReviewed?: boolean;
+  /** The finder grant's review literal (US5); tests pass it explicitly. */
+  finderReviewed?: boolean;
   /** The workflow start; tests replace it. */
   start?: (runId: string) => Promise<{ runId: string }>;
 };
@@ -137,6 +176,11 @@ export async function startResearchRun(
     readerToolId?: string | null;
     /** The owner's reader grant, for a reader that asks for a card. */
     readerGrant?: boolean;
+    /** An optional source finder, called once (US5), and its status tool if async. */
+    finderToolId?: string | null;
+    finderStatusToolId?: string | null;
+    /** The owner's finder grant, for a finder or status tool that asks for a card. */
+    finderGrant?: boolean;
   },
   deps: StartDeps = {},
 ): Promise<ActionResult<{ runId: string }>> {
@@ -193,6 +237,46 @@ export async function startResearchRun(
         { reason: "needs_grant" },
       );
   }
+  if (input.finderStatusToolId && !input.finderToolId)
+    return fail("invalid_input", "Choose a source finder for its status tool.");
+  const finderTools = input.finderToolId
+    ? await listFinderTools(db, ownerId, input.personaId)
+    : null;
+  const finder = finderTools?.finders.find(
+    (t) => t.toolId === input.finderToolId,
+  );
+  const finderStatus = input.finderStatusToolId
+    ? finderTools?.statusTools.find(
+        (t) => t.toolId === input.finderStatusToolId,
+      )
+    : undefined;
+  if (input.finderToolId && !finder)
+    return fail(
+      "invalid_input",
+      "Choose one of this persona's read-only research tools as the source finder, or none.",
+    );
+  if (
+    input.finderStatusToolId &&
+    (!finderStatus || finderStatus.sourceId !== finder?.sourceId)
+  )
+    return fail(
+      "invalid_input",
+      "Choose the status tool from the same service as the source finder.",
+    );
+  if (finder?.needsGrant || finderStatus?.needsGrant) {
+    if (!(deps.finderReviewed ?? RESEARCH_FINDER_GRANT_REVIEWED))
+      return fail(
+        "conflict",
+        "A source finder isn't available yet: it is waiting for the owner's review.",
+        { reason: "grant_not_reviewed" },
+      );
+    if (input.finderGrant !== true)
+      return fail(
+        "invalid_input",
+        "Allow this run to use the source finder to start it.",
+        { reason: "needs_grant" },
+      );
+  }
   if (await repo.hasActiveResearchRun(db, ownerId, input.personaId))
     return fail(
       "conflict",
@@ -205,6 +289,10 @@ export async function startResearchRun(
       "rate_limited",
       rateLimitMessage("research_run", rate.retryAfterSeconds),
     );
+  const fingerprintOf = async (toolId: string) =>
+    (await personaTools(db, ownerId, input.personaId)).find(
+      (r) => r.tool.id === toolId,
+    )?.tool.fingerprint ?? null;
   const { runId } = await repo.createResearchRun(db, ownerId, {
     personaId: input.personaId,
     question: input.question,
@@ -215,11 +303,17 @@ export async function startResearchRun(
     searchToolFingerprint: row.tool.fingerprint,
     maxSearches: input.maxSearches,
     maxPages: input.maxPages,
+    finderToolId: finder?.toolId ?? null,
+    finderStatusToolId: finderStatus?.toolId ?? null,
+    finderToolFingerprint: finder?.needsGrant
+      ? await fingerprintOf(finder.toolId)
+      : null,
+    finderStatusToolFingerprint: finderStatus?.needsGrant
+      ? await fingerprintOf(finderStatus.toolId)
+      : null,
     readerToolId: reader?.toolId ?? null,
     readerToolFingerprint: reader?.needsGrant
-      ? ((await personaTools(db, ownerId, input.personaId)).find(
-          (r) => r.tool.id === reader.toolId,
-        )?.tool.fingerprint ?? null)
+      ? await fingerprintOf(reader.toolId)
       : null,
   });
   try {

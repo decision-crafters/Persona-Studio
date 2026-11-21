@@ -70,3 +70,15 @@ export async function failRunDurable(runId: string, message: string) {
   "use step";
   return (await import("./steps")).failRun(runId, message);
 }
+export async function findSourcesDurable(runId: string) {
+  "use step";
+  return (await import("./steps")).findSourcesStep(runId);
+}
+export async function pollFinderDurable(
+  runId: string,
+  jobId: string,
+  startedAt: number,
+) {
+  "use step";
+  return (await import("./steps")).pollFinderStep(runId, jobId, startedAt);
+}

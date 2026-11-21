@@ -169,6 +169,15 @@ export const RESEARCH_RUN_GRANT_REVIEWED = true;
 export const RESEARCH_READER_GRANT_REVIEWED = false;
 
 /**
+ * The source finder grant gate (007 US5, research R14; Q14). With the owner's grant, a
+ * research run calls its one source finder once (and, for an async finder, its status
+ * tool until it finishes or 5 minutes pass) without a card. Off until the owner's review
+ * record (specs/007-research-runs/reviews/finder-grant.md) says passed; a test ties this
+ * literal to it.
+ */
+export const RESEARCH_FINDER_GRANT_REVIEWED = false;
+
+/**
  * Whether a tool can be a research run's search tool, and whether it needs the run grant.
  * Exposed read or unknown tools only; write tools are never given to a run. A tool stored
  * as `auto` (never offered today) is the only one that skips the grant.

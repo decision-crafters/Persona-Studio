@@ -28,6 +28,13 @@ export type ResearchStepView =
   | { seq: number; kind: "skip"; url?: string; reason: string }
   | { seq: number; kind: "limit"; which: "searches" | "pages" }
   | { seq: number; kind: "stop" }
+  | {
+      seq: number;
+      kind: "finder";
+      toolName: string;
+      urlCount: number;
+      reason?: string;
+    }
   | { seq: number; kind: "error"; message: string };
 
 export type ResearchCitationView = {
@@ -212,6 +219,14 @@ export async function getResearchRunView(
           };
         case "stop":
           return { seq: s.seq, kind: "stop" };
+        case "finder":
+          return {
+            seq: s.seq,
+            kind: "finder",
+            toolName: str(d.toolName, "the source finder"),
+            urlCount: Number(d.urlCount ?? 0),
+            ...(d.reason ? { reason: str(d.reason) } : {}),
+          };
         default:
           return {
             seq: s.seq,
