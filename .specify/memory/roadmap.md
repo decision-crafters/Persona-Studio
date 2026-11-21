@@ -10,7 +10,9 @@ Changes this revision:
     (owner, 2026-11-21): owners install skills in the Agent Skills format
     (agentskills.io), attach them to personas, and scripts run in a hosted, isolated
     sandbox started from the web app. Conformance with the Agent Skills specification
-    is in scope (owner, 2026-11-21).
+    is in scope (owner, 2026-11-21). Test skills recorded (AnimSpec, then xlsx and docx
+    from anthropics/skills); draft GitHub issues for failed runs, filed behind the
+    approval card, added to scope (owner, 2026-11-21).
   - Open Questions Q18–Q22 added (sandbox provider; whether output files are 011
     artifacts; network access in v1; whether skills can call persona tools; who drives a skill run).
   - Sequencing note: 013 is now assigned; it is not inserted into the private-phase
@@ -1996,7 +1998,11 @@ approves another proposal (R15 still has no number), in approval order.
   waits behind an approval card (C-11), no network unless the skill declares it and the
   owner allows it (see Q20), no secrets or credentials passed into the sandbox, a short
   timeout and per-run limits, and the sandbox destroyed after the run; output files
-  returned to the chat; a threat-model update covering prompt injection from skill text
+  returned to the chat; when a run hits a problem, a draft GitHub issue (reproduction, run
+  ID, sandbox and runtime versions, the failing step's output) filed only behind the
+  owner's approval card, never automatically, to the skill's home repository for a skill
+  defect or to this project for a sandbox or runner defect, with the owner choosing when
+  the cause is unclear (owner, 2026-11-21); a threat-model update covering prompt injection from skill text
   and supply-chain risk from installed skills; code-execution changes need a Q14 review.
 - **Scope (out):** a public skill marketplace; sharing skills with other users (005);
   long-lived or always-on sandboxes; in-browser WASM execution (Pyodide, WebContainers)
@@ -2007,6 +2013,18 @@ approves another proposal (R15 still has no number), in approval order.
   browser, with no computer of the user's own, as a key differentiator. Whether output
   files are stored as 011 artifacts is open (Q19); 013 does not hard-depend on 011 until
   that is decided.
+  **Test skills (owner, 2026-11-21; Relay [internal ref] and [internal ref]):** test skills must be
+  real skills from real GitHub repositories, not hypothetical skill types. (1) AnimSpec
+  (npm `animspec`), the first dogfood skill: Node 22 with a native canvas module, model-
+  written JSON validated against a schema, frame files out, and a byte-identical
+  guarantee that gives a pass/fail check (compare frame hashes within the same processor
+  type). Being the owner's own library, it is a friendly test, so foreign skills follow
+  quickly. (2) `xlsx` from github.com/anthropics/skills: Python (openpyxl, pandas), data
+  files in and out, and a recalculation step that runs LibreOffice headless and reports
+  formula errors by count. (3) `docx` from the same repository: Node and Python in one
+  skill, pandoc, binary output, and a pipeline that can run with the network off, which
+  makes it the network-policy test. Check each third-party skill's license before
+  bundling any of it; testing against a clone does not redistribute it.
   **Sandbox (recommended, awaiting owner; Q18):** Vercel Sandbox, because Persona Studio
   already deploys there (one account, one bill, no cross-cloud calls). Cost estimate
   from Vercel's published Sandbox pricing (checked 2026-11-21): a 2-minute run with
@@ -2119,7 +2137,10 @@ approves another proposal (R15 still has no number), in approval order.
   skills and scripts well, but it brings its own model loop, tool calls and model key,
   outside the app's approval cards and audit trail. Lean (Openpersona, 2026-11-21): A
   first, with a harness as an optional backend to evaluate later; a research question for
-  the 013 spec, awaiting owner.
+  the 013 spec, awaiting owner. Muse agreed with A (Relay [internal ref]): the sandbox runs
+  commands and does not hold a second model loop. A harness backend later would need its
+  tool calls to surface as approval cards in the app and to use only the owner's scoped,
+  revocable key, never a platform key placed in the sandbox.
 
 ## Cross-Cutting Notes
 
