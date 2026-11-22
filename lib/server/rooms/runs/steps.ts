@@ -177,7 +177,7 @@ export async function memberTurn(
   const result = await runRoomTurn(
     { db, ownerId },
     { roomId, roundId, personaId: speaker.personaId, turn: speaker.turn },
-    { signal: AbortSignal.timeout(TURN_TIMEOUT_MS) },
+    { signal: AbortSignal.timeout(TURN_TIMEOUT_MS), runTurn: true },
   );
   if (!result.ok) return { status: "failed" };
   const reader = result.stream.getReader();

@@ -141,7 +141,7 @@ description: "Tasks for 003 room runs"
       `lib/server/rooms/rounds.ts` and add a test to the 002 suite.
 - [x] T015 [US1] _(Changed in PR2a: no stream route. The run panel polls the `getRoomRun` action (research R9 amended, like 007's R5).)_ Add `app/api/rooms/[roomId]/runs/[runId]/stream/route.ts`, built on the
       engine's stream helper: owner only, 404 while Rooms is off.
-- [ ] T016 [US1] Build `components/rooms/run-panel.tsx`:
+- [x] T016 [US1] _(Done in PR2b: the "Room run" panel with the Start a run dialog (goal and limits, defaults shown), status, round N of M, tokens and minutes, Stop, and the last run's end. It refreshes the room every 5 s while a run is going (no stream, R9 amended). While a run is going the composer, settings and outcome drafting wait; a run's round is never driven by the page (the turn route refuses it, `run_turn`).)_ Build `components/rooms/run-panel.tsx`:
   - a "Start a run" dialog with the goal and limits, defaults shown;
   - status, round N of M, tokens and time used;
   - Stop;
@@ -149,7 +149,7 @@ description: "Tasks for 003 room runs"
 
   Wire it into `components/rooms/room-view.tsx`.
 
-- [ ] T017 [US1] Write `tests/e2e/room-runs.spec.ts` (mock model): start a 2-round run, leave
+- [x] T017 [US1] _(Done in PR2b.)_ Write `tests/e2e/room-runs.spec.ts` (mock model): start a 2-round run, leave
       and come back, see the rounds and a draft; axe on the panel and dialog.
 
 ## Phase 3: User Story 2 — approvals pause the whole run (P1, PR3, Q14)

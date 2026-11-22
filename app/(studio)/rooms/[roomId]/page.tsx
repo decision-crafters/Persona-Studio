@@ -4,6 +4,7 @@ import { getDb } from "@/lib/server/db/client";
 import { getOwner } from "@/lib/server/require-owner";
 import { getRoom } from "@/lib/server/rooms/service";
 import { listOutcomes } from "@/lib/server/rooms/outcomes";
+import { listRuns } from "@/lib/server/rooms/runs/service";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /**
@@ -23,6 +24,7 @@ export default async function RoomPage({
   if (!r.ok) notFound();
   const room = r.data;
   const outcomes = await listOutcomes(db, owner.ownerId, room.id);
+  const runs = await listRuns(db, owner.ownerId, { roomId: room.id });
   const history = room.messages.map((m): PersonaUIMessage => ({
     id: m.id,
     role: m.role,
@@ -50,6 +52,7 @@ export default async function RoomPage({
         activeRound: room.activeRound,
         history,
         outcomes,
+        run: runs.ok ? (runs.data.runs[0] ?? null) : null,
         authors: Object.fromEntries(
           room.messages.map((m) => [m.id, m.authorPersonaId]),
         ),
