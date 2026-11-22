@@ -89,7 +89,7 @@ description: "Tasks for 003 room runs"
       `ownerId` first in every function. Passes T001.
 - [x] T005 _(Done in PR1.)_ [P] Implement `lib/server/rooms/runs/limits.ts` and `lib/server/rooms/runs/plan.ts`
       (pure). Passes T002.
-- [ ] T006 _(Repo part done in PR1; the actions, stream route and route-sweep part come with PR2.)_ Write `tests/integration/room-runs-scoping.test.ts` (RN5). Another owner can't:
+- [x] T006 _(Done: the repo in PR1; the services in PR2a (`room-runs-scoping.test.ts`) and the four actions in the owner-only route sweep. There is no stream route (see T015).)_ _(Repo part done in PR1; the actions, stream route and route-sweep part come with PR2.)_ Write `tests/integration/room-runs-scoping.test.ts` (RN5). Another owner can't:
   - start, stop or list runs;
   - send typing pings;
   - read the stream;
@@ -105,41 +105,41 @@ description: "Tasks for 003 room runs"
 
 ### Tests (write first, see them fail)
 
-- [ ] T007 [P] [US1] Write `tests/integration/room-runs-service.test.ts`:
+- [x] T007 _(Done in PR2a.)_ [P] [US1] Write `tests/integration/room-runs-service.test.ts`:
   - `startRoomRun` is refused with an active round or run (`room_busy`) or fewer than 2
     members, and refused while Rooms is off;
   - bad limits are refused;
   - `stopRoomRun` is idempotent;
   - `listRoomRuns` returns newest first.
-- [ ] T008 [US1] Write `tests/workflow/room-run.test.ts` with `@workflow/vitest` and the mock
+- [x] T008 [US1] _(Done in PR2a: 3 rounds, round 1 independent then discuss rounds, the facilitator first and last, round_limit, one draft by the facilitator. Independence of the model inputs is 002's `buildRoomView`, reused unchanged and tested there.)_ Write `tests/workflow/room-run.test.ts` with `@workflow/vitest` and the mock
       model through the model reference, scripted per persona:
   - a 3-round, 2-member run makes 3 rounds, round 1 independent (002 SC-008 check on the
     model inputs) and later rounds seeing earlier replies;
   - the facilitator speaks first and last;
   - the run ends `round_limit` and drafts once (`outcome_id` set);
   - the draft follows HOLD rules unchanged.
-- [ ] T009 [US1] In the same file: **restart**. Force the World to restart mid-round (spike
+- [x] T009 [US1] _(Done in PR2a, changed: a second start of the same run repeats no turn (`{ skipped: true }`), and `room-run-steps.test.ts` replays each step (a round, a turn and its accounting happen once). A forced engine restart wasn't used: each turn is its own step with no retries, and a claimed slot without a reply counts as failed.)_ In the same file: **restart**. Force the World to restart mid-round (spike
       check 4 pattern). No member turn is repeated (one message per slot), and the run finishes
       (RN4, SC-004).
-- [ ] T010 [US1] In the same file: **event log**. Decode the run's event log (spike
+- [x] T010 [US1] _(Done in PR2a (a member's tool-source credential never appears in the event log).)_ In the same file: **event log**. Decode the run's event log (spike
       `grep-event-log` approach) and assert that no API key, bearer token or tool-source
       credential appears (RN6).
 
 ### Implementation
 
-- [ ] T011 [US1] Implement the steps in `lib/server/rooms/runs/steps.ts`, per
+- [x] T011 [US1] _(Done in PR2a, plus `finishRunRound` (closes the round and records its usage once). `report_goal_met` comes with PR4 (Q14).)_ Implement the steps in `lib/server/rooms/runs/steps.ts`, per
       contracts/run-workflow.md: `loadRunState`, `beginRound`, `memberTurn` (002 slot claim,
       persona turn core consumed to the end, model reference per persona), `accountTurn`,
       `endRun` and `draftRunOutcome`.
-- [ ] T012 [US1] Implement `lib/server/rooms/runs/workflow.ts` (`roomRunWorkflow(runId)`),
+- [x] T012 [US1] _(Done in PR2a.)_ Implement `lib/server/rooms/runs/workflow.ts` (`roomRunWorkflow(runId)`),
       using `plan.ts` and `limits.ts`. Passes T008–T010.
-- [ ] T013 [US1] Implement `lib/server/rooms/runs/service.ts`: `startRun` (sets the active run
+- [x] T013 [US1] _(Done in PR2a, with `getRun` and `getActiveRun`.)_ Implement `lib/server/rooms/runs/service.ts`: `startRun` (sets the active run
       with a conditional update, then starts the workflow), `stopRun` (flag, then cancel, then
       end) and `listRuns`. Until PR3 lands, `startRun` is refused (`reason: 'approvals_pending_support'`)
       when any member has a tool at Needs approval, with a test. Add the actions in `lib/server/actions/room-runs.ts`. Passes T007.
-- [ ] T014 [US1] Block owner rounds while a run is active and runs while a round is active. Edit
+- [x] T014 [US1] _(Done in PR2a: `startRound` takes a run's own round (server only) and refuses an owner's round while a run is going (`run_running`); tested in `room-runs-service.test.ts`.)_ Block owner rounds while a run is active and runs while a round is active. Edit
       `lib/server/rooms/rounds.ts` and add a test to the 002 suite.
-- [ ] T015 [US1] Add `app/api/rooms/[roomId]/runs/[runId]/stream/route.ts`, built on the
+- [x] T015 [US1] _(Changed in PR2a: no stream route. The run panel polls the `getRoomRun` action (research R9 amended, like 007's R5).)_ Add `app/api/rooms/[roomId]/runs/[runId]/stream/route.ts`, built on the
       engine's stream helper: owner only, 404 while Rooms is off.
 - [ ] T016 [US1] Build `components/rooms/run-panel.tsx`:
   - a "Start a run" dialog with the goal and limits, defaults shown;

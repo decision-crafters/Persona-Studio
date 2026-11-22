@@ -137,6 +137,14 @@ describe("owner-only access sweep (S1)", () => {
         ].map((n) => `/lib/server/actions/research.ts#${n}`),
       ),
     );
+    // 003 T006: every room run action too.
+    expect(swept).toEqual(
+      expect.arrayContaining(
+        ["startRoomRun", "stopRoomRun", "listRoomRuns", "getRoomRun"].map(
+          (n) => `/lib/server/actions/room-runs.ts#${n}`,
+        ),
+      ),
+    );
   });
 
   it("refuses every non-public route handler", async () => {

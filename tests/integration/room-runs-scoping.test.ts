@@ -19,11 +19,17 @@ import {
 } from "@/lib/server/repos/room-runs";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
 import { createRoom } from "@/lib/server/rooms/service";
+import {
+  getRun,
+  listRuns,
+  startRun,
+  stopRun,
+} from "@/lib/server/rooms/runs/service";
 import { seedUser } from "./helpers";
 
 /**
  * 003 T006 (RN5): another owner can't read, list, change, stop or delete a room's runs.
- * PR1 checks the repo; PR2 adds the actions and the stream route (and the route sweep).
+ * PR1 checks the repo; PR2 the services (the actions are in the owner-only route sweep).
  */
 describe("room runs: owner scoping (RN5)", () => {
   let db: Awaited<ReturnType<typeof getDb>>;
@@ -97,6 +103,29 @@ describe("room runs: owner scoping (RN5)", () => {
       .from(roomRounds)
       .where(eq(roomRounds.id, roundId));
     expect(round.runId).toBeNull();
+  });
+
+  it("can't start, stop, list or open runs through the services", async () => {
+    const deps = {
+      start: async (id: string) => ({ runId: `wrun-${id}` }),
+      cancel: async () => {},
+    };
+    expect(
+      await startRun(db, other, { roomId, goal: "Take over" }, deps),
+    ).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await stopRun(db, other, { runId }, deps)).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    expect(await listRuns(db, other, { roomId })).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    expect(await getRun(db, other, { runId })).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    expect((await getRoomRun(db, ownerId, runId))?.roomRun.endedAt).toBeNull();
   });
 
   it("can't delete them", async () => {

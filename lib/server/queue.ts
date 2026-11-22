@@ -1,5 +1,4 @@
 import "server-only";
-import { after } from "next/server";
 import { getDb } from "./db/client";
 import { logError } from "./log";
 import { ingestSource, type KnowledgeIngestMessage } from "./ingestion/ingest";
@@ -30,9 +29,12 @@ export async function enqueueIngest(
     }
   };
   try {
+    // Loaded here, not at the top: workflow steps (007, 003) import services that reach
+    // this module, and the workflow sandbox can't load next/server.
+    const { after } = await import("next/server");
     after(run);
   } catch {
-    // Outside a request scope (scripts, tests): run now.
+    // Outside a request scope (scripts, tests, workflow steps): run now.
     await run();
   }
 }
@@ -52,6 +54,7 @@ export async function enqueueScheduledRun(runId: string): Promise<void> {
     }
   };
   try {
+    const { after } = await import("next/server");
     after(run);
   } catch {
     await run();
