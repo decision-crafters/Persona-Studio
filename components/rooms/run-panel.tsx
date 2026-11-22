@@ -152,7 +152,7 @@ export function RunPanel({
           </p>
           <p className="text-sm text-foreground">
             The members take turns on their own; you can leave and come back.
-            Writing to the room waits until the run ends.
+            Anything you write in the room joins their next turns.
           </p>
           <Button
             type="button"

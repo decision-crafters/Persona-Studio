@@ -15,7 +15,9 @@ import {
   finishRunRound,
   loadRunState,
   memberTurn,
+  waitWhileTyping,
 } from "@/lib/server/rooms/runs/steps";
+import { pingTyping } from "@/lib/server/rooms/runs/typing";
 import { nextStep } from "@/lib/server/rooms/runs/plan";
 import { setupRoom } from "./rooms-helpers";
 
@@ -189,6 +191,33 @@ describe("room run steps", () => {
     expect(await replies(round.roundId)).toHaveLength(0);
     const room = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
     expect(room.ok && room.data.activeRound).toBeNull();
+    await endRun(runId, "stopped");
+  });
+
+  it("with the controls gate off, no turn gets report_goal_met and typing holds nothing (US3)", async () => {
+    const r = await startRun(
+      ctx.db,
+      ctx.ownerId,
+      {
+        roomId: ctx.roomId,
+        goal: "Please report the goal met",
+        limits: { rounds: 2 },
+      },
+      noEngine,
+    );
+    if (!r.ok) throw new Error(r.error.message);
+    const runId = r.data.runId;
+    await beginRoomRun(runId);
+    const { round } = await runRound(runId, 1);
+    for (const m of await replies(round.roundId))
+      expect(JSON.stringify(m.parts)).not.toContain("tool-report_goal_met");
+    expect((await loadRunState(runId)).state.goalMet).toBe(false);
+    const ping = await pingTyping(ctx.db, ctx.ownerId, {
+      roomId: ctx.roomId,
+      runId,
+    });
+    expect(ping.ok && ping.data.typingUntil).toBeNull();
+    expect((await waitWhileTyping(runId)).until).toBeNull();
     await endRun(runId, "stopped");
   });
 

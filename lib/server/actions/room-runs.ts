@@ -3,6 +3,7 @@ import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as runsService from "../rooms/runs/service";
 import * as decideService from "../rooms/runs/decide";
+import * as typingService from "../rooms/runs/typing";
 
 /**
  * Room run Server Actions (003 contracts/server-actions.md). Each re-checks the owner;
@@ -50,5 +51,12 @@ export async function decideRoomRunApproval(input: {
 export async function listAwaitingRoomRuns() {
   return withOwner(async (o) =>
     decideService.listAwaitingRoomRuns(await getDb(), o.ownerId),
+  );
+}
+
+/** 003 US3: the owner is typing in a room whose run is going (debounced by the client). */
+export async function roomRunTyping(input: { roomId: string; runId: string }) {
+  return withOwner(async (o) =>
+    typingService.pingTyping(await getDb(), o.ownerId, input),
   );
 }

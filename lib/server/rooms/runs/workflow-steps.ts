@@ -74,3 +74,9 @@ export async function expireRunApprovalDurable(
   "use step";
   return (await import("./approvals")).expireRunApproval(runId, roundId, slot);
 }
+
+// 003 US3: the typing pause (research R5).
+export async function waitWhileTypingDurable(runId: string) {
+  "use step";
+  return (await import("./steps")).waitWhileTyping(runId);
+}

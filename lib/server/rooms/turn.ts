@@ -31,6 +31,7 @@ import { roomsEnabled } from "./service";
 import { buildRoomView, type RoomViewRow } from "./history-view";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
+import { createGoalMetTool } from "./runs/goal-tool";
 
 /**
  * One speaker's turn in a room round (002 FR-005–FR-013; research R4, R5; threat rows
@@ -67,7 +68,7 @@ export async function runRoomTurn(
   deps: ChatDeps,
   body: unknown,
   /** `runTurn`: the 003 engine's own call (server only); a run's turns are its alone. */
-  opts: { signal: AbortSignal; runTurn?: boolean },
+  opts: { signal: AbortSignal; runTurn?: boolean; goalTool?: boolean },
 ): Promise<PersonaTurnResult | TurnError> {
   const { db, ownerId } = deps;
   const parsed = inputSchema.safeParse(body);
@@ -198,6 +199,10 @@ export async function runRoomTurn(
     signal: opts.signal,
     modelHistory: view.messages,
     extraMetadata: { roomRoundId: round.id, roomTurn: input.turn },
+    // 003: only the engine's facilitator closing turn is offered the goal-met signal.
+    ...(opts.runTurn && opts.goalTool && round.runId && input.turn === "close"
+      ? { extraTools: createGoalMetTool() }
+      : {}),
   });
   // Once the reply is saved, the round may be complete.
   const done = result.done.then(() =>

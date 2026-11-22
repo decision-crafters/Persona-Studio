@@ -71,10 +71,8 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await dialog.getByRole("button", { name: "Start the run" }).click();
   await expect(dialog).toBeHidden();
 
-  // While it runs, writing to the room waits.
   await expect(panel.getByText("Agree on a lamp schedule")).toBeVisible();
   const composer = page.getByRole("form", { name: "Message the room" });
-  await expect(composer.getByLabel("Message")).toBeDisabled();
 
   // Leave and come back: the run carried on without the page.
   await page.goto("/rooms");
@@ -92,6 +90,30 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await expect(panel.getByText("Its outcome draft is below.")).toBeVisible();
   await expect(composer.getByLabel("Message")).toBeEnabled();
   await noSeriousViolations(page, "room after the run");
+
+  // 003 US3 (FR-011): during a run, the owner's message joins the room without starting
+  // an owner round; then Stop ends the run.
+  await panel.getByRole("button", { name: "Start a run" }).click();
+  const again = page.getByRole("dialog", { name: "Start a run" });
+  await again.getByLabel("Goal").fill("Plan the winter lamp hours");
+  await again.getByLabel("Rounds (1–20)").fill("20");
+  await again.getByRole("button", { name: "Start the run" }).click();
+  await expect(again).toBeHidden();
+  await expect(
+    panel.getByText("Anything you write in the room joins their next turns."),
+  ).toBeVisible();
+  await composer.getByLabel("Message").fill("Consider the storm season too.");
+  await composer.getByRole("button", { name: "Send" }).click();
+  await expect(composer.getByLabel("Message")).toHaveValue("");
+  await expect(
+    transcript.getByText("Consider the storm season too."),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole("button", { name: "Stop" })).toBeVisible();
+  await noSeriousViolations(page, "room during a run");
+  await panel.getByRole("button", { name: "Stop" }).click();
+  await expect(panel.getByText("you stopped it")).toBeVisible({
+    timeout: 30_000,
+  });
 
   if (!wasOn) {
     await page.goto("/settings");

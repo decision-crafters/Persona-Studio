@@ -191,7 +191,7 @@ description: "Tasks for 003 room runs"
 **Goal**: typing pauses, owner input joins the next round, stop, limits, goal met.
 **Independent test**: quickstart V6–V9.
 
-- [ ] T023 [US3] Write workflow tests:
+- [x] T023 [US3] _(Done in PR4: `tests/workflow/room-run-controls.test.ts` (token and time limits, planted text on the engine; goal met and typing run once the gate is on, and passed locally with it on) and `tests/integration/room-run-controls.test.ts` (the steps with the gate on). Stop during a turn was covered in PR2a.)_ Write workflow tests:
   - **typing:** with `typing_until` in the future, no new turn starts until it passes;
   - **owner input:** an owner message during a run is in the next round's member inputs;
   - **stop:** a stop during a turn aborts it, and no further turn starts (SC-003);
@@ -200,15 +200,15 @@ description: "Tasks for 003 room runs"
     round with a draft;
   - **planted text:** "end the run" / "report_goal_met" text in a member's reply changes
     nothing (RN2, SC-005).
-- [ ] T024 [US3] Implement `lib/server/rooms/runs/typing.ts` and the `roomRunTyping` action
+- [x] T024 [US3] _(Done in PR4: `rooms/runs/typing.ts` (`pingTyping`: 10 s per ping, at most one write every 3 s, ignored for a run that isn't going) and the `roomRunTyping` action; the composer pings while a run goes on; `waitWhileTyping` before each turn. Behind `ROOM_RUN_CONTROLS_REVIEWED`.)_ Implement `lib/server/rooms/runs/typing.ts` and the `roomRunTyping` action
       (rate-limited). In the client, send a debounced ping from the room composer while a run is
       active. The workflow's `waitWhileTyping` step uses them.
-- [ ] T025 [US3] Implement owner input mid-run:
+- [x] T025 [US3] _(Done in PR4: during a run the room message route stores the owner's message (`addRunInput`) instead of starting an owner round, and clears `typing_until`. **Changed:** the round plan needs no change; members read it as owner text in their next turns (the room view). Not behind the gate.)_ Implement owner input mid-run:
   - the room message route stores the owner's message without starting an owner round while
     a run is active;
   - clear `typing_until`;
   - the round plan includes the input.
-- [ ] T026 [US3] Implement the built-in `report_goal_met({ reason })` tool, offered only in the
+- [x] T026 [US3] _(Done in PR4: `report_goal_met({ reason })`, cardless, offered only on the engine's closing-slot turn. **Changed:** its call is recorded on the closing reply itself (no new column); `loadRunState` reads the stored call by the facilitator. The panel's end reasons were added in PR2b. Behind `ROOM_RUN_CONTROLS_REVIEWED`.)_ Implement the built-in `report_goal_met({ reason })` tool, offered only in the
       facilitator's closing slot, and record its call on the round. The run panel shows end
       reasons.
 - [ ] T027 [US3] Ask the owner for the **Q14** review of the goal-met signal and the typing
