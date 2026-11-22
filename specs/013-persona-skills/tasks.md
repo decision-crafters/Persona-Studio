@@ -144,7 +144,7 @@ description: "Tasks for 013 persona skills with sandboxed execution"
 ### Implementation
 
 - [ ] T031 [US3] After the owner's install approval, add `@vercel/sandbox` (if Q18 is accepted) to `package.json` and `pnpm-lock.yaml`; confirm `pnpm licence:check` and the security audit stay green (PR4)
-- [ ] T032 [US3] Implement `VercelSkillSandboxDriver` (or the chosen provider) in `lib/server/skills/sandbox/vercel.ts` matching `contracts/sandbox.md` (`deny-all`, `persistent: false`, `stop()` in `finally`, empty/non-secret env) (PR4)
+- [ ] T032 [US3] Implement `HostedSkillSandboxDriver` (or the chosen provider) in `lib/server/skills/sandbox/vercel.ts` matching `contracts/sandbox.md` (`deny-all`, `persistent: false`, `stop()` in `finally`, empty/non-secret env) (PR4)
 - [ ] T033 [US3] **`[Q14 review]`** Implement `run_skill_command` in `lib/server/skills/run-tool.ts` (proposal when first code run is unapproved; otherwise start sandbox, one command, collect outputs, always stop) (PR4)
 - [ ] T034 [US3] **`[Q14 review]`** Wire `run_skill_command` and first-code-run cards into `turn-core.ts` and `policy.ts`; render `components/skills/skill-code-run-card.tsx` (command, network policy, timeout) (PR4)
 - [ ] T035 [US3] Implement `stopSkillRun`, run listing, and log/output persistence in `lib/server/skills/service.ts` and `lib/server/actions/skills.ts` (PR4)

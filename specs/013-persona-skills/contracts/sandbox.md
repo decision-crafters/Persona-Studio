@@ -37,7 +37,7 @@ export interface SkillSandboxDriver {
 
 ## Vercel driver (Q18 recommended default)
 
-`VercelSkillSandboxDriver` uses `@vercel/sandbox`:
+`HostedSkillSandboxDriver` uses `@vercel/sandbox`:
 
 - `Sandbox.create({ timeout: timeoutMs, networkPolicy: networkMode === "deny_all" ? "deny-all" : { allow: allowedHosts }, persistent: false, /* image / vcpus as planned */ })`
 - Upload the skill archive and inputs; `runCommand`; download produced files from a declared output directory; `stop()` in `finally`.
