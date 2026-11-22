@@ -1,6 +1,30 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.26.1 → 1.26.2
+Bump rationale: PATCH. A status transition (013 planned → specced) with its spec dir
+and owner decisions recorded when the spec was written; no new planned spec, constraint,
+or Open Question. Q18–Q22 and the failed-run issue-filing path are marked resolved.
+
+Changes this revision:
+  - 013: planned → specced; spec dir specs/013-persona-skills/ (spec, plan, research, data
+    model, contracts, quickstart, tasks) and docs PR #168. Owner decisions 2026-11-21,
+    confirming every recommended default: Q18 Vercel Sandbox (deny-all, persistent false,
+    destroyed after each run); Q19 files always return to chat and are persisted as 011
+    artifacts only via propose_artifact or "Save to Artifacts" with origin skill_run
+    (no auto-capture); Q20 network off unless the skill declares hosts and the owner
+    approves that exact allow-list (default deny-all including DNS); Q21 skill runs
+    cannot call persona tools in v1; Q22 Option A (Persona Studio drives; the sandbox
+    only executes commands; a harness backend is deferred); failed-run issues are filed
+    through a connected GitHub write tool source, recognized by tool names, behind an
+    approval card, prepare/confirm at-most-once, with no token in the sandbox.
+  - Q18, Q19, Q20, Q21, Q22: resolved 2026-11-21 (owner), as recorded above.
+  - 011 notes: Q19 pointer updated from open to resolved.
+
+Specs affected: 013 (status, spec dir, notes); 011 (Q19 pointer); Open Questions Q18–Q22
+Open questions added/resolved: Q18, Q19, Q20, Q21, Q22 resolved
+
+Previous revisions: 1.26.1 (2026-11-21). Before that:
 Version change: 1.26.0 → 1.26.1
 Bump rationale: PATCH. A status transition (011 planned → specced) with its spec dir
 and owner decisions recorded when the spec was written; no new planned spec, constraint,
@@ -1019,7 +1043,8 @@ implement). Then: R15 after Q16 and Q17; 007/R9 Research after Q7 and the owner'
 of the T001/T003 packages; 011 Artifacts; 008 Book writing; 003; 004; 005; R13 (the
 private copy, already decided under Q11); R12's remaining public-release checks when the
 demand gate is met. **013 (owner, 2026-11-21):** Persona skills with sandboxed
-execution is now planned; the number is assigned. It is not inserted into the
+execution ~~is now planned; the number is assigned.~~ is now specced (2026-11-21,
+docs PR #168); the number remains assigned. It is not inserted into the
 private-phase order above. The next unused number stays unassigned until the owner
 approves another proposal (R15 still has no number), in approval order.
 
@@ -1936,7 +1961,8 @@ approves another proposal (R15 still has no number), in approval order.
   persona can be a target; deleting a research run keeps the brief artifact and its
   citations (the run link is cleared); v1 stores, previews and downloads existing PDFs
   and does not generate them. A reserved `skill_run` artifact origin and nullable skill
-  metadata leave room for 013 (Q19); Q19 stays open until 013 is specced.
+  metadata leave room for 013 (Q19). ~~Q19 stays open until 013 is specced.~~
+  **Q19 resolved 2026-11-21 (owner)** when 013 was specced (see 013 and Q19).
 
 ### 012 — Scheduled persona runs [status: verified]
 
@@ -2015,7 +2041,7 @@ approves another proposal (R15 still has no number), in approval order.
 
 ### Skills
 
-### 013 — Persona skills with sandboxed execution [status: planned]
+### 013 — Persona skills with sandboxed execution [status: specced]
 
 - **Description:** Owners install skills in the open Agent Skills format
   (https://agentskills.io: a folder with a SKILL.md, plus optional scripts, references and
@@ -2026,7 +2052,9 @@ approves another proposal (R15 still has no number), in approval order.
 - **Outcome:** an owner can install a skill from a GitHub URL or a ZIP upload, review its
   full text on an approval card, switch it on per persona, and have a persona run its
   scripts in a sandbox from the browser, with the output and any files coming back into
-  the chat (or saved through existing write tools behind cards).
+  the chat. Files may also be saved as 011 artifacts only through a proposal or an
+  explicit "Save to Artifacts" action, using the reserved `skill_run` origin (Q19;
+  owner, 2026-11-21).
 - **Scope (in):** conformance with the Agent Skills specification (frontmatter fields,
   folder layout, and its three loading stages: discovery by name and description,
   activation of the full SKILL.md, execution of bundled scripts), so a skill written for
@@ -2044,14 +2072,21 @@ approves another proposal (R15 still has no number), in approval order.
   and supply-chain risk from installed skills; code-execution changes need a Q14 review.
 - **Scope (out):** a public skill marketplace; sharing skills with other users (005);
   long-lived or always-on sandboxes; in-browser WASM execution (Pyodide, WebContainers)
-  as a later option.
-- **Depends on:** 001, 009 (security).
+  as a later option; a coding-agent harness inside the sandbox in v1 (Q22; deferred);
+  letting a skill script call the persona's tools in v1 (Q21).
+- **Depends on:** 001, 009 (security). Chat delivery does not hard-depend on 011; the
+  reserved `skill_run` artifact hook is used only on an explicit save (Q19).
 - **Governed by:** C-02, C-06, C-11, C-13; Q14 for code-execution changes.
+- **Spec dir:** specs/013-persona-skills/
 - **Notes:** Added 2026-11-21 (owner). The owner sees hosted sandbox execution from the
-  browser, with no computer of the user's own, as a key differentiator. Whether output
+  browser, with no computer of the user's own, as a key differentiator. ~~Whether output
   files are stored as 011 artifacts is open (Q19); 013 does not hard-depend on 011 until
   that is decided. 011 (specced, #165) reserves a `skill_run` origin and nullable skill
-  metadata for this question; Q19 stays open.
+  metadata for this question; Q19 stays open.~~ **Q19 resolved 2026-11-21 (owner):**
+  files always return to the chat; they are persisted as 011 artifacts only via
+  `propose_artifact` or "Save to Artifacts" with `origin = skill_run` and skill
+  metadata; no auto-capture. 011's reserved hook is used; chat delivery still works
+  if 011 is not yet implemented.
   **Test skills (owner, 2026-11-21; Relay [internal ref] and [internal ref]):** test skills must be
   real skills from real GitHub repositories, not hypothetical skill types. (1) AnimSpec
   (npm `animspec`), the first dogfood skill: Node 22 with a native canvas module, model-
@@ -2064,7 +2099,7 @@ approves another proposal (R15 still has no number), in approval order.
   skill, pandoc, binary output, and a pipeline that can run with the network off, which
   makes it the network-policy test. Check each third-party skill's license before
   bundling any of it; testing against a clone does not redistribute it.
-  **Sandbox (recommended, awaiting owner; Q18):** Vercel Sandbox, because Persona Studio
+  ~~**Sandbox (recommended, awaiting owner; Q18):**~~ **Sandbox (Q18, resolved 2026-11-21, owner):** Vercel Sandbox, because Persona Studio
   already deploys there (one account, one bill, no cross-cloud calls). Cost estimate
   from Vercel's published Sandbox pricing (checked 2026-11-21): a 2-minute run with
   1 vCPU and 2 GB is about $0.002, and a 5-minute run with 2 vCPUs is about $0.01 on
@@ -2074,7 +2109,18 @@ approves another proposal (R15 still has no number), in approval order.
   **Competitive context (checked 2026-11-21):** LobeHub (LobeChat) added SKILL.md skills
   in February 2026 and has a large public marketplace. Script execution there appears
   tied to server or desktop agents bound to a directory.
-  Spec dir to be created when specced.
+  ~~Spec dir to be created when specced.~~
+  **Specced 2026-11-21:** [spec](../../specs/013-persona-skills/spec.md) and docs PR #168
+  (spec, plan, research, data model, contracts, quickstart, tasks). Owner decisions
+  2026-11-21, confirming every recommended default: Q18 Vercel Sandbox (deny-all,
+  persistent false, destroyed after each run); Q19 files return to chat and persist as
+  011 artifacts only on explicit save (`origin = skill_run`); Q20 no network unless the
+  skill declares hosts and the owner approves that exact allow-list (default deny-all,
+  including DNS); Q21 skill runs cannot call persona tools in v1; Q22 Option A (Persona
+  Studio drives; the sandbox only executes commands; a harness is deferred); failed-run
+  issues are filed through a connected GitHub write tool source, recognized by tool
+  names, behind an approval card, prepare/confirm at-most-once, with no token in the
+  sandbox.
 
 ## Open Questions
 
@@ -2155,22 +2201,31 @@ approves another proposal (R15 still has no number), in approval order.
 - **Q17** — If A is chosen: which email provider or SMTP service, who holds the account and
   key, and what spend cap applies?
 
-- **Q18** — Which hosted sandbox provider should 013 use? **Recommended, awaiting
+- ~~**Q18** — Which hosted sandbox provider should 013 use? **Recommended, awaiting
   owner:** Vercel Sandbox, because Persona Studio already deploys there (one account,
   one bill, no cross-cloud calls). Railway's sandboxes were compared (2026-11-21) and
   came out about two to three times more for this memory-heavy, short-lived workload.
-  Resolve before 013 is specced.
-- **Q19** — Are files a skill script produces stored as 011 artifacts, or only returned
+  Resolve before 013 is specced.~~ **Resolved 2026-11-21 (owner):** Vercel Sandbox
+  (`@vercel/sandbox`), with deny-all network by default, `persistent: false`, and the
+  sandbox destroyed after each run.
+- ~~**Q19** — Are files a skill script produces stored as 011 artifacts, or only returned
   into the chat (and saved through existing write tools behind cards)? Resolve when 013
   is specced; 013 does not hard-depend on 011 until this is decided. 011 (specced, #165)
   reserves a `skill_run` origin and nullable skill metadata for this question; Q19 stays
-  open.
-- **Q20** — May a skill script have network access in v1 at all? The planned guardrail
+  open.~~ **Resolved 2026-11-21 (owner):** files always return to the chat; they are
+  persisted as 011 artifacts only when the owner approves a `propose_artifact` card or
+  clicks "Save to Artifacts", using the reserved `skill_run` origin and skill metadata.
+  No auto-capture. Chat delivery does not hard-depend on 011.
+- ~~**Q20** — May a skill script have network access in v1 at all? The planned guardrail
   is: no network unless the skill declares it and the owner allows it. Decide whether
-  v1 ships with that optional path, or with no network at all.
-- **Q21** — May a running skill call the persona's existing tools (search, Drive, and
-  so on), or only return output for the persona to use afterwards?
-- **Q22** — Who drives a skill run (013)? Option A: Persona Studio drives it. The persona's
+  v1 ships with that optional path, or with no network at all.~~ **Resolved 2026-11-21
+  (owner):** no network unless the skill declares hosts and the owner allows that exact
+  allow-list. Default is deny-all, including DNS.
+- ~~**Q21** — May a running skill call the persona's existing tools (search, Drive, and
+  so on), or only return output for the persona to use afterwards?~~ **Resolved
+  2026-11-21 (owner):** not in v1. A skill run cannot call the persona's existing tools;
+  it returns output for the persona to use afterwards.
+- ~~**Q22** — Who drives a skill run (013)? Option A: Persona Studio drives it. The persona's
   own model loop stays in the app, and the sandbox only executes commands and returns output
   and files, so approvals (C-11), citations, memory, cost limits and the audit trail stay in
   one place, and no model key enters the sandbox. Option B: a coding-agent harness (for
@@ -2181,7 +2236,11 @@ approves another proposal (R15 still has no number), in approval order.
   the 013 spec, awaiting owner. Muse agreed with A (Relay [internal ref]): the sandbox runs
   commands and does not hold a second model loop. A harness backend later would need its
   tool calls to surface as approval cards in the app and to use only the owner's scoped,
-  revocable key, never a platform key placed in the sandbox.
+  revocable key, never a platform key placed in the sandbox.~~ **Resolved 2026-11-21
+  (owner):** Option A. Persona Studio drives the run; the sandbox only executes commands
+  and returns output and files. A harness backend is deferred; if added later, its tool
+  calls must surface as approval cards and use only the owner's scoped, revocable key,
+  never a platform key placed in the sandbox.
 
 ## Cross-Cutting Notes
 
@@ -2195,4 +2254,4 @@ approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.26.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.26.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
