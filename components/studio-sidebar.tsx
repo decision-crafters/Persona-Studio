@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   ChevronDown,
+  Files,
   HelpCircle,
   LayoutGrid,
   MessageCircle,
@@ -112,6 +113,12 @@ export function StudioSidebar({
             count: personas.length,
           },
           {
+            href: "/artifacts",
+            label: "Artifacts",
+            Icon: Files,
+            count: null as number | null,
+          },
+          {
             href: "/rooms",
             label: "Rooms",
             Icon: MessageCircle,
@@ -140,7 +147,7 @@ export function StudioSidebar({
             >
               <Icon />
               {label}
-              <small>{count}</small>
+              {count == null ? null : <small>{count}</small>}
             </Link>
           ))}
         {hasLive && (

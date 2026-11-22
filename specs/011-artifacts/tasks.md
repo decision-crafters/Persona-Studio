@@ -84,17 +84,17 @@ description: "Tasks for 011 artifacts"
 
 ### Tests first
 
-- [ ] T012 [P] [US1] Write `tests/integration/artifacts-service.test.ts` (list/filter by `personaId` and `type`, detail hydration for specific `version`, citation preservation with `sourceStatus: 'removed'`, `ARTIFACT_MAX_PER_PERSONA` limit) (PR2)
-- [ ] T013 [P] [US1] Write `tests/e2e/artifacts-browse.spec.ts` (Playwright + axe) covering A1 and A2: list, persona/type filters, direct URL reload, citation panel & highlighted quote when source is removed, and keyboard navigation (PR2)
+- [x] T012 [P] [US1] Write `tests/integration/artifacts-service.test.ts` (list/filter by `personaId` and `type`, detail hydration for specific `version`, citation preservation with `sourceStatus: 'removed'`, `ARTIFACT_MAX_PER_PERSONA` limit) (PR2)
+- [x] T013 [P] [US1] Write `tests/e2e/artifacts-browse.spec.ts` (Playwright + axe) covering A1 and A2: list, persona/type filters, direct URL reload, citation panel & highlighted quote when source is removed, and keyboard navigation (PR2)
 
 ### Implementation
 
-- [ ] T014 [US1] Implement `listArtifacts`, `getArtifactDetail`, and `listArtifactsByPersona` read service functions in `lib/server/artifacts/service.ts` (PR2)
-- [ ] T015 [US1] Implement `listArtifactsAction` and `getArtifactAction` (`withOwner`) in `lib/server/actions/artifacts.ts` matching `contracts/server-actions.md` (PR2)
-- [ ] T016 [P] [US1] Build `components/artifacts/artifacts-list.tsx` with persona filter (color paired with persona name/avatar), type filter (`markdown`, `pdf`, `write_tool_file`, `research_brief`, `book_chapter`), empty state, and accessible table/card grid (PR2)
-- [ ] T017 [P] [US1] Build `components/artifacts/artifact-detail.tsx` rendering Markdown via sanitized `ReplyMarkdown` (`components/chat/reply-markdown.tsx`), safe plain-text preview, PDF/binary metadata summary card (without inline unsanitized HTML/SVG), and a Citations drawer/panel showing `quote`, `context`, `sourceTitle`, link, and `Active` / `Removed` badge (PR2)
-- [ ] T018 [US1] Create `app/(studio)/artifacts/page.tsx` and `app/(studio)/artifacts/[artifactId]/page.tsx` (with `ownerOr401` / `withOwner` server rendering and `version` search param support) (PR2)
-- [ ] T019 [US1] Add `Artifacts` navigation link (`/artifacts`) under `WORKSPACE` in `components/studio-sidebar.tsx` (PR2)
+- [x] T014 [US1] Implement `listArtifacts`, `getArtifactDetail`, and `listArtifactsByPersona` read service functions in `lib/server/artifacts/service.ts` (PR2)
+- [x] T015 [US1] Implement `listArtifactsAction` and `getArtifactAction` (`withOwner`) in `lib/server/actions/artifacts.ts` matching `contracts/server-actions.md` (PR2)
+- [x] T016 [P] [US1] Build `components/artifacts/artifacts-list.tsx` with persona filter (color paired with persona name/avatar), type filter (`markdown`, `pdf`, `write_tool_file`, `research_brief`, `book_chapter`), empty state, and accessible table/card grid (PR2)
+- [x] T017 [P] [US1] Build `components/artifacts/artifact-detail.tsx` rendering Markdown via sanitized `ReplyMarkdown` (`components/chat/reply-markdown.tsx`), safe plain-text preview, PDF/binary metadata summary card (without inline unsanitized HTML/SVG), and a Citations drawer/panel showing `quote`, `context`, `sourceTitle`, link, and `Active` / `Removed` badge (PR2)
+- [x] T018 [US1] Create `app/(studio)/artifacts/page.tsx` and `app/(studio)/artifacts/[artifactId]/page.tsx` (with `ownerOr401` / `withOwner` server rendering and `version` search param support) (PR2)
+- [x] T019 [US1] Add `Artifacts` navigation link (`/artifacts`) under `WORKSPACE` in `components/studio-sidebar.tsx` (PR2)
 
 **Checkpoint**: User Story 1 is independently functional and passes integration + e2e + axe checks.
 
@@ -108,7 +108,7 @@ description: "Tasks for 011 artifacts"
 
 ### Tests first
 
-- [ ] T020 [P] [US2] Write `tests/integration/artifact-upload-limits.test.ts` covering `POST /api/artifacts/upload`, `POST /api/artifacts/upload/path`, allowed MIME/extensions (`isAllowedUpload`), magic-byte content check (`content-check.ts`), `maxUploadBytes()` (20 MB), `artifact_upload` rate limit, and `ARTIFACT_MAX_PER_PERSONA` (AR8) (PR2)
+- [x] T020 [P] [US2] Write `tests/integration/artifact-upload-limits.test.ts` covering `POST /api/artifacts/upload`, `POST /api/artifacts/upload/path`, allowed MIME/extensions (`isAllowedUpload`), magic-byte content check (`content-check.ts`), `maxUploadBytes()` (20 MB), `artifact_upload` rate limit, and `ARTIFACT_MAX_PER_PERSONA` (AR8) (PR2)
 - [ ] T021 [P] [US2] Write `tests/integration/artifact-proposals.test.ts` **`[Q14 review]`** testing:
   - `propose_artifact` and `propose_artifact_revision` only write `artifact_proposals` (`status: 'proposed'`);
   - `decideArtifactProposal` conditional claim (`proposed → approved` / `rejected`), concurrent double-approve returns already decided without duplicate version;
@@ -116,14 +116,14 @@ description: "Tasks for 011 artifacts"
   - stale `base_version` conflict marks proposal or prevents silent overwrite and prompts revision;
   - `MAX_ARTIFACT_PROPOSALS_PER_REPLY` (3) enforced before `await` including resumed turns / planted-instruction text (AR5);
   - approving an external MCP write-tool call does not auto-create an artifact (files enter only via `propose_artifact` / `propose_artifact_revision` or an explicit "Save to Artifacts" action) (PR3)
-- [ ] T022 [P] [US2] Write `tests/integration/artifact-versioning.test.ts` covering `compareArtifactVersions`, `restoreArtifactVersion` (creates `vN+1` with `origin: 'restore'`, preserves older versions & citations), and `createArtifactTextVersion` (`origin: 'owner_edit'`, `200` KB/char title bounds) (PR2)
+- [x] T022 [P] [US2] Write `tests/integration/artifact-versioning.test.ts` covering `compareArtifactVersions`, `restoreArtifactVersion` (creates `vN+1` with `origin: 'restore'`, preserves older versions & citations), and `createArtifactTextVersion` (`origin: 'owner_edit'`, `200` KB/char title bounds) (PR2)
 
 ### Implementation — Owner versioning, upload, compare & restore (PR2)
 
-- [ ] T023 [US2] Implement `createArtifactFromUpload`, `createArtifactTextVersion`, `compareArtifactVersions`, and `restoreArtifactVersion` in `lib/server/artifacts/service.ts` (PR2)
-- [ ] T024 [US2] Implement `POST /api/artifacts/upload/route.ts` and `POST /api/artifacts/upload/path/route.ts` (`ownerOr401`, `consumeRateLimit(..., 'artifact_upload')`, `isAllowedUpload`, `content-check.ts`) matching `contracts/http-routes.md` (PR2)
-- [ ] T025 [US2] Add `createArtifactTextVersionAction`, `compareArtifactVersionsAction`, and `restoreArtifactVersionAction` (`withOwner`) to `lib/server/actions/artifacts.ts` (PR2)
-- [ ] T026 [P] [US2] Build `components/artifacts/artifact-diff.tsx` (using `computeLineDiff`, accessible additions/deletions indicators beyond color alone) and integrate Version History, Upload New Version, in-app Markdown/plain-text editor that saves immutable `vN+1` via `createArtifactTextVersion`, Compare, and Restore controls into `components/artifacts/artifact-detail.tsx` and `components/artifacts/artifacts-list.tsx` (PR2)
+- [x] T023 [US2] Implement `createArtifactFromUpload`, `createArtifactTextVersion`, `compareArtifactVersions`, and `restoreArtifactVersion` in `lib/server/artifacts/service.ts` (PR2)
+- [x] T024 [US2] Implement `POST /api/artifacts/upload/route.ts` and `POST /api/artifacts/upload/path/route.ts` (`ownerOr401`, `consumeRateLimit(..., 'artifact_upload')`, `isAllowedUpload`, `content-check.ts`) matching `contracts/http-routes.md` (PR2)
+- [x] T025 [US2] Add `createArtifactTextVersionAction`, `compareArtifactVersionsAction`, and `restoreArtifactVersionAction` (`withOwner`) to `lib/server/actions/artifacts.ts` (PR2)
+- [x] T026 [P] [US2] Build `components/artifacts/artifact-diff.tsx` (using `computeLineDiff`, accessible additions/deletions indicators beyond color alone) and integrate Version History, Upload New Version, in-app Markdown/plain-text editor that saves immutable `vN+1` via `createArtifactTextVersion`, Compare, and Restore controls into `components/artifacts/artifact-detail.tsx` and `components/artifacts/artifacts-list.tsx` (PR2)
 
 ### Implementation — Persona proposal tools & approval cards (PR3) **`[Q14 review]`**
 
@@ -147,8 +147,8 @@ description: "Tasks for 011 artifacts"
 
 ### Tests first
 
-- [ ] T034 [P] [US3] Write `tests/integration/artifact-download.test.ts` checking owner gating (`401`/`404`), `version` query, `includeSources=1` appending `## Sources`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store` (AR6, AR8) (PR2)
-- [ ] T035 [P] [US3] Write `tests/integration/artifact-deletion.test.ts` verifying:
+- [x] T034 [P] [US3] Write `tests/integration/artifact-download.test.ts` checking owner gating (`401`/`404`), `version` query, `includeSources=1` appending `## Sources`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store` (AR6, AR8) (PR2)
+- [x] T035 [P] [US3] Write `tests/integration/artifact-deletion.test.ts` verifying:
   - `deleteArtifact` requires `confirm: true`;
   - all version, proposal, and export Blob paths are queued in `pending_file_deletions` inside the delete transaction and removed via `drainPendingFileDeletions`;
   - simulated Blob delete failure leaves row in `pending_file_deletions` and succeeds on next drain (AR7);
@@ -157,10 +157,10 @@ description: "Tasks for 011 artifacts"
 
 ### Implementation
 
-- [ ] T036 [US3] Implement `GET /api/artifacts/[artifactId]/versions/[version]/download/route.ts` (`ownerOr401`, sanitized filename, optional `includeSources=1` via `buildSourcesSection`, attachment + `nosniff` + `private, no-store` headers) matching `contracts/http-routes.md` (PR2)
-- [ ] T037 [US3] Implement `deleteArtifact` (requiring `confirm: true`, transactional `pending_file_deletions` enqueue + `drainPendingFileDeletions`) in `lib/server/artifacts/service.ts` and `deleteArtifactAction` in `lib/server/actions/artifacts.ts` (PR2)
-- [ ] T038 [US3] Extend `deletePersonaRow` in `lib/server/repos/personas.ts` to collect all `artifact_versions.blob_path`, `artifact_proposals.content_blob_path`, and `artifact_notion_exports.content_blob_path` for the persona inside the delete transaction so `deletePersona()` drains them (009 D3) (PR2)
-- [ ] T039 [US3] Add Download button (with optional "Include Sources" toggle for Markdown) and explicit Delete confirmation dialog (`confirm: true`) to `components/artifacts/artifact-detail.tsx` (PR2)
+- [x] T036 [US3] Implement `GET /api/artifacts/[artifactId]/versions/[version]/download/route.ts` (`ownerOr401`, sanitized filename, optional `includeSources=1` via `buildSourcesSection`, attachment + `nosniff` + `private, no-store` headers) matching `contracts/http-routes.md` (PR2)
+- [x] T037 [US3] Implement `deleteArtifact` (requiring `confirm: true`, transactional `pending_file_deletions` enqueue + `drainPendingFileDeletions`) in `lib/server/artifacts/service.ts` and `deleteArtifactAction` in `lib/server/actions/artifacts.ts` (PR2)
+- [x] T038 [US3] Extend `deletePersonaRow` in `lib/server/repos/personas.ts` to collect all `artifact_versions.blob_path`, `artifact_proposals.content_blob_path`, and `artifact_notion_exports.content_blob_path` for the persona inside the delete transaction so `deletePersona()` drains them (009 D3) (PR2)
+- [x] T039 [US3] Add Download button (with optional "Include Sources" toggle for Markdown) and explicit Delete confirmation dialog (`confirm: true`) to `components/artifacts/artifact-detail.tsx` (PR2)
 
 **Checkpoint**: Download headers and real Blob deletion (artifact-level and persona-cascade) pass all tests.
 
@@ -227,7 +227,7 @@ description: "Tasks for 011 artifacts"
 
 **Purpose**: Threat-model registration, automatic route sweep verification, full test suite, and live Notion checks.
 
-- [ ] T054 Verify `tests/integration/route-sweep.test.ts` discovers and passes owner-session gating for `/artifacts`, `/artifacts/[artifactId]`, `lib/server/actions/artifacts.ts`, and all three `/api/artifacts/*` routes (PR2/PR6)
+- [x] T054 Verify `tests/integration/route-sweep.test.ts` discovers and passes owner-session gating for `/artifacts`, `/artifacts/[artifactId]`, `lib/server/actions/artifacts.ts`, and all three `/api/artifacts/*` routes (PR2/PR6)
 - [ ] T055 Add threat rows `AR1`–`AR8` from `specs/011-artifacts/plan.md` to `specs/009-security-hardening/threat-model.md` and run + log every removal check in `specs/009-security-hardening/reviews/removal-checks.md` (PR6)
 - [ ] T056 Run full CI checks (`typecheck`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `licence:check`) and confirm `quickstart.md` A1–A9 pass (PR6)
 - [ ] T057 Execute live Notion checks `L1`–`L5` (`specs/011-artifacts/quickstart.md`) with owner's connected Notion OAuth source and record observed `notion-search` / `notion-create-pages` behavior, including the PDF summary-and-metadata page (PR6)

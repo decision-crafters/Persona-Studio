@@ -61,6 +61,16 @@ export function tooManySourcesMessage(env = process.env): string {
   return `This persona already has ${maxSourcesPerPersona(env)} sources. Remove one to add another.`;
 }
 
+/** Artifacts per persona (011 FR-016). Optional; default 200. */
+export function maxArtifactsPerPersona(env = process.env): number {
+  const n = Number(env.ARTIFACT_MAX_PER_PERSONA);
+  return Number.isInteger(n) && n > 0 ? n : 200;
+}
+
+export function tooManyArtifactsMessage(env = process.env): string {
+  return `This persona already has ${maxArtifactsPerPersona(env)} artifacts. Remove one to add another.`;
+}
+
 export function maxUploadBytes(env = process.env): number {
   const mb = Number(env.KNOWLEDGE_MAX_FILE_MB);
   return (Number.isFinite(mb) && mb > 0 ? mb : 20) * 1024 * 1024;
@@ -129,6 +139,10 @@ export function artifactNotionExportBlobPath(
 /** knowledge/{ownerId}/{personaId}/{uuid}-{safeName} */
 export const UPLOAD_PATH =
   /^knowledge\/([^/]+)\/([^/]+)\/[0-9a-f-]{36}-[\w.\-]+$/;
+
+/** Staging upload: artifacts/{ownerId}/{personaId}/{uuid}-{safeName} (011). */
+export const ARTIFACT_UPLOAD_PATH =
+  /^artifacts\/([^/]+)\/([^/]+)\/[0-9a-f-]{36}-[\w.\-]+$/;
 
 export function snapshotPath(
   ownerId: string,

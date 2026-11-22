@@ -1,0 +1,933 @@
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { Db } from "../db/client";
+import { fail, ok, type ActionResult } from "../actions/result";
+import {
+  ARTIFACT_UPLOAD_PATH,
+  artifactVersionBlobPath,
+  getBlobStore,
+  isAllowedUpload,
+  maxArtifactsPerPersona,
+  maxUploadBytes,
+  tooLargeMessage,
+  tooManyArtifactsMessage,
+} from "../blob";
+import { buildSourcesSection } from "../drive/document-format";
+import { checkUploadContent } from "../ingestion/content-check";
+import { IngestError } from "../ingestion/types";
+import { drainPendingFileDeletions } from "../persona-delete";
+import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
+import {
+  appendArtifactVersion,
+  collectArtifactBlobPaths,
+  getArtifact,
+  insertArtifact,
+  type ArtifactCitationRow,
+  type ArtifactVersionRow,
+} from "../repos/artifacts";
+import { getPersona } from "../repos/personas";
+import { computeLineDiff } from "@/lib/artifacts/diff";
+import type {
+  ArtifactCitationDTO,
+  ArtifactDetailDTO,
+  ArtifactNotionExportSummaryDTO,
+  ArtifactOrigin,
+  ArtifactSummaryDTO,
+  ArtifactType,
+  ArtifactVersionDiffDTO,
+  ArtifactVersionDTO,
+} from "@/lib/artifacts/types";
+import {
+  artifactCitations,
+  artifactNotionExports,
+  artifactVersions,
+  artifacts,
+  knowledgeChunks,
+  knowledgeSources,
+  pendingFileDeletions,
+  personas,
+} from "../db/schema";
+
+const MAX_TEXT_BYTES = 200 * 1024;
+const PREVIEW_CHARS = 100_000;
+
+const TEXT_MIME = new Set(["text/markdown", "text/plain"]);
+
+function sha256(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function isTextMime(mime: string): boolean {
+  const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  return TEXT_MIME.has(base);
+}
+
+function safeDownloadType(mime: string): string {
+  const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (base === "text/html" || base === "image/svg+xml" || base === "")
+    return "application/octet-stream";
+  return base;
+}
+
+function titleOk(title: string): string | null {
+  const trimmed = title.trim();
+  if (trimmed.length < 1 || trimmed.length > 200) return null;
+  return trimmed;
+}
+
+async function artifactCount(db: Db, ownerId: string, personaId: string) {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(artifacts)
+    .where(
+      and(eq(artifacts.ownerId, ownerId), eq(artifacts.personaId, personaId)),
+    );
+  return row?.n ?? 0;
+}
+
+async function capRefusal(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+): Promise<ActionResult<never> | null> {
+  if ((await artifactCount(db, ownerId, personaId)) >= maxArtifactsPerPersona())
+    return fail("limit_exceeded", tooManyArtifactsMessage());
+  return null;
+}
+
+function toVersionDTO(
+  row: ArtifactVersionRow,
+  citationCount: number,
+): ArtifactVersionDTO {
+  return {
+    id: row.id,
+    version: row.version,
+    origin: row.origin,
+    ...(row.summary ? { summary: row.summary } : {}),
+    filename: row.filename,
+    mimeType: row.mimeType,
+    byteSize: row.byteSize,
+    sha256: row.sha256,
+    ...(row.model ? { model: row.model } : {}),
+    createdAt: row.createdAt.toISOString(),
+    citationCount,
+  };
+}
+
+async function citationCounts(db: Db, ownerId: string, versionIds: string[]) {
+  const counts = new Map<string, number>();
+  if (!versionIds.length) return counts;
+  const rows = await db
+    .select({
+      id: artifactCitations.artifactVersionId,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(artifactCitations)
+    .where(
+      and(
+        eq(artifactCitations.ownerId, ownerId),
+        inArray(artifactCitations.artifactVersionId, versionIds),
+      ),
+    )
+    .groupBy(artifactCitations.artifactVersionId);
+  for (const row of rows) counts.set(row.id, row.n);
+  return counts;
+}
+
+/** Newest first, optional persona, type, and title search. */
+export async function listArtifacts(
+  db: Db,
+  ownerId: string,
+  input: { personaId?: string; type?: ArtifactType; query?: string } = {},
+): Promise<ActionResult<{ artifacts: ArtifactSummaryDTO[] }>> {
+  const query = input.query?.trim();
+  const rows = await db
+    .select({
+      artifact: artifacts,
+      personaName: personas.name,
+      personaAccent: personas.accent,
+      mimeType: artifactVersions.mimeType,
+      byteSize: artifactVersions.byteSize,
+      versionId: artifactVersions.id,
+    })
+    .from(artifacts)
+    .innerJoin(
+      personas,
+      and(eq(personas.id, artifacts.personaId), eq(personas.ownerId, ownerId)),
+    )
+    .innerJoin(
+      artifactVersions,
+      and(
+        eq(artifactVersions.ownerId, ownerId),
+        eq(artifactVersions.artifactId, artifacts.id),
+        eq(artifactVersions.version, artifacts.currentVersion),
+      ),
+    )
+    .where(
+      and(
+        eq(artifacts.ownerId, ownerId),
+        input.personaId ? eq(artifacts.personaId, input.personaId) : undefined,
+        input.type ? eq(artifacts.type, input.type) : undefined,
+        query
+          ? sql`position(lower(${query}) in lower(${artifacts.title})) > 0`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(artifacts.updatedAt), desc(artifacts.id));
+  const counts = await citationCounts(
+    db,
+    ownerId,
+    rows.map((row) => row.versionId),
+  );
+  return ok({
+    artifacts: rows.map((row) => ({
+      id: row.artifact.id,
+      personaId: row.artifact.personaId,
+      personaName: row.personaName,
+      personaAccent: row.personaAccent,
+      type: row.artifact.type,
+      origin: row.artifact.origin,
+      title: row.artifact.title,
+      currentVersion: row.artifact.currentVersion,
+      mimeType: row.mimeType,
+      byteSize: row.byteSize,
+      citationCount: counts.get(row.versionId) ?? 0,
+      hasLinkedRun: row.artifact.runId != null,
+      ...(row.artifact.runId ? { runId: row.artifact.runId } : {}),
+      createdAt: row.artifact.createdAt.toISOString(),
+      updatedAt: row.artifact.updatedAt.toISOString(),
+    })),
+  });
+}
+
+export async function listArtifactsByPersona(
+  db: Db,
+  ownerId: string,
+  personaId: string,
+) {
+  return listArtifacts(db, ownerId, { personaId });
+}
+
+function citationDTO(
+  row: ArtifactCitationRow,
+  source: { status: string; version: number } | null,
+): ArtifactCitationDTO {
+  let status: ArtifactCitationDTO["status"] = "current";
+  if (!source || source.status === "deleted") status = "removed";
+  else if (row.sourceVersion != null && source.version !== row.sourceVersion)
+    status = "changed";
+  return {
+    id: row.id,
+    n: row.n,
+    kind: row.kind,
+    ...(row.sourceId ? { sourceId: row.sourceId } : {}),
+    ...(row.sourceVersion != null ? { sourceVersion: row.sourceVersion } : {}),
+    sourceTitle: row.sourceTitle,
+    sourceKind: row.sourceKind,
+    ...(row.sourceLink?.startsWith("https://")
+      ? { sourceLink: row.sourceLink }
+      : {}),
+    location: row.location,
+    passage: row.passage,
+    contextBefore: row.contextBefore,
+    contextAfter: row.contextAfter,
+    status,
+  };
+}
+
+export async function getArtifactDetail(
+  db: Db,
+  ownerId: string,
+  input: { artifactId: string; version?: number },
+): Promise<ActionResult<ArtifactDetailDTO>> {
+  const loaded = await getArtifact(db, ownerId, input.artifactId, {
+    version: input.version,
+  });
+  if (!loaded) return fail("not_found", "Artifact not found");
+  const [persona] = await db
+    .select({ name: personas.name, accent: personas.accent })
+    .from(personas)
+    .where(
+      and(
+        eq(personas.ownerId, ownerId),
+        eq(personas.id, loaded.artifact.personaId),
+      ),
+    );
+  if (!persona) return fail("not_found", "Artifact not found");
+  const versionRows = await db
+    .select()
+    .from(artifactVersions)
+    .where(
+      and(
+        eq(artifactVersions.ownerId, ownerId),
+        eq(artifactVersions.artifactId, loaded.artifact.id),
+      ),
+    )
+    .orderBy(asc(artifactVersions.version));
+  const counts = await citationCounts(
+    db,
+    ownerId,
+    versionRows.map((row) => row.id),
+  );
+  const sourceIds = [
+    ...new Set(
+      loaded.citations
+        .map((row) => row.sourceId)
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const sources = sourceIds.length
+    ? await db
+        .select({
+          id: knowledgeSources.id,
+          status: knowledgeSources.status,
+          version: knowledgeSources.version,
+        })
+        .from(knowledgeSources)
+        .where(
+          and(
+            eq(knowledgeSources.ownerId, ownerId),
+            inArray(knowledgeSources.id, sourceIds),
+          ),
+        )
+    : [];
+  const bySource = new Map(sources.map((row) => [row.id, row]));
+  const citations = loaded.citations.map((row) =>
+    citationDTO(
+      row,
+      row.sourceId ? (bySource.get(row.sourceId) ?? null) : null,
+    ),
+  );
+  let textContent: string | null = null;
+  let previewTruncated = false;
+  if (isTextMime(loaded.version.mimeType)) {
+    const stored = await getBlobStore().get(loaded.version.blobPath);
+    if (stored) {
+      const text = new TextDecoder().decode(stored.bytes);
+      previewTruncated = text.length > PREVIEW_CHARS;
+      textContent = previewTruncated ? text.slice(0, PREVIEW_CHARS) : text;
+    }
+  }
+  const exports = await db
+    .select()
+    .from(artifactNotionExports)
+    .where(
+      and(
+        eq(artifactNotionExports.ownerId, ownerId),
+        eq(artifactNotionExports.artifactId, loaded.artifact.id),
+      ),
+    )
+    .orderBy(desc(artifactNotionExports.createdAt));
+  const notionExports: ArtifactNotionExportSummaryDTO[] = exports.map(
+    (row) => ({
+      id: row.id,
+      artifactVersion: row.artifactVersion,
+      title: row.title,
+      parentTitle: row.parentTitle ?? "",
+      status: row.status,
+      ...(row.createdPageUrl?.startsWith("https://")
+        ? { createdPageUrl: row.createdPageUrl }
+        : {}),
+      ...(row.error ? { error: row.error } : {}),
+      createdAt: row.createdAt.toISOString(),
+    }),
+  );
+  const summary: ArtifactSummaryDTO = {
+    id: loaded.artifact.id,
+    personaId: loaded.artifact.personaId,
+    personaName: persona.name,
+    personaAccent: persona.accent,
+    type: loaded.artifact.type,
+    origin: loaded.artifact.origin,
+    title: loaded.artifact.title,
+    currentVersion: loaded.artifact.currentVersion,
+    mimeType: loaded.version.mimeType,
+    byteSize: loaded.version.byteSize,
+    citationCount: citations.length,
+    hasLinkedRun: loaded.artifact.runId != null,
+    ...(loaded.artifact.runId ? { runId: loaded.artifact.runId } : {}),
+    createdAt: loaded.artifact.createdAt.toISOString(),
+    updatedAt: loaded.artifact.updatedAt.toISOString(),
+  };
+  return ok({
+    artifact: summary,
+    version: toVersionDTO(
+      loaded.version,
+      counts.get(loaded.version.id) ?? citations.length,
+    ),
+    textContent,
+    previewTruncated,
+    citations,
+    versions: versionRows.map((row) =>
+      toVersionDTO(row, counts.get(row.id) ?? 0),
+    ),
+    notionExports,
+  });
+}
+
+async function readUpload(
+  ownerId: string,
+  personaId: string,
+  blobPathname: string,
+  filename: string,
+  contentType: string,
+  size: number,
+): Promise<
+  | {
+      ok: true;
+      bytes: Uint8Array;
+      mime: string;
+      kind: "pdf" | "text" | "markdown";
+    }
+  | { ok: false; result: ActionResult<never> }
+> {
+  const match = ARTIFACT_UPLOAD_PATH.exec(blobPathname);
+  if (!match || match[1] !== ownerId || match[2] !== personaId)
+    return {
+      ok: false,
+      result: fail("invalid_input", "That file isn't yours."),
+    };
+  if (!isAllowedUpload(filename, contentType))
+    return {
+      ok: false,
+      result: fail(
+        "invalid_input",
+        "Only PDF, plain text and Markdown files can be added.",
+      ),
+    };
+  if (size > maxUploadBytes())
+    return { ok: false, result: fail("limit_exceeded", tooLargeMessage()) };
+  const stored = await getBlobStore().get(blobPathname);
+  if (!stored)
+    return {
+      ok: false,
+      result: fail("not_found", "The uploaded file is missing."),
+    };
+  if (
+    stored.bytes.byteLength !== size ||
+    stored.bytes.byteLength > maxUploadBytes()
+  )
+    return { ok: false, result: fail("limit_exceeded", tooLargeMessage()) };
+  const kind =
+    contentType === "application/pdf" || /\.pdf$/i.test(filename)
+      ? "pdf"
+      : contentType === "text/markdown" || /\.(md|markdown)$/i.test(filename)
+        ? "markdown"
+        : "text";
+  try {
+    checkUploadContent(kind, stored.bytes);
+  } catch (e) {
+    const message =
+      e instanceof IngestError ? e.message : "This file can't be saved.";
+    return { ok: false, result: fail("invalid_input", message) };
+  }
+  const mime =
+    kind === "pdf"
+      ? "application/pdf"
+      : kind === "markdown"
+        ? "text/markdown"
+        : "text/plain";
+  return { ok: true, bytes: stored.bytes, mime, kind };
+}
+
+function artifactTypeFor(kind: "pdf" | "text" | "markdown"): ArtifactType {
+  if (kind === "pdf") return "pdf";
+  return "markdown";
+}
+
+/** Registers a staged upload as v1, or as the next version when artifactId is set. */
+export async function createArtifactFromUpload(
+  db: Db,
+  ownerId: string,
+  input: {
+    personaId: string;
+    blobPathname: string;
+    title: string;
+    filename: string;
+    contentType: string;
+    size: number;
+    type?: "markdown" | "pdf" | "write_tool_file";
+    summary?: string;
+    artifactId?: string;
+  },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  const title = titleOk(input.title);
+  if (!title) return fail("invalid_input", "Title must be 1–200 characters.");
+  if (input.summary && input.summary.length > 500)
+    return fail("invalid_input", "Summary must be 500 characters or fewer.");
+  const persona = await getPersona(db, ownerId, input.personaId);
+  if (!persona) return fail("not_found", "Persona not found");
+  const file = await readUpload(
+    ownerId,
+    input.personaId,
+    input.blobPathname,
+    input.filename,
+    input.contentType,
+    input.size,
+  );
+  if (!file.ok) return file.result;
+  const type = input.type ?? artifactTypeFor(file.kind);
+  const hash = sha256(file.bytes);
+  const store = getBlobStore();
+  if (input.artifactId) {
+    const existing = await getArtifact(db, ownerId, input.artifactId, {
+      personaId: input.personaId,
+    });
+    if (!existing) return fail("not_found", "Artifact not found");
+    const versionNo = existing.artifact.currentVersion + 1;
+    const blobPath = artifactVersionBlobPath(
+      ownerId,
+      existing.artifact.id,
+      versionNo,
+      input.filename,
+    );
+    await store.put(blobPath, file.bytes, file.mime);
+    const appended = await appendArtifactVersion(
+      db,
+      ownerId,
+      existing.artifact.id,
+      {
+        personaId: input.personaId,
+        origin: "owner_upload",
+        summary: input.summary ?? null,
+        filename: input.filename.slice(0, 200),
+        mimeType: file.mime,
+        blobPath,
+        byteSize: file.bytes.byteLength,
+        sha256: hash,
+      },
+    );
+    await store.del([input.blobPathname]);
+    if (!appended) {
+      await store.del([blobPath]);
+      return fail("not_found", "Artifact not found");
+    }
+    return ok({
+      artifactId: appended.artifact.id,
+      version: appended.version.version,
+    });
+  }
+  const capped = await capRefusal(db, ownerId, input.personaId);
+  if (capped) return capped;
+  const artifactId = randomUUID();
+  const blobPath = artifactVersionBlobPath(
+    ownerId,
+    artifactId,
+    1,
+    input.filename,
+  );
+  await store.put(blobPath, file.bytes, file.mime);
+  const created = await insertArtifact(db, ownerId, {
+    id: artifactId,
+    personaId: input.personaId,
+    type,
+    origin: "upload",
+    title,
+    version: {
+      origin: "owner_upload",
+      summary: input.summary ?? null,
+      filename: input.filename.slice(0, 200),
+      mimeType: file.mime,
+      blobPath,
+      byteSize: file.bytes.byteLength,
+      sha256: hash,
+    },
+  });
+  await store.del([input.blobPathname]);
+  if (!created) {
+    await store.del([blobPath]);
+    return fail("not_found", "Persona not found");
+  }
+  return ok({ artifactId: created.artifact.id, version: 1 });
+}
+
+async function textRateRefusal(
+  db: Db,
+  ownerId: string,
+): Promise<ActionResult<never> | null> {
+  const limited = await consumeRateLimit(db, ownerId, "artifact_upload");
+  return limited.ok
+    ? null
+    : fail(
+        "rate_limited",
+        rateLimitMessage("artifact_upload", limited.retryAfterSeconds),
+      );
+}
+
+/** Owner note: a new Markdown artifact, optionally citing one of the persona's sources. */
+export async function createOwnerMarkdown(
+  db: Db,
+  ownerId: string,
+  input: {
+    personaId: string;
+    title: string;
+    content: string;
+    sourceId?: string;
+  },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  const title = titleOk(input.title);
+  if (!title) return fail("invalid_input", "Title must be 1–200 characters.");
+  const bytes = new TextEncoder().encode(input.content);
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_TEXT_BYTES)
+    return fail("invalid_input", "The note must be between 1 byte and 200 KB.");
+  const persona = await getPersona(db, ownerId, input.personaId);
+  if (!persona) return fail("not_found", "Persona not found");
+  const capped = await capRefusal(db, ownerId, input.personaId);
+  if (capped) return capped;
+  const limited = await textRateRefusal(db, ownerId);
+  if (limited) return limited;
+  let citations: {
+    n: string;
+    kind: "passage";
+    sourceId: string;
+    sourceVersion: number;
+    sourceTitle: string;
+    sourceKind: string;
+    location: string;
+    passage: string;
+    contextBefore: string;
+    contextAfter: string;
+  }[] = [];
+  if (input.sourceId) {
+    const [source] = await db
+      .select()
+      .from(knowledgeSources)
+      .where(
+        and(
+          eq(knowledgeSources.ownerId, ownerId),
+          eq(knowledgeSources.id, input.sourceId),
+          eq(knowledgeSources.personaId, input.personaId),
+        ),
+      );
+    if (!source || source.status === "deleted")
+      return fail("not_found", "Knowledge source not found");
+    const [chunk] = await db
+      .select()
+      .from(knowledgeChunks)
+      .where(
+        and(
+          eq(knowledgeChunks.ownerId, ownerId),
+          eq(knowledgeChunks.sourceId, source.id),
+          eq(knowledgeChunks.sourceVersion, source.version),
+        ),
+      )
+      .orderBy(asc(knowledgeChunks.ordinal))
+      .limit(1);
+    if (!chunk)
+      return fail("invalid_input", "That source has no passage to cite yet.");
+    citations = [
+      {
+        n: "1",
+        kind: "passage",
+        sourceId: source.id,
+        sourceVersion: source.version,
+        sourceTitle: source.title,
+        sourceKind: source.kind,
+        location: chunk.location,
+        passage: chunk.text,
+        contextBefore: "",
+        contextAfter: "",
+      },
+    ];
+  }
+  const artifactId = randomUUID();
+  const filename = "note.md";
+  const blobPath = artifactVersionBlobPath(ownerId, artifactId, 1, filename);
+  await getBlobStore().put(blobPath, bytes, "text/markdown");
+  const created = await insertArtifact(db, ownerId, {
+    id: artifactId,
+    personaId: input.personaId,
+    type: "markdown",
+    origin: "owner_edit" satisfies ArtifactOrigin,
+    title,
+    version: {
+      origin: "owner_edit",
+      filename,
+      mimeType: "text/markdown",
+      blobPath,
+      byteSize: bytes.byteLength,
+      sha256: sha256(bytes),
+      citations,
+    },
+  });
+  if (!created) {
+    await getBlobStore().del([blobPath]);
+    return fail("not_found", "Persona not found");
+  }
+  return ok({ artifactId: created.artifact.id, version: 1 });
+}
+
+/** In-app edit: immutable vN+1. Never rewrites an older version. */
+export async function createArtifactTextVersion(
+  db: Db,
+  ownerId: string,
+  input: {
+    artifactId: string;
+    content: string;
+    title?: string;
+    summary?: string;
+  },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  if (input.summary && input.summary.length > 500)
+    return fail("invalid_input", "Summary must be 500 characters or fewer.");
+  const existing = await getArtifact(db, ownerId, input.artifactId);
+  if (!existing) return fail("not_found", "Artifact not found");
+  if (!isTextMime(existing.version.mimeType))
+    return fail("invalid_input", "Only Markdown and plain text can be edited.");
+  const title = input.title == null ? null : titleOk(input.title);
+  if (input.title != null && !title)
+    return fail("invalid_input", "Title must be 1–200 characters.");
+  const bytes = new TextEncoder().encode(input.content);
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_TEXT_BYTES)
+    return fail("invalid_input", "The note must be between 1 byte and 200 KB.");
+  const limited = await textRateRefusal(db, ownerId);
+  if (limited) return limited;
+  const versionNo = existing.artifact.currentVersion + 1;
+  const filename = existing.version.filename;
+  const mime = isTextMime(existing.version.mimeType)
+    ? existing.version.mimeType.split(";")[0]!
+    : "text/plain";
+  const blobPath = artifactVersionBlobPath(
+    ownerId,
+    existing.artifact.id,
+    versionNo,
+    filename,
+  );
+  await getBlobStore().put(blobPath, bytes, mime);
+  if (title && title !== existing.artifact.title) {
+    await db
+      .update(artifacts)
+      .set({ title, updatedAt: new Date() })
+      .where(
+        and(
+          eq(artifacts.ownerId, ownerId),
+          eq(artifacts.id, existing.artifact.id),
+        ),
+      );
+  }
+  const appended = await appendArtifactVersion(
+    db,
+    ownerId,
+    existing.artifact.id,
+    {
+      origin: "owner_edit",
+      summary: input.summary ?? null,
+      filename,
+      mimeType: mime,
+      blobPath,
+      byteSize: bytes.byteLength,
+      sha256: sha256(bytes),
+    },
+  );
+  if (!appended) {
+    await getBlobStore().del([blobPath]);
+    return fail("not_found", "Artifact not found");
+  }
+  return ok({
+    artifactId: appended.artifact.id,
+    version: appended.version.version,
+  });
+}
+
+async function versionText(
+  row: ArtifactVersionRow,
+): Promise<{ text: string } | { binary: true }> {
+  if (!isTextMime(row.mimeType)) return { binary: true };
+  const stored = await getBlobStore().get(row.blobPath);
+  if (!stored) return { text: "" };
+  return { text: new TextDecoder().decode(stored.bytes) };
+}
+
+export async function compareArtifactVersions(
+  db: Db,
+  ownerId: string,
+  input: { artifactId: string; leftVersion: number; rightVersion: number },
+): Promise<ActionResult<ArtifactVersionDiffDTO>> {
+  const left = await getArtifact(db, ownerId, input.artifactId, {
+    version: input.leftVersion,
+  });
+  const right = await getArtifact(db, ownerId, input.artifactId, {
+    version: input.rightVersion,
+  });
+  if (!left || !right) return fail("not_found", "Artifact version not found");
+  const counts = await citationCounts(db, ownerId, [
+    left.version.id,
+    right.version.id,
+  ]);
+  const leftDto = toVersionDTO(left.version, counts.get(left.version.id) ?? 0);
+  const rightDto = toVersionDTO(
+    right.version,
+    counts.get(right.version.id) ?? 0,
+  );
+  const leftBody = await versionText(left.version);
+  const rightBody = await versionText(right.version);
+  if ("binary" in leftBody || "binary" in rightBody)
+    return ok({
+      artifactId: input.artifactId,
+      left: leftDto,
+      right: rightDto,
+      mode: "binary",
+    });
+  const diff = computeLineDiff(leftBody.text, rightBody.text);
+  return ok({
+    artifactId: input.artifactId,
+    left: leftDto,
+    right: rightDto,
+    mode: "text",
+    lines: diff.lines,
+    truncated: diff.tooLargeToDiff,
+  });
+}
+
+/** Copies an older version's bytes and citations into vN+1. */
+export async function restoreArtifactVersion(
+  db: Db,
+  ownerId: string,
+  input: { artifactId: string; version: number; summary?: string },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  if (input.summary && input.summary.length > 500)
+    return fail("invalid_input", "Summary must be 500 characters or fewer.");
+  const source = await getArtifact(db, ownerId, input.artifactId, {
+    version: input.version,
+  });
+  if (!source) return fail("not_found", "Artifact version not found");
+  const stored = await getBlobStore().get(source.version.blobPath);
+  if (!stored) return fail("not_found", "That version's file is missing.");
+  const versionNo = source.artifact.currentVersion + 1;
+  const blobPath = artifactVersionBlobPath(
+    ownerId,
+    source.artifact.id,
+    versionNo,
+    source.version.filename,
+  );
+  await getBlobStore().put(blobPath, stored.bytes, source.version.mimeType);
+  const appended = await appendArtifactVersion(
+    db,
+    ownerId,
+    source.artifact.id,
+    {
+      origin: "restore",
+      summary: input.summary ?? `Restored from v${input.version}`,
+      filename: source.version.filename,
+      mimeType: source.version.mimeType,
+      blobPath,
+      byteSize: stored.bytes.byteLength,
+      sha256: sha256(stored.bytes),
+      citations: source.citations.map((row) => ({
+        n: row.n,
+        kind: row.kind,
+        sourceId: row.sourceId,
+        sourceVersion: row.sourceVersion,
+        toolCallId: row.toolCallId,
+        sourceTitle: row.sourceTitle,
+        sourceKind: row.sourceKind,
+        sourceLink: row.sourceLink,
+        location: row.location,
+        passage: row.passage,
+        contextBefore: row.contextBefore,
+        contextAfter: row.contextAfter,
+      })),
+    },
+  );
+  if (!appended) {
+    await getBlobStore().del([blobPath]);
+    return fail("not_found", "Artifact not found");
+  }
+  return ok({
+    artifactId: appended.artifact.id,
+    version: appended.version.version,
+  });
+}
+
+class MissingArtifact extends Error {}
+
+export async function deleteArtifact(
+  db: Db,
+  ownerId: string,
+  input: { artifactId: string; confirm?: boolean },
+): Promise<ActionResult<{ artifactId: string }>> {
+  if (input.confirm !== true)
+    return fail("invalid_input", "Confirm deletion to remove this artifact.");
+  try {
+    await db.transaction(async (tx) => {
+      const q = tx as unknown as Db;
+      const [row] = await q
+        .select({ id: artifacts.id })
+        .from(artifacts)
+        .where(
+          and(
+            eq(artifacts.ownerId, ownerId),
+            eq(artifacts.id, input.artifactId),
+          ),
+        );
+      if (!row) throw new MissingArtifact();
+      const paths = await collectArtifactBlobPaths(
+        q,
+        ownerId,
+        input.artifactId,
+      );
+      if (paths.length)
+        await q
+          .insert(pendingFileDeletions)
+          .values(paths.map((path) => ({ path, ownerId })))
+          .onConflictDoNothing();
+      await q
+        .delete(artifacts)
+        .where(
+          and(
+            eq(artifacts.ownerId, ownerId),
+            eq(artifacts.id, input.artifactId),
+          ),
+        );
+    });
+  } catch (e) {
+    if (e instanceof MissingArtifact)
+      return fail("not_found", "Artifact not found");
+    throw e;
+  }
+  await drainPendingFileDeletions(db, ownerId);
+  return ok({ artifactId: input.artifactId });
+}
+
+/** Bytes and headers for one version download. */
+export async function readArtifactDownload(
+  db: Db,
+  ownerId: string,
+  artifactId: string,
+  version: number,
+  includeSources: boolean,
+): Promise<{
+  body: Uint8Array;
+  mimeType: string;
+  filename: string;
+} | null> {
+  const loaded = await getArtifact(db, ownerId, artifactId, { version });
+  if (!loaded) return null;
+  const stored = await getBlobStore().get(loaded.version.blobPath);
+  if (!stored) return null;
+  let body = stored.bytes;
+  if (
+    includeSources &&
+    isTextMime(loaded.version.mimeType) &&
+    loaded.citations.length
+  ) {
+    const section = buildSourcesSection(
+      loaded.citations.map((row) => ({
+        n: row.n,
+        sourceTitle: row.sourceTitle,
+        location: row.location,
+        link: row.sourceLink ?? undefined,
+      })),
+    );
+    if (section) {
+      const text = `${new TextDecoder().decode(body)}\n\n${section}\n`;
+      body = new TextEncoder().encode(text);
+    }
+  }
+  return {
+    body,
+    mimeType: safeDownloadType(loaded.version.mimeType),
+    filename: loaded.version.filename,
+  };
+}

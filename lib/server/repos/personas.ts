@@ -3,6 +3,10 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/client";
 import {
+  artifactNotionExports,
+  artifactProposals,
+  artifactVersions,
+  artifacts,
   knowledgeSources,
   knowledgeSourceVersions,
   pendingFileDeletions,
@@ -357,6 +361,38 @@ export async function deletePersonaRow(
       .innerJoin(runs, eq(runs.id, researchPages.runId))
       .where(and(eq(researchPages.ownerId, ownerId), eq(runs.personaId, id)));
     for (const s of snapshots) paths.add(s.path);
+    // 011 US3: artifact files go with the persona (009 D3).
+    const artifactBlobs = await tx
+      .select({ path: artifactVersions.blobPath })
+      .from(artifactVersions)
+      .innerJoin(artifacts, eq(artifacts.id, artifactVersions.artifactId))
+      .where(
+        and(
+          eq(artifactVersions.ownerId, ownerId),
+          eq(artifacts.ownerId, ownerId),
+          eq(artifacts.personaId, id),
+        ),
+      );
+    const proposalBlobs = await tx
+      .select({ path: artifactProposals.contentBlobPath })
+      .from(artifactProposals)
+      .where(
+        and(
+          eq(artifactProposals.ownerId, ownerId),
+          eq(artifactProposals.personaId, id),
+        ),
+      );
+    const exportBlobs = await tx
+      .select({ path: artifactNotionExports.contentBlobPath })
+      .from(artifactNotionExports)
+      .where(
+        and(
+          eq(artifactNotionExports.ownerId, ownerId),
+          eq(artifactNotionExports.personaId, id),
+        ),
+      );
+    for (const row of [...artifactBlobs, ...proposalBlobs, ...exportBlobs])
+      paths.add(row.path);
     if (paths.size)
       await tx
         .insert(pendingFileDeletions)
