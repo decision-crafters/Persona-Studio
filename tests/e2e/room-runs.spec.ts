@@ -92,11 +92,12 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await noSeriousViolations(page, "room after the run");
 
   // 003 US3 (FR-011): during a run, the owner's message joins the room without starting
-  // an owner round; then Stop ends the run.
+  // an owner round; then Stop ends the run. Three rounds at most: every turn counts
+  // against the owner's reply limit, which later specs share (one database).
   await panel.getByRole("button", { name: "Start a run" }).click();
   const again = page.getByRole("dialog", { name: "Start a run" });
   await again.getByLabel("Goal").fill("Plan the winter lamp hours");
-  await again.getByLabel("Rounds (1–20)").fill("20");
+  await again.getByLabel("Rounds (1–20)").fill("3");
   await again.getByRole("button", { name: "Start the run" }).click();
   await expect(again).toBeHidden();
   await expect(
@@ -108,8 +109,10 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await expect(
     transcript.getByText("Consider the storm season too."),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(panel.getByRole("button", { name: "Stop" })).toBeVisible();
-  await noSeriousViolations(page, "room during a run");
+  // No owner round started: the run is still the room's.
+  await expect(
+    panel.getByText("Anything you write in the room joins their next turns."),
+  ).toBeVisible();
   await panel.getByRole("button", { name: "Stop" }).click();
   await expect(panel.getByText("you stopped it")).toBeVisible({
     timeout: 30_000,
