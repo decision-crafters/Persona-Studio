@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.26.3 → 1.26.4
+Bump rationale: PATCH. Wording/clarification only: 008 stays specced (plan and tasks
+are now written; implementation has not started, so this is not in-progress). No new
+planned spec, constraint, or Open Question. Recommended implementation defaults
+(PQ1–PQ11) live in the 008 plan for review on the docs PR, not as roadmap questions.
+
+Changes this revision:
+  - 008 notes: plan, research, data model, contracts, quickstart, Q14 review
+    checklists, and 63 tasks in 7 PR slices are recorded; the 011 book_chapter hook
+    is noted as present on main since #186; 012 scheduled drafting is noted as out
+    of scope for v1. Status remains specced.
+
+Specs affected: 008 (notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.26.3 (2026-11-21). Before that:
 Version change: 1.26.2 → 1.26.3
 Bump rationale: PATCH. Wording/clarification only: 013's Depends on field is restored
 to a comma-separated list of item IDs so `spec status` can parse it
@@ -1939,7 +1955,16 @@ approves another proposal (R15 still has no number), in approval order.
 - **Governed by:** C-01, C-02, C-04, C-09.
 - **Spec dir:** specs/008-book-writing/
 - **Notes:** US4 (several personas) depends on 002 rooms and 003. Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
-  Chapters are stored as artifacts (011, added 2026-11-07).
+  Chapters are stored as artifacts (011, added 2026-11-07). The 011 `book_chapter` hook
+  (`type` / `origin` / `origin_ref`, `createArtifactVersion`) is on `main` since 011 PR4
+  (#186). 011 is not added as a formal Depends-on entry until it is verified, so this
+  item does not show as blocked.
+  **Plan and tasks ready 2026-11-22:** [spec](../../specs/008-book-writing/spec.md) remains
+  Draft; added plan, research (R1–R11), data model, contracts, quickstart, reviews
+  checklists, and 63 tasks in 7 PR slices (PR3, PR5, and PR6 need a Q14 review).
+  Implementation defaults PQ1–PQ11 are listed in the plan as recommended defaults for
+  review, not as owner-ratified decisions. Scheduled chapter drafting (012) is out of
+  scope for v1 (PQ7).
 
 ### 011 — Artifacts [status: specced]
 
@@ -2268,4 +2293,4 @@ approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.26.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.26.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
