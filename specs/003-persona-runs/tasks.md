@@ -243,10 +243,10 @@ description: "Tasks for 003 room runs"
 
 ## Phase 7: Polish and cross-cutting (PR6)
 
-- [ ] T033 Write `tests/integration/room-runs-snapshot.test.ts` (RN8, FR-020): a full run with
+- [x] T033 _(Done in PR6b, in `tests/integration/room-run-edges.test.ts` ("a whole run changes nothing outside the room") rather than a separate snapshot file: personas, knowledge, tool sources, tools, schedules and accepted memories are unchanged, and the members' memory proposals stay proposed.)_ Write `tests/integration/room-runs-snapshot.test.ts` (RN8, FR-020): a full run with
       members proposing memory changes leaves memories, personas, knowledge, tools and schedules
       unchanged, and the proposals stay proposals.
-- [ ] T034 Write edge-case tests:
+- [x] T034 _(Done in PR6b, in `tests/integration/room-run-edges.test.ts`. **Fixed:** turning Rooms off didn't end a run (FR-022); `nextStep` now ends it as `rooms_off` (a `roomsOn` field in the run state). The mock model fails a turn for a persona named with `MOCK_FAIL_TURN` (tests only).)_ Write edge-case tests:
   - a member's model failing during a run;
   - every turn in a round failing (`failed`);
   - a member deleted mid-run (`too_few_members`);

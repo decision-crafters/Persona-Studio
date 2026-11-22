@@ -299,6 +299,14 @@ export function createMockChatModel(text?: string): LanguageModel {
       warnings: [],
     }),
     doStream: async (options) => {
+      // 003 T034 (tests only): a persona named with MOCK_FAIL_TURN gets a model error.
+      if (
+        (options.prompt as MockPrompt).some(
+          (m) =>
+            m.role === "system" && /MOCK_FAIL_TURN/.test(String(m.content)),
+        )
+      )
+        throw new Error("mock model failure");
       const step = text
         ? null
         : mockToolStep(

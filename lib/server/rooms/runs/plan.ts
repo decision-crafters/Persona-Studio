@@ -24,6 +24,8 @@ export type RunState = {
   activeMs: number;
   memberCount: number;
   stopRequested: boolean;
+  /** FR-022: Rooms is still on for the owner; turning it off ends the run. */
+  roomsOn: boolean;
   /** The facilitator's closing turn called report_goal_met in the last round (R6). */
   goalMet: boolean;
   /** Every turn in the last round failed. */
@@ -39,6 +41,7 @@ export function nextStep(
 ): { continue: true } | { continue: false; reason: RunEndReason } {
   const end = (reason: RunEndReason) => ({ continue: false as const, reason });
   if (s.stopRequested) return end("stopped");
+  if (!s.roomsOn) return end("rooms_off");
   if (s.memberCount < 2) return end("too_few_members");
   if (s.goalMet) return end("goal_met");
   if (s.lastRoundAllFailed) return end("failed");
