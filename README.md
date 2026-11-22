@@ -95,7 +95,19 @@ its own citations and tools.
   Deleting a persona removes it from rooms and keeps its earlier replies. Persona files
   never include room content.
 
-Turning Rooms off hides rooms without deleting them.
+- **Room runs.** Give a room a goal and its members work on it round after round without
+  you, within limits you set (rounds, minutes, tokens), then draft an outcome for you to
+  accept, edit or discard. You can leave and come back, write in the room (your message
+  joins the members' next turns), or Stop. While you type, no new turn starts. A tool call
+  pauses the whole run until you approve or decline its card, from the room or the Runs
+  inbox, before a deadline (24 hours by default). The facilitator can end a run by
+  reporting the goal met at the close of a round; no other reply can end or steer it.
+  Past runs are listed with how each ended.
+- **Room schedules.** A room's Schedules section starts a run at set times, with a goal
+  and run limits. A busy room skips that time; a deleted room or Rooms off pauses the
+  schedule.
+
+Turning Rooms off hides rooms without deleting them, and ends a run that's going.
 
 ## Research runs
 

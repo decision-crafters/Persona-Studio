@@ -161,10 +161,11 @@ export function verify(rawBody: string, header: string, secret: string) {
 Use the raw request body exactly as received. Parsing and re-serialising the JSON changes the
 bytes and breaks the signature.
 
-## Durable runs (research)
+## Durable runs (research and room runs)
 
-Research runs (spec 007) use the Workflow SDK as a durable run engine: a run survives
-restarts, waits for approvals and can be stopped. No setting is needed:
+Research runs (spec 007) and room runs (spec 003) use the Workflow SDK as a durable run
+engine: a run survives restarts, waits for approvals and can be stopped. No setting is
+needed:
 
 - **On Vercel**, the engine uses Vercel's managed Workflow service.
 - **In development and tests**, it uses the Local World, which keeps its data in
@@ -183,7 +184,7 @@ it can forge or replay a run's steps. The engine delivers to it over loopback, s
 1. Block external requests to `/.well-known/workflow/v1/flow` at your reverse proxy,
    ingress or firewall. Loopback delivery never passes through that layer.
 2. Then set `WORKFLOW_FLOW_ROUTE_PROTECTED=1`. Until you do, a self-hosted production
-   deployment refuses to start research runs, and says why.
+   deployment refuses to start research runs and room runs, and says why.
 
 Self-hosted run state (step inputs and results) is stored **unencrypted** in your
 database; it never includes model keys or tool credentials (they stay in the steps), but

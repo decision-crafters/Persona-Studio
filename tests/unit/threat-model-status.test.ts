@@ -112,8 +112,8 @@ describe("threat-model status (US1)", () => {
     // 53 rows from 009 (I6–I8 added in #54, I9 for the memory proposal limit),
     // T1–T11 from 010 (OAuth sign-in), SR1–SR14 from 012 (scheduled runs), DR1–DR10
     // from 006 (Drive), RM1–RM8 from 002 (Rooms) and RR1–RR12 from 007 (research runs).
-    expect(r.rows.length).toBe(108);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(108);
+    expect(r.rows.length).toBe(116);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(116);
     expect(r.rows.filter((x) => x.id.startsWith("RM"))).toHaveLength(8);
     expect(r.rows.filter((x) => /^RR\d+$/.test(x.id))).toHaveLength(12);
     expect(r.rows.filter((x) => x.id.startsWith("SR"))).toHaveLength(14);

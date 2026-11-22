@@ -252,12 +252,12 @@ description: "Tasks for 003 room runs"
   - a member deleted mid-run (`too_few_members`);
   - Rooms turned off mid-run (`rooms_off`);
   - a draft that replaces an open draft.
-- [ ] T035 Add rows RN1–RN8 to `specs/009-security-hardening/threat-model.md` and raise the
+- [x] T035 _(Done in PR6c: the Room runs (003) section in `specs/009-security-hardening/threat-model.md`, linking the owner's Q14 reviews; the row pin is 116.)_ Add rows RN1–RN8 to `specs/009-security-hardening/threat-model.md` and raise the
       row-count pin by 8.
-- [ ] T036 Run a removal check for each of RN1–RN8 and log it.
-- [ ] T037 [P] Write the docs: README Rooms section (runs), and `docs/deploy.md` for any engine
+- [x] T036 _(Done in PR6c: logged in `specs/009-security-hardening/reviews/removal-checks.md`; every file restored byte for byte (SHA-256). RN4's first choice of control was reached too late in the test and was replaced by the round accounting's condition.)_ Run a removal check for each of RN1–RN8 and log it.
+- [x] T037 _(Done in PR6c: README Rooms section (room runs and room schedules) and `docs/deploy.md` (the engine section covers room runs; no new setting).)_ [P] Write the docs: README Rooms section (runs), and `docs/deploy.md` for any engine
       settings that 007 introduces.
-- [ ] T038 Run quickstart V1–V12 and record the results in `quickstart.md`.
+- [x] T038 _(Done in PR6c, recorded in `quickstart.md` from the automated checks: V1–V5 and V7–V10 covered; V6, V11 and V12 each have a manual part left for a live check.)_ Run quickstart V1–V12 and record the results in `quickstart.md`.
 - [ ] T039 Update the roadmap via `/speckit.roadmap.write` (003 → in-progress at PR1, →
       implemented at the end). Then run `/speckit.roadmap.debrief` and
       `/speckit.spec-status.verify-readiness 003`.
