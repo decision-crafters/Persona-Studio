@@ -258,14 +258,15 @@ export const REPORT_GOAL_MET_TOOL = "report_goal_met";
 /**
  * Built-in artifact proposal tools (011 US2, C-11, Q14). They only write an
  * `artifact_proposals` row. Nothing is saved until the owner approves the card.
- * Off until specs/011-artifacts/reviews/artifact-proposals.md says passed.
- * A test ties this literal to that record.
+ * On since the owner's review passed (#182,
+ * specs/011-artifacts/reviews/artifact-proposals.md); a test ties this literal
+ * to the record. While it's off, the tools are not offered and a decision is refused.
  */
 export const PROPOSE_ARTIFACT_TOOL = "propose_artifact";
 export const PROPOSE_ARTIFACT_REVISION_TOOL = "propose_artifact_revision";
-export const ARTIFACT_PROPOSALS_REVIEWED = false;
+export const ARTIFACT_PROPOSALS_REVIEWED = true;
 
-/** The proposal tools offered to a persona. Empty until the review gate is on. */
+/** The proposal tools offered to a persona. Empty while the review gate is off. */
 export function artifactProposalToolNames(
   reviewed = ARTIFACT_PROPOSALS_REVIEWED,
 ): string[] {

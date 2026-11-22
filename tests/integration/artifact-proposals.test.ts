@@ -37,7 +37,8 @@ import { scriptedModel } from "./scripted-model";
 
 /**
  * 011 T021 (US2, C-11, AR2, AR5): proposal tools write only a proposal. The owner
- * approves once. The review gate is forced on here; CI keeps the literal false.
+ * approves once. The review gate is on (#182); this file still forces it on so
+ * these checks keep running if a later change turns the literal off.
  */
 vi.mock("@/lib/server/mcp/policy", async (orig) => ({
   ...(await orig<typeof import("@/lib/server/mcp/policy")>()),

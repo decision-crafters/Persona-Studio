@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 import { createPersona, signIn } from "./helpers";
 
 /**
- * 011 T033 (quickstart A3, A4). Runs only after the owner's Q14 review turns
- * ARTIFACT_PROPOSALS_REVIEWED on. CI keeps the gate off and skips this spec.
+ * 011 T033 (quickstart A3, A4). Runs while ARTIFACT_PROPOSALS_REVIEWED is on
+ * (#182). Skips if a later change turns the literal off.
  */
 const proposalsOn = /^export const ARTIFACT_PROPOSALS_REVIEWED = true;$/m.test(
   readFileSync("lib/server/mcp/policy.ts", "utf8"),
@@ -53,5 +53,5 @@ test("approve and decline artifact proposals, then compare and restore", async (
   await expect(page.getByText("Added")).toBeVisible();
   await page.getByLabel("Restore").selectOption("1");
   await page.getByRole("button", { name: "Restore as new version" }).click();
-  await expect(page.getByText(/v3/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /v3 · restore/ })).toBeVisible();
 });
