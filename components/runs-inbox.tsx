@@ -172,6 +172,12 @@ export function RunsInbox() {
             </Link>
           </>
         )}
+        {r.roomId && (
+          <>
+            {" "}
+            <Link href={`/rooms/${r.roomId}`}>Open room</Link>
+          </>
+        )}
       </li>
     );
   };
@@ -247,8 +253,8 @@ export function RunsInbox() {
                 <ul>
                   {pausedShown.map((s) => (
                     <li key={s.id}>
-                      <b>{name(s.personaId)}</b> · {s.name} · Paused after 3
-                      failed runs.{" "}
+                      <b>{name(s.personaId ?? "")}</b> · {s.name} · Paused after
+                      3 failed runs.{" "}
                       <Link
                         href={`/personas/${s.personaId}/edit?tab=schedules`}
                       >

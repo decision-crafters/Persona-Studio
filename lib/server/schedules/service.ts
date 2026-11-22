@@ -28,6 +28,7 @@ import {
   listPreapprovalDetails,
   listRuns as listRunRows,
   laterRunStarted,
+  listRoomSchedules as listRoomScheduleRows,
   listSchedules as listScheduleRows,
   runForConversation,
   setPreapprovals,
@@ -44,6 +45,13 @@ import {
   startOfLocalDay,
 } from "./cadence";
 import { now as clockNow } from "./clock";
+import { getRoomRow } from "../repos/rooms";
+import { roomsEnabled } from "../rooms/service";
+import {
+  DEFAULT_RUN_LIMITS,
+  parseRunLimits,
+  type RunLimits,
+} from "../rooms/runs/limits";
 import { DELIVERY_EVENTS, postWebhook, webhookOf } from "./delivery";
 
 /**
@@ -53,7 +61,12 @@ import { DELIVERY_EVENTS, postWebhook, webhookOf } from "./delivery";
  */
 export type ScheduleDTO = {
   id: string;
-  personaId: string;
+  /** The persona target; null for a room target (003). */
+  personaId: string | null;
+  /** 003: the room target (null once its room is deleted), with its run limits. */
+  roomId: string | null;
+  targetKind: "persona" | "room";
+  roomRunLimits: RunLimits | null;
   name: string;
   instructions: string;
   cadence: ScheduleCadence;
@@ -61,7 +74,7 @@ export type ScheduleDTO = {
   approvalDeadlineHours: number;
   maxRunsPerDay: number | null;
   enabled: boolean;
-  pausedReason: "failures" | "target_missing" | null;
+  pausedReason: "failures" | "target_missing" | "rooms_off" | null;
   nextRunAt: string | null;
   mode: "recurring" | "goal";
   goalText: string | null;
@@ -96,6 +109,8 @@ export type RunDTO = {
   scheduleName: string;
   /** Null for a room target (003). */
   personaId: string | null;
+  /** 003: the room target. */
+  roomId: string | null;
   runNumber: number;
   status: RunRow["status"];
   reason: RunRow["reason"];
@@ -155,7 +170,11 @@ export function toScheduleDTO(
 ): ScheduleDTO {
   return {
     id: s.id,
-    personaId: s.personaId!,
+    personaId: s.personaId,
+    roomId: s.roomId,
+    targetKind: s.targetKind,
+    roomRunLimits:
+      s.targetKind === "room" ? (s.roomRunLimits ?? DEFAULT_RUN_LIMITS) : null,
     name: s.name,
     instructions: s.instructions,
     cadence: s.cadence,
@@ -237,6 +256,7 @@ export function toRunDTO(r: RunRow): RunDTO {
     scheduleId: r.scheduleId,
     scheduleName: r.scheduleName,
     personaId: r.personaId,
+    roomId: r.roomId,
     runNumber: r.runNumber,
     status: r.status,
     reason: r.reason,
@@ -288,6 +308,19 @@ function endsAtError(
 const createSchema = z
   .object({ personaId: z.string().min(1) })
   .and(fieldsSchema);
+/** 003 US4: a room target. Its instructions are the run's goal (1–1,000), recurring only. */
+const createRoomSchema = z
+  .object({
+    roomId: z.string().min(1),
+    roomRunLimits: z.unknown().optional(),
+  })
+  .and(fieldsSchema)
+  .refine((v) => v.instructions.length <= 1000, {
+    message: "A room's goal is at most 1,000 characters",
+  })
+  .refine((v) => v.mode === "recurring", {
+    message: "A room schedule repeats; goal mode is for personas",
+  });
 const updateSchema = z.object({ id: z.string().min(1) }).and(fieldsSchema);
 
 type Opts = { now?: () => Date };
@@ -303,11 +336,14 @@ function invalid(error: z.ZodError) {
 async function nameTaken(
   db: Db,
   ownerId: string,
-  personaId: string,
+  target: string | { roomId: string },
   name: string,
   exceptId?: string,
 ) {
-  const rows = await listScheduleRows(db, ownerId, personaId);
+  const rows =
+    typeof target === "string"
+      ? await listScheduleRows(db, ownerId, target)
+      : await listRoomScheduleRows(db, ownerId, target.roomId);
   return rows.some(
     (r) => r.id !== exceptId && r.name.toLowerCase() === name.toLowerCase(),
   );
@@ -319,6 +355,8 @@ export async function createSchedule(
   input: unknown,
   opts: Opts = {},
 ): Promise<ActionResult<ScheduleDTO>> {
+  if (input && typeof input === "object" && "roomId" in input)
+    return createRoomSchedule(db, ownerId, input, opts);
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
@@ -342,6 +380,42 @@ export async function createSchedule(
   return ok(toScheduleDTO(row));
 }
 
+/** 003 US4: a schedule that starts a run on one of the owner's rooms. */
+async function createRoomSchedule(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+  opts: Opts,
+): Promise<ActionResult<ScheduleDTO>> {
+  const parsed = createRoomSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { roomRunLimits: rawLimits, ...v } = parsed.data;
+  if (
+    !(await roomsEnabled(db, ownerId)) ||
+    !(await getRoomRow(db, ownerId, v.roomId))
+  )
+    return fail("not_found", "Room not found");
+  const limits = parseRunLimits(rawLimits);
+  if (!limits.ok) return fail("invalid_input", limits.message);
+  if (await nameTaken(db, ownerId, { roomId: v.roomId }, v.name))
+    return fail(
+      "invalid_input",
+      "This room already has a schedule with that name",
+    );
+  const now = (opts.now ?? clockNow)();
+  const next = nextOccurrence(v.cadence, v.timeZone, now, now);
+  if (!next) return fail("invalid_input", "That time has already passed");
+  const row = await insertSchedule(db, ownerId, {
+    ...v,
+    personaId: null,
+    roomId: v.roomId,
+    roomRunLimits: limits.limits,
+    nextRunAt: next,
+    createdAt: now,
+  });
+  return ok(toScheduleDTO(row));
+}
+
 export async function updateSchedule(
   db: Db,
   ownerId: string,
@@ -352,11 +426,27 @@ export async function updateSchedule(
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
   const existing = await getSchedule(db, ownerId, v.id);
-  if (!existing?.personaId) return fail("not_found", "Schedule not found");
-  if (await nameTaken(db, ownerId, existing.personaId, v.name, v.id))
+  const target = existing?.personaId
+    ? existing.personaId
+    : existing?.roomId
+      ? { roomId: existing.roomId }
+      : null;
+  if (!existing || !target) return fail("not_found", "Schedule not found");
+  if (typeof target !== "string") {
+    if (v.instructions.length > 1000)
+      return fail("invalid_input", "A room's goal is at most 1,000 characters");
+    if (v.mode !== "recurring")
+      return fail(
+        "invalid_input",
+        "A room schedule repeats; goal mode is for personas",
+      );
+  }
+  if (await nameTaken(db, ownerId, target, v.name, v.id))
     return fail(
       "invalid_input",
-      "This persona already has a schedule with that name",
+      typeof target === "string"
+        ? "This persona already has a schedule with that name"
+        : "This room already has a schedule with that name",
     );
   const now = (opts.now ?? clockNow)();
   const late = endsAtError(v, now);
@@ -434,6 +524,17 @@ export async function listSchedules(
   ownerId: string,
   input: unknown,
 ): Promise<ActionResult<ScheduleDTO[]>> {
+  const room = z.object({ roomId: z.string().min(1) }).safeParse(input);
+  if (room.success) {
+    // 003 US4: a room's schedules.
+    if (
+      !(await roomsEnabled(db, ownerId)) ||
+      !(await getRoomRow(db, ownerId, room.data.roomId))
+    )
+      return fail("not_found", "Room not found");
+    const rows = await listRoomScheduleRows(db, ownerId, room.data.roomId);
+    return ok(await scheduleDTOs(db, ownerId, rows));
+  }
   const parsed = z.object({ personaId: z.string().min(1) }).safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await getPersona(db, ownerId, parsed.data.personaId)))
@@ -501,7 +602,8 @@ export async function runScheduleNow(
   const parsed = z.object({ id: z.string().min(1) }).safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const schedule = await getSchedule(db, ownerId, parsed.data.id);
-  if (!schedule?.personaId) return fail("not_found", "Schedule not found");
+  if (!schedule?.personaId && !schedule?.roomId)
+    return fail("not_found", "Schedule not found");
   // A finished goal doesn't run again until the owner re-enables it (Grok review).
   if (goalExhausted(schedule))
     return fail(
@@ -536,6 +638,7 @@ export async function runScheduleNow(
     scheduleId: schedule.id,
     scheduleName: schedule.name,
     personaId: schedule.personaId,
+    roomId: schedule.roomId,
     occurrence: `manual:${randomUUID()}`,
     scheduledFor: now,
   });

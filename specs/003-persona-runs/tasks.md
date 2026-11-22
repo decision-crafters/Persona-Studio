@@ -219,7 +219,7 @@ description: "Tasks for 003 room runs"
 **Goal**: schedules target rooms; one run per time; the inbox shows it.
 **Independent test**: quickstart V10.
 
-- [ ] T028 [US4] Write `tests/integration/room-runs-schedule.test.ts`:
+- [x] T028 [US4] _(Done in PR5a: `tests/integration/room-runs-schedule.test.ts`.)_ Write `tests/integration/room-runs-schedule.test.ts`:
   - creating a room schedule with a goal and limits;
   - one run per occurrence when two ticks overlap (RN7, SC-006);
   - `skipped` with `room_busy` while a run or round is active;
@@ -227,11 +227,11 @@ description: "Tasks for 003 room runs"
     while Rooms is off;
   - the scheduled run's status follows the room run;
   - the daily cap counts room runs.
-- [ ] T029 [US4] Extend `lib/server/schedules/service.ts` and the schedule form
+- [ ] T029 [US4] _(Server done in PR5a: room targets in `schedules/service.ts` (goal = instructions, 1–1,000; recurring only; `room_run_limits`, migration 0019), the tick (pause `target_missing` / `rooms_off`, skip `room_busy`), `run.ts`'s room path, and `rooms/runs/schedule-sync.ts` keeping the scheduled run in step. **Changed:** three run reasons added (`stopped`, `rooms_off`, `too_few_members`) because a cancelled run needs one. The room's schedule form comes in PR5b.)_ Extend `lib/server/schedules/service.ts` and the schedule form
       (`components/schedules-panel.tsx`) with the room target, and `tick.ts` and `run.ts` with
       the room path calling `startRun(startKind 'schedule')`. Keep the scheduled run's status
       in sync from `endRun` and `markAwaiting`. Passes T028.
-- [ ] T030 [US4] Webhooks and the inbox: room runs deliver as persona runs do, with a room
+- [x] T030 [US4] _(Done in PR5a: room runs deliver named by their room with a room link; the inbox links to the room. 012's delivery test has a room case.)_ Webhooks and the inbox: room runs deliver as persona runs do, with a room
       link instead of a chat link. Extend the 012 delivery test.
 
 ## Phase 6: User Story 5 — run history (P3, PR6)

@@ -134,6 +134,13 @@
       "when": 1795284582170,
       "tag": "0018_room_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795314424156,
+      "tag": "0019_room_schedules",
+      "breakpoints": true
     }
   ]
 }

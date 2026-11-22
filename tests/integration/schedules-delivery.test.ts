@@ -15,12 +15,18 @@ import {
   vi,
 } from "vitest";
 import { getDb } from "@/lib/server/db/client";
-import { personaSchedules, scheduledRuns } from "@/lib/server/db/schema";
+import {
+  personaSchedules,
+  roomRuns,
+  scheduledRuns,
+} from "@/lib/server/db/schema";
 import { createMockChatModel } from "@/lib/server/ai/mock-model";
 import { decryptSecret, encryptSecret } from "@/lib/server/crypto";
 import { logError } from "@/lib/server/log";
 import { appOrigin } from "@/lib/server/mcp/oauth/app-origin";
 import { createPersona } from "@/lib/server/repos/personas";
+import { endRun } from "@/lib/server/rooms/runs/steps";
+import { setupRoom } from "./rooms-helpers";
 import { claimOccurrence, type RunRow } from "@/lib/server/repos/schedules";
 import { postWebhook } from "@/lib/server/schedules/delivery";
 import { executeScheduledRun } from "@/lib/server/schedules/run";
@@ -226,6 +232,58 @@ describe("webhook delivery (US7, SR11)", () => {
     );
     expect(row.deliveryStatus).toBe("sent");
     expect(row.status).toBe("completed");
+  });
+
+  it("a room run delivers as a persona run does, named by its room with a room link (003 T030)", async () => {
+    const room = await setupRoom(["Keeper", "Gardener"], { db, ownerId });
+    const created = await createSchedule(
+      db,
+      ownerId,
+      {
+        roomId: room.roomId,
+        name: "Room briefing",
+        instructions: "Agree on today's priorities",
+        cadence: { kind: "daily", at: "08:00" },
+        timeZone: "Europe/London",
+      },
+      { now: () => NOW },
+    );
+    if (!created.ok) throw new Error(created.error.message);
+    const set = await setScheduleWebhook(db, ownerId, {
+      id: created.data.id,
+      url: receiver.url,
+      events: ["completed", "needs_you", "failed"],
+      content: "link",
+    });
+    if (!set.ok) throw new Error(set.error.message);
+    const claimed = await claimOccurrence(db, ownerId, {
+      scheduleId: created.data.id,
+      scheduleName: created.data.name,
+      personaId: null,
+      roomId: room.roomId,
+      occurrence: `manual:${randomUUID()}`,
+      scheduledFor: NOW,
+    });
+    await executeScheduledRun(db, claimed!.id, {
+      now: () => NOW,
+      startRoomWorkflow: async (id) => ({ runId: `wrun-${id}` }),
+    });
+    expect(receiver.received).toHaveLength(0);
+    const [linked] = await db
+      .select()
+      .from(roomRuns)
+      .where(eq(roomRuns.scheduledRunId, claimed!.id));
+    await endRun(linked.runId, "round_limit");
+    expect(receiver.received).toHaveLength(1);
+    expect(verify(set.data.signingSecret, receiver.received[0])).toBe(true);
+    expect(bodies()[0]).toMatchObject({
+      event: "completed",
+      persona: "Test room",
+      schedule: "Room briefing",
+      status: "completed",
+      runUrl: `${appOrigin()}/rooms/${room.roomId}`,
+      text: `Test room · Room briefing completed: ${appOrigin()}/rooms/${room.roomId}`,
+    });
   });
 
   it("adds the reply's first 500 characters only when content is summary", async () => {

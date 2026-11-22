@@ -61,6 +61,9 @@ seconds while the page is visible.
 | `deadline_passed`         | "Expired: no answer before the deadline, nothing ran."          |
 | `schedule_deleted`        | "Cancelled: the schedule was deleted."                          |
 | `room_busy`               | "Skipped: the room was busy with another run or round."         |
+| `stopped`                 | "Cancelled: you stopped the room's run."                        |
+| `rooms_off`               | "Cancelled: Rooms was turned off."                              |
+| `too_few_members`         | "Failed: the room had fewer than two members."                  |
 
 ## Accessibility (FR-027, SC-008)
 

@@ -11,6 +11,7 @@ import {
   getRunById,
   incrementRunsCount,
   getSchedule,
+  extendLease,
   startRun,
 } from "../repos/schedules";
 import { localDateLabel } from "./cadence";
@@ -18,6 +19,9 @@ import { now as clockNow } from "./clock";
 import { deliverRunEvent } from "./delivery";
 import { recordRunOutcome } from "./outcome";
 import { settleRun, type SettleOutcome } from "./settle";
+import { startRun as startRoomRun } from "../rooms/runs/service";
+import { DEFAULT_RUN_LIMITS } from "../rooms/runs/limits";
+import { roomRunLeaseUntil } from "../rooms/runs/schedule-sync";
 
 /**
  * Executes one claimed run (012 R10; FR-008 to FR-011, FR-018, FR-019).
@@ -45,6 +49,8 @@ export async function executeScheduledRun(
     embed?: (q: string) => Promise<number[] | null>;
     now?: () => Date;
     timeoutMs?: number;
+    /** 003: starts a room run's workflow; tests replace it. */
+    startRoomWorkflow?: (runId: string) => Promise<{ runId: string }>;
   } = {},
 ): Promise<RunOutcome> {
   const now = opts.now ?? clockNow;
@@ -82,9 +88,17 @@ export async function executeScheduledRun(
       ? await getSchedule(db, ownerId, run.scheduleId)
       : null;
     if (!schedule) return await fail("schedule_deleted");
-    // Room targets start a room run instead (003 PR5); none can be scheduled before then.
+    // 003 US4: a room target starts a room run; its row follows that run from here.
+    if (run.roomId)
+      return await startScheduledRoomRun(
+        db,
+        run,
+        schedule,
+        now,
+        opts.startRoomWorkflow,
+      );
     const personaId = run.personaId;
-    if (!personaId) throw new Error("A room target is started as a room run.");
+    if (!personaId) return await fail("schedule_deleted");
 
     const conversation = await createConversation(db, ownerId, personaId);
     await renameConversation(
@@ -137,4 +151,56 @@ export async function executeScheduledRun(
     logError("schedules.run", e, { runId: run.id });
     return await fail("model_error");
   }
+}
+
+/**
+ * 003 US4 (FR-016, FR-017): starts the room run for a scheduled room time, with the
+ * schedule's instructions as the goal and its run limits. A busy room skips this time
+ * (`room_busy`); otherwise the scheduled run stays running, with a lease covering the
+ * run's time limit, until the room run ends (rooms/runs/schedule-sync.ts).
+ */
+async function startScheduledRoomRun(
+  db: Db,
+  run: NonNullable<Awaited<ReturnType<typeof getRunById>>>,
+  schedule: NonNullable<Awaited<ReturnType<typeof getSchedule>>>,
+  now: () => Date,
+  startWorkflow?: (runId: string) => Promise<{ runId: string }>,
+): Promise<RunOutcome> {
+  const ownerId = run.ownerId;
+  const limits = schedule.roomRunLimits ?? DEFAULT_RUN_LIMITS;
+  await extendLease(
+    db,
+    ownerId,
+    run.id,
+    roomRunLeaseUntil(limits.minutes, now()),
+  );
+  const started = await startRoomRun(
+    db,
+    ownerId,
+    { roomId: run.roomId, goal: schedule.instructions, limits },
+    {
+      scheduledRunId: run.id,
+      ...(startWorkflow ? { start: startWorkflow } : {}),
+    },
+  );
+  if (started.ok) return "completed";
+  const reason = (started.error.issues as { reason?: string } | undefined)
+    ?.reason;
+  const busy = reason === "room_busy";
+  if (
+    await finishRun(db, ownerId, run.id, now(), {
+      status: busy ? "skipped" : "failed",
+      reason: busy ? "room_busy" : "model_error",
+    })
+  ) {
+    await recordRunOutcome(
+      db,
+      ownerId,
+      run.scheduleId,
+      busy ? "skipped" : "failed",
+      now(),
+    );
+    await deliverRunEvent(db, run.id);
+  }
+  return "failed";
 }
