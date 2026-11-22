@@ -236,9 +236,9 @@ description: "Tasks for 003 room runs"
 
 ## Phase 6: User Story 5 — run history (P3, PR6)
 
-- [ ] T031 [US5] Write the history assertions: goal, start kind, time, rounds and end reason;
+- [x] T031 [US5] _(Done in PR6a: `tests/integration/room-runs-history.test.ts` (two runs ending differently, newest first, paging, round marks scoped to the owner) and the history checks in `room-runs.spec.ts`.)_ Write the history assertions: goal, start kind, time, rounds and end reason;
       each run links to its rounds and draft. Integration and e2e.
-- [ ] T032 [US5] Build the run history list in the run panel, and mark a run's rounds in the
+- [x] T032 [US5] _(Done in PR6a: "Past runs" in the run panel (goal, started by you or on a schedule, time, rounds, end reason; "See its rounds" and "See its outcome" links; "Show older runs"). Each run round's first message in the room history is labelled "Room run: <goal> · round N of M" with an anchor; outcome drafts and revisions have anchors.)_ Build the run history list in the run panel, and mark a run's rounds in the
       room history.
 
 ## Phase 7: Polish and cross-cutting (PR6)

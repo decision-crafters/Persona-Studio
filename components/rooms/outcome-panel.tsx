@@ -115,7 +115,12 @@ export function OutcomePanel({
       )}
 
       {draft && (
-        <div role="group" aria-label="Draft outcome" className="room-draft">
+        <div
+          role="group"
+          aria-label="Draft outcome"
+          className="room-draft"
+          id={`outcome-${draft.outcomeId}`}
+        >
           <p>
             <Badge variant={draft.holdReason ? "destructive" : "secondary"}>
               {draft.holdReason ? "HOLD" : "Draft"}
@@ -202,7 +207,7 @@ export function OutcomePanel({
           <h3>Revisions</h3>
           <ol aria-label="Outcome revisions">
             {revisions.map((r) => (
-              <li key={r.outcomeId}>
+              <li key={r.outcomeId} id={`outcome-${r.outcomeId}`}>
                 <p>
                   <strong>Revision {r.revision}</strong> ·{" "}
                   <LocalTime iso={r.acceptedAt} />

@@ -58,6 +58,9 @@ export type RoomViewData = {
   };
   /** 003: the room's latest run, if any. */
   run: RoomRunDTO | null;
+  /** 003 US5: the room's runs, newest first, and which rounds belong to a run. */
+  runs: RoomRunDTO[];
+  runRounds: Record<string, { runId: string; position: number }>;
 };
 
 type ActiveRound = {
@@ -334,8 +337,16 @@ export function RoomView({ room }: { room: RoomViewData }) {
             Ask the room something. Each persona answers from its own knowledge.
           </p>
         )}
-        {history.map((m) => {
+        {history.map((m, i) => {
           const author = room.authors[m.id] ?? null;
+          // 003 US5: the first message of a run's round is labelled, with an anchor.
+          const roundId = m.metadata?.roomRoundId;
+          const runRound = roundId ? room.runRounds[roundId] : undefined;
+          const firstOfRound =
+            !!runRound && history[i - 1]?.metadata?.roomRoundId !== roundId;
+          const runOf = runRound
+            ? room.runs.find((r) => r.id === runRound.runId)
+            : undefined;
           const persona = personaOf(author ?? room.members[0]?.personaId);
           const turn = m.metadata?.roomTurn;
           const calls = toolCallsFromMessages([m], {
@@ -344,6 +355,21 @@ export function RoomView({ room }: { room: RoomViewData }) {
           });
           return (
             <div key={m.id} className="room-message">
+              {firstOfRound && runRound && (
+                <p
+                  className="room-turn-label"
+                  id={`run-${runRound.runId}-round-${runRound.position}`}
+                >
+                  {runRound.position === 1 && (
+                    <span id={`run-${runRound.runId}`} />
+                  )}
+                  Room run{runOf ? `: ${runOf.goal}` : ""} · round{" "}
+                  {runRound.position}
+                  {runOf
+                    ? ` of ${runOf.roundsDone || runOf.limits.rounds}`
+                    : ""}
+                </p>
+              )}
               {(turn === "open" || turn === "close") && (
                 <p className="room-turn-label">
                   {persona.name} {TURN_LABEL[turn]} the round as facilitator
@@ -477,6 +503,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
       <RunPanel
         roomId={room.id}
         run={room.run}
+        runs={room.runs}
+        outcomeIds={[
+          ...(room.outcomes.draft ? [room.outcomes.draft.outcomeId] : []),
+          ...room.outcomes.revisions.map((r) => r.outcomeId),
+        ]}
         canStart={!locked && room.members.length >= 2}
       />
 

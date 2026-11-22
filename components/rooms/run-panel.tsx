@@ -13,7 +13,11 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { startRoomRun, stopRoomRun } from "@/lib/server/actions/room-runs";
+import {
+  listRoomRuns,
+  startRoomRun,
+  stopRoomRun,
+} from "@/lib/server/actions/room-runs";
 import {
   DEFAULT_RUN_LIMITS,
   RUN_LIMIT_BOUNDS,
@@ -49,11 +53,17 @@ const LIMIT_LABEL: Record<keyof RunLimits, string> = {
 export function RunPanel({
   roomId,
   run,
+  runs = [],
+  outcomeIds = [],
   canStart,
 }: {
   roomId: string;
   /** The room's latest run, if any. */
   run: RoomRunDTO | null;
+  /** 003 US5: the room's runs, newest first (the first page). */
+  runs?: RoomRunDTO[];
+  /** Outcome drafts and revisions on the page, so a run can link to its own. */
+  outcomeIds?: string[];
   /** No round is going and the room has at least two members. */
   canStart: boolean;
 }) {
@@ -65,6 +75,23 @@ export function RunPanel({
   const [limits, setLimits] = useState<RunLimits>(DEFAULT_RUN_LIMITS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [older, setOlder] = useState<RoomRunDTO[]>([]);
+  const [noMore, setNoMore] = useState(runs.length < 20);
+  const past = [...runs, ...older].filter((r) => r.status === "ended");
+
+  async function showOlder() {
+    const last = [...runs, ...older].at(-1);
+    if (!last) return;
+    setBusy(true);
+    try {
+      const r = await listRoomRuns({ roomId, before: last.createdAt });
+      if (!r.ok) return setError(r.error.message);
+      setOlder((o) => [...o, ...r.data.runs]);
+      if (r.data.runs.length < 20) setNoMore(true);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!active) return;
@@ -191,6 +218,58 @@ export function RunPanel({
         </>
       )}
       {error && !open && <p role="alert">{error}</p>}
+
+      {past.length > 0 && (
+        <>
+          <h3 className="text-base font-semibold text-foreground">Past runs</h3>
+          <ol aria-label="Past runs" className="flex flex-col gap-2">
+            {past.map((r) => (
+              <li key={r.id} className="text-sm text-foreground">
+                <b>{r.goal}</b>
+                <br />
+                {r.startKind === "schedule"
+                  ? "On a schedule"
+                  : "Started by you"}{" "}
+                ·{" "}
+                <time dateTime={r.startedAt ?? r.createdAt}>
+                  {new Date(r.startedAt ?? r.createdAt).toLocaleString(
+                    undefined,
+                    {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    },
+                  )}
+                </time>{" "}
+                · {r.roundsDone} {r.roundsDone === 1 ? "round" : "rounds"} ·
+                Ended: {r.endReason ? END_TEXT[r.endReason] : "unknown"}
+                <br />
+                {r.roundsDone > 0 && (
+                  <a href={`#run-${r.id}`}>See its rounds</a>
+                )}
+                {r.outcomeId && outcomeIds.includes(r.outcomeId) && (
+                  <>
+                    {r.roundsDone > 0 && " · "}
+                    <a href={`#outcome-${r.outcomeId}`}>See its outcome</a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+          {!noMore && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void showOlder()}
+            >
+              Show older runs
+            </Button>
+          )}
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
