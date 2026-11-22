@@ -32,6 +32,10 @@ import {
 } from "@/lib/server/actions/schedules";
 import { listToolSources } from "@/lib/server/actions/tools";
 import type { RunDTO, ScheduleDTO } from "@/lib/server/schedules/service";
+import {
+  DEFAULT_RUN_LIMITS,
+  RUN_LIMIT_BOUNDS,
+} from "@/lib/server/rooms/runs/limits";
 import { DAY_NAMES, describeCadence } from "@/lib/schedules/describe";
 import {
   goalOutcomeLabel,
@@ -107,6 +111,10 @@ type Form = {
   maxRuns: string;
   endsOn: string;
   toolIds: string[];
+  /** 003: a room schedule's run limits. */
+  rounds: string;
+  minutes: string;
+  tokens: string;
 };
 
 function blankForm(): Form {
@@ -127,6 +135,9 @@ function blankForm(): Form {
     maxRuns: "5",
     endsOn: "",
     toolIds: [],
+    rounds: String(DEFAULT_RUN_LIMITS.rounds),
+    minutes: String(DEFAULT_RUN_LIMITS.minutes),
+    tokens: String(DEFAULT_RUN_LIMITS.tokens),
   };
 }
 
@@ -150,6 +161,13 @@ function formFor(s: ScheduleDTO): Form {
     maxRuns: s.maxRuns ? String(s.maxRuns) : "5",
     endsOn: s.endsAt ? s.endsAt.slice(0, 10) : "",
     toolIds: s.preapprovals.map((p) => p.toolId),
+    ...(s.roomRunLimits
+      ? {
+          rounds: String(s.roomRunLimits.rounds),
+          minutes: String(s.roomRunLimits.minutes),
+          tokens: String(s.roomRunLimits.tokens),
+        }
+      : {}),
   };
 }
 
@@ -166,7 +184,13 @@ function cadenceOf(f: Form): ScheduleDTO["cadence"] {
   }
 }
 
-export function SchedulesPanel({ personaId }: { personaId: string }) {
+/** 003 US4: a persona's schedules, or a room's (each run is a room run). */
+export function SchedulesPanel(
+  props: { personaId: string } | { roomId: string },
+) {
+  const personaId = "personaId" in props ? props.personaId : null;
+  const roomId = "roomId" in props ? props.roomId : null;
+  const target = personaId ? { personaId } : { roomId: roomId! };
   const id = useId();
   const [settings, setSettings] = useState({
     schedulerConfigured: true,
@@ -195,10 +219,13 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
   const fetchLists = useCallback(
     () =>
       Promise.all([
-        listSchedules({ personaId }),
-        listRuns({ personaId, filter: "all" }),
+        listSchedules(personaId ? { personaId } : { roomId: roomId! }),
+        listRuns({
+          ...(personaId ? { personaId } : { roomId: roomId! }),
+          filter: "all",
+        }),
       ]),
-    [personaId],
+    [personaId, roomId],
   );
   const apply = useCallback(
     ([s, r]: Awaited<ReturnType<typeof fetchLists>>) => {
@@ -220,16 +247,17 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
     void scheduleSettings().then((r) => {
       if (live.current && r.ok) setSettings(r.data);
     });
-    void listToolSources({ personaId }).then((r) => {
-      if (!live.current || !r.ok) return;
-      setReadTools(
-        r.data.flatMap((source) =>
-          source.tools
-            .filter((t) => t.kind === "read" && t.permission !== "off")
-            .map((t) => ({ id: t.id, label: `${t.name} · ${source.name}` })),
-        ),
-      );
-    });
+    if (personaId)
+      void listToolSources({ personaId }).then((r) => {
+        if (!live.current || !r.ok) return;
+        setReadTools(
+          r.data.flatMap((source) =>
+            source.tools
+              .filter((t) => t.kind === "read" && t.permission !== "off")
+              .map((t) => ({ id: t.id, label: `${t.name} · ${source.name}` })),
+          ),
+        );
+      });
     void fetchLists().then(apply);
     return () => {
       live.current = false;
@@ -281,15 +309,24 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
           f.goal && f.endsOn
             ? new Date(`${f.endsOn}T23:59:00`).toISOString()
             : null,
+        ...(roomId
+          ? {
+              roomRunLimits: {
+                rounds: Number(f.rounds),
+                minutes: Number(f.minutes),
+                tokens: Number(f.tokens),
+              },
+            }
+          : {}),
       };
       const r = f.id
         ? await updateSchedule({ id: f.id, ...fields })
-        : await createSchedule({ personaId, ...fields });
+        : await createSchedule({ ...target, ...fields });
       if (!r.ok) {
         setFormError(r.error.message);
         return;
       }
-      if (settings.preapprovalReviewed) {
+      if (personaId && settings.preapprovalReviewed) {
         const p = await setSchedulePreapprovals({
           id: r.data.id,
           toolIds: f.toolIds,
@@ -338,11 +375,19 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
     <div className="editor-surface">
       <CalendarClock size={28} aria-hidden />
       <h3>Schedules</h3>
-      <p>
-        Let this persona do recurring work while you&apos;re away. Each run
-        starts a fresh conversation, and every tool call waits for your approval
-        in the Runs inbox.
-      </p>
+      {roomId ? (
+        <p>
+          Let this room work on a goal at set times while you&apos;re away. Each
+          time starts a room run within its limits, and any tool call waits for
+          your approval in the Runs inbox.
+        </p>
+      ) : (
+        <p>
+          Let this persona do recurring work while you&apos;re away. Each run
+          starts a fresh conversation, and every tool call waits for your
+          approval in the Runs inbox.
+        </p>
+      )}
       {!settings.schedulerConfigured && (
         <p role="note">
           Scheduled times won&apos;t run until CRON_SECRET is set on this
@@ -356,7 +401,7 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
           </a>
         </p>
       )}
-      {!settings.preapprovalReviewed && (
+      {personaId && !settings.preapprovalReviewed && (
         <p role="note">
           Pre-approving tools isn&apos;t available yet: it&apos;s waiting for
           its security review. Every tool call in a scheduled run asks you
@@ -392,9 +437,13 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
           ? goalOutcomeLabel(s.goalOutcome, s.runsCount)
           : s.pausedReason === "failures"
             ? "Paused after 3 failed runs"
-            : s.enabled
-              ? "Enabled"
-              : "Disabled";
+            : s.pausedReason === "target_missing"
+              ? "Paused: its room was deleted"
+              : s.pausedReason === "rooms_off"
+                ? "Paused: Rooms was turned off"
+                : s.enabled
+                  ? "Enabled"
+                  : "Disabled";
         return (
           <section key={s.id} aria-label={`Schedule ${s.name}`}>
             <h3>
@@ -406,6 +455,13 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
                 ? `Next run: about ${localTime(s.nextRunAt)}`
                 : "No next run"}
             </p>
+            {s.roomRunLimits && (
+              <p>
+                Goal: {s.instructions} · up to {s.roomRunLimits.rounds} rounds,{" "}
+                {s.roomRunLimits.minutes} minutes,{" "}
+                {s.roomRunLimits.tokens.toLocaleString("en")} tokens
+              </p>
+            )}
             {s.mode === "goal" && (
               <p>
                 Goal: {s.goalText} · {s.runsCount} of {s.maxRuns} runs
@@ -574,14 +630,18 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${id}-instructions`}>
-                  Instructions
+                  {roomId ? "Goal" : "Instructions"}
                 </FieldLabel>
                 <Textarea
                   id={`${id}-instructions`}
-                  maxLength={4000}
+                  maxLength={roomId ? 1000 : 4000}
                   value={form.instructions}
                   onChange={(e) => update({ instructions: e.target.value })}
-                  placeholder="What should this persona do on each run?"
+                  placeholder={
+                    roomId
+                      ? "What should the room work on each time?"
+                      : "What should this persona do on each run?"
+                  }
                 />
               </Field>
               <fieldset>
@@ -702,15 +762,47 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
                   onChange={(e) => update({ cap: e.target.value })}
                 />
               </Field>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.goal}
-                  onChange={(e) => update({ goal: e.target.checked })}
-                />
-                Repeat until a goal is met
-              </label>
-              {form.goal && (
+              {roomId && (
+                <fieldset className="flex flex-wrap gap-3">
+                  <legend>Run limits</legend>
+                  {(
+                    [
+                      ["rounds", "Rounds"],
+                      ["minutes", "Minutes"],
+                      ["tokens", "Tokens"],
+                    ] as const
+                  ).map(([k, label]) => {
+                    const [min, max] = RUN_LIMIT_BOUNDS[k];
+                    return (
+                      <Field key={k}>
+                        <FieldLabel htmlFor={`${id}-${k}`}>
+                          {label} ({min.toLocaleString("en")}–
+                          {max.toLocaleString("en")})
+                        </FieldLabel>
+                        <Input
+                          id={`${id}-${k}`}
+                          type="number"
+                          min={min}
+                          max={max}
+                          value={form[k]}
+                          onChange={(e) => update({ [k]: e.target.value })}
+                        />
+                      </Field>
+                    );
+                  })}
+                </fieldset>
+              )}
+              {personaId && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={form.goal}
+                    onChange={(e) => update({ goal: e.target.checked })}
+                  />
+                  Repeat until a goal is met
+                </label>
+              )}
+              {personaId && form.goal && (
                 <>
                   <Field>
                     <FieldLabel htmlFor={`${id}-goal`}>Goal</FieldLabel>
@@ -745,7 +837,7 @@ export function SchedulesPanel({ personaId }: { personaId: string }) {
                   </Field>
                 </>
               )}
-              {settings.preapprovalReviewed && (
+              {personaId && settings.preapprovalReviewed && (
                 <fieldset>
                   <legend>Tools this schedule may use without asking</legend>
                   {readTools.length === 0 ? (

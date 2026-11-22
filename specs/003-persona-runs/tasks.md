@@ -227,7 +227,7 @@ description: "Tasks for 003 room runs"
     while Rooms is off;
   - the scheduled run's status follows the room run;
   - the daily cap counts room runs.
-- [ ] T029 [US4] _(Server done in PR5a: room targets in `schedules/service.ts` (goal = instructions, 1–1,000; recurring only; `room_run_limits`, migration 0019), the tick (pause `target_missing` / `rooms_off`, skip `room_busy`), `run.ts`'s room path, and `rooms/runs/schedule-sync.ts` keeping the scheduled run in step. **Changed:** three run reasons added (`stopped`, `rooms_off`, `too_few_members`) because a cancelled run needs one. The room's schedule form comes in PR5b.)_ Extend `lib/server/schedules/service.ts` and the schedule form
+- [x] T029 [US4] _(Server done in PR5a; the form in PR5b: the room page has the schedules panel, with Goal (1–1,000), run limits and no goal mode or pre-approvals; editing can change the limits. room targets in `schedules/service.ts` (goal = instructions, 1–1,000; recurring only; `room_run_limits`, migration 0019), the tick (pause `target_missing` / `rooms_off`, skip `room_busy`), `run.ts`'s room path, and `rooms/runs/schedule-sync.ts` keeping the scheduled run in step. **Changed:** three run reasons added (`stopped`, `rooms_off`, `too_few_members`) because a cancelled run needs one.)_ Extend `lib/server/schedules/service.ts` and the schedule form
       (`components/schedules-panel.tsx`) with the room target, and `tick.ts` and `run.ts` with
       the room path calling `startRun(startKind 'schedule')`. Keep the scheduled run's status
       in sync from `endRun` and `markAwaiting`. Passes T028.

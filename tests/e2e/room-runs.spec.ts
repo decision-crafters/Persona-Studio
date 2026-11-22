@@ -218,3 +218,73 @@ test("a tool card pauses the run until the owner decides, from the room or the i
     await expect(off).toHaveAttribute("aria-checked", "false");
   }
 });
+
+test("schedule a room: Run now starts a room run that the schedule follows", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.setTimeout(120_000);
+  await signIn(page);
+  await createPersona(page, "Sched Keeper");
+  await createPersona(page, "Sched Gardener");
+  await page.goto("/settings");
+  const toggle = page.getByRole("switch", { name: "Rooms" });
+  await expect(toggle).toBeEnabled();
+  const wasOn = (await toggle.getAttribute("aria-checked")) === "true";
+  if (!wasOn) await toggle.click();
+  await expect(page.getByText("Rooms are on.")).toBeVisible();
+
+  await page.goto("/rooms");
+  await page.getByRole("button", { name: "New room" }).click();
+  const create = page.getByRole("dialog", { name: "New room" });
+  await create.getByLabel("Name").fill("Scheduled room");
+  await create.getByLabel("Sched Keeper").check();
+  await create.getByLabel("Sched Gardener").check();
+  await create.getByRole("button", { name: "Create room" }).click();
+  await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
+
+  // 003 US4: the room's own schedules.
+  const schedules = page.getByRole("region", { name: "Room schedules" });
+  await expect(schedules.getByText("No schedules yet.")).toBeVisible();
+  await schedules.getByRole("button", { name: "New schedule" }).click();
+  const dialog = page.getByRole("dialog", { name: "New schedule" });
+  await dialog.getByLabel("Name").fill("Weekly priorities");
+  await dialog.getByLabel("Goal").fill("Agree this week's lamp priorities");
+  await dialog.getByRole("radio", { name: "Weekdays" }).check();
+  await dialog.getByLabel("Time", { exact: true }).fill("08:00");
+  await dialog.getByLabel("Time zone").selectOption("Europe/London");
+  await expect(dialog.getByLabel("Repeat until a goal is met")).toHaveCount(0);
+  await dialog.getByLabel("Rounds (1–20)").fill("1");
+  await noSeriousViolations(page, "room schedule dialog", '[role="dialog"]');
+  await dialog.getByRole("button", { name: "Save schedule" }).click();
+  await expect(dialog).toBeHidden();
+  const schedule = page.getByRole("region", {
+    name: "Schedule Weekly priorities",
+  });
+  await expect(schedule).toContainText(
+    "Goal: Agree this week's lamp priorities · up to 1 rounds",
+  );
+  await noSeriousViolations(page, "room with its schedule");
+
+  await schedule.getByRole("button", { name: "Run now" }).click();
+  const run = schedule.getByRole("listitem").first();
+  await expect(run).toContainText("Run 1 · Completed", { timeout: 60_000 });
+  await page.reload();
+  const panel = page.getByRole("region", { name: "Room run" });
+  await expect(panel.getByText("it reached its round limit")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Room conversation" })
+      .getByText("Agree this week's lamp priorities"),
+  ).toBeVisible();
+
+  if (!wasOn) {
+    await page.goto("/settings");
+    const off = page.getByRole("switch", { name: "Rooms" });
+    await off.click();
+    await expect(off).toHaveAttribute("aria-checked", "false");
+  }
+});
