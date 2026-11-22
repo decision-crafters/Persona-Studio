@@ -258,7 +258,7 @@ description: "Tasks for 003 room runs"
 - [x] T037 _(Done in PR6c: README Rooms section (room runs and room schedules) and `docs/deploy.md` (the engine section covers room runs; no new setting).)_ [P] Write the docs: README Rooms section (runs), and `docs/deploy.md` for any engine
       settings that 007 introduces.
 - [x] T038 _(Done in PR6c, recorded in `quickstart.md` from the automated checks: V1–V5 and V7–V10 covered; V6, V11 and V12 each have a manual part left for a live check.)_ Run quickstart V1–V12 and record the results in `quickstart.md`.
-- [ ] T039 Update the roadmap via `/speckit.roadmap.write` (003 → in-progress at PR1, →
+- [x] T039 _(Done 2026-11-22: roadmap 1.27.0 records 003 implemented, with Q23 added. The debrief and verify-readiness follow.)_ Update the roadmap via `/speckit.roadmap.write` (003 → in-progress at PR1, →
       implemented at the end). Then run `/speckit.roadmap.debrief` and
       `/speckit.spec-status.verify-readiness 003`.
 
