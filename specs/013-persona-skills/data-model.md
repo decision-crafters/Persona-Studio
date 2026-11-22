@@ -9,7 +9,7 @@ All tables follow 001's rules (`specs/001-grounded-persona-chat/data-model.md`) 
 
 > **Migration numbering note**: The highest migration on `main` as of `#166` (`c0ef92a`) is `drizzle/0018_room_runs.sql` (003 PR1). Spec **003** is in progress and may claim `0019+`. Spec **011** is specced and, when implemented, will also take a migration number. 013's migration (`00xx_persona_skills.sql`) **MUST be generated and assigned at implementation time** against the then-current `main`.
 
-> **File-overlap note**: Implementation is likely to touch `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, and `tests/integration/route-sweep.test.ts` — the same files 003 and 011 may edit. If Q19's artifact default is accepted, also `lib/server/artifacts/` (011). Coordinate or rebase onto the latest `main` at implementation time.
+> **File-overlap note**: Implementation is likely to touch `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, and `tests/integration/route-sweep.test.ts` — the same files 003 and 011 may edit. Also `lib/server/artifacts/` (011) for the explicit `skill_run` save path. Coordinate or rebase onto the latest `main` at implementation time.
 
 ## Enums (new)
 
@@ -181,7 +181,7 @@ Prepared / created GitHub issue drafts for a failed run.
 
 CHECK: `status <> 'created' OR created_issue_url IS NOT NULL`.
 
-## 011 hook (Q19, recommended default)
+## 011 hook (Q19)
 
 When the owner saves a run file as an artifact, 013 calls 011's service (if present) or inserts into `artifacts` / `artifact_versions` with:
 

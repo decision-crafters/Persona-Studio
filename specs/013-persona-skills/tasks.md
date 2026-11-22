@@ -10,29 +10,29 @@ description: "Tasks for 013 persona skills with sandboxed execution"
 - `contracts/skill-types.ts`, `contracts/server-actions.md`, `contracts/http-routes.md`, `contracts/sandbox.md`, `contracts/github-tools.md`;
 - `quickstart.md` (A1–A8, L1–L5).
 
-**Open decisions before implementation starts**: resolve the 6 `[NEEDS CLARIFICATION]` items in `spec.md` (Q18–Q22 and GitHub issue filing). Tasks below follow the recommended defaults.
+**Owner decisions (2026-11-21)**: Q18–Q22 and GitHub issue filing are recorded in `spec.md` Session 2026-11-21 and applied below.
 
 **Migration numbering note**: Highest on `main` is `drizzle/0018_room_runs.sql`. Specs **003** (in progress) and **011** (specced) may claim later numbers. Assign `drizzle/00xx_persona_skills.sql` at implementation time.
 
-**File overlaps with 003 and 011**: `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, `tests/integration/route-sweep.test.ts`, and (if Q19 is accepted) `lib/server/artifacts/`.
+**File overlaps with 003 and 011**: `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, `tests/integration/route-sweep.test.ts`, and `lib/server/artifacts/` (011).
 
 **Tests**: required (Constitution IX). Write every test task first and see it fail before implementing the code that makes it pass. Threat rows `SK1`–`SK8` close only after removal checks in `specs/009-security-hardening/reviews/removal-checks.md`.
 
 **Q14 review gates**: Tasks and PR slices touching **approvals, memory, tool execution, or code execution** require **Tosin's recorded GitHub review (Q14)** and are marked `**[Q14 review]**` below.
 
-**New dependency**: `@vercel/sandbox` (if Q18 is accepted) requires the **owner's install approval** before T035's production driver is added to `package.json`.
+**New dependency**: `@vercel/sandbox` requires the **owner's install approval** before T031 adds it to `package.json`.
 
 **PR slices**, each with CI green:
 
-| PR  | Contents                                                                                      | Review                                          |
-| --- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| PR1 | Setup, schema & migration (`00xx`), validation, repo, Blob helpers, rate limits, fake sandbox | normal                                          |
-| PR2 | US1 install (GitHub/ZIP), enablement UI, install approval cards                               | **`[Q14 review]`** (approval)                   |
-| PR3 | US2 discovery / `activate_skill` / `read_skill_file` in `turn-core.ts` and `policy.ts`        | **`[Q14 review]`** (tool execution)             |
-| PR4 | US3 `run_skill_command`, chosen sandbox driver, first-code-run cards, isolation tests         | **`[Q14 review]`** (code execution)             |
-| PR5 | US4 failed-run issue drafts + fake GitHub MCP                                                 | **`[Q14 review]`** (write-tool confirmation)    |
-| PR6 | US5 chat downloads + optional 011 `skill_run` save                                            | **`[Q14 review]`** if the proposal path is used |
-| PR7 | Threat rows SK1–SK8, A1–A8 / L1–L5, license notes, docs; roadmap restatus is a separate PR    | normal                                          |
+| PR  | Contents                                                                                      | Review                                            |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| PR1 | Setup, schema & migration (`00xx`), validation, repo, Blob helpers, rate limits, fake sandbox | normal                                            |
+| PR2 | US1 install (GitHub/ZIP), enablement UI, install approval cards                               | **`[Q14 review]`** (approval)                     |
+| PR3 | US2 discovery / `activate_skill` / `read_skill_file` in `turn-core.ts` and `policy.ts`        | **`[Q14 review]`** (tool execution)               |
+| PR4 | US3 `run_skill_command`, chosen sandbox driver, first-code-run cards, isolation tests         | **`[Q14 review]`** (code execution)               |
+| PR5 | US4 failed-run issue drafts + fake GitHub MCP                                                 | **`[Q14 review]`** (write-tool confirmation)      |
+| PR6 | US5 chat downloads + explicit 011 `skill_run` save                                            | **`[Q14 review]`** (proposal / Save to Artifacts) |
+| PR7 | Threat rows SK1–SK8, A1–A8 / L1–L5, license notes, docs; roadmap restatus is a separate PR    | normal                                            |
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -143,8 +143,8 @@ description: "Tasks for 013 persona skills with sandboxed execution"
 
 ### Implementation
 
-- [ ] T031 [US3] After the owner's install approval, add `@vercel/sandbox` (if Q18 is accepted) to `package.json` and `pnpm-lock.yaml`; confirm `pnpm licence:check` and the security audit stay green (PR4)
-- [ ] T032 [US3] Implement `HostedSkillSandboxDriver` (or the chosen provider) in `lib/server/skills/sandbox/vercel.ts` matching `contracts/sandbox.md` (`deny-all`, `persistent: false`, `stop()` in `finally`, empty/non-secret env) (PR4)
+- [ ] T031 [US3] After the owner's install approval, add `@vercel/sandbox` to `package.json` and `pnpm-lock.yaml`; confirm `pnpm licence:check` and the security audit stay green (PR4)
+- [ ] T032 [US3] Implement `HostedSkillSandboxDriver` in `lib/server/skills/sandbox/vercel.ts` matching `contracts/sandbox.md` (`deny-all`, `persistent: false`, `stop()` in `finally`, empty/non-secret env) (PR4)
 - [ ] T033 [US3] **`[Q14 review]`** Implement `run_skill_command` in `lib/server/skills/run-tool.ts` (proposal when first code run is unapproved; otherwise start sandbox, one command, collect outputs, always stop) (PR4)
 - [ ] T034 [US3] **`[Q14 review]`** Wire `run_skill_command` and first-code-run cards into `turn-core.ts` and `policy.ts`; render `components/skills/skill-code-run-card.tsx` (command, network policy, timeout) (PR4)
 - [ ] T035 [US3] Implement `stopSkillRun`, run listing, and log/output persistence in `lib/server/skills/service.ts` and `lib/server/actions/skills.ts` (PR4)
@@ -176,25 +176,25 @@ description: "Tasks for 013 persona skills with sandboxed execution"
 
 ---
 
-## Phase 7: User Story 5 — Chat Files and Optional 011 Save (P2, PR6)
+## Phase 7: User Story 5 — Chat Files and Explicit 011 Save (P2, PR6)
 
-**Goal**: Run files are downloadable in chat. If Q19's default is accepted, the owner can save them as 011 artifacts with `origin = 'skill_run'` and skill metadata; never auto-capture.
+**Goal**: Run files are downloadable in chat. The owner can save them as 011 artifacts with `origin = 'skill_run'` and skill metadata; never auto-capture.
 
 **Independent test**: Quickstart A7 and A8.
 
 ### Tests first
 
 - [ ] T043 [P] [US5] Write `tests/integration/skill-run-outputs.test.ts` covering download headers, size limits, owner gating, and deletion drain of output Blob paths (PR6)
-- [ ] T044 [P] [US5] If Q19 default is accepted, write `tests/integration/skill-run-artifact.test.ts` covering `saveSkillRunOutputAsArtifact` sets `origin = 'skill_run'`, `skill_run_id`, `skill_name`, and `skill_version`, does not auto-save, and still no-ops cleanly if 011 tables are not yet present (document the skip) (PR6)
+- [ ] T044 [P] [US5] Write `tests/integration/skill-run-artifact.test.ts` covering `saveSkillRunOutputAsArtifact` sets `origin = 'skill_run'`, `skill_run_id`, `skill_name`, and `skill_version`, does not auto-save, and still no-ops cleanly if 011 tables are not yet present (document the skip) (PR6)
 
 ### Implementation
 
 - [ ] T045 [US5] Implement `GET /api/skills/runs/[skillRunId]/outputs/[outputId]/download` and `.../log` routes matching `contracts/http-routes.md` (PR6)
 - [ ] T046 [P] [US5] Show run outputs in chat / run detail with safe names and a download control (`components/skills/skill-run-outputs.tsx`) (PR6)
-- [ ] T047 [US5] **`[Q14 review]`** If Q19 default is accepted, implement `saveSkillRunOutputAsArtifact` (and optional `propose_artifact` reuse) in `lib/server/skills/artifacts.ts`, calling 011's service when available (PR6)
+- [ ] T047 [US5] **`[Q14 review]`** Implement `saveSkillRunOutputAsArtifact` (and `propose_artifact` reuse) in `lib/server/skills/artifacts.ts`, calling 011's service when available (PR6)
 - [ ] T048 [US5] Implement `deleteSkill` (confirm required) and verify A8 (persona delete already queued in T036) (PR6)
 
-**Checkpoint**: Files return to the chat; optional artifact save uses the reserved 011 hook only on explicit action.
+**Checkpoint**: Files return to the chat; artifact save uses the reserved 011 hook only on explicit action.
 
 ---
 
@@ -218,7 +218,7 @@ description: "Tasks for 013 persona skills with sandboxed execution"
 - **US2** depends on US1 enablement + Phase 2.
 - **US3** depends on US2 tools and Phase 2's fake driver (production driver in T031–T032).
 - **US4** depends on US3 failed-run records.
-- **US5** depends on US3 outputs; 011 save is optional.
+- **US5** depends on US3 outputs; 011 save is an explicit owner action (Q19), not auto-capture.
 - **Phase 8** depends on Phases 3–7.
 
 ### Parallel opportunities

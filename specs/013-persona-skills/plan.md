@@ -13,17 +13,17 @@ Skills (013) let the owner install Agent Skills packages, attach them per person
 - **Format**: Validate `SKILL.md` frontmatter and folder layout against the Agent Skills specification (https://agentskills.io/specification, checked 2026-11-21). Discovery sends name+description; `activate_skill` / `read_skill_file` load the rest on demand.
 - **Snapshots**: Immutable `skill_versions` archives in private Blob (`lib/server/blob.ts`). GitHub imports pin commit + sha256; ZIP imports pin sha256.
 - **Approvals (C-11, Q14)**: Install, first code run of a pin, and issue drafts are hash-bound proposal cards wired through `lib/server/mcp/policy.ts` and `lib/server/chat/turn-core.ts`.
-- **Driver (Q22 recommended: Option A)**: Persona Studio's AI SDK loop stays in-process. The sandbox only runs approved commands and returns output. No model key in the sandbox. A harness backend is deferred.
-- **Provider (Q18 recommended: Vercel Sandbox)**: `@vercel/sandbox` (new dependency; owner install approval required). `networkPolicy: "deny-all"` (Q20 recommended: optional declared allow-list after approval), `persistent: false`, short timeout, `stop()` in `finally`. Fake driver for tests.
-- **Outputs (Q19 recommended)**: Files always return to the chat. Saving as 011 artifacts uses reserved `origin = 'skill_run'` and skill metadata, only via `propose_artifact` or "Save to Artifacts".
-- **Issues (Clarification 6 recommended)**: Connected GitHub MCP write source, recognized by tool names (Q12); at-most-once create; never a token in the sandbox.
+- **Driver (Q22: Option A)**: Persona Studio's AI SDK loop stays in-process. The sandbox only runs approved commands and returns output. No model key in the sandbox. A harness backend is deferred.
+- **Provider (Q18: Vercel Sandbox)**: `@vercel/sandbox` (new dependency; owner install approval required). `networkPolicy: "deny-all"` (Q20: optional declared allow-list after approval), `persistent: false`, short timeout, `stop()` in `finally`. Fake driver for tests.
+- **Outputs (Q19)**: Files always return to the chat. Saving as 011 artifacts uses reserved `origin = 'skill_run'` and skill metadata, only via `propose_artifact` or "Save to Artifacts".
+- **Issues (Clarification 6)**: Connected GitHub MCP write source, recognized by tool names (Q12); at-most-once create; never a token in the sandbox.
 - **Deletion**: Queue skill and run Blob paths in `pending_file_deletions` (009 D3).
 
 > **Migration numbering note**: Highest on `main` is `drizzle/0018_room_runs.sql`. **003 is in progress** and may claim `0019+`; **011 is specced** and will also need a migration when implemented. Assign `drizzle/00xx_persona_skills.sql` at implementation time.
 
-> **File overlaps with 003 and 011**: `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, `tests/integration/route-sweep.test.ts`, and (if Q19 is accepted) `lib/server/artifacts/`. Rebase onto then-current `main`.
+> **File overlaps with 003 and 011**: `lib/server/db/schema.ts`, `drizzle/`, `lib/chat/types.ts`, `lib/server/chat/turn-core.ts`, `lib/server/mcp/policy.ts`, `lib/server/rate-limit.ts`, `lib/server/blob.ts`, `lib/server/repos/personas.ts`, `components/studio-sidebar.tsx`, `tests/integration/route-sweep.test.ts`, and `lib/server/artifacts/` (011). Rebase onto then-current `main`.
 
-> **Unresolved clarifications** (recommended defaults used below): Q18 Vercel Sandbox; Q19 explicit artifact save only; Q20 deny-all unless declared and allowed; Q21 no persona-tool calls from the sandbox in v1; Q22 Option A; GitHub issues via a connected write tool source.
+> **Owner decisions (2026-11-21)**: Q18 Vercel Sandbox; Q19 explicit artifact save only; Q20 deny-all unless declared and allowed; Q21 no persona-tool calls from the sandbox in v1; Q22 Option A; GitHub issues via a connected write tool source. Recorded in `spec.md` Session 2026-11-21.
 
 ## Technical Context
 
@@ -31,7 +31,7 @@ Skills (013) let the owner install Agent Skills packages, attach them per person
 
 **Primary Dependencies**:
 
-- **New (owner install approval required):** `@vercel/sandbox` if Q18 is accepted.
+- **New (owner install approval required):** `@vercel/sandbox`.
 - Reused: `drizzle-orm`, `@vercel/blob`, `@ai-sdk/mcp`, `ai`, `zod`, `lib/server/mcp/policy.ts`, `lib/server/chat/turn-core.ts`, `lib/server/blob.ts`, `lib/server/persona-delete.ts`, `lib/server/rate-limit.ts`, 011 artifact types/service when present.
 
 **Storage**: Neon Postgres via Drizzle (`lib/server/db/schema.ts`, migration numbered at implementation time) — enums and tables in [data-model.md](./data-model.md). Private Blob for skill archives, proposal payloads, run logs, and outputs.
@@ -54,7 +54,7 @@ _GATE: Checked before Phase 0 research, and re-checked after Phase 1 design._
 | ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------- |
 | G-I    | I. Independent open-source governance   | Generic Agent Skills support; GitHub recognized by tool names (Q12); core studio works without skills or a sandbox provider configured. | PASS         | PASS        |
 | G-II   | II. Solo-user-first, optional add-ons   | No orgs or marketplace; script execution is unavailable until the provider is configured; instruction-only skills still work.           | PASS         | PASS        |
-| G-III  | III. Grounded by default                | Skills do not replace citations; persona tools stay in the Studio loop (Q21 default).                                                   | PASS         | PASS        |
+| G-III  | III. Grounded by default                | Skills do not replace citations; persona tools stay in the Studio loop (Q21).                                                           | PASS         | PASS        |
 | G-IV   | IV. User approves every lasting change  | Install, first code run, issue filing, and artifact save are card-gated (C-11). Tasks flagged for Q14.                                  | PASS         | PASS        |
 | G-V    | V. Privacy boundary                     | Private Blob; owner-scoped queries; no secrets in the sandbox; C-13 fixtures.                                                           | PASS         | PASS        |
 | G-VI   | VI. Provider-agnostic models            | Skills tools use the AI SDK `tool()`; the sandbox is not a second model provider.                                                       | PASS         | PASS        |
@@ -111,11 +111,11 @@ tests/unit/, tests/integration/, tests/e2e/skills.spec.ts
 | PR1 | Schema & migration (`00xx` at implementation time), types, validation, repo, Blob helpers, rate limits, fake sandbox | normal                                      |
 | PR2 | US1 install (GitHub/ZIP), enablement UI, install approval cards                                                      | **Q14 review** (approval)                   |
 | PR3 | US2 discovery/activation tools in `turn-core.ts` / `policy.ts`                                                       | **Q14 review** (tool execution)             |
-| PR4 | US3 `run_skill_command`, Vercel (or chosen) driver, first-code-run cards, isolation tests                            | **Q14 review** (code execution)             |
+| PR4 | US3 `run_skill_command`, Vercel Sandbox driver, first-code-run cards, isolation tests                                | **Q14 review** (code execution)             |
 | PR5 | US4 issue drafts + fake GitHub MCP                                                                                   | **Q14 review** (write-tool confirmation)    |
 | PR6 | US5 chat downloads + optional 011 `skill_run` save                                                                   | **Q14 review** if the proposal path is used |
 | PR7 | Threat rows SK1–SK8 + removal checks, quickstart A1–A8 / L1–L5, license notes, docs                                  | normal                                      |
 
 ## Complexity Tracking
 
-No constitution violations. The only new production dependency contemplated is `@vercel/sandbox` (or another provider SDK if Q18 changes), and it requires the owner's install approval. A fake driver keeps CI offline.
+No constitution violations. The only new production dependency contemplated is `@vercel/sandbox`, and it requires the owner's install approval. A fake driver keeps CI offline.
