@@ -1,1 +1,4 @@
 ^tests/integration/mcp-client\.test\.ts$
+# False positive: Vercel detector on a TypeScript type name in historical commit
+# 1bd38d2 (merged via #167); no secret; owner-approved 2026-11-21.
+^specs/013-persona-skills/contracts/sandbox\.md$
