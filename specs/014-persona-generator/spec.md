@@ -36,16 +36,16 @@ Workshop members never create, edit, or delete a persona themselves. A run does 
 8. **Depends on 002 and 003.** Implementation waits until 003 is implemented. The approval and save path is a Q14 review slice with a `*_REVIEWED` gate, like other proposal tools.
 9. **C-13 holds.** This public spec, its examples, seed souls, and tests use only synthetic content written from scratch. Private prompts, brand records, deploy URLs, keys, and registry content stay out of the repository.
 
-### Recommended Defaults, Awaiting Owner (Q24–Q29)
+### Session 2026-11-22
 
-These are recorded so the plan and tasks can proceed. They are not owner decisions until confirmed.
+Owner decisions (2026-11-22), confirming every recommended default:
 
-- **Q24 — Round limit.** Recommended: the workshop run uses 003's existing range (1–20 rounds) and default (6). The owner may change the limit for a given workshop.
-- **Q25 — Limit reached without agreement.** Recommended: the latest draft still appears on the approval card, with the disagreements listed. The owner may approve it if it is valid, decline it, or start another workshop. Nothing is saved unless they approve a valid draft.
-- **Q26 — What is preinstalled.** Recommended: four synthetic system personas — Workshop Builder (facilitator), Workshop Spark (ideas), Workshop Ground (reality check), and Workshop Continuity (consistency) — and a "Persona workshop" room template. They are seeded into the owner's library on first use. The owner may edit them or change membership within 002's 2–5 members. A reset action restores the shipped souls and membership.
-- **Q27 — Knowledge overflow on the same card.** Recommended: yes. One approval card shows the structured persona fields and any Markdown or plain-text knowledge files that carry overflow. Approving a valid draft creates the persona and attaches those files in one action. Declining saves nothing.
-- **Q28 — Create only in v1.** Recommended: the workshop and the standalone builder only create a new private persona (version origin `generator`). Revising an existing persona from the generator is later.
-- **Q29 — Tools in the workshop.** Recommended: in v1, workshop members may use only `record_workshop_vote` and, for the builder, `propose_persona` and 003's `report_goal_met`. Memory, Drive, Notion, web, and other write tools are off unless the owner later enables them on those personas.
+1. **Q24 — Round limit.** The workshop run uses 003's existing range (1–20 rounds) and default (6). The owner may change the limit for a given workshop.
+2. **Q25 — Limit reached without agreement.** The latest draft still appears on the approval card, with the disagreements listed. The owner may approve it if it is valid, decline it, or start another workshop. Nothing is saved unless they approve a valid draft.
+3. **Q26 — What is preinstalled.** Four synthetic system personas — Workshop Builder (facilitator), Workshop Spark (ideas), Workshop Ground (reality check), and Workshop Continuity (consistency) — and a "Persona workshop" room template. They are seeded into the owner's library on first use. The owner may edit them or change membership within 002's 2–5 members. A reset action restores the shipped souls and membership.
+4. **Q27 — Knowledge overflow on the same card.** Yes. One approval card shows the structured persona fields and any Markdown or plain-text knowledge files that carry overflow. Approving a valid draft creates the persona and attaches those files in one action. Declining saves nothing.
+5. **Q28 — Create only in v1.** The workshop and the standalone builder only create a new private persona (version origin `generator`). Revising an existing persona from the generator is later.
+6. **Q29 — Tools in the workshop.** In v1, workshop members may use only `record_workshop_vote` and, for the builder, `propose_persona` and 003's `report_goal_met`. Memory, Drive, Notion, web, and other write tools are off unless the owner later enables them on those personas.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -182,7 +182,7 @@ If the round limit is reached without every member accepting, if a helper reques
 
 - **FR-015**: Each workshop member MUST be able to record a vote of accept or request-changes (with a short reason) for the current draft. A member MUST NOT be able to vote as another member.
 - **FR-016**: In a workshop run, `propose_persona` MUST be refused until every current member has accepted the current draft, unless the run has already ended because it hit a limit. The owner's approval on the card is still required before anything is saved.
-- **FR-017**: The workshop run MUST use 003's round-limit range (1–20) and, unless the owner chooses otherwise for that run, the recommended default of 6 (Q24). Hitting the limit without full agreement MUST still allow a draft to be proposed, with disagreements listed on the card (Q25).
+- **FR-017**: The workshop run MUST use 003's round-limit range (1–20) and, unless the owner chooses otherwise for that run, the default of 6 (Q24). Hitting the limit without full agreement MUST still allow a draft to be proposed, with disagreements listed on the card (Q25).
 - **FR-018**: Accepting a 002 room outcome for a workshop room MUST NOT create a persona. The generator approval card is the only save path.
 
 **Standalone builder**
@@ -227,7 +227,7 @@ If the round limit is reached without every member accepting, if a helper reques
 - Default hard boundaries already apply when a create omits them; the card should show the owner what will be stored.
 - The generator prompt shipped with the builder is public product copy, written from scratch. Owners may replace that soul in their own instance. Private prompts stay out of this repository (C-13).
 - Avatar generation, sharing (005), revising an existing persona from the workshop, bulk import, and email notifications (R15) are not required for v1.
-- Recommended defaults Q24–Q29 hold for planning unless the owner chooses otherwise.
+- Q24–Q29 were confirmed by the owner on 2026-11-22 (every recommended default).
 
 ## Out of Scope
 

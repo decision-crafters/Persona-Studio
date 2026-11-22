@@ -18,7 +18,7 @@
 
 ## R3. Structured fields, overflow into knowledge, no instructions field
 
-- **Decision**: The created persona uses only the existing structured fields. Anything that does not fit those limits is proposed as Markdown or plain-text knowledge files on the same card (Q27). There is no new free-form instructions field.
+- **Decision**: The created persona uses only the existing structured fields. Anything that does not fit those limits is proposed as Markdown or plain-text knowledge files on the same card (Q27, owner 2026-11-22). There is no new free-form instructions field.
 - **Rationale**: Identity fields go unfenced into the system prompt. Knowledge passages are already fenced as reference. Overflow is therefore safer as knowledge, and weaker as instruction — the card must say that, so the owner is not surprised. A new instructions field would change the instruction boundary and would need its own 009 rows and Q14 review; it is out of scope.
 - **Consequence**: A draft that introduces an instructions or system-prompt field is invalid (FR-007, FR-009).
 
@@ -28,19 +28,19 @@
 - **Rationale**: Creating a persona is a lasting change (Constitution IV, C-02, C-11). Other persona-initiated writes in this product already use a proposal row, a card, a conditional claim, and a reviewed gate. Reusing that pattern keeps one approval language for the owner.
 - **Consequence**: While the gate is off, the tool is not offered and decide is refused (SC-008). Editing on the card re-validates immediately before save (FR-011). Double approve, approve-after-decline, and a second propose while a card is open do not create a second persona (edge cases).
 
-## R5. Seeding the workshop (Q26)
+## R5. Seeding the workshop (Q26, owner 2026-11-22)
 
 - **Decision**: On first workshop use (and on standalone builder use if the builder is missing), seed four ordinary owner-owned personas with workshop roles — Workshop Builder (facilitator), Workshop Spark (ideas), Workshop Ground (reality check), Workshop Continuity (consistency) — plus a "Persona workshop" room template. Names are product copy, written from scratch. None is named Quill. If a slug is already taken by the owner, pick a free slug and do not overwrite. A reset action restores the shipped souls and the default membership. The owner may edit souls or change membership within 2–5 members.
 - **Rationale**: Preinstalled behaviour has to live in the owner's library so it follows existing scoping, export, and delete rules. Shipping private or domain-specific setups would break C-13 and 002's rule against domain-specific room examples.
 - **Consequence**: Seed personas are real personas. Tests and docs use only the synthetic souls. Each new workshop start must not mix a previous draft's messages into the new run (FR-004).
 
-## R6. Votes, the round limit, and the standalone path (Q24, Q25, Q29)
+## R6. Votes, the round limit, and the standalone path (Q24, Q25, Q29, owner 2026-11-22)
 
-- **Decision**: Workshop members record `accept` or `request_changes` through `record_workshop_vote`. That tool is cardless (it does not create a persona). In a workshop run, `propose_persona` is refused until every current member has accepted the current draft, unless the run has already ended on a limit. Recommended default limit is 6, range 1–20 (003). When the limit is hit without full agreement, a draft may still be proposed, with disagreements listed; the owner may approve a valid draft, decline, or start again. In a one-to-one builder chat, votes are not required.
+- **Decision**: Workshop members record `accept` or `request_changes` through `record_workshop_vote`. That tool is cardless (it does not create a persona). In a workshop run, `propose_persona` is refused until every current member has accepted the current draft, unless the run has already ended on a limit. Default limit is 6, range 1–20 (003; Q24). When the limit is hit without full agreement, a draft may still be proposed, with disagreements listed; the owner may approve a valid draft, decline, or start again. In a one-to-one builder chat, votes are not required.
 - **Rationale**: "Every member and the owner accept" is two different acts. Members vote; the owner decides on the card. If the builder could attest to votes, a planted reply could forge agreement. 003 already caps rounds; reusing that cap avoids a second limiter. The standalone path is an explicit owner request, so the vote rule must not block it.
-- **Consequence**: v1 workshop tools are `record_workshop_vote`, `propose_persona` (builder), and `report_goal_met` (builder, 003). Other tools stay off unless the owner enables them later (Q29).
+- **Consequence**: v1 workshop tools are `record_workshop_vote`, `propose_persona` (builder), and `report_goal_met` (builder, 003). Other tools stay off unless the owner enables them later (Q29, owner 2026-11-22).
 
-## R7. Create-only, origin `generator` (Q28)
+## R7. Create-only, origin `generator` (Q28, owner 2026-11-22)
 
 - **Decision**: v1 only creates a new private persona. The first version's origin is a new `persona_version_origin` value, `generator`. There is no target persona id on the proposal.
 - **Rationale**: Revising an existing persona from the workshop is a soul change with a before/after diff (Constitution IV) and is a larger scope than the owner asked for now. Import already uses origin `import`; a distinct `generator` origin keeps those paths auditable.

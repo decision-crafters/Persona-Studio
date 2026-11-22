@@ -10,6 +10,8 @@ Add a guided path that turns the owner's prompt into a normal private persona, w
 
 Implementation reuses 002 rooms, 003 runs, the existing `parsePersonaFile` contract, and the proposal-card pattern already used for memory, artifacts, and similar tools. No new instructions field is added. Seed souls and examples in the repository are synthetic (C-13).
 
+> **Owner decisions (2026-11-22)**: Q24 default 6 rounds (range 1–20); Q25 at the limit, show the draft with disagreements and let the owner approve a valid one, decline, or start again; Q26 four synthetic seed personas (Workshop Builder, Spark, Ground, Continuity) and a Persona workshop template, seeded on first use, resettable; Q27 knowledge files on the same card; Q28 create-only, version origin `generator`; Q29 workshop tools limited to votes, `propose_persona`, and 003's `report_goal_met` unless the owner later enables others. Recorded in `spec.md` Session 2026-11-22.
+
 ## Technical Context
 
 **Language/Version**: TypeScript 5.x, Next.js 16 (App Router)

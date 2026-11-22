@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Open questions Q24–Q29 are recorded with recommended defaults and are not marked resolved. Plan and tasks follow those defaults until the owner chooses otherwise.
+- Open questions Q24–Q29 were resolved 2026-11-22 (owner), confirming every recommended default, and are recorded in `spec.md` under Session 2026-11-22.
 - File paths, parse names, and gate literals appear in the plan, research, data model, contracts, and tasks, not as the requirement language of `spec.md` except where the owner already defined validity in terms of the existing persona parse.
 - The "no implementation details" item is checked for the specification body. Existing product names (Rooms, room runs, the persona-file parse, the reviewed-gate pattern) are used where the feature depends on them.
