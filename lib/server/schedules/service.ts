@@ -432,7 +432,14 @@ export async function updateSchedule(
       ? { roomId: existing.roomId }
       : null;
   if (!existing || !target) return fail("not_found", "Schedule not found");
+  let roomRunLimits: RunLimits | undefined;
   if (typeof target !== "string") {
+    const limits = parseRunLimits(
+      (input as { roomRunLimits?: unknown }).roomRunLimits ??
+        existing.roomRunLimits,
+    );
+    if (!limits.ok) return fail("invalid_input", limits.message);
+    roomRunLimits = limits.limits;
     if (v.instructions.length > 1000)
       return fail("invalid_input", "A room's goal is at most 1,000 characters");
     if (v.mode !== "recurring")
@@ -457,6 +464,7 @@ export async function updateSchedule(
   const { id: _id, ...fields } = v;
   const row = await updateScheduleRow(db, ownerId, v.id, {
     ...fields,
+    ...(roomRunLimits ? { roomRunLimits } : {}),
     nextRunAt: next,
   });
   return row
@@ -828,12 +836,14 @@ export async function listRuns(
     .object({
       filter: z.enum(["needs_you", "problems", "all"]).default("all"),
       personaId: z.string().min(1).optional(),
+      roomId: z.string().min(1).optional(),
     })
     .safeParse(input ?? {});
   if (!parsed.success) return invalid(parsed.error);
   const statuses = runFilters[parsed.data.filter];
   const rows = await listRunRows(db, ownerId, {
     personaId: parsed.data.personaId,
+    roomId: parsed.data.roomId,
     statuses: statuses ? [...statuses] : undefined,
   });
   return ok(rows.map(toRunDTO));

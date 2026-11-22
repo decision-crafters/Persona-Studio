@@ -32,6 +32,7 @@ import type {
 import { OutcomePanel } from "./outcome-panel";
 import { RoomSettings } from "./room-settings";
 import { RunPanel } from "./run-panel";
+import { SchedulesPanel } from "@/components/schedules-panel";
 import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
 
 /**
@@ -485,6 +486,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
         memberIds={room.members.map((m) => m.personaId)}
         locked={locked}
       />
+
+      {/* 003 US4: run this room on a schedule. */}
+      <section aria-label="Room schedules">
+        <SchedulesPanel roomId={room.id} />
+      </section>
 
       <OutcomePanel
         roomId={room.id}

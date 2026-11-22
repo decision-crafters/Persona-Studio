@@ -111,6 +111,10 @@ export default defineConfig({
         // 007: research runs refuse to start on self-host until the flow route is
         // protected (lib/server/runs/guard.ts). This test server is local and short-lived.
         WORKFLOW_FLOW_ROUTE_PROTECTED: "1",
+        // Every spec signs in as the same owner, and 003's room runs take many turns, so
+        // the whole suite would use up the production 60 replies per 10 minutes. The
+        // integration tests raise it the same way; no spec tests the reply limit.
+        RATE_LIMIT_CHAT_PER_10_MIN: "300",
         // e2e-only key (32 zero-ish bytes); CI sets its own test key.
         APP_ENCRYPTION_KEY:
           process.env.APP_ENCRYPTION_KEY ??

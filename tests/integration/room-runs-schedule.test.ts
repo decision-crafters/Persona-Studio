@@ -11,8 +11,10 @@ import { beginRoomRun, endRun } from "@/lib/server/rooms/runs/steps";
 import { clearAwaiting, markAwaiting } from "@/lib/server/rooms/runs/approvals";
 import {
   createSchedule,
+  listRuns,
   listSchedules,
   runScheduleNow,
+  updateSchedule,
 } from "@/lib/server/schedules/service";
 import { executeScheduledRun } from "@/lib/server/schedules/run";
 import { runTick } from "@/lib/server/schedules/tick";
@@ -122,6 +124,56 @@ describe("room schedules", () => {
     expect((await createSchedule(ctx.db, ctx.ownerId, base)).ok).toBe(false);
   });
 
+  it("editing a room schedule can change its goal and limits, and lists its runs (PR5b)", async () => {
+    const s = await roomSchedule();
+    const fields = {
+      id: s.id,
+      name: s.name,
+      instructions: "Agree the winter priorities",
+      cadence: s.cadence,
+      timeZone: s.timeZone,
+    };
+    const now = { now: () => T };
+    const edited = await updateSchedule(
+      ctx.db,
+      ctx.ownerId,
+      { ...fields, roomRunLimits: { rounds: 4, minutes: 20 } },
+      now,
+    );
+    expect(edited.ok && edited.data).toMatchObject({
+      instructions: "Agree the winter priorities",
+      roomRunLimits: { rounds: 4, minutes: 20, tokens: 200_000 },
+    });
+    // Leaving the limits out keeps them; goal mode and bad limits are refused.
+    const kept = await updateSchedule(ctx.db, ctx.ownerId, fields, now);
+    expect(kept.ok && kept.data.roomRunLimits).toEqual({
+      rounds: 4,
+      minutes: 20,
+      tokens: 200_000,
+    });
+    expect(
+      (
+        await updateSchedule(ctx.db, ctx.ownerId, {
+          ...fields,
+          mode: "goal",
+          goalText: "Done",
+          maxRuns: 2,
+        })
+      ).ok,
+    ).toBe(false);
+    expect(
+      (
+        await updateSchedule(ctx.db, ctx.ownerId, {
+          ...fields,
+          roomRunLimits: { minutes: 1 },
+        })
+      ).ok,
+    ).toBe(false);
+    await tick(at(HOUR + 60_000));
+    const runs = await listRuns(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+    expect(runs.ok && runs.data.map((r) => r.roomId)).toEqual([ctx.roomId]);
+  });
+
   it("each due time starts one room run, even when two ticks overlap (RN7, SC-006)", async () => {
     const s = await roomSchedule();
     await Promise.all([tick(at(HOUR + 60_000)), tick(at(HOUR + 60_000))]);
@@ -173,7 +225,10 @@ describe("room schedules", () => {
     expect(rows.map((r) => [r.status, r.reason])).toEqual([
       ["skipped", "room_busy"],
     ]);
-    expect(dispatched).toHaveLength(0);
+    // Nothing of this schedule's was started (the tick dispatches every owner's queue).
+    expect(dispatched.filter((id) => rows.some((r) => r.id === id))).toEqual(
+      [],
+    );
     await endRun(manual.data.runId, "stopped");
   });
 

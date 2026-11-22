@@ -647,7 +647,13 @@ export async function countRunsAwaitingOwner(db: Db, ownerId: string) {
 export async function listRuns(
   db: Db,
   ownerId: string,
-  opts: { personaId?: string; statuses?: RunStatus[]; limit?: number } = {},
+  opts: {
+    personaId?: string;
+    /** 003: a room's scheduled runs. */
+    roomId?: string;
+    statuses?: RunStatus[];
+    limit?: number;
+  } = {},
 ) {
   return db
     .select()
@@ -658,6 +664,7 @@ export async function listRuns(
         opts.personaId
           ? eq(scheduledRuns.personaId, opts.personaId)
           : undefined,
+        opts.roomId ? eq(scheduledRuns.roomId, opts.roomId) : undefined,
         opts.statuses?.length
           ? inArray(scheduledRuns.status, opts.statuses)
           : undefined,

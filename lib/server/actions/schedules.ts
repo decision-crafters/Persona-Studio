@@ -11,7 +11,9 @@ import * as proposals from "../schedules/proposals";
 export async function scheduleSettings() {
   return withOwner(async () => core.scheduleSettings());
 }
-export async function listSchedules(input: { personaId: string }) {
+export async function listSchedules(
+  input: { personaId: string } | { roomId: string },
+) {
   return withOwner(async (o) =>
     core.listSchedules(await getDb(), o.ownerId, input),
   );
@@ -97,6 +99,7 @@ export async function runForConversation(input: { conversationId: string }) {
 export async function listRuns(input: {
   filter?: "needs_you" | "problems" | "all";
   personaId?: string;
+  roomId?: string;
 }) {
   return withOwner(async (o) => core.listRuns(await getDb(), o.ownerId, input));
 }
