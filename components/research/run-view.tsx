@@ -8,6 +8,7 @@ import { ReplyMarkdown } from "@/components/chat/reply-markdown";
 import { SourceProposals } from "./source-proposals";
 import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
 import { stopResearchRun } from "@/lib/server/actions/research";
+import { saveResearchBriefAsArtifactAction } from "@/lib/server/actions/artifacts";
 import type {
   ResearchCitationView,
   ResearchRunView,
@@ -82,6 +83,21 @@ export function ResearchRunViewer({
   }, [open]);
   const [stopping, setStopping] = useState(false);
   const [savingToDrive, setSavingToDrive] = useState(false);
+  const [artifactId, setArtifactId] = useState<string | null>(run.artifactId);
+  const [savingArtifact, setSavingArtifact] = useState(false);
+  const [artifactError, setArtifactError] = useState("");
+
+  async function saveBrief() {
+    setSavingArtifact(true);
+    setArtifactError("");
+    const result = await saveResearchBriefAsArtifactAction({ runId: run.id });
+    setSavingArtifact(false);
+    if (!result.ok) {
+      setArtifactError(result.error.message);
+      return;
+    }
+    setArtifactId(result.data.artifactId);
+  }
 
   // Research R9: a run still going a minute after Stop is cancelled. The server does it
   // on a Stop sent 60 s or more after the first, so the page sends that one itself.
@@ -215,8 +231,28 @@ export function ResearchRunViewer({
               );
             }}
           />
-          {run.brief.grounded && (
-            <p>
+          <p className="flex flex-wrap items-center gap-2">
+            {artifactId ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(`/artifacts/${artifactId}`)}
+              >
+                Open in Artifacts
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={savingArtifact}
+                onClick={() => void saveBrief()}
+              >
+                {savingArtifact ? "Saving…" : "Save to Artifacts"}
+              </Button>
+            )}
+            {run.brief.grounded && (
               <Button
                 type="button"
                 variant="outline"
@@ -225,8 +261,9 @@ export function ResearchRunViewer({
               >
                 Save to Drive
               </Button>
-            </p>
-          )}
+            )}
+          </p>
+          {artifactError ? <p role="alert">{artifactError}</p> : null}
           {savingToDrive && (
             <SaveToDriveDialog
               personaId={run.personaId}

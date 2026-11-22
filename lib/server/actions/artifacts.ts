@@ -105,6 +105,24 @@ export async function decideArtifactProposalAction(input: {
   );
 }
 
+export async function saveResearchBriefAsArtifactAction(input: {
+  runId: string;
+}) {
+  return withOwner(async (owner) =>
+    core.saveResearchBriefAsArtifact(await getDb(), owner.ownerId, input),
+  );
+}
+
+export async function saveReplyAsArtifactAction(input: {
+  personaId: string;
+  messageId: string;
+  title?: string;
+}) {
+  return withOwner(async (owner) =>
+    core.saveReplyAsArtifact(await getDb(), owner.ownerId, input),
+  );
+}
+
 export async function deleteArtifactAction(input: {
   artifactId: string;
   confirm?: boolean;
