@@ -486,3 +486,27 @@ RR12 ran the whole workflow project with `.workflow-data` cleared before and aft
 | RR10 | Dropping private and internal suggestions (`research/finder.ts`)                                                         | `unit/research-finder.test.ts` (filter "drops http, private")                   | 1 failed: private addresses were kept                                     |
 | RR11 | The self-host guard (`runs/guard.ts`)                                                                                    | `unit/runs-guard.test.ts` (filter "refuses self-hosted production")             | 1 failed: self-hosted production allowed runs without the route protected |
 | RR12 | Step results carry no credentials: the check puts the decrypted header in the search step's result (`research/steps.ts`) | the workflow project (`workflow/research-run.test.ts`)                          | 1 failed: "no tool-source secret reaches the workflow event log (RR12)"   |
+
+### 2026-11-22, base `28f070f`, branch `003-pr6c-threat-rows`
+
+003 PR6c (T036): the Room runs rows RN1–RN8. A script disabled each control, ran the named
+test (it must fail), then restored the file from a byte copy and compared SHA-256 before
+and after; every file was identical (`rooms/runs/workflow.ts` `6b801eb3…`,
+`rooms/turn.ts` `8e7b7c53…`, `rooms/runs/plan.ts` `371ea785…`, `repos/room-runs.ts`
+`74b3b1d1…`, `rooms/runs/steps.ts` `52eedecb…`). Every named test passed before each check
+and again after the restore. RN4's first check (skipping a duplicate start's
+`queued → running` claim, with `workflow/room-run.test.ts` "repeats no turn") still
+passed, because an ended run is skipped before that claim; the round accounting's
+condition was checked instead. The workflow checks ran with `.workflow-data` cleared
+before and after.
+
+| Row | Control disabled                                                                                                      | Tests run                                                                 | Result: failing tests                                             |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| RN1 | The workflow's wait for a decision after a card (`rooms/runs/workflow.ts`)                                            | `workflow/room-run-approvals.test.ts` (filter "pauses the whole run")     | 1 failed: the run never paused and the other member took its turn |
+| RN2 | Offering `report_goal_met` only on the closing turn (`rooms/turn.ts`)                                                 | `room-run-controls.test.ts` (filter "closing turn alone")                 | 1 failed: other turns called the tool                             |
+| RN3 | The token budget check in `nextStep` (`rooms/runs/plan.ts`)                                                           | `unit/room-run-plan.test.ts` (filter "token_limit")                       | 1 failed: a run past its budget went on                           |
+| RN4 | The round accounting's `rounds_done = position - 1` condition (`repos/room-runs.ts`)                                  | `room-run-steps.test.ts` (filter "is safe to replay")                     | 1 failed: a replayed round counted its usage twice                |
+| RN5 | `getRoomRun`'s owner condition (`repos/room-runs.ts`)                                                                 | `room-runs-scoping.test.ts` (filter "can't read or list the runs")        | 1 failed: another owner read the run                              |
+| RN6 | Step results carry ids only: the check puts the decrypted tool header in a step's result (`rooms/runs/steps.ts`)      | the workflow file `workflow/room-run.test.ts`                             | 1 failed: "no credential reaches the workflow event log (RN6)"    |
+| RN7 | The room claim's `active_run_id is null` condition (`repos/room-runs.ts`)                                             | `room-runs-repo.test.ts` (filter "sets and clears the room's active run") | 1 failed: a second run took a room that was already held          |
+| RN8 | A run writes nothing outside the room: the check accepts the owner's memories when a run ends (`rooms/runs/steps.ts`) | `room-run-edges.test.ts` (filter "changes nothing outside the room")      | 1 failed: accepted memories changed                               |

@@ -38,3 +38,28 @@
 - V1–V12 pass.
 - RN1–RN8 are closed with removal checks.
 - The 002 rooms and 012 schedules suites pass unchanged.
+
+## Results (2026-11-22, base `28f070f`, T038)
+
+Run with the automated checks against PGlite, the Local World and the mock model (no live
+model, no production deployment). "Covered" means a test exercises the scenario's expected
+outcome; "partly" says what wasn't done.
+
+| #   | Result  | Evidence                                                                                                                                                                                                                                                     |
+| --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V1  | Covered | `workflow/room-run.test.ts` (3 rounds, round 1 independent, then discuss rounds, one draft); `e2e/room-runs.spec.ts` (leave and come back, the run ended, the draft)                                                                                         |
+| V2  | Covered | `workflow/room-run.test.ts` (the facilitator opens and closes every round)                                                                                                                                                                                   |
+| V3  | Covered | 002's outcome tests (accept, edit, revisions); `integration/room-run-edges.test.ts` (nothing else changes)                                                                                                                                                   |
+| V4  | Covered | `workflow/room-run-approvals.test.ts` (the run pauses before any other turn; approve runs the call once); `e2e/room-runs.spec.ts` (the card in the room and the Runs inbox, with a deadline)                                                                 |
+| V5  | Covered | `workflow/room-run-approvals.test.ts` (decline runs nothing and the run continues; past the deadline the run ends expired and nothing runs), with the engine's sleep woken in the test                                                                       |
+| V6  | Partly  | `workflow/room-run-controls.test.ts` (no new turn while typing) and `integration/room-run-controls.test.ts` (the message reaches the next turns as the owner's); not checked by hand in a browser while typing                                               |
+| V7  | Covered | `workflow/room-run.test.ts` (stop ends the run stopped, with no draft); `e2e/room-runs.spec.ts` (Stop during a run)                                                                                                                                          |
+| V8  | Covered | `workflow/room-run-controls.test.ts` (token budget → "token limit"); `e2e/room-runs.spec.ts` (round limit shown)                                                                                                                                             |
+| V9  | Covered | `workflow/room-run-controls.test.ts` (the facilitator's report ends the run after that round, with a draft)                                                                                                                                                  |
+| V10 | Covered | `integration/room-runs-schedule.test.ts` (overlapping ticks start one run; a busy room is skipped as "room busy"); `e2e/room-runs.spec.ts` (Run now from the room's schedule)                                                                                |
+| V11 | Partly  | Replays and duplicate starts (`integration/room-run-steps.test.ts`, `workflow/room-run.test.ts`) stand in for a restart; planted text and a deleted member are covered (`room-run-controls`, `room-run-edges`). The dev server wasn't killed mid-run by hand |
+| V12 | Partly  | `integration/room-runs-history.test.ts` and `e2e/room-runs.spec.ts` (history, axe with no serious or critical violations); a keyboard-only pass over the run panel wasn't done                                                                               |
+
+Exit check: RN1–RN8 are closed with removal checks; the 002 rooms and 012 schedules suites
+pass unchanged. V6, V11 and V12 each have a manual part left, which the owner can do in a
+live check.
