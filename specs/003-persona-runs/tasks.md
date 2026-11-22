@@ -183,7 +183,7 @@ description: "Tasks for 003 room runs"
 
   axe on both.
 
-- [ ] T022 [US2] Ask the owner for the **Q14** review: open the PR with the approval behaviour
+- [x] T022 [US2] _(Done: the owner's Q14 comment review on #173 (2026-11-22) passed with no findings; recorded in `reviews/run-approvals.md` and the gate turned on. The threat model rows link it in PR6c, the roadmap at the end.)_ Ask the owner for the **Q14** review: open the PR with the approval behaviour
       summarised, and record the review link in the roadmap entry and the threat model.
 
 ## Phase 4: User Story 3 — stay in control while it runs (P2, PR4, Q14)
@@ -211,7 +211,7 @@ description: "Tasks for 003 room runs"
 - [x] T026 [US3] _(Done in PR4: `report_goal_met({ reason })`, cardless, offered only on the engine's closing-slot turn. **Changed:** its call is recorded on the closing reply itself (no new column); `loadRunState` reads the stored call by the facilitator. The panel's end reasons were added in PR2b. Behind `ROOM_RUN_CONTROLS_REVIEWED`.)_ Implement the built-in `report_goal_met({ reason })` tool, offered only in the
       facilitator's closing slot, and record its call on the round. The run panel shows end
       reasons.
-- [ ] T027 [US3] Ask the owner for the **Q14** review of the goal-met signal and the typing
+- [x] T027 [US3] _(Done: the owner's Q14 comment review on #175 (2026-11-22) passed with no findings; recorded in `reviews/run-controls.md` and the gate turned on.)_ Ask the owner for the **Q14** review of the goal-met signal and the typing
       pause, and record the link.
 
 ## Phase 5: User Story 4 — run a room on a schedule (P2, PR5)

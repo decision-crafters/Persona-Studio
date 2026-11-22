@@ -218,9 +218,10 @@ test("a tool card pauses the run until the owner decides, from the room or the i
   await expect(
     panel.getByText("Nothing else runs until you approve"),
   ).toBeVisible();
+  // The owner can still write (PR4): a message would join the run's next turns.
   await expect(
     page.getByRole("form", { name: "Message the room" }).getByLabel("Message"),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await noSeriousViolations(page, "room with a paused run");
   await transcript.getByRole("button", { name: "Decline" }).click();
   await expect(

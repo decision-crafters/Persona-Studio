@@ -47,10 +47,10 @@ used to hold a run forever: it only delays new turns, and stop still works).
 
 ## Record
 
-| Field    | Value                                                                                           |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ |
-| Reviews  | _pending_                                                                                       |
-| Findings | _pending_                                                                                       |
-| Outcome  | **pending**                                                                                     |
-| Date     |                                                                                                 |
+| Field    | Value                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they differ                                       |
+| Reviews  | #175, the owner's [comment review](https://github.com/decision-crafters/Persona-Studio/pull/175#issuecomment-7072741256) (2026-11-22) |
+| Findings | None. The owner accepted every point under "What the reviewer should confirm"                                                         |
+| Outcome  | **passed**                                                                                                                            |
+| Date     | 2026-11-22                                                                                                                            |
