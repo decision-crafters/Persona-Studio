@@ -70,6 +70,7 @@ export type Conversation = {
 import type {
   CitationDTO,
   CitationPartData,
+  ArtifactProposalPartData,
   DriveDocumentProposalPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
@@ -78,6 +79,7 @@ import type {
 export type {
   CitationDTO,
   CitationPartData,
+  ArtifactProposalPartData,
   DriveDocumentProposalPartData,
   MemoryProposalPartData,
   PersonaMessageMetadata,
@@ -103,6 +105,10 @@ export type MessagePart =
   | {
       type: "data-drive-document-proposal";
       data: DriveDocumentProposalPartData;
+    }
+  | {
+      type: "data-artifact-proposal";
+      data: ArtifactProposalPartData;
     };
 export type Message = {
   id: string;

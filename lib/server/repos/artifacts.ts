@@ -353,6 +353,8 @@ export async function insertArtifactProposal(
     contentHash: string;
     byteSize: number;
     citationsSnapshot?: ArtifactCitationSnapshot[];
+    /** Set when the blob path was chosen before the insert. */
+    id?: string;
   },
 ): Promise<ArtifactProposalRow | null> {
   return db.transaction(async (tx) => {
@@ -385,7 +387,7 @@ export async function insertArtifactProposal(
     } else if (input.targetArtifactId || input.baseVersion != null) {
       return null;
     }
-    const id = randomUUID();
+    const id = input.id ?? randomUUID();
     const [row] = await q
       .insert(artifactProposals)
       .values({

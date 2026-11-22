@@ -17,6 +17,7 @@ import { ToolCallCard } from "./tool-call-card";
 import { MemoryProposalCard } from "./memory-proposal-card";
 import { ScheduleProposalCard } from "./schedule-proposal-card";
 import { DriveProposalCard } from "@/components/drive/drive-proposal-card";
+import { ArtifactProposalCard } from "@/components/artifacts/artifact-proposal-card";
 import { splitMarkers, uniqueCitations } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
@@ -165,6 +166,11 @@ export function MessageItem({
                   MessagePart,
                   { type: "data-drive-document-proposal" }
                 >;
+              }
+            | {
+                kind: "artifact";
+                key: string;
+                part: Extract<MessagePart, { type: "data-artifact-proposal" }>;
               };
           const blocks: Block[] = [];
           message.parts.forEach((part, i) => {
@@ -195,6 +201,12 @@ export function MessageItem({
               });
             else if (part.type === "data-drive-document-proposal")
               blocks.push({ kind: "drive", key: part.data.creationId, part });
+            else if (part.type === "data-artifact-proposal")
+              blocks.push({
+                kind: "artifact",
+                key: part.data.proposalId,
+                part,
+              });
           });
           const statusNode =
             streaming || status === "stopped" || status === "failed" ? (
@@ -285,6 +297,14 @@ export function MessageItem({
                       persona={persona}
                     />
                   );
+                if (b.kind === "artifact")
+                  return (
+                    <ArtifactProposalCard
+                      key={b.key}
+                      proposal={b.part.data}
+                      persona={persona}
+                    />
+                  );
                 if (b.kind === "schedule")
                   return (
                     <ScheduleProposalCard
@@ -316,7 +336,8 @@ export function MessageItem({
                     (p) =>
                       p.type === "data-memory-proposal" ||
                       p.type === "data-schedule-proposal" ||
-                      p.type === "data-drive-document-proposal",
+                      p.type === "data-drive-document-proposal" ||
+                      p.type === "data-artifact-proposal",
                   )
                 ? "From your conversation, not from this persona’s knowledge"
                 : "Not grounded in this persona’s knowledge"}

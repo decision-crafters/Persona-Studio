@@ -96,6 +96,15 @@ export async function restoreArtifactVersionAction(input: {
   );
 }
 
+export async function decideArtifactProposalAction(input: {
+  proposalId: string;
+  decision: "approve" | "decline";
+}) {
+  return withOwner(async (owner) =>
+    core.decideArtifactProposal(await getDb(), owner.ownerId, input),
+  );
+}
+
 export async function deleteArtifactAction(input: {
   artifactId: string;
   confirm?: boolean;

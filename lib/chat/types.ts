@@ -5,6 +5,8 @@
  */
 import type { UIMessage } from "ai";
 import { z } from "zod";
+import type { ArtifactProposalPartData } from "@/lib/artifacts/types";
+export type { ArtifactProposalPartData };
 export type CitationStatus = "current" | "changed" | "removed";
 
 export type CitationPartData = {
@@ -88,6 +90,7 @@ export type PersonaDataParts = {
   "memory-proposal": MemoryProposalPartData;
   "schedule-proposal": ScheduleProposalPartData;
   "drive-document-proposal": DriveDocumentProposalPartData;
+  "artifact-proposal": ArtifactProposalPartData;
   "tool-source-error": ToolSourceErrorPartData;
 };
 
@@ -188,6 +191,37 @@ export const dataSchemas = {
     content: z.string(),
     sourceCount: z.number().int().min(0),
     status: z.enum(["proposed", "prepared", "created", "failed", "declined"]),
+  }),
+  "artifact-proposal": z.object({
+    proposalId: z.string(),
+    action: z.enum(["create", "revise"]),
+    targetArtifactId: z.string().optional(),
+    targetTitle: z.string().optional(),
+    baseVersion: z.number().int().optional(),
+    type: z.enum([
+      "markdown",
+      "pdf",
+      "write_tool_file",
+      "research_brief",
+      "book_chapter",
+    ]),
+    title: z.string().max(200),
+    summary: z.string().max(500).optional(),
+    content: z.string(),
+    diffPreview: z
+      .array(
+        z.object({
+          kind: z.enum(["context", "add", "remove"]),
+          text: z.string(),
+          leftLine: z.number().int().optional(),
+          rightLine: z.number().int().optional(),
+        }),
+      )
+      .optional(),
+    citationCount: z.number().int().min(0),
+    status: z.enum(["proposed", "approved", "declined"]),
+    createdArtifactId: z.string().optional(),
+    createdVersion: z.number().int().optional(),
   }),
   "tool-source-error": z.object({
     sourceName: z.string(),

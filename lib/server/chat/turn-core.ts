@@ -5,6 +5,7 @@ import { scheduledRunContext } from "../schedules/context";
 import { createRunNotesTool } from "../ai/run-notes-tool";
 import { createScheduleProposalTool } from "../schedules/proposals";
 import { createDriveProposalTool } from "../drive/propose-tool";
+import { createArtifactProposalTools } from "../artifacts/propose-tool";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -179,6 +180,14 @@ export async function runPersonaTurn(
     messageId: assistantId,
     passages: retrieval.passages,
   });
+  // 011 US2: persona artifact writes wait on a proposal card. Off until the Q14 gate.
+  const artifactProposals = await createArtifactProposalTools(db, ownerId, {
+    personaId: persona.id,
+    conversationId: conversation.id,
+    messageId: assistantId,
+    passages: retrieval.passages,
+    toolResults: () => chatTools.executed,
+  });
   const instructions = buildInstructions({
     persona,
     passages: retrieval.passages,
@@ -250,6 +259,7 @@ export async function runPersonaTurn(
             ...runNotes,
             ...scheduleProposals.tools,
             ...driveProposals.tools,
+            ...artifactProposals.tools,
             ...input.extraTools,
           },
           toolApproval: chatTools.toolApproval,
@@ -325,6 +335,15 @@ export async function runPersonaTurn(
                 type: "data-drive-document-proposal",
                 id: `drive-document-proposal-${driveProposal.creationId}`,
                 data: driveProposal,
+              });
+            const artifactProposal = artifactProposals.proposals.get(
+              chunk.toolCallId,
+            );
+            if (artifactProposal)
+              writer.write({
+                type: "data-artifact-proposal",
+                id: `artifact-proposal-${artifactProposal.proposalId}`,
+                data: artifactProposal,
               });
           }
         }
