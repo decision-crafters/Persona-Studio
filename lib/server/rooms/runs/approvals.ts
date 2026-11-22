@@ -13,6 +13,7 @@ import { getRoomConversation, getRoundRow } from "@/lib/server/repos/rooms";
 import * as repo from "@/lib/server/repos/room-runs";
 import { slotMessages } from "../rounds";
 import { EXPIRED_REASON } from "../../schedules/expire";
+import { syncScheduledAwaiting, syncScheduledRun } from "./schedule-sync";
 
 /**
  * The approval pause (003 US2, research R4): a member's tool card pauses the whole run
@@ -106,6 +107,7 @@ export async function markAwaiting(
       })
       .where(and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, runId)));
   });
+  await syncScheduledAwaiting(db, ownerId, runId, deadline);
   return { token, deadline: deadline.toISOString() };
 }
 
@@ -120,6 +122,7 @@ export async function clearAwaiting(runId: string) {
       updatedAt: new Date(),
     })
     .where(and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, runId)));
+  await syncScheduledAwaiting(db, ownerId, runId, null);
 }
 
 /**
@@ -205,5 +208,6 @@ export async function expireRunApproval(
   }
   await repo.stopRunRounds(db, ownerId, runId);
   await repo.endRoomRun(db, ownerId, runId, "expired");
+  await syncScheduledRun(db, ownerId, runId);
   return { expired: true };
 }

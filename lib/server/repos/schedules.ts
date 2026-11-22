@@ -8,6 +8,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -46,7 +47,10 @@ export const ACTIVE_STATUSES = [
 ] as const;
 
 export type NewSchedule = {
-  personaId: string;
+  /** The persona target, or null with `roomId` for a room target (003). */
+  personaId: string | null;
+  roomId?: string | null;
+  roomRunLimits?: { rounds: number; minutes: number; tokens: number } | null;
   name: string;
   instructions: string;
   cadence: ScheduleCadence;
@@ -71,8 +75,10 @@ export async function insertSchedule(
     .values({
       id: randomUUID(),
       ownerId,
-      targetKind: "persona",
-      personaId: input.personaId,
+      targetKind: input.roomId ? "room" : "persona",
+      personaId: input.roomId ? null : input.personaId,
+      roomId: input.roomId ?? null,
+      roomRunLimits: input.roomId ? (input.roomRunLimits ?? null) : null,
       name: input.name,
       instructions: input.instructions,
       cadence: input.cadence,
@@ -115,6 +121,40 @@ export async function listSchedules(
       ),
     )
     .orderBy(personaSchedules.createdAt);
+}
+
+/** 003: a room's schedules, oldest first. */
+export async function listRoomSchedules(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+) {
+  return db
+    .select()
+    .from(personaSchedules)
+    .where(
+      and(
+        eq(personaSchedules.ownerId, ownerId),
+        eq(personaSchedules.targetKind, "room"),
+        eq(personaSchedules.roomId, roomId),
+      ),
+    )
+    .orderBy(personaSchedules.createdAt);
+}
+
+/** 003: pauses a room schedule that can't run (its room is gone, or Rooms is off). */
+export async function pauseSchedule(
+  db: Db,
+  ownerId: string,
+  id: string,
+  reason: "target_missing" | "rooms_off",
+) {
+  await db
+    .update(personaSchedules)
+    .set({ enabled: false, pausedReason: reason, updatedAt: new Date() })
+    .where(
+      and(eq(personaSchedules.ownerId, ownerId), eq(personaSchedules.id, id)),
+    );
 }
 
 export async function updateScheduleRow(
@@ -178,7 +218,9 @@ export async function claimOccurrence(
   input: {
     scheduleId: string;
     scheduleName: string;
-    personaId: string;
+    personaId: string | null;
+    /** 003: a room target. */
+    roomId?: string | null;
     occurrence: string;
     scheduledFor: Date;
     status?: "queued" | "skipped";
@@ -193,7 +235,8 @@ export async function claimOccurrence(
       ownerId,
       scheduleId: input.scheduleId,
       scheduleName: input.scheduleName,
-      personaId: input.personaId,
+      personaId: input.roomId ? null : input.personaId,
+      roomId: input.roomId ?? null,
       occurrence: input.occurrence,
       runNumber: sql`(select coalesce(max(r.run_number), 0) + 1 from scheduled_runs r where r.schedule_id = ${input.scheduleId})`,
       status: input.status ?? "queued",
@@ -254,6 +297,27 @@ export async function startRun(
   return rows.length > 0;
 }
 
+/** 003: a running scheduled room run's lease, set to cover its room run's time limit. */
+export async function extendLease(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  leaseUntil: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(scheduledRuns)
+    .set({ leaseUntil })
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        eq(scheduledRuns.status, "running"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
 /** Links a run to the conversation it created, once: an existing link is never replaced. */
 export async function attachConversation(
   db: Db,
@@ -307,6 +371,45 @@ export async function setAwaitingApproval(
   return rows.length > 0;
 }
 
+/**
+ * 003: a scheduled room run follows its room run's approval pause. With a deadline:
+ * running → awaiting_approval (no lease while it waits). Without: back to running, with
+ * a fresh lease.
+ */
+export async function setRoomRunAwaiting(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  wait: { deadline: Date } | { leaseUntil: Date },
+): Promise<boolean> {
+  const waiting = "deadline" in wait;
+  const rows = await db
+    .update(scheduledRuns)
+    .set(
+      waiting
+        ? {
+            status: "awaiting_approval",
+            approvalDeadline: wait.deadline,
+            leaseUntil: null,
+          }
+        : {
+            status: "running",
+            approvalDeadline: null,
+            leaseUntil: wait.leaseUntil,
+          },
+    )
+    .where(
+      and(
+        eq(scheduledRuns.ownerId, ownerId),
+        eq(scheduledRuns.id, runId),
+        isNotNull(scheduledRuns.roomId),
+        eq(scheduledRuns.status, waiting ? "running" : "awaiting_approval"),
+      ),
+    )
+    .returning({ id: scheduledRuns.id });
+  return rows.length > 0;
+}
+
 /** Ends a run. Terminal states never change again (data-model state machine). */
 export async function finishRun(
   db: Db,
@@ -314,7 +417,8 @@ export async function finishRun(
   runId: string,
   now: Date,
   outcome: {
-    status: "completed" | "failed" | "expired" | "cancelled";
+    /** `skipped`: 003, a scheduled room time whose room turned out busy at start. */
+    status: "completed" | "failed" | "expired" | "cancelled" | "skipped";
     reason?: RunReason;
     reasonDetail?: string | null;
   },

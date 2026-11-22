@@ -16,6 +16,7 @@ import type { Slot } from "../speakers";
 import { roundPlan, type RunEndReason, type RunState } from "./plan";
 import { ROOM_RUN_CONTROLS_REVIEWED } from "../../mcp/policy";
 import { reportedGoalMet } from "./goal-tool";
+import { syncScheduledRun } from "./schedule-sync";
 
 /**
  * A room run's steps (003 contracts/run-workflow.md, T011). Plain functions; the durable
@@ -316,6 +317,7 @@ export async function endRun(runId: string, reason: RunEndReason) {
   const { db, ownerId } = await engineRun(runId);
   await repo.stopRunRounds(db, ownerId, runId);
   await repo.endRoomRun(db, ownerId, runId, reason);
+  await syncScheduledRun(db, ownerId, runId);
 }
 
 /**

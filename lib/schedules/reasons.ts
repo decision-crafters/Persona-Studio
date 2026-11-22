@@ -24,7 +24,10 @@ export type RunReason =
   | "model_error"
   | "deadline_passed"
   | "schedule_deleted"
-  | "room_busy";
+  | "room_busy"
+  | "stopped"
+  | "rooms_off"
+  | "too_few_members";
 
 export const STATUS_LABEL: Record<RunStatus, string> = {
   queued: "Queued",
@@ -65,6 +68,12 @@ export function reasonSentence(
       return "Cancelled: the schedule was deleted.";
     case "room_busy":
       return "Skipped: the room was busy with another run or round.";
+    case "stopped":
+      return "Cancelled: you stopped the room's run.";
+    case "rooms_off":
+      return "Cancelled: Rooms was turned off.";
+    case "too_few_members":
+      return "Failed: the room had fewer than two members.";
     default:
       return null;
   }
