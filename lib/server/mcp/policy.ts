@@ -180,19 +180,19 @@ export const RESEARCH_FINDER_GRANT_REVIEWED = true;
 /**
  * The room-run approval pause gate (003 US2, research R4; Q14). With it on, a room whose
  * members have tools can run: a tool call pauses the whole run until the owner decides
- * (from the room or the Runs inbox), and the deadline ends it. Off until the owner's review
- * record (specs/003-persona-runs/reviews/run-approvals.md) says passed; a test ties this
- * literal to it. While it's off, such a room can't start a run.
+ * (from the room or the Runs inbox), and the deadline ends it. On since the owner's review
+ * passed (#173, specs/003-persona-runs/reviews/run-approvals.md); a test ties this literal
+ * to the record. While it's off, such a room can't start a run.
  */
-export const ROOM_RUN_APPROVALS_REVIEWED = false;
+export const ROOM_RUN_APPROVALS_REVIEWED = true;
 
 /**
  * The room-run controls gate (003 US3, research R5, R6; Q14): the typing pause and the
  * facilitator's goal-met signal. With it off, typing pings change nothing and no turn is
- * offered `report_goal_met`. Off until the owner's review record
- * (specs/003-persona-runs/reviews/run-controls.md) says passed; a test ties it.
+ * offered `report_goal_met`. On since the owner's review passed (#175,
+ * specs/003-persona-runs/reviews/run-controls.md); a test ties it to the record.
  */
-export const ROOM_RUN_CONTROLS_REVIEWED = false;
+export const ROOM_RUN_CONTROLS_REVIEWED = true;
 
 /**
  * Whether a tool can be a research run's search tool, and whether it needs the run grant.

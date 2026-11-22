@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { messages, roomRounds, rooms } from "@/lib/server/db/schema";
 import { getRoom, setFacilitator } from "@/lib/server/rooms/service";
 import { runRoomTurn } from "@/lib/server/rooms/turn";
@@ -25,6 +25,11 @@ import { setupRoom } from "./rooms-helpers";
  * 003 T011 (contracts/run-workflow.md; RN4): a run's steps called directly, as the
  * workflow calls them, against PGlite and the mock model. Each step is safe to replay.
  */
+// The controls gate is on (#175); these steps are checked as they behave with it off.
+vi.mock("@/lib/server/mcp/policy", async (orig) => ({
+  ...(await orig<typeof import("@/lib/server/mcp/policy")>()),
+  ROOM_RUN_CONTROLS_REVIEWED: false,
+}));
 process.env.AI_PROVIDER = "mock";
 process.env.RATE_LIMIT_CHAT_PER_10_MIN = "500";
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { rooms, toolSources, tools } from "@/lib/server/db/schema";
 import { deletePersona } from "@/lib/server/persona-delete";
 import { createPersona } from "@/lib/server/repos/personas";
@@ -23,6 +23,18 @@ import { setupRoom } from "./rooms-helpers";
  * in tests/workflow/room-run.test.ts.
  */
 process.env.RATE_LIMIT_CHAT_PER_10_MIN = "500";
+
+// The approval gate (#173) is switched per test: off refuses a tooled room, on lets it run.
+const gate = vi.hoisted(() => ({ approvals: true }));
+vi.mock("@/lib/server/mcp/policy", async (orig) => {
+  const actual = await orig<typeof import("@/lib/server/mcp/policy")>();
+  return {
+    ...actual,
+    get ROOM_RUN_APPROVALS_REVIEWED() {
+      return gate.approvals;
+    },
+  };
+});
 
 describe("room runs: start, stop, list", () => {
   let ctx: Awaited<ReturnType<typeof setupRoom>>;
@@ -145,7 +157,8 @@ describe("room runs: start, stop, list", () => {
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 
-  it("refuses a room whose members have tools turned on, until approval pauses exist (PR3)", async () => {
+  it("a room whose members have tools turned on runs only with the approval gate on (PR3, #173)", async () => {
+    gate.approvals = false;
     const setup = await setupRoom(["Tooled", "Plain"], {
       db: ctx.db,
       ownerId: ctx.ownerId,
@@ -182,6 +195,16 @@ describe("room runs: start, stop, list", () => {
     await ctx.db
       .update(tools)
       .set({ permission: "off" })
+      .where(eq(tools.id, tool.id));
+    const off = await start(setup.roomId);
+    expect(off.ok).toBe(true);
+    if (off.ok)
+      await stopRun(ctx.db, ctx.ownerId, { runId: off.data.runId }, deps);
+    // With the gate on, a tool that needs approval no longer blocks the start.
+    gate.approvals = true;
+    await ctx.db
+      .update(tools)
+      .set({ permission: "approval" })
       .where(eq(tools.id, tool.id));
     expect((await start(setup.roomId)).ok).toBe(true);
   });
