@@ -109,7 +109,7 @@ description: "Tasks for 011 artifacts"
 ### Tests first
 
 - [x] T020 [P] [US2] Write `tests/integration/artifact-upload-limits.test.ts` covering `POST /api/artifacts/upload`, `POST /api/artifacts/upload/path`, allowed MIME/extensions (`isAllowedUpload`), magic-byte content check (`content-check.ts`), `maxUploadBytes()` (20 MB), `artifact_upload` rate limit, and `ARTIFACT_MAX_PER_PERSONA` (AR8) (PR2)
-- [x] T021 [P] [US2] Write `tests/integration/artifact-proposals.test.ts` **`[Q14 review]`** testing:
+- [x] T021 [P] [US2] _(Q14 passed 2026-11-21 on #182. Gate-on checks stay in this file; the off path is forced off in `artifact-proposals-off.test.ts`.)_ Write `tests/integration/artifact-proposals.test.ts` **`[Q14 review]`** testing:
   - `propose_artifact` and `propose_artifact_revision` only write `artifact_proposals` (`status: 'proposed'`);
   - `decideArtifactProposal` conditional claim (`proposed → approved` / `rejected`), concurrent double-approve returns already decided without duplicate version;
   - SHA-256 verification detects tampered Blob content (AR2);
@@ -125,15 +125,15 @@ description: "Tasks for 011 artifacts"
 - [x] T025 [US2] Add `createArtifactTextVersionAction`, `compareArtifactVersionsAction`, and `restoreArtifactVersionAction` (`withOwner`) to `lib/server/actions/artifacts.ts` (PR2)
 - [x] T026 [P] [US2] Build `components/artifacts/artifact-diff.tsx` (using `computeLineDiff`, accessible additions/deletions indicators beyond color alone) and integrate Version History, Upload New Version, in-app Markdown/plain-text editor that saves immutable `vN+1` via `createArtifactTextVersion`, Compare, and Restore controls into `components/artifacts/artifact-detail.tsx` and `components/artifacts/artifacts-list.tsx` (PR2)
 
-### Implementation — Persona proposal tools & approval cards (PR3) **`[Q14 review]`**
+### Implementation — Persona proposal tools & approval cards (PR3) **`[Q14 review]`** _(passed 2026-11-21: owner's comment review on #182 accepted all 8 points with no changes; recorded in `reviews/artifact-proposals.md` and `ARTIFACT_PROPOSALS_REVIEWED` turned on)_
 
-- [x] T027 [US2] **`[Q14 review]`** Add `PROPOSE_ARTIFACT_TOOL = 'propose_artifact'` and `PROPOSE_ARTIFACT_REVISION_TOOL = 'propose_artifact_revision'` to `CARDLESS_TOOLS` and policy helpers in `lib/server/mcp/policy.ts` (PR3)
+- [x] T027 [US2] **`[Q14 review]`** _(Passed 2026-11-21: recorded in `reviews/artifact-proposals.md`; `ARTIFACT_PROPOSALS_REVIEWED` is on.)_ Add `PROPOSE_ARTIFACT_TOOL = 'propose_artifact'` and `PROPOSE_ARTIFACT_REVISION_TOOL = 'propose_artifact_revision'` to `CARDLESS_TOOLS` and policy helpers in `lib/server/mcp/policy.ts` (PR3)
 - [x] T028 [US2] **`[Q14 review]`** Add `ArtifactProposalPartData` (`data-artifact-proposal`) to `PersonaDataParts` in `lib/chat/types.ts` (coordinate with 003 changes if touching `lib/chat/types.ts`) (PR3)
 - [x] T029 [US2] **`[Q14 review]`** Implement `propose_artifact` and `propose_artifact_revision` AI SDK `tool()` definitions in `lib/server/artifacts/propose-tool.ts` (store payload to `artifact-proposals/{ownerId}/{proposalId}.txt`, compute SHA-256, verify `targetArtifactId` belongs to `ownerId` + `personaId`, reserve per-reply slot before `await`) (PR3)
 - [x] T030 [US2] **`[Q14 review]`** Wire `propose_artifact` and `propose_artifact_revision` into `runPersonaTurn` in `lib/server/chat/turn-core.ts` and stream `data-artifact-proposal` parts (PR3)
 - [x] T031 [US2] **`[Q14 review]`** Implement `decideArtifactProposal` in `lib/server/artifacts/service.ts` (verify SHA-256 against Blob bytes, check `base_version === current_version` on `revise`, create `v1` or `vN+1` inside transaction, reject other pending proposals on conflict if needed) and `decideArtifactProposalAction` in `lib/server/actions/artifacts.ts` (PR3)
 - [x] T032 [P] [US2] **`[Q14 review]`** Build `components/artifacts/artifact-proposal-card.tsx` (showing persona, action `New artifact` vs `Revise vN → vN+1`, title, summary, rendered preview or `compareArtifactVersions` diff, Approve / Decline buttons, polite live-region status) and render it in the chat message stream (PR3)
-- [x] T033 [US2] Write `tests/e2e/artifacts-proposals.spec.ts` (Playwright + `AI_PROVIDER=mock`) verifying quickstart A3 and A4 (PR3)
+- [x] T033 [US2] _(Runs in CI now that `ARTIFACT_PROPOSALS_REVIEWED` is on.)_ Write `tests/e2e/artifacts-proposals.spec.ts` (Playwright + `AI_PROVIDER=mock`) verifying quickstart A3 and A4 (PR3)
 
 **Checkpoint**: All persona-driven artifact writes are approval-gated with diff previews; upload, versioning, compare, and restore pass tests.
 

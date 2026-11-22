@@ -240,10 +240,13 @@ describe("planted instructions (I2, I3, I5)", () => {
     );
     const offered = new Set(model.seen.flatMap((s) => s.tools));
     for (const name of offered)
-      // The built-in proposal tools only write proposals the owner decides (C-12; 012 SR13).
+      // The built-in proposal tools only write proposals the owner decides
+      // (C-12; 012 SR13; 011 #182).
       expect(
         name === "propose_memory" ||
           name === "propose_schedule" ||
+          name === "propose_artifact" ||
+          name === "propose_artifact_revision" ||
           name.endsWith("__lookup_note"),
         name,
       ).toBe(true);
