@@ -178,6 +178,15 @@ export const RESEARCH_READER_GRANT_REVIEWED = true;
 export const RESEARCH_FINDER_GRANT_REVIEWED = true;
 
 /**
+ * The room-run approval pause gate (003 US2, research R4; Q14). With it on, a room whose
+ * members have tools can run: a tool call pauses the whole run until the owner decides
+ * (from the room or the Runs inbox), and the deadline ends it. Off until the owner's review
+ * record (specs/003-persona-runs/reviews/run-approvals.md) says passed; a test ties this
+ * literal to it. While it's off, such a room can't start a run.
+ */
+export const ROOM_RUN_APPROVALS_REVIEWED = false;
+
+/**
  * Whether a tool can be a research run's search tool, and whether it needs the run grant.
  * Exposed read or unknown tools only; write tools are never given to a run. A tool stored
  * as `auto` (never offered today) is the only one that skips the grant.

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createPersona, signIn } from "./helpers";
+import { readFileSync } from "node:fs";
+import { addFakeToolSource, createPersona, signIn } from "./helpers";
 
 /**
  * 003 T017 (US1; quickstart V1–V3): give a room a goal and let it work. On the production
@@ -91,6 +92,99 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await expect(panel.getByText("Its outcome draft is below.")).toBeVisible();
   await expect(composer.getByLabel("Message")).toBeEnabled();
   await noSeriousViolations(page, "room after the run");
+
+  if (!wasOn) {
+    await page.goto("/settings");
+    const off = page.getByRole("switch", { name: "Rooms" });
+    await off.click();
+    await expect(off).toHaveAttribute("aria-checked", "false");
+  }
+});
+
+/** 003 US2 runs only once the owner's Q14 review turns the approval pause on. */
+const approvalsOn = /^export const ROOM_RUN_APPROVALS_REVIEWED = true;$/m.test(
+  readFileSync("lib/server/mcp/policy.ts", "utf8"),
+);
+
+test("a tool card pauses the run until the owner decides, from the room or the inbox", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "one owner per database; desktop only",
+  );
+  test.skip(!approvalsOn, "the approval pause is off until its Q14 review");
+  test.setTimeout(180_000);
+  await signIn(page);
+  const editor = await createPersona(page, "Pause Keeper");
+  await page.goto(editor.replace("tab=knowledge", "tab=tools"));
+  await addFakeToolSource(page);
+  await page
+    .getByLabel("Fake notes · lookup_note permission")
+    .selectOption("approval");
+  await createPersona(page, "Pause Gardener");
+
+  await page.goto("/settings");
+  const toggle = page.getByRole("switch", { name: "Rooms" });
+  await expect(toggle).toBeEnabled();
+  const wasOn = (await toggle.getAttribute("aria-checked")) === "true";
+  if (!wasOn) await toggle.click();
+  await expect(page.getByText("Rooms are on.")).toBeVisible();
+
+  await page.goto("/rooms");
+  await page.getByRole("button", { name: "New room" }).click();
+  const create = page.getByRole("dialog", { name: "New room" });
+  await create.getByLabel("Name").fill("Pause room");
+  await create.getByLabel("Pause Keeper").check();
+  await create.getByLabel("Pause Gardener").check();
+  await create.getByRole("button", { name: "Create room" }).click();
+  await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
+  const roomUrl = page.url();
+  const panel = page.getByRole("region", { name: "Room run" });
+  const transcript = page.getByRole("region", { name: "Room conversation" });
+
+  const startRun = async () => {
+    await panel.getByRole("button", { name: "Start a run" }).click();
+    const dialog = page.getByRole("dialog", { name: "Start a run" });
+    await dialog.getByLabel("Goal").fill("Check the note about the lamp");
+    await dialog.getByLabel("Rounds (1–20)").fill("1");
+    await dialog.getByRole("button", { name: "Start the run" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(panel.getByText("Waiting for you")).toBeVisible({
+      timeout: 60_000,
+    });
+  };
+
+  // From the room: the card in the conversation; Decline, and the run carries on.
+  await startRun();
+  await expect(
+    panel.getByText("Nothing else runs until you approve"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("form", { name: "Message the room" }).getByLabel("Message"),
+  ).toBeDisabled();
+  await noSeriousViolations(page, "room with a paused run");
+  await transcript.getByRole("button", { name: "Decline" }).click();
+  await expect(panel.getByText("it reached its round limit")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  // From the inbox: the paused room run, its tool and arguments; Approve.
+  await startRun();
+  await page.goto("/runs");
+  const needsYou = page.getByRole("region", { name: "Needs you" });
+  await expect(needsYou.getByText("Pause room")).toBeVisible();
+  await expect(needsYou.getByText("lookup_note")).toBeVisible();
+  await noSeriousViolations(page, "runs inbox with a paused room run");
+  await needsYou.getByRole("button", { name: "Approve" }).click();
+  await expect(needsYou.getByText("Pause room")).toBeHidden({
+    timeout: 30_000,
+  });
+  await page.goto(roomUrl);
+  await expect(panel.getByText("it reached its round limit")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(transcript.getByText("From the note:")).toBeVisible();
 
   if (!wasOn) {
     await page.goto("/settings");

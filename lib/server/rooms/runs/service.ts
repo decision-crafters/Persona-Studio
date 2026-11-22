@@ -9,6 +9,7 @@ import * as repo from "../../repos/room-runs";
 import { setWorkflowRunId } from "../../repos/research";
 import { durableRunsAllowed } from "../../runs/guard";
 import { logError } from "../../log";
+import { ROOM_RUN_APPROVALS_REVIEWED } from "../../mcp/policy";
 import { roomsEnabled } from "../service";
 import { parseRunLimits, type RunLimits } from "./limits";
 import type { RunEndReason } from "./plan";
@@ -35,6 +36,8 @@ export type RoomRunDTO = {
   activeMinutes: number;
   stopRequested: boolean;
   outcomeId: string | null;
+  /** US2: while the run waits for the owner's decision. */
+  approvalDeadline: string | null;
   createdAt: string;
   startedAt: string | null;
   endedAt: string | null;
@@ -58,6 +61,10 @@ export function toRoomRunDTO({ run, roomRun }: Row): RoomRunDTO {
     activeMinutes: Math.floor(roomRun.activeMs / 60_000),
     stopRequested: run.stopRequested,
     outcomeId: roomRun.outcomeId,
+    approvalDeadline:
+      !roomRun.endedAt && run.status === "awaiting_approval"
+        ? (roomRun.approvalDeadline?.toISOString() ?? null)
+        : null,
     createdAt: roomRun.createdAt.toISOString(),
     startedAt: run.startedAt?.toISOString() ?? null,
     endedAt: roomRun.endedAt?.toISOString() ?? null,
@@ -131,7 +138,8 @@ export async function startRun(
       ),
     )
     .limit(1);
-  if (tooled.length)
+  // 003 US2: with the approval pause reviewed (Q14), a tool card pauses the run instead.
+  if (tooled.length && !ROOM_RUN_APPROVALS_REVIEWED)
     return conflict(
       "approvals_pending_support",
       "A member has tools turned on. Runs can't wait for tool approvals yet; turn those tools off to start a run.",

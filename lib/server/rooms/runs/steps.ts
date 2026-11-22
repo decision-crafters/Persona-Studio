@@ -142,12 +142,41 @@ export async function beginRunRound(
   };
 }
 
-type TurnStatus = "done" | "failed" | "skipped";
+type TurnStatus = "done" | "failed" | "skipped" | "awaiting_approval";
 
-const statusOf = (
-  row: Awaited<ReturnType<typeof listMessages>>[number] | undefined,
-): TurnStatus =>
-  !row ? "failed" : row.metadata?.status === "failed" ? "failed" : "done";
+type MessageRow = Awaited<ReturnType<typeof listMessages>>[number];
+
+/** The approval ids of a reply's cards still waiting for the owner. */
+export const pendingApprovalIds = (row: MessageRow | undefined): string[] =>
+  (
+    (row?.parts ?? []) as {
+      type?: string;
+      state?: string;
+      approval?: { id: string };
+    }[]
+  ).flatMap((p) =>
+    p.type === "dynamic-tool" && p.state === "approval-requested" && p.approval
+      ? [p.approval.id]
+      : [],
+  );
+
+const statusOf = (row: MessageRow | undefined): TurnStatus =>
+  !row
+    ? "failed"
+    : pendingApprovalIds(row).length
+      ? "awaiting_approval"
+      : row.metadata?.status === "failed"
+        ? "failed"
+        : "done";
+
+type TurnResult = { status: TurnStatus; approvalIds?: string[] };
+
+const resultOf = (row: MessageRow | undefined): TurnResult => {
+  const status = statusOf(row);
+  return status === "awaiting_approval"
+    ? { status, approvalIds: pendingApprovalIds(row) }
+    : { status };
+};
 
 /**
  * One member's turn (research R3): 002's room turn on the server, its stream read to the
@@ -158,7 +187,9 @@ export async function memberTurn(
   runId: string,
   roundId: string,
   slot: number,
-): Promise<{ status: TurnStatus }> {
+  /** The owner's decisions on this turn's pending cards (US2): the turn continues. */
+  approvals?: { approvalId: string; approved: boolean }[],
+): Promise<TurnResult> {
   const { db, ownerId, row } = await engineRun(runId);
   const roomId = row.roomRun.roomId;
   const round = await getRoundRow(db, ownerId, roomId, roundId);
@@ -168,18 +199,27 @@ export async function memberTurn(
     round,
     await listMessages(db, ownerId, conversation.id),
   )[slot];
-  if (own) return { status: statusOf(own) };
   if (ended(row) || row.run.stopRequested || round.status !== "running")
-    return { status: "skipped" };
-  if (round.claimed.includes(String(slot))) return { status: "failed" };
+    return own ? resultOf(own) : { status: "skipped" };
+  // A replay returns the stored result; a turn waiting on cards continues only with the
+  // owner's decisions on exactly those cards.
+  if (own && !(approvals?.length && pendingApprovalIds(own).length))
+    return resultOf(own);
+  if (!own && round.claimed.includes(String(slot))) return { status: "failed" };
   const speaker = round.speakers[slot];
   if (!speaker) return { status: "skipped" };
   const result = await runRoomTurn(
     { db, ownerId },
-    { roomId, roundId, personaId: speaker.personaId, turn: speaker.turn },
+    {
+      roomId,
+      roundId,
+      personaId: speaker.personaId,
+      turn: speaker.turn,
+      ...(own && approvals?.length ? { approvals } : {}),
+    },
     { signal: AbortSignal.timeout(TURN_TIMEOUT_MS), runTurn: true },
   );
-  if (!result.ok) return { status: "failed" };
+  if (!result.ok) return own ? resultOf(own) : { status: "failed" };
   const reader = result.stream.getReader();
   while (!(await reader.read()).done);
   await result.done;
@@ -187,7 +227,7 @@ export async function memberTurn(
     round,
     await listMessages(db, ownerId, conversation.id),
   )[slot];
-  return { status: statusOf(after) };
+  return resultOf(after);
 }
 
 /** A round's usage and whether every turn in it failed. */
