@@ -12,6 +12,7 @@ import * as repo from "@/lib/server/repos/room-runs";
 import { draftOutcome } from "../outcomes";
 import { slotMessages, startRound } from "../rounds";
 import { runRoomTurn } from "../turn";
+import { roomsEnabled } from "../service";
 import type { Slot } from "../speakers";
 import { roundPlan, type RunEndReason, type RunState } from "./plan";
 import { ROOM_RUN_CONTROLS_REVIEWED } from "../../mcp/policy";
@@ -80,6 +81,7 @@ export async function loadRunState(runId: string): Promise<{
       activeMs: row.roomRun.activeMs,
       memberCount: members.length,
       stopRequested: row.run.stopRequested,
+      roomsOn: await roomsEnabled(db, ownerId),
       ...(last
         ? await (async () => {
             const o = await roundOutcome(db, ownerId, last);

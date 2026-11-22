@@ -21,6 +21,7 @@ const state = (over: Partial<RunState> = {}): RunState => ({
   activeMs: 0,
   memberCount: 3,
   stopRequested: false,
+  roomsOn: true,
   goalMet: false,
   lastRoundAllFailed: false,
   ...over,
@@ -33,6 +34,7 @@ describe("nextStep", () => {
 
   it.each([
     [{ stopRequested: true }, "stopped"],
+    [{ roomsOn: false }, "rooms_off"],
     [{ memberCount: 1 }, "too_few_members"],
     [{ goalMet: true }, "goal_met"],
     [{ lastRoundAllFailed: true }, "failed"],
