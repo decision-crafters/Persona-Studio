@@ -78,12 +78,14 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await page.goto("/rooms");
   await page.goto(roomUrl);
   await expect(
-    panel.getByText("it reached its round limit", { exact: false }),
+    panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
   ).toBeVisible({ timeout: 90_000 });
   await expect(panel.getByText("ended after 2 rounds")).toBeVisible();
   const transcript = page.getByRole("region", { name: "Room conversation" });
   // The goal is the first message, and both members replied in each round.
-  await expect(transcript.getByText("Agree on a lamp schedule")).toBeVisible();
+  await expect(
+    transcript.getByText("Agree on a lamp schedule", { exact: true }),
+  ).toBeVisible();
   await expect(transcript.getByText("Run Keeper")).toHaveCount(2);
   await expect(transcript.getByText("Run Gardener")).toHaveCount(2);
   // The outcome draft waits for the owner.
@@ -114,9 +116,40 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
     panel.getByText("Anything you write in the room joins their next turns."),
   ).toBeVisible();
   await panel.getByRole("button", { name: "Stop" }).click();
-  await expect(panel.getByText("you stopped it")).toBeVisible({
+  await expect(
+    panel.getByText(/ended after \d+ rounds?: you stopped it/),
+  ).toBeVisible({
     timeout: 30_000,
   });
+
+  // 003 US5: the room's run history, newest first, each run linked to its rounds and
+  // its outcome draft.
+  const past = panel.getByRole("list", { name: "Past runs" });
+  await expect(past.getByRole("listitem")).toHaveCount(2);
+  const [latest, earlier] = [
+    past.getByRole("listitem").nth(0),
+    past.getByRole("listitem").nth(1),
+  ];
+  await expect(latest).toContainText("Plan the winter lamp hours");
+  await expect(latest).toContainText("Started by you");
+  await expect(latest).toContainText("Ended: you stopped it");
+  await expect(earlier).toContainText("Agree on a lamp schedule");
+  await expect(earlier).toContainText("2 rounds");
+  await expect(earlier).toContainText("Ended: it reached its round limit");
+  await noSeriousViolations(page, "room with its run history");
+  await earlier.getByRole("link", { name: "See its rounds" }).click();
+  await expect(page).toHaveURL(/#run-[0-9a-f-]{36}$/);
+  await expect(
+    transcript.getByText("Room run: Agree on a lamp schedule · round 1 of 2"),
+  ).toBeVisible();
+  await expect(
+    transcript.getByText("Room run: Agree on a lamp schedule · round 2 of 2"),
+  ).toBeVisible();
+  await earlier.getByRole("link", { name: "See its outcome" }).click();
+  await expect(page).toHaveURL(/#outcome-[0-9a-f-]{36}$/);
+  await expect(
+    page.getByRole("group", { name: "Draft outcome" }),
+  ).toBeVisible();
 
   if (!wasOn) {
     await page.goto("/settings");
@@ -190,7 +223,9 @@ test("a tool card pauses the run until the owner decides, from the room or the i
   ).toBeDisabled();
   await noSeriousViolations(page, "room with a paused run");
   await transcript.getByRole("button", { name: "Decline" }).click();
-  await expect(panel.getByText("it reached its round limit")).toBeVisible({
+  await expect(
+    panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
+  ).toBeVisible({
     timeout: 60_000,
   });
 
@@ -206,7 +241,9 @@ test("a tool card pauses the run until the owner decides, from the room or the i
     timeout: 30_000,
   });
   await page.goto(roomUrl);
-  await expect(panel.getByText("it reached its round limit")).toBeVisible({
+  await expect(
+    panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
+  ).toBeVisible({
     timeout: 60_000,
   });
   await expect(transcript.getByText("From the note:")).toBeVisible();
@@ -274,11 +311,13 @@ test("schedule a room: Run now starts a room run that the schedule follows", asy
   await expect(run).toContainText("Run 1 · Completed", { timeout: 60_000 });
   await page.reload();
   const panel = page.getByRole("region", { name: "Room run" });
-  await expect(panel.getByText("it reached its round limit")).toBeVisible();
+  await expect(
+    panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
+  ).toBeVisible();
   await expect(
     page
       .getByRole("region", { name: "Room conversation" })
-      .getByText("Agree this week's lamp priorities"),
+      .getByText("Agree this week's lamp priorities", { exact: true }),
   ).toBeVisible();
 
   if (!wasOn) {

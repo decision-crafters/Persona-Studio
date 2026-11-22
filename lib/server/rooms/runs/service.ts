@@ -1,8 +1,8 @@
 import "server-only";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../../db/client";
-import { runs, toolSources, tools } from "../../db/schema";
+import { roomRounds, runs, toolSources, tools } from "../../db/schema";
 import { fail, ok, type ActionResult } from "../../actions/result";
 import { getRoomRow, listMembers } from "../../repos/rooms";
 import * as repo from "../../repos/room-runs";
@@ -279,4 +279,32 @@ export async function getActiveRun(
 ): Promise<RoomRunDTO | null> {
   const [latest] = await repo.listRoomRuns(db, ownerId, roomId, { limit: 1 });
   return latest && !latest.roomRun.endedAt ? toRoomRunDTO(latest) : null;
+}
+
+/**
+ * 003 US5 (FR-018): which of a room's rounds belong to a run, and their position in it,
+ * so the room history can mark them. Owner-scoped.
+ */
+export async function listRunRounds(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+): Promise<Record<string, { runId: string; position: number }>> {
+  const rows = await db
+    .select({
+      id: roomRounds.id,
+      runId: roomRounds.runId,
+      position: roomRounds.runPosition,
+    })
+    .from(roomRounds)
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.roomId, roomId),
+        isNotNull(roomRounds.runId),
+      ),
+    );
+  return Object.fromEntries(
+    rows.map((r) => [r.id, { runId: r.runId!, position: r.position ?? 1 }]),
+  );
 }
