@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.26.2 → 1.26.3
+Bump rationale: PATCH. Wording/clarification only: 013's Depends on field is restored
+to a comma-separated list of item IDs so `spec status` can parse it
+(SS_DEPENDENCY_MALFORMED). No new planned spec, constraint, or Open Question.
+
+Changes this revision:
+  - 013: Depends on is now `001, 009 (security).` The 011/Q19 sentence (chat delivery
+    does not hard-depend on 011; the reserved skill_run hook is used only on an
+    explicit save) is moved into 013 Notes.
+
+Specs affected: 013 (Depends on, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.26.2 (2026-11-21). Before that:
 Version change: 1.26.1 → 1.26.2
 Bump rationale: PATCH. A status transition (013 planned → specced) with its spec dir
 and owner decisions recorded when the spec was written; no new planned spec, constraint,
@@ -2074,8 +2088,7 @@ approves another proposal (R15 still has no number), in approval order.
   long-lived or always-on sandboxes; in-browser WASM execution (Pyodide, WebContainers)
   as a later option; a coding-agent harness inside the sandbox in v1 (Q22; deferred);
   letting a skill script call the persona's tools in v1 (Q21).
-- **Depends on:** 001, 009 (security). Chat delivery does not hard-depend on 011; the
-  reserved `skill_run` artifact hook is used only on an explicit save (Q19).
+- **Depends on:** 001, 009 (security).
 - **Governed by:** C-02, C-06, C-11, C-13; Q14 for code-execution changes.
 - **Spec dir:** specs/013-persona-skills/
 - **Notes:** Added 2026-11-21 (owner). The owner sees hosted sandbox execution from the
@@ -2086,7 +2099,8 @@ approves another proposal (R15 still has no number), in approval order.
   files always return to the chat; they are persisted as 011 artifacts only via
   `propose_artifact` or "Save to Artifacts" with `origin = skill_run` and skill
   metadata; no auto-capture. 011's reserved hook is used; chat delivery still works
-  if 011 is not yet implemented.
+  if 011 is not yet implemented. Chat delivery does not hard-depend on 011; the
+  reserved `skill_run` artifact hook is used only on an explicit save (Q19).
   **Test skills (owner, 2026-11-21; Relay [internal ref] and [internal ref]):** test skills must be
   real skills from real GitHub repositories, not hypothetical skill types. (1) AnimSpec
   (npm `animspec`), the first dogfood skill: Node 22 with a native canvas module, model-
@@ -2254,4 +2268,4 @@ approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.26.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
+**Version**: 1.26.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-21
