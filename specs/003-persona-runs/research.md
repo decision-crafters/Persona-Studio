@@ -142,6 +142,8 @@ Decisions behind [plan.md](./plan.md). The engine is 007's (roadmap C-10). Its s
 
 ## R9. Progress in the room
 
+**Amended 2026-11-21 (PR2a, as 007's R5):** no stream route. The run panel polls the `getRoomRun` action while a run is active, and the room's messages refresh with it.
+
 - **Decision**:
   - The room page shows the run panel: goal, round N of M, time and tokens used, the state
     (running, waiting for approval, paused while you type) and Stop.

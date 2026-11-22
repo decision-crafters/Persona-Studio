@@ -297,3 +297,138 @@ export async function deleteRoomRunsForRoom(
       .delete(runs)
       .where(and(eq(runs.ownerId, ownerId), inArray(runs.id, ids)));
 }
+
+/**
+ * Engine-only (contracts/run-workflow.md): a room run by its id, with its owner. Workflow
+ * steps receive only the run id, so they look the owner up here and pass it to every
+ * owner-scoped function. Never reachable from a request.
+ */
+export async function getRoomRunForEngine(db: Db, runId: string) {
+  const [row] = await db
+    .select({ run: runs, roomRun: roomRuns })
+    .from(runs)
+    .innerJoin(roomRuns, eq(roomRuns.runId, runs.id))
+    .where(and(eq(runs.id, runId), eq(runs.kind, "room")));
+  return row ?? null;
+}
+
+/** The owner's stop: a flag every step reads (FR-012). True when this call set it. */
+export async function requestRoomRunStop(
+  db: Db,
+  ownerId: string,
+  runId: string,
+): Promise<boolean> {
+  const rows = await db
+    .update(runs)
+    .set({
+      stopRequested: true,
+      stopRequestedAt: sql`coalesce(${runs.stopRequestedAt}, now())`,
+    })
+    .where(
+      and(
+        eq(runs.ownerId, ownerId),
+        eq(runs.id, runId),
+        eq(runs.kind, "room"),
+        eq(runs.stopRequested, false),
+      ),
+    )
+    .returning({ id: runs.id });
+  return rows.length > 0;
+}
+
+/**
+ * Records a finished round's usage once: only when `rounds_done` is still the round
+ * before it, so a replayed step adds nothing (RN4).
+ */
+export async function accountRunRound(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  position: number,
+  usage: { tokens: number; activeMs: number },
+): Promise<boolean> {
+  const rows = await db
+    .update(roomRuns)
+    .set({
+      roundsDone: position,
+      tokensUsed: sql`${roomRuns.tokensUsed} + ${Math.max(0, Math.round(usage.tokens))}`,
+      activeMs: sql`${roomRuns.activeMs} + ${Math.max(0, Math.round(usage.activeMs))}`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(roomRuns.ownerId, ownerId),
+        eq(roomRuns.runId, runId),
+        eq(roomRuns.roundsDone, position - 1),
+      ),
+    )
+    .returning({ id: roomRuns.runId });
+  return rows.length > 0;
+}
+
+/** Records the run's outcome draft once. */
+export async function setRoomRunOutcome(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  outcomeId: string,
+): Promise<boolean> {
+  const rows = await db
+    .update(roomRuns)
+    .set({ outcomeId, updatedAt: new Date() })
+    .where(
+      and(
+        eq(roomRuns.ownerId, ownerId),
+        eq(roomRuns.runId, runId),
+        isNull(roomRuns.outcomeId),
+      ),
+    )
+    .returning({ id: roomRuns.runId });
+  return rows.length > 0;
+}
+
+/** The run's round at a position, if it has started. */
+export async function getRunRound(
+  db: Db,
+  ownerId: string,
+  runId: string,
+  position: number,
+) {
+  const [row] = await db
+    .select()
+    .from(roomRounds)
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.runId, runId),
+        eq(roomRounds.runPosition, position),
+      ),
+    );
+  return row ?? null;
+}
+
+/** Stops the run's rounds still going and frees the room's round slot. */
+export async function stopRunRounds(db: Db, ownerId: string, runId: string) {
+  const going = await db
+    .update(roomRounds)
+    .set({ status: "stopped", finishedAt: new Date() })
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.runId, runId),
+        eq(roomRounds.status, "running"),
+      ),
+    )
+    .returning({ id: roomRounds.id, roomId: roomRounds.roomId });
+  for (const r of going)
+    await db
+      .update(rooms)
+      .set({ activeRoundId: null })
+      .where(
+        and(
+          eq(rooms.ownerId, ownerId),
+          eq(rooms.id, r.roomId),
+          eq(rooms.activeRoundId, r.id),
+        ),
+      );
+}

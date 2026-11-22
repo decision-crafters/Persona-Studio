@@ -1,0 +1,47 @@
+/**
+ * Durable step wrappers for the room-run workflow (003 contracts/run-workflow.md). Each
+ * imports its implementation inside the `"use step"` body, so the workflow sandbox never
+ * bundles the database or Node-only modules (007 spike). Arguments are ids only (R2).
+ */
+import type { RunEndReason } from "./plan";
+
+export async function beginRoomRunDurable(runId: string) {
+  "use step";
+  return (await import("./steps")).beginRoomRun(runId);
+}
+export async function loadRunStateDurable(runId: string) {
+  "use step";
+  return (await import("./steps")).loadRunState(runId);
+}
+export async function beginRunRoundDurable(runId: string, position: number) {
+  "use step";
+  return (await import("./steps")).beginRunRound(runId, position);
+}
+export async function memberTurnDurable(
+  runId: string,
+  roundId: string,
+  slot: number,
+) {
+  "use step";
+  return (await import("./steps")).memberTurn(runId, roundId, slot);
+}
+// A turn runs once: a retry after a crash must not start the turn again (it finds the
+// stored reply, or counts a claimed slot as failed).
+memberTurnDurable.maxRetries = 0;
+
+export async function finishRunRoundDurable(
+  runId: string,
+  roundId: string,
+  position: number,
+) {
+  "use step";
+  return (await import("./steps")).finishRunRound(runId, roundId, position);
+}
+export async function endRunDurable(runId: string, reason: RunEndReason) {
+  "use step";
+  return (await import("./steps")).endRun(runId, reason);
+}
+export async function draftRunOutcomeDurable(runId: string) {
+  "use step";
+  return (await import("./steps")).draftRunOutcome(runId);
+}

@@ -61,6 +61,11 @@ export async function startRound(
   db: Db,
   ownerId: string,
   input: unknown,
+  /**
+   * 003: a room run's own round (server only, never from a request). Without it, a round
+   * is refused while the room has a run going (FR-003).
+   */
+  run?: { runId: string; position: number; style: "independent" | "in_turn" },
 ): Promise<ActionResult<StartedRound>> {
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Invalid round");
@@ -73,6 +78,11 @@ export async function startRound(
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
   const room = await getRoomRow(db, ownerId, roomId);
   if (!room) return fail("not_found", NOT_FOUND);
+  if (room.activeRunId && room.activeRunId !== run?.runId)
+    return conflict(
+      "run_running",
+      "The room is working on a goal; stop the run to write to it",
+    );
   const conversation = await getRoomConversation(db, ownerId, roomId);
   if (!conversation) return fail("not_found", NOT_FOUND);
   const members = (await listMembers(db, ownerId, [roomId])).get(roomId) ?? [];
@@ -96,7 +106,9 @@ export async function startRound(
     addressed: kind === "discuss" ? [] : addressed,
   });
   // A discuss round is always sequential: members respond to one another.
-  const style = kind === "discuss" ? "in_turn" : room.roundStyle;
+  // A run sets its own (its first round is independent whatever the room's style).
+  const style =
+    run?.style ?? (kind === "discuss" ? "in_turn" : room.roundStyle);
   const roundId = randomUUID();
   const now = new Date();
   const started = await db.transaction(async (tx) => {
@@ -108,6 +120,7 @@ export async function startRound(
           eq(rooms.ownerId, ownerId),
           eq(rooms.id, roomId),
           isNull(rooms.activeRoundId),
+          run ? eq(rooms.activeRunId, run.runId) : isNull(rooms.activeRunId),
         ),
       )
       .returning({ id: rooms.id });
@@ -121,6 +134,7 @@ export async function startRound(
       ownerMessageId: message?.id ?? null,
       speakers,
       addressed,
+      ...(run ? { runId: run.runId, runPosition: run.position } : {}),
     });
     if (message) {
       const metadata: MessageMetadataJson = {
