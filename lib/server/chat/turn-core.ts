@@ -12,6 +12,7 @@ import {
   isStepCount,
   streamText,
   type LanguageModel,
+  type ToolSet,
 } from "ai";
 import type { Db } from "../db/client";
 import { normalizeMarkers } from "@/lib/chat/markers";
@@ -86,6 +87,8 @@ export type PersonaTurnInput = {
   modelHistory?: PersonaUIMessage[];
   /** 002: stored on the reply (its room round and turn). */
   extraMetadata?: Pick<PersonaMessageMetadata, "roomRoundId" | "roomTurn">;
+  /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
+  extraTools?: ToolSet;
 };
 
 export async function runPersonaTurn(
@@ -247,6 +250,7 @@ export async function runPersonaTurn(
             ...runNotes,
             ...scheduleProposals.tools,
             ...driveProposals.tools,
+            ...input.extraTools,
           },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),

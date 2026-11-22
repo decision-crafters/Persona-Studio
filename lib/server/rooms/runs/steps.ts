@@ -14,6 +14,8 @@ import { slotMessages, startRound } from "../rounds";
 import { runRoomTurn } from "../turn";
 import type { Slot } from "../speakers";
 import { roundPlan, type RunEndReason, type RunState } from "./plan";
+import { ROOM_RUN_CONTROLS_REVIEWED } from "../../mcp/policy";
+import { reportedGoalMet } from "./goal-tool";
 
 /**
  * A room run's steps (003 contracts/run-workflow.md, T011). Plain functions; the durable
@@ -77,10 +79,12 @@ export async function loadRunState(runId: string): Promise<{
       activeMs: row.roomRun.activeMs,
       memberCount: members.length,
       stopRequested: row.run.stopRequested,
-      goalMet: false, // report_goal_met comes with PR4 (Q14)
-      lastRoundAllFailed: last
-        ? (await roundOutcome(db, ownerId, last)).allFailed
-        : false,
+      ...(last
+        ? await (async () => {
+            const o = await roundOutcome(db, ownerId, last);
+            return { goalMet: o.goalMet, lastRoundAllFailed: o.allFailed };
+          })()
+        : { goalMet: false, lastRoundAllFailed: false }),
     },
   };
 }
@@ -217,7 +221,11 @@ export async function memberTurn(
       turn: speaker.turn,
       ...(own && approvals?.length ? { approvals } : {}),
     },
-    { signal: AbortSignal.timeout(TURN_TIMEOUT_MS), runTurn: true },
+    {
+      signal: AbortSignal.timeout(TURN_TIMEOUT_MS),
+      runTurn: true,
+      goalTool: ROOM_RUN_CONTROLS_REVIEWED,
+    },
   );
   if (!result.ok) return own ? resultOf(own) : { status: "failed" };
   const reader = result.stream.getReader();
@@ -248,9 +256,19 @@ async function roundOutcome(
       (m?.metadata?.usage?.outputTokens ?? 0),
     0,
   );
+  // US3 (RN2): the goal is met only by a stored report_goal_met call in the round's
+  // closing (facilitator) slot, the one turn offered the tool; reply text is never read.
+  const close = round.speakers.findLastIndex((s) => s.turn === "close");
+  const goalMet =
+    ROOM_RUN_CONTROLS_REVIEWED &&
+    close >= 0 &&
+    !!slots[close] &&
+    slots[close]!.authorPersonaId === round.speakers[close]!.personaId &&
+    reportedGoalMet(slots[close]!.parts);
   return {
     tokens,
     allFailed: slots.length > 0 && slots.every((m) => statusOf(m) !== "done"),
+    goalMet,
   };
 }
 
@@ -329,4 +347,19 @@ export async function draftRunOutcome(
   await repo.setRoomRunOutcome(db, ownerId, runId, draft.data.outcomeId);
   const now = await repo.getRoomRun(db, ownerId, runId);
   return { outcomeId: now?.roomRun.outcomeId ?? draft.data.outcomeId };
+}
+
+/**
+ * US3 (research R5): while the owner is typing in the room, no new turn starts. Returns
+ * when to look again, or null to go on. Off (always null) until the Q14 review.
+ */
+export async function waitWhileTyping(
+  runId: string,
+): Promise<{ until: string | null }> {
+  if (!ROOM_RUN_CONTROLS_REVIEWED) return { until: null };
+  const { row } = await engineRun(runId);
+  const until = row.roomRun.typingUntil;
+  if (ended(row) || row.run.stopRequested || !until || until <= new Date())
+    return { until: null };
+  return { until: until.toISOString() };
 }

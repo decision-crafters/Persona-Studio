@@ -11,6 +11,7 @@ import {
   loadRunStateDurable,
   markAwaitingDurable,
   memberTurnDurable,
+  waitWhileTypingDurable,
 } from "./workflow-steps";
 
 /** What the owner's decision sends to a paused run (only after the server checked it). */
@@ -24,6 +25,12 @@ export type ApprovalPayload = {
  * decision or the deadline. Returns false when the run ended while it waited.
  */
 async function takeTurn(runId: string, roundId: string, slot: number) {
+  // US3: no new turn starts while the owner is typing in the room (R5).
+  for (;;) {
+    const typing = await waitWhileTypingDurable(runId);
+    if (!typing.until) break;
+    await sleep(new Date(typing.until));
+  }
   let result = await memberTurnDurable(runId, roundId, slot);
   for (let attempt = 1; result.status === "awaiting_approval"; attempt++) {
     const pause = await markAwaitingDurable(runId, roundId, slot, attempt);

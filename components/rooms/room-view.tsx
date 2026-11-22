@@ -20,7 +20,10 @@ import { useRoomTurn } from "@/lib/chat/use-room-turn";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
 import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
-import { decideRoomRunApproval } from "@/lib/server/actions/room-runs";
+import {
+  decideRoomRunApproval,
+  roomRunTyping,
+} from "@/lib/server/actions/room-runs";
 import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
 import type {
   OutcomeDraftDTO,
@@ -215,6 +218,34 @@ export function RoomView({ room }: { room: RoomViewData }) {
   const running = !!room.run && room.run.status !== "ended";
   const locked = !!round || running;
   const paused = room.run?.status === "awaiting_approval" ? room.run : null;
+  // 003 US3: during a run the owner can still write; the message joins the members'
+  // next turns, and typing holds new turns (a ping at most every 3 s).
+  const lastPing = useRef(0);
+  function typing() {
+    if (!running || !room.run) return;
+    const now = Date.now();
+    if (now - lastPing.current < 3000) return;
+    lastPing.current = now;
+    void roomRunTyping({ roomId: room.id, runId: room.run.id }).catch(() => {});
+  }
+  async function sendToRun() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post("/rounds", {
+        kind: "message",
+        message: { id: `u-${crypto.randomUUID()}`, text: text.trim() },
+      });
+      if (!r.ok) return setError(r.json.error?.message ?? "Couldn't send.");
+      setText("");
+      lastPing.current = 0;
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function decideRunCard(
     pending: { id: string; approvalId?: string }[],
@@ -364,7 +395,8 @@ export function RoomView({ room }: { room: RoomViewData }) {
         aria-label="Message the room"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) void startRound("message");
+          if (text.trim())
+            void (running && !round ? sendToRun() : startRound("message"));
         }}
       >
         <fieldset>
@@ -403,13 +435,18 @@ export function RoomView({ room }: { room: RoomViewData }) {
           id={`${id}-text`}
           value={text}
           maxLength={8000}
-          disabled={locked || busy}
-          placeholder="Ask the room…"
-          onChange={(e) => setText(e.target.value)}
+          disabled={!!round || busy}
+          placeholder={
+            running ? "Add something for the run to consider…" : "Ask the room…"
+          }
+          onChange={(e) => {
+            setText(e.target.value);
+            typing();
+          }}
         />
         {error && <p role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={locked || busy || !text.trim()}>
+          <Button type="submit" disabled={!!round || busy || !text.trim()}>
             Send
           </Button>
           <Button

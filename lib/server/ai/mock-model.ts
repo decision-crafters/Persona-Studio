@@ -187,6 +187,8 @@ export function mockToolStep(
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't record this run's notes."
           : "I've recorded this run's notes. The goal is met.";
+      if (r.toolName === "report_goal_met")
+        return "I've reported the goal met; the run ends after this round.";
       if (r.toolName === "propose_schedule")
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't propose that schedule."
@@ -259,6 +261,17 @@ export function mockToolStep(
       kind: "call",
       toolName: "record_run_notes",
       input: { summary: "Indexed the remaining notes.", goalMet: true },
+    };
+  // 003 T023: a run's facilitator, in its closing turn (the only turn offered the tool),
+  // reports the goal met when the room was asked to.
+  if (
+    tools?.some((t) => t.name === "report_goal_met") &&
+    /report the goal met/i.test(JSON.stringify(prompt))
+  )
+    return {
+      kind: "call",
+      toolName: "report_goal_met",
+      input: { reason: "The room agreed." },
     };
   const lookup = tools?.find((t) => /__lookup_note$/.test(t.name));
   if (!lookup || !/\bnote\b/i.test(userText)) return null;

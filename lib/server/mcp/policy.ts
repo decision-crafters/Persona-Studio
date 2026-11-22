@@ -187,6 +187,14 @@ export const RESEARCH_FINDER_GRANT_REVIEWED = true;
 export const ROOM_RUN_APPROVALS_REVIEWED = false;
 
 /**
+ * The room-run controls gate (003 US3, research R5, R6; Q14): the typing pause and the
+ * facilitator's goal-met signal. With it off, typing pings change nothing and no turn is
+ * offered `report_goal_met`. Off until the owner's review record
+ * (specs/003-persona-runs/reviews/run-controls.md) says passed; a test ties it.
+ */
+export const ROOM_RUN_CONTROLS_REVIEWED = false;
+
+/**
  * Whether a tool can be a research run's search tool, and whether it needs the run grant.
  * Exposed read or unknown tools only; write tools are never given to a run. A tool stored
  * as `auto` (never offered today) is the only one that skips the grant.
@@ -240,12 +248,20 @@ export const PROPOSE_SCHEDULE_TOOL = "propose_schedule";
  */
 export const PROPOSE_DRIVE_DOCUMENT_TOOL = "propose_drive_document";
 
+/**
+ * The internal goal-met tool (003 FR-019, research R6). Offered only in the facilitator's
+ * closing turn of a room run's round, behind ROOM_RUN_CONTROLS_REVIEWED. Its only effect:
+ * the run ends after that round and drafts an outcome the owner decides on.
+ */
+export const REPORT_GOAL_MET_TOOL = "report_goal_met";
+
 /** Built-in tools that need no card: they change nothing the owner hasn't seen. */
 const CARDLESS_TOOLS = new Set([
   PROPOSE_MEMORY_TOOL,
   RECORD_RUN_NOTES_TOOL,
   PROPOSE_SCHEDULE_TOOL,
   PROPOSE_DRIVE_DOCUMENT_TOOL,
+  REPORT_GOAL_MET_TOOL,
 ]);
 
 /**
