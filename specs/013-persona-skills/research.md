@@ -25,9 +25,9 @@ Phase 0 for [plan.md](./plan.md). Grounded in `origin/main` (post-#166 `c0ef92a`
 
 ## R3. Who drives the run (Q22) and the sandbox API (Q18)
 
-- **Decision (recommended default, awaiting owner)**:
+- **Decision (owner, 2026-11-21)**:
   - **Option A:** `runPersonaTurn` (`lib/server/chat/turn-core.ts`) stays in-process. Built-in tools (`activate_skill`, `run_skill_command`, maybe `read_skill_file`) are registered like `propose_artifact`. `run_skill_command` starts a sandbox, copies the pinned skill folder and approved inputs in, runs one command, streams or returns output, copies produced files out, and always `stop()`s the sandbox in `finally`.
-  - **Provider (Q18 recommended):** Vercel Sandbox via `@vercel/sandbox` (new dependency; owner's install approval required). `Sandbox.create({ timeout, networkPolicy: "deny-all", persistent: false, resources, image })`, then `runCommand`, `readFile`/`download`, `stop()`. Default session timeout is 5 minutes (Vercel default); product cap can be lower. On Vercel, authentication is deployment-level OIDC/project credentials, never passed into the sandbox `env`.
+  - **Provider (Q18):** Vercel Sandbox via `@vercel/sandbox` (new dependency; owner's install approval required). `Sandbox.create({ timeout, networkPolicy: "deny-all", persistent: false, resources, image })`, then `runCommand`, `readFile`/`download`, `stop()`. Default session timeout is 5 minutes (Vercel default); product cap can be lower. On Vercel, authentication is deployment-level OIDC/project credentials, never passed into the sandbox `env`.
 - **Rationale**: Keeps C-11 cards, citations, memory, cost limits, and audit in one loop; no model key in the sandbox. Vercel Sandbox is already in the same account as the app. Firewall supports `deny-all` and allow-lists (Q20).
 - **Alternatives rejected**:
   - Option B (harness such as opencode inside the sandbox) in v1: second model loop, tool calls, and a model key outside Studio's cards. Deferred; any later harness MUST surface tool calls as approval cards and use only the owner's scoped key.
@@ -39,23 +39,23 @@ Phase 0 for [plan.md](./plan.md). Grounded in `origin/main` (post-#166 `c0ef92a`
 - **Decision**: Three card kinds, all hash-bound with a conditional SQL claim (`UPDATE ... WHERE status = 'proposed'`):
   1. **Install** (`propose_skill_install`): full `SKILL.md`, file list, license, source, pin.
   2. **First code run** of a pinned version (`approve_skill_code_run`): command, network policy, timeout. Later runs of the same pin skip this card but not other limits.
-  3. **Issue draft** (`propose_skill_issue`) and, if Q19 is accepted, **artifact save** (reuse 011 `propose_artifact` / "Save to Artifacts").
+  3. **Issue draft** (`propose_skill_issue`) and **artifact save** (reuse 011 `propose_artifact` / "Save to Artifacts").
 - Wire proposal tools through `lib/server/mcp/policy.ts` (`CARDLESS_TOOLS`) and `turn-core.ts`. All of those slices need **Q14 review**.
 - Bound proposals per reply (count before `await`, including resumed turns) so planted skill text cannot flood cards.
 
 ## R5. Network, secrets, and teardown
 
-- **Decision**: Create every sandbox with `networkPolicy: "deny-all"` and `persistent: false`. If Q20's recommended default is accepted, an owner-approved allow-list (declared at install / first run) may be applied with a custom policy `{ allow: [...] }`. Never put secrets in `env` or files copied into the sandbox. Always `stop()` after the run, on timeout, on owner stop, and on failure. Record sandbox image and architecture on the run row (needed for AnimSpec hash comparisons).
+- **Decision (owner, 2026-11-21)**: Create every sandbox with `networkPolicy: "deny-all"` and `persistent: false`. An owner-approved allow-list (declared at install / first run) may be applied with a custom policy `{ allow: [...] }`. Never put secrets in `env` or files copied into the sandbox. Always `stop()` after the run, on timeout, on owner stop, and on failure. Record sandbox image and architecture on the run row (needed for AnimSpec hash comparisons).
 - **Alternatives rejected**: Default `allow-all` (Vercel default) — too open for untrusted skill scripts.
 
 ## R6. Output files and the 011 hook (Q19)
 
-- **Decision (recommended default, awaiting owner)**: Store run outputs in Blob (`skill-runs/{ownerId}/{runId}/{safeName}`) and attach them to the chat. Saving as an 011 artifact is an explicit owner action that sets `artifacts.origin = 'skill_run'` and the reserved `skill_run_id`, `skill_name`, and `skill_version` (no FK required by 011). Auto-capture is out. If the owner chooses chat-only, leave those columns null and still deliver files in chat.
+- **Decision (owner, 2026-11-21)**: Store run outputs in Blob (`skill-runs/{ownerId}/{runId}/{safeName}`) and attach them to the chat. Saving as an 011 artifact is an explicit owner action that sets `artifacts.origin = 'skill_run'` and the reserved `skill_run_id`, `skill_name`, and `skill_version` (no FK required by 011). Auto-capture is out. Chat delivery still works if 011 is not yet implemented (leave those columns unused until a save).
 - **Rationale**: Matches 011's already-recorded rule that skill-run files enter Artifacts only via proposal tools or "Save to Artifacts". Avoids a hard 011 implementation dependency for chat delivery.
 
 ## R7. Failed-run GitHub issues (Clarification 6)
 
-- **Decision (recommended default)**: Reuse 010-connected MCP tool sources. Recognize a GitHub issue writer by tool names (for example a create-issue / open-issue tool), never by URL (Q12). `prepareSkillIssue` stores title, body, destination, and SHA-256; `confirmSkillIssue` claims `prepared → creating` once and calls the write tool once (`callToolWithTimeout`, `maxRetries: 0`). No GitHub token enters the sandbox. Destination: skill home repo for a skill defect, this project for a runner/sandbox defect, owner choice when unclear.
+- **Decision (owner, 2026-11-21)**: Reuse 010-connected MCP tool sources. Recognize a GitHub issue writer by tool names (for example a create-issue / open-issue tool), never by URL (Q12). `prepareSkillIssue` stores title, body, destination, and SHA-256; `confirmSkillIssue` claims `prepared → creating` once and calls the write tool once (`callToolWithTimeout`, `maxRetries: 0`). No GitHub token enters the sandbox. Destination: skill home repo for a skill defect, this project for a runner/sandbox defect, owner choice when unclear.
 - **Rationale**: Matches 006 Drive and 011 Notion export. The documented GitHub MCP readonly URL is not sufficient; the owner must connect a source that exposes a write-issue tool at Needs approval.
 - **Alternatives rejected**: Putting a fine-grained PAT into the sandbox; a first-party GitHub App unique to 013 without reusing 010.
 

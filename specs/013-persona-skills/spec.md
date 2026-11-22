@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "013 Persona skills with sandboxed execution. Owners install skills in the open Agent Skills format (agentskills.io: a folder with SKILL.md plus optional scripts, references, and assets), attach them to personas, and load them with progressive disclosure (discovery, activation, execution). Skills with scripts run in a hosted, isolated sandbox started from the web app, so the user needs no computer of their own. Persona Studio drives the run (Q22 Option A, recommended); the sandbox only executes commands. Guardrails: approval card on the first code run of a skill (C-11), no network unless allowed (Q20), no secrets in the sandbox, short timeouts, sandbox destroyed after each run. Failed runs can produce a draft GitHub issue filed only behind an approval card, routed to the skill's repository or this project by fault. Output files may use the 011 Artifacts reserved skill_run origin, entering only through proposal tools or Save to Artifacts (Q19 remains an owner decision). Test skills: AnimSpec first, then xlsx and docx from github.com/anthropics/skills at e4bb5d96, with a license check before bundling. Out of scope: a public marketplace, sharing (005), long-lived sandboxes, in-browser WASM. Governed by C-02, C-06, C-11, C-13; Q14 for approval, memory, and tool or code execution."
+**Input**: User description: "013 Persona skills with sandboxed execution. Owners install skills in the open Agent Skills format (agentskills.io: a folder with SKILL.md plus optional scripts, references, and assets), attach them to personas, and load them with progressive disclosure (discovery, activation, execution). Skills with scripts run in a hosted, isolated sandbox started from the web app, so the user needs no computer of their own. Persona Studio drives the run (Q22 Option A); the sandbox only executes commands. Guardrails: approval card on the first code run of a skill (C-11), no network unless allowed (Q20), no secrets in the sandbox, short timeouts, sandbox destroyed after each run. Failed runs can produce a draft GitHub issue filed only behind an approval card, routed to the skill's repository or this project by fault. Output files always return to the chat and may be saved as 011 Artifacts with reserved skill_run origin, entering only through proposal tools or Save to Artifacts (Q19). Test skills: AnimSpec first, then xlsx and docx from github.com/anthropics/skills at e4bb5d96, with a license check before bundling. Out of scope: a public marketplace, sharing (005), long-lived sandboxes, in-browser WASM. Governed by C-02, C-06, C-11, C-13; Q14 for approval, memory, and tool or code execution."
 
 ## Context
 
@@ -17,7 +17,7 @@ Skills (013) add that capability inside the web app:
 - **An open format, used unchanged:** a skill is a directory with a required `SKILL.md` (YAML frontmatter `name` and `description`, plus Markdown instructions) and optional `scripts/`, `references/`, and `assets/`, per the Agent Skills specification (https://agentskills.io/specification, checked 2026-11-21).
 - **Progressive disclosure:** the persona always sees each enabled skill's name and description (discovery); it loads the full `SKILL.md` only when a task matches (activation); it runs bundled scripts or reads referenced files only when the instructions require it (execution).
 - **Real script execution from the browser:** a hosted, isolated sandbox runs the skill's commands. The user needs no desktop app, local CLI, or computer of their own.
-- **Studio drives the run (recommended):** the persona's own model loop stays in Persona Studio. The sandbox only executes commands and returns output and files, so approvals, citations, memory, cost limits, and the audit trail stay in one place, and no model key enters the sandbox.
+- **Studio drives the run:** the persona's own model loop stays in Persona Studio. The sandbox only executes commands and returns output and files, so approvals, citations, memory, cost limits, and the audit trail stay in one place, and no model key enters the sandbox.
 - **User-approved lasting change (C-02, C-11):** installing a skill shows the full skill text on an approval card. The first code run of a pinned skill version also waits behind an approval card. Draft GitHub issues for failed runs are never filed automatically.
 - **Tight isolation:** no secrets or credentials are passed into the sandbox; the sandbox is destroyed after each run; network access is off unless the owner allows it.
 
@@ -37,25 +37,21 @@ This is the product differentiator against clients that treat skills as instruct
 - **Q: Are sharing and a marketplace in scope?** → **No.** Sharing skills with other users belongs to 005. A public skill marketplace is out of scope.
 - **Q: How are examples kept public-safe?** → **All fixtures, tests, and documentation examples must be synthetic and generic** (C-13). No private brand records, deployment URLs, credentials, agent-coordination configuration, or registry content.
 
-### Genuine Open Questions Needing Owner Confirmation
+### Session 2026-11-21
 
-1. **Sandbox provider (roadmap Q18)** — [NEEDS CLARIFICATION: Which hosted sandbox provider should 013 use in v1?]
-   - _Recommended default:_ **Vercel Sandbox** (`@vercel/sandbox`), because Persona Studio already deploys there (one account, one bill, no cross-cloud calls). Use `networkPolicy: "deny-all"` by default, `persistent: false`, a short session timeout (the product default is 5 minutes unless the owner raises a per-run cap), and `sandbox.stop()` after collecting output. Railway was compared (2026-11-21) and costs more for this short-lived, memory-heavy workload.
+Owner decisions (2026-11-21), confirming every recommended default:
 
-2. **Output files and 011 Artifacts (roadmap Q19)** — [NEEDS CLARIFICATION: Are files a skill script produces stored as 011 artifacts, or only returned into the chat?]
-   - _Recommended default:_ **Always return output files into the chat** (downloadable, with size and type checks). **Persist them as 011 artifacts only** when the owner approves a `propose_artifact` card or clicks "Save to Artifacts", using 011's reserved `origin = 'skill_run'` and nullable `skill_run_id`, `skill_name`, and `skill_version`. Do not auto-capture every sandbox file. 013 may depend on 011's reserved hook if this default is accepted; it must still work if the owner chooses chat-only (leave the reserved columns unused).
+1. **Q18 — Vercel Sandbox.** The v1 hosted sandbox provider is Vercel Sandbox (`@vercel/sandbox`). Runs use `networkPolicy: "deny-all"` by default, `persistent: false`, a short session timeout (the product default is 5 minutes unless the owner raises a per-run cap), and `sandbox.stop()` after collecting output. The sandbox is destroyed after each run. Railway was compared (2026-11-21) and costs more for this short-lived, memory-heavy workload.
 
-3. **Network access in v1 (roadmap Q20)** — [NEEDS CLARIFICATION: May a skill script have network access in v1 at all?]
-   - _Recommended default:_ **No network unless the skill declares it and the owner allows it.** Default policy is deny-all (including DNS). At install or first code run, if the skill's `compatibility` (or an explicit install-time declaration) names required hosts, the approval card lists them and the owner may allow that exact allow-list for this pinned version. Undeclared egress is never granted.
+2. **Q19 — Files return to chat; persist as 011 artifacts only on explicit save.** Output files always return into the chat (downloadable, with size and type checks). They are persisted as 011 artifacts only when the owner approves a `propose_artifact` card or clicks "Save to Artifacts", using 011's reserved `origin = 'skill_run'` and nullable `skill_run_id`, `skill_name`, and `skill_version`. Do not auto-capture every sandbox file. Chat delivery still works if 011 is not yet implemented (leave the reserved columns unused until a save).
 
-4. **Calling the persona's tools from a skill run (roadmap Q21)** — [NEEDS CLARIFICATION: May a running skill call the persona's existing tools (search, Drive, and so on), or only return output for the persona to use afterwards?]
-   - _Recommended default:_ **Not in v1.** The sandbox cannot invoke the persona's MCP or built-in tools. The skill returns output and files; the persona may then call tools in the ordinary Studio loop, behind the usual cards.
+3. **Q20 — No network unless the skill declares hosts and the owner allows that exact allow-list.** Default policy is deny-all (including DNS). At install or first code run, if the skill's `compatibility` (or an explicit install-time declaration) names required hosts, the approval card lists them and the owner may allow that exact allow-list for this pinned version. Undeclared egress is never granted.
 
-5. **Who drives a skill run (roadmap Q22)** — [NEEDS CLARIFICATION: Should Persona Studio drive the run, or may a coding-agent harness run inside the sandbox?]
-   - _Recommended default:_ **Option A.** Persona Studio's own model loop (AI SDK tools) stays in the app. The sandbox only executes commands and returns output and files. Approvals (C-11), citations, memory, cost limits, and the audit trail stay in one place, and no model key enters the sandbox. A harness backend (for example opencode) is deferred. If it is added later, every tool call it would make MUST surface as an approval card in the app and MUST use only the owner's scoped, revocable key — never a platform key placed in the sandbox.
+4. **Q21 — Skill runs cannot call persona tools in v1.** The sandbox cannot invoke the persona's MCP or built-in tools. The skill returns output and files; the persona may then call tools in the ordinary Studio loop, behind the usual cards.
 
-6. **How draft GitHub issues are filed** — [NEEDS CLARIFICATION: Which connected account or tool files the draft issue?]
-   - _Recommended default:_ A **connected GitHub MCP tool source** recognized by its issue-create tool names (Q12; never a hard-coded URL), with that write tool set to Needs approval. Persona Studio prepares the exact title and body, shows them on the approval card, and calls the create-issue tool once. A GitHub token is never placed in the sandbox. If no eligible GitHub write source is connected, the UI explains how to connect one and does not fail silently.
+5. **Q22 — Option A: Persona Studio drives the run.** Persona Studio's own model loop (AI SDK tools) stays in the app. The sandbox only executes commands and returns output and files. Approvals (C-11), citations, memory, cost limits, and the audit trail stay in one place, and no model key enters the sandbox. A harness backend (for example opencode) is deferred. If it is added later, every tool call it would make MUST surface as an approval card in the app and MUST use only the owner's scoped, revocable key — never a platform key placed in the sandbox.
+
+6. **Failed-run GitHub issues are filed through a connected GitHub MCP write source.** The source is recognized by its issue-create tool names (Q12; never a hard-coded URL), with that write tool set to Needs approval. Persona Studio prepares the exact title and body, shows them on the approval card, and calls the create-issue tool once (prepare/confirm at-most-once). A GitHub token is never placed in the sandbox. If no eligible GitHub write source is connected, the UI explains how to connect one and does not fail silently.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -131,17 +127,17 @@ When a skill run fails, the owner can ask to file a draft issue with reproductio
 
 ### User Story 5 - Return run files to the chat and optionally save them as artifacts (Priority: P2)
 
-Files a skill run produces appear in the chat and can be downloaded. If the owner accepts the Q19 recommended default, they can also save those files as 011 artifacts through an approval card or "Save to Artifacts", tagged with `origin = skill_run` and the run's skill id, name, and version. Files are never auto-captured as artifacts.
+Files a skill run produces appear in the chat and can be downloaded. The owner can also save those files as 011 artifacts through an approval card or "Save to Artifacts", tagged with `origin = skill_run` and the run's skill id, name, and version. Files are never auto-captured as artifacts.
 
-**Why this priority**: Completes the output path and exercises 011's reserved hook without forcing a hard dependency until Q19 is decided.
+**Why this priority**: Completes the output path and exercises 011's reserved `skill_run` hook without auto-capturing sandbox files, and without a hard 011 implementation dependency for chat delivery.
 
-**Independent Test**: Run a synthetic skill that writes a file; download it from the chat; if artifact saving is enabled, save it once and confirm `origin = skill_run` and the skill metadata; confirm a second automatic pass does not create a duplicate without an explicit save.
+**Independent Test**: Run a synthetic skill that writes a file; download it from the chat; save it once and confirm `origin = skill_run` and the skill metadata; confirm a second automatic pass does not create a duplicate without an explicit save.
 
 **Acceptance Scenarios**:
 
 1. **Given** a successful run that wrote files, **When** the turn completes, **Then** each file is listed in the chat with a safe name, type, size, and download link, within upload size limits.
 2. **Given** the owner clicks "Save to Artifacts" (or approves a proposal) on a run file, **When** the save completes, **Then** an 011 artifact is created with `origin = 'skill_run'` and the run's `skill_run_id`, `skill_name`, and `skill_version`, and the file is not saved again unless the owner asks.
-3. **Given** the owner has chosen chat-only for Q19, **When** a run produces files, **Then** they still appear in the chat and no `skill_run` artifact is created automatically.
+3. **Given** a run produces files and the owner has not approved a `propose_artifact` card or clicked "Save to Artifacts", **When** the turn completes, **Then** the files still appear in the chat and no `skill_run` artifact is created.
 
 ---
 
@@ -167,12 +163,12 @@ Files a skill run produces appear in the chat and can be downloaded. If the owne
 - **FR-004 (Per-persona enablement and version pin):** The owner MUST be able to switch a pinned skill version on or off per persona. Disabled skills MUST be invisible to that persona.
 - **FR-005 (First code-run approval — C-11):** The first code execution of a pinned skill version MUST wait behind an approval card naming the persona, skill, version, command, network policy, and timeout. Declining MUST start no sandbox. A later run of the same pin may skip this first-run card but MUST still obey policy and limits. Approval and code-execution wiring MUST be flagged for Q14 review.
 - **FR-006 (Hosted sandbox, no user computer):** Script execution MUST run in a hosted, isolated sandbox started from the web app (provider per Clarification 1). The sandbox MUST be created per run, used only to execute approved commands and return output, and destroyed afterwards (`persistent: false` or equivalent).
-- **FR-007 (Studio-driven runs — Clarification 5):** Unless the owner rejects the Q22 default, Persona Studio's model loop MUST drive the run; the sandbox MUST NOT host a second model loop or receive a model key.
+- **FR-007 (Studio-driven runs — Clarification 5):** Persona Studio's model loop MUST drive the run; the sandbox MUST NOT host a second model loop or receive a model key.
 - **FR-008 (No secrets in the sandbox):** The sandbox environment, filesystem, and command arguments MUST NOT be given model keys, OAuth tokens, encryption keys, deployment credentials, tool-source secrets, or other credentials.
-- **FR-009 (Network policy — Clarification 3):** Default egress MUST be denied. If the owner accepts the Q20 default, a declared host allow-list may be granted only after explicit approval for that pinned version.
+- **FR-009 (Network policy — Clarification 3):** Default egress MUST be denied, including DNS. A declared host allow-list may be granted only after explicit approval for that pinned version. Undeclared egress is never granted.
 - **FR-010 (Timeouts and limits):** Each run MUST have a short timeout and resource cap, and MUST count against a per-owner skill-run rate limit. Outputs MUST obey the workspace file-size cap.
 - **FR-011 (Output in chat):** Stdout, stderr, and produced files MUST return to the chat. Files MUST use safe names and be downloadable by the owner.
-- **FR-012 (011 artifact hook — Clarification 2):** If Q19's recommended default is accepted, run files MAY be saved as 011 artifacts only through `propose_artifact` or "Save to Artifacts", with `origin = 'skill_run'` and `skill_run_id`, `skill_name`, and `skill_version` set. Auto-capture is forbidden. If Q19 is chat-only, 013 MUST still function without writing those fields.
+- **FR-012 (011 artifact hook — Clarification 2):** Run files MAY be saved as 011 artifacts only through `propose_artifact` or "Save to Artifacts", with `origin = 'skill_run'` and `skill_run_id`, `skill_name`, and `skill_version` set. Auto-capture is forbidden. Chat delivery MUST still work if 011 is not yet implemented (leave those fields unused until a save).
 - **FR-013 (Failed-run issue drafts — Clarification 6):** A draft GitHub issue for a failed run MUST be filed only after an approval card, at most once, with secrets stripped, routed as specified in US4, using a connected GitHub write tool source recognized by tool names (Q12).
 - **FR-014 (Experimental allowed-tools):** The `allowed-tools` frontmatter field MUST NOT auto-approve MCP tools, sandbox network, or code execution, and MUST NOT weaken C-11.
 - **FR-015 (Owner scoping):** Every skill, version, enablement, run, output, proposal, and issue draft MUST belong to one `owner_id` (C-03) and every access MUST verify the owner session.
@@ -188,7 +184,7 @@ Files a skill run produces appear in the chat and can be downloaded. If the owne
 - **Skill Version:** An immutable pinned snapshot (content hash, optional git SHA, stored folder archive, `SKILL.md` text).
 - **Persona Skill Enablement:** The on/off state and approved pin for one persona, plus first-code-run approval and optional network allow-list.
 - **Skill Run:** One sandbox execution: skill version, command, network policy, timeout, status, sandbox image and architecture, exit code, logs, and timestamps.
-- **Skill Run Output:** A file produced by a run, stored for chat download and, if Q19 allows, optionally saved as an 011 artifact with `origin = skill_run`.
+- **Skill Run Output:** A file produced by a run, stored for chat download and, on explicit owner save, as an 011 artifact with `origin = skill_run`.
 - **Skill Install / Code-Run / Issue Proposal:** A pending owner decision bound to exact content (and hash) that writes nothing lasting until approved.
 
 ## Success Criteria _(mandatory)_
@@ -207,7 +203,7 @@ Files a skill run produces appear in the chat and can be downloaded. If the owne
 - Persona Studio remains single-owner per deployment in Phase 1 (`owner_id` on every table, C-03).
 - Specs 001 (chat, tools, approvals), 009 (deletion queue, threat model), and 010 (OAuth tool sources) are on `main`. 011 Artifacts is specced (#165, roadmap 1.26.1) with a reserved `skill_run` origin; 011 implementation may land in parallel.
 - On Vercel, Sandbox credentials are deployment-level (OIDC or project credentials) and never injected into the sandbox. Self-hosting documents any extra provider credential as a deployment secret, not a user-facing key.
-- `@vercel/sandbox` (or the chosen provider SDK) is a new dependency and needs the owner's install approval before it is added to `package.json`.
+- `@vercel/sandbox` is a new dependency and needs the owner's install approval before it is added to `package.json`.
 - Instruction-only skills need no sandbox provider to be useful; script execution is unavailable until the provider is configured.
 
 ## Out of Scope

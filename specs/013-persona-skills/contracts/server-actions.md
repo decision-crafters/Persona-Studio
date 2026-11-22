@@ -36,9 +36,9 @@ Built-in chat tools (`lib/server/skills/propose-tool.ts` and `run-tool.ts`), wir
 
 ## Outputs and artifacts (US5, Q19)
 
-| Action                         | Input                                  | Output                                    | Notes                                                                                                                                   |
-| ------------------------------ | -------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `saveSkillRunOutputAsArtifact` | `{ outputId: string; title?: string }` | `{ artifactId: string; version: number }` | Only if Q19 default is accepted. Sets 011 `origin = 'skill_run'` plus skill metadata. Reuses 011 size/approval rules. Never auto-called |
+| Action                         | Input                                  | Output                                    | Notes                                                                                                                                                           |
+| ------------------------------ | -------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `saveSkillRunOutputAsArtifact` | `{ outputId: string; title?: string }` | `{ artifactId: string; version: number }` | Sets 011 `origin = 'skill_run'` plus skill metadata. Reuses 011 size/approval rules. Never auto-called. Chat delivery still works if 011 is not yet implemented |
 
 ## Issue drafts (US4, C-11, Q14)
 

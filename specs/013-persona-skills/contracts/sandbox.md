@@ -35,7 +35,7 @@ export interface SkillSandboxDriver {
 }
 ```
 
-## Vercel driver (Q18 recommended default)
+## Vercel driver (Q18)
 
 `HostedSkillSandboxDriver` uses `@vercel/sandbox`:
 
