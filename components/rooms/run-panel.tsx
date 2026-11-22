@@ -109,9 +109,37 @@ export function RunPanel({
       {active && run ? (
         <>
           <p className="text-sm text-foreground">
-            <b>{run.status === "queued" ? "Starting" : "Working"}</b> on:{" "}
-            {run.goal}
+            <b>
+              {run.status === "queued"
+                ? "Starting"
+                : run.status === "awaiting_approval"
+                  ? "Waiting for you"
+                  : "Working"}
+            </b>{" "}
+            on: {run.goal}
           </p>
+          {run.status === "awaiting_approval" && (
+            <p className="text-sm text-foreground">
+              A member asked to use a tool. Nothing else runs until you approve
+              or decline its card in the conversation
+              {run.approvalDeadline && (
+                <>
+                  , by{" "}
+                  <time dateTime={run.approvalDeadline}>
+                    {new Date(run.approvalDeadline).toLocaleString(undefined, {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                  . After that the run ends and the tool isn&apos;t used
+                </>
+              )}
+              .
+            </p>
+          )}
           <p
             className="text-sm text-foreground"
             role="status"

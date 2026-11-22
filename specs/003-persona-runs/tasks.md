@@ -157,7 +157,7 @@ description: "Tasks for 003 room runs"
 **Goal**: no turn while an approval waits; decide from the room or the inbox; deadline ends it.
 **Independent test**: quickstart V4–V5.
 
-- [ ] T018 [US2] Write tests in `tests/workflow/room-run.test.ts`:
+- [x] T018 [US2] _(Done in PR3, in `tests/workflow/room-run-approvals.test.ts` (pause, approve, decline, deadline), on the real engine. **Changed:** pre-approval isn't built, so every tool call in a run waits for the owner (FR-009's stricter case); the pre-approval case is left for a later spec.)_ Write tests in `tests/workflow/room-run.test.ts`:
   - **pause:** a member's tool needs approval; no other turn starts while pending (RN1,
     SC-002);
   - **approve:** the call runs once and the run continues;
@@ -165,10 +165,10 @@ description: "Tasks for 003 room runs"
   - **deadline:** the run ends `expired`, nothing runs, and the call is marked expired;
   - **pre-approval:** a read-only tool pre-approved for runs doesn't pause; write and
     unknown tools always pause (FR-009).
-- [ ] T019 [P] [US2] Write `tests/integration/room-runs-approvals.test.ts`: a decision from the
+- [x] T019 [P] [US2] _(Done in PR3: two decisions at once (room card and inbox) wake the run exactly once; a late decision, one that doesn't answer exactly the waiting cards, or another owner's is refused; a failed wake leaves the run waiting.)_ Write `tests/integration/room-runs-approvals.test.ts`: a decision from the
       Runs inbox and one from the room card each resume the run exactly once; a second decision
       is refused (012 claim).
-- [ ] T020 [US2] Implement `lib/server/rooms/runs/approvals.ts`:
+- [x] T020 [US2] _(Done in PR3: `rooms/runs/approvals.ts` (`markAwaiting`, `clearAwaiting`, `expireRunApproval`) and `rooms/runs/decide.ts`. **Changed:** the decision is a room-run action (`decideRoomRunApproval`) rather than an extension of 012's service, because a room turn records its cards through 002's `recordApprovals` when it continues. Turns in a run now run one at a time so a card holds the whole run. `room_runs.pending_tool_call_id` holds the pause's wake-up token. Behind `ROOM_RUN_APPROVALS_REVIEWED` (false until the Q14 review).)_ Implement `lib/server/rooms/runs/approvals.ts`:
   - `memberTurn` returns `awaiting_approval(callId)`;
   - `markAwaiting` sets the deadline (the schedule's `approval_deadline_hours`, or 24 h);
   - the workflow races the hook against the deadline sleep.
@@ -176,7 +176,7 @@ description: "Tasks for 003 room runs"
   Extend 012's decision service to resume the run's hook after recording a decision.
   Passes T018–T019.
 
-- [ ] T021 [US2] UI:
+- [x] T021 [US2] _(Done in PR3: the run panel says it's waiting, with the deadline; the room's cards decide the run; the Runs inbox lists paused room runs with the persona, tool, arguments, deadline, Approve, Decline and a room link. The browser test (in `room-runs.spec.ts`, with axe) runs once the gate is on; it passed locally with the gate on.)_ UI:
   - the room shows the paused run with the pending card and deadline;
   - the Runs inbox lists room runs awaiting approval, with the persona, tool, arguments and
     a room link (`components/runs/`).

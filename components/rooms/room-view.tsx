@@ -20,6 +20,7 @@ import { useRoomTurn } from "@/lib/chat/use-room-turn";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
 import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
+import { decideRoomRunApproval } from "@/lib/server/actions/room-runs";
 import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
 import type {
   OutcomeDraftDTO,
@@ -78,6 +79,8 @@ export function RoomView({ room }: { room: RoomViewData }) {
     author: string;
   } | null>(null);
   const [states, setStates] = useState<Record<number, string>>({});
+  // 003 US2: decisions on a paused run's cards, sent once every card in the reply is answered.
+  const [runDecisions, setRunDecisions] = useState<Record<string, boolean>>({});
   // A refresh brings the server's view of the running round (e.g. after a reload, or
   // when a turn failed and the round is still open): follow it when it changes.
   const serverRoundId = room.activeRound?.id ?? null;
@@ -211,6 +214,36 @@ export function RoomView({ room }: { room: RoomViewData }) {
   // 003: while a run is going, the room is its; the owner's composer waits.
   const running = !!room.run && room.run.status !== "ended";
   const locked = !!round || running;
+  const paused = room.run?.status === "awaiting_approval" ? room.run : null;
+
+  async function decideRunCard(
+    pending: { id: string; approvalId?: string }[],
+    viewId: string,
+    approve: boolean,
+  ) {
+    if (!paused) return;
+    const card = pending.find((c) => c.id === viewId);
+    if (!card?.approvalId) return;
+    const next = { ...runDecisions, [card.approvalId]: approve };
+    setRunDecisions(next);
+    if (pending.some((c) => !c.approvalId || !(c.approvalId in next))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await decideRoomRunApproval({
+        runId: paused.id,
+        approvals: pending.map((c) => ({
+          approvalId: c.approvalId!,
+          approved: next[c.approvalId!],
+        })),
+      });
+      if (!r.ok) setError(r.error.message);
+      setRunDecisions({});
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
   const view = (m: PersonaUIMessage) =>
     toViewMessage(m, new Date(0).toISOString(), room.id);
 
@@ -273,6 +306,10 @@ export function RoomView({ room }: { room: RoomViewData }) {
           const author = room.authors[m.id] ?? null;
           const persona = personaOf(author ?? room.members[0]?.personaId);
           const turn = m.metadata?.roomTurn;
+          const calls = toolCallsFromMessages([m], {
+            conversationId: room.id,
+            personaId: persona.id,
+          });
           return (
             <div key={m.id} className="room-message">
               {(turn === "open" || turn === "close") && (
@@ -284,11 +321,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 message={view(m)}
                 persona={persona}
                 streaming={false}
-                toolCalls={toolCallsFromMessages([m], {
-                  conversationId: room.id,
-                  personaId: persona.id,
-                })}
-                onDecide={() => {}}
+                toolCalls={calls}
+                onDecide={(viewId, decision) => {
+                  const pending = calls.filter((c) => c.status === "pending");
+                  void decideRunCard(pending, viewId, decision === "approve");
+                }}
                 onCitation={(c) => setCitation({ c, author: persona.name })}
                 onContext={() => {}}
               />

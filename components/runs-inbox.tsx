@@ -3,6 +3,12 @@ import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { listRuns, listSchedules } from "@/lib/server/actions/schedules";
+import {
+  decideRoomRunApproval,
+  listAwaitingRoomRuns,
+} from "@/lib/server/actions/room-runs";
+import type { AwaitingRoomRunDTO } from "@/lib/server/rooms/runs/decide";
+import { Button } from "@/components/ui/button";
 import type { RunDTO, ScheduleDTO } from "@/lib/server/schedules/service";
 import { reasonSentence, STATUS_LABEL } from "@/lib/schedules/reasons";
 import { useStudio } from "./studio-provider";
@@ -36,14 +42,20 @@ export function RunsInbox() {
   const [error, setError] = useState<string | null>(null);
   const [persona, setPersona] = useState("all");
   const [group, setGroup] = useState<Group>("all");
+  // 003 US2: room runs paused on a member's tool card.
+  const [roomRuns, setRoomRuns] = useState<AwaitingRoomRunDTO[]>([]);
+  const [deciding, setDeciding] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let current = true;
     void Promise.all([
       listRuns({ filter: "all" }),
       Promise.all(live.map((p) => listSchedules({ personaId: p.persona.id }))),
-    ]).then(([r, lists]) => {
+      listAwaitingRoomRuns(),
+    ]).then(([r, lists, waiting]) => {
       if (!current) return;
+      if (waiting.ok) setRoomRuns(waiting.data);
       if (r.ok) setRuns(r.data);
       else setError(r.error.message);
       setPaused(
@@ -56,7 +68,65 @@ export function RunsInbox() {
     return () => {
       current = false;
     };
-  }, [live]);
+  }, [live, reload]);
+
+  async function decide(r: AwaitingRoomRunDTO, approved: boolean) {
+    setDeciding(r.runId);
+    setError(null);
+    try {
+      const res = await decideRoomRunApproval({
+        runId: r.runId,
+        approvals: r.cards.map((c) => ({ approvalId: c.approvalId, approved })),
+      });
+      if (!res.ok) setError(res.error.message);
+      setReload((n) => n + 1);
+    } finally {
+      setDeciding(null);
+    }
+  }
+  const roomRunsShown = roomRuns.filter(
+    (r) => persona === "all" || r.personaId === persona,
+  );
+  const roomRow = (r: AwaitingRoomRunDTO) => (
+    <li key={r.runId}>
+      <b>{r.personaId ? name(r.personaId) : "A member"}</b> in {r.roomName} ·
+      Room run · Waiting for your approval
+      {r.approvalDeadline && (
+        <>
+          {" "}
+          until{" "}
+          <time dateTime={r.approvalDeadline}>
+            {localTime(r.approvalDeadline)}
+          </time>
+        </>
+      )}
+      <p>Goal: {r.goal}</p>
+      {r.cards.map((c) => (
+        <p key={c.approvalId}>
+          Wants to use <b>{c.toolName.split("__").at(-1)}</b> with{" "}
+          <code>{JSON.stringify(c.input)}</code>
+        </p>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={deciding === r.runId}
+          onClick={() => void decide(r, true)}
+        >
+          Approve
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={deciding === r.runId}
+          onClick={() => void decide(r, false)}
+        >
+          Decline
+        </Button>
+        <Link href={`/rooms/${r.roomId}`}>Open room</Link>
+      </div>
+    </li>
+  );
 
   const name = (personaId: string) =>
     personas[personaId]?.persona.name ?? "A persona";
@@ -150,15 +220,21 @@ export function RunsInbox() {
         </label>
       </div>
 
-      {loaded && runs.length === 0 && paused.length === 0 ? (
+      {loaded &&
+      runs.length === 0 &&
+      paused.length === 0 &&
+      roomRuns.length === 0 ? (
         <p>No runs yet. Put a persona on a schedule from its Schedules tab.</p>
       ) : (
         <>
           {(group === "all" || group === "needs_you") && (
             <section aria-label="Needs you">
               <h2>Needs you</h2>
-              {needsYou.length ? (
-                <ul>{needsYou.map(row)}</ul>
+              {needsYou.length || roomRunsShown.length ? (
+                <ul>
+                  {roomRunsShown.map(roomRow)}
+                  {needsYou.map(row)}
+                </ul>
               ) : (
                 <p>Nothing is waiting for you.</p>
               )}
