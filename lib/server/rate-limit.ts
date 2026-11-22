@@ -18,7 +18,8 @@ export type RateAction =
   | "schedule_proposal"
   | "webhook_test"
   | "drive_check"
-  | "research_run";
+  | "research_run"
+  | "artifact_upload";
 
 const CONFIG: Record<
   RateAction,
@@ -88,6 +89,13 @@ const CONFIG: Record<
     limit: 10,
     windowMs: 60 * 60_000,
     label: "research runs",
+  },
+  // 011 FR-016: uploading a file or saving a new text version of an artifact.
+  artifact_upload: {
+    env: "RATE_LIMIT_ARTIFACT_UPLOADS_PER_HOUR",
+    limit: 50,
+    windowMs: 60 * 60_000,
+    label: "artifact uploads",
   },
 };
 

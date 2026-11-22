@@ -34,6 +34,15 @@ To move it to Vercel Queues, set `INGESTION_MODE=queue` and add the consumer tri
 
 The consumer (`app/api/queues/knowledge-ingest/route.ts`) is already in the app and is idempotent (stale versions are dropped, chunks are replaced in one transaction).
 
+## Artifacts
+
+Artifact files (spec 011) live in the same private Blob store as knowledge snapshots. No new
+secret is required.
+
+`ARTIFACT_MAX_PER_PERSONA` (optional, default 200) caps how many artifacts one persona can
+hold. Uploading a file or saving a new text version also counts toward
+`RATE_LIMIT_ARTIFACT_UPLOADS_PER_HOUR` (optional, default 50).
+
 ## Scheduled runs
 
 Personas can run on a schedule (spec 012). A scheduler calls one route, the **tick**, every 15
