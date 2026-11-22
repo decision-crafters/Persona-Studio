@@ -66,7 +66,8 @@ export type RoomTurnInput = z.infer<typeof inputSchema>;
 export async function runRoomTurn(
   deps: ChatDeps,
   body: unknown,
-  opts: { signal: AbortSignal },
+  /** `runTurn`: the 003 engine's own call (server only); a run's turns are its alone. */
+  opts: { signal: AbortSignal; runTurn?: boolean },
 ): Promise<PersonaTurnResult | TurnError> {
   const { db, ownerId } = deps;
   const parsed = inputSchema.safeParse(body);
@@ -81,6 +82,12 @@ export async function runRoomTurn(
   if (!room || !round || !conversation) return turnError(404, "not_found");
   if (round.status !== "running")
     return turnError(409, "round_not_running", "This round has ended");
+  if (round.runId && !opts.runTurn)
+    return turnError(
+      409,
+      "run_turn",
+      "This round belongs to the room's run; its turns run on their own",
+    );
   const k = round.speakers.findIndex(
     (s) => s.personaId === input.personaId && s.turn === input.turn,
   );

@@ -141,8 +141,9 @@ export async function getRoom(
     roundStyle: row.roundStyle,
     facilitatorPersonaId: row.facilitatorPersonaId,
     activeRoundId: row.activeRoundId,
+    // 003: a run's round is the engine's to drive, never the page's.
     activeRound:
-      active && active.status === "running"
+      active && active.status === "running" && !active.runId
         ? {
             id: active.id,
             style: active.style,

@@ -27,6 +27,8 @@ import type {
 } from "@/lib/server/rooms/outcomes";
 import { OutcomePanel } from "./outcome-panel";
 import { RoomSettings } from "./room-settings";
+import { RunPanel } from "./run-panel";
+import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
 
 /**
  * A room (002 US1, US2; FR-005–FR-013): the history, the running round's speakers, and
@@ -49,6 +51,8 @@ export type RoomViewData = {
     revisions: OutcomeRevisionDTO[];
     draft: OutcomeDraftDTO | null;
   };
+  /** 003: the room's latest run, if any. */
+  run: RoomRunDTO | null;
 };
 
 type ActiveRound = {
@@ -204,6 +208,9 @@ export function RoomView({ room }: { room: RoomViewData }) {
   }
 
   const hasReplies = room.history.some((m) => m.role === "assistant");
+  // 003: while a run is going, the room is its; the owner's composer waits.
+  const running = !!room.run && room.run.status !== "ended";
+  const locked = !!round || running;
   const view = (m: PersonaUIMessage) =>
     toViewMessage(m, new Date(0).toISOString(), room.id);
 
@@ -226,7 +233,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
           <select
             id={`${id}-style`}
             value={room.roundStyle}
-            disabled={!!round}
+            disabled={locked}
             onChange={(e) =>
               void changeStyle(e.target.value as "independent" | "in_turn")
             }
@@ -243,7 +250,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
           <select
             id={`${id}-facilitator`}
             value={room.facilitatorPersonaId ?? ""}
-            disabled={!!round}
+            disabled={locked}
             onChange={(e) => void changeFacilitator(e.target.value || null)}
           >
             <option value="">None</option>
@@ -337,7 +344,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
                   size="sm"
                   variant={on ? "default" : "outline"}
                   aria-pressed={on}
-                  disabled={!!round}
+                  disabled={locked}
                   onClick={() =>
                     setAddressed((a) =>
                       on
@@ -359,19 +366,19 @@ export function RoomView({ room }: { room: RoomViewData }) {
           id={`${id}-text`}
           value={text}
           maxLength={8000}
-          disabled={!!round || busy}
+          disabled={locked || busy}
           placeholder="Ask the room…"
           onChange={(e) => setText(e.target.value)}
         />
         {error && <p role="alert">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!!round || busy || !text.trim()}>
+          <Button type="submit" disabled={locked || busy || !text.trim()}>
             Send
           </Button>
           <Button
             type="button"
             variant="outline"
-            disabled={!!round || busy || !hasReplies}
+            disabled={locked || busy || !hasReplies}
             onClick={() => void startRound("discuss")}
           >
             <MessageSquare aria-hidden /> Discuss
@@ -392,18 +399,24 @@ export function RoomView({ room }: { room: RoomViewData }) {
         </p>
       </form>
 
+      <RunPanel
+        roomId={room.id}
+        run={room.run}
+        canStart={!locked && room.members.length >= 2}
+      />
+
       <RoomSettings
         roomId={room.id}
         name={room.name}
         memberIds={room.members.map((m) => m.personaId)}
-        locked={!!round}
+        locked={locked}
       />
 
       <OutcomePanel
         roomId={room.id}
         members={room.members}
         facilitatorPersonaId={room.facilitatorPersonaId}
-        canDraft={!round && hasReplies}
+        canDraft={!locked && hasReplies}
         draft={room.outcomes.draft}
         revisions={room.outcomes.revisions}
       />

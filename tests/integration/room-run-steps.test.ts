@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messages, roomRounds, rooms } from "@/lib/server/db/schema";
-import { setFacilitator } from "@/lib/server/rooms/service";
+import { getRoom, setFacilitator } from "@/lib/server/rooms/service";
+import { runRoomTurn } from "@/lib/server/rooms/turn";
 import { getRoomConversation } from "@/lib/server/repos/rooms";
 import { listMessages } from "@/lib/server/repos/conversations";
 import { getRoomRun } from "@/lib/server/repos/room-runs";
@@ -167,6 +168,28 @@ describe("room run steps", () => {
     expect(
       (await getRoomRun(ctx.db, ctx.ownerId, runId))?.roomRun.endReason,
     ).toBe("round_limit");
+  });
+
+  it("a run's turns can't be taken by a request, and the page isn't given its round", async () => {
+    const runId = await newRun(1);
+    await beginRoomRun(runId);
+    const round = await beginRunRound(runId, 1);
+    const slot = round.slots[0];
+    const fromPage = await runRoomTurn(
+      { db: ctx.db, ownerId: ctx.ownerId },
+      {
+        roomId: ctx.roomId,
+        roundId: round.roundId,
+        personaId: slot.personaId,
+        turn: slot.turn,
+      },
+      { signal: new AbortController().signal },
+    );
+    expect(!fromPage.ok && fromPage.code).toBe("run_turn");
+    expect(await replies(round.roundId)).toHaveLength(0);
+    const room = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+    expect(room.ok && room.data.activeRound).toBeNull();
+    await endRun(runId, "stopped");
   });
 
   it("a stopped run's turns don't run, and a stopped run doesn't draft", async () => {
