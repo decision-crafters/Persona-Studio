@@ -197,6 +197,13 @@ export function mockToolStep(
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't propose that document."
           : "I've proposed a Drive document. Approve the card if you'd like to save it.";
+      if (
+        r.toolName === "propose_artifact" ||
+        r.toolName === "propose_artifact_revision"
+      )
+        return out?.type === "error-text" || out?.type === "error-json"
+          ? "I couldn't propose that artifact."
+          : "I've proposed an artifact. Approve the card if you'd like to keep it.";
       if (r.toolName === "propose_memory")
         return out?.type === "error-text" || out?.type === "error-json"
           ? "I couldn't suggest remembering that."
@@ -236,6 +243,31 @@ export function mockToolStep(
         instructions: "Check the ferry timetable again.",
         cadence: { kind: "once", at: when },
         timeZone: "Europe/London",
+      },
+    };
+  // 011 PR3 (e2e, only when the proposal tools are offered): a new artifact, or a revision.
+  const artifactTitle = /propose an artifact titled ([^."\\]+)/i
+    .exec(userText)?.[1]
+    ?.trim();
+  if (artifactTitle && tools?.some((t) => t.name === "propose_artifact"))
+    return {
+      kind: "call",
+      toolName: "propose_artifact",
+      input: {
+        title: artifactTitle,
+        content: "The keeper relit the lamp after the storm [1].",
+        summary: "A short note from the log.",
+      },
+    };
+  const reviseId = /revise artifact ([0-9a-f-]{36})/i.exec(userText)?.[1];
+  if (reviseId && tools?.some((t) => t.name === "propose_artifact_revision"))
+    return {
+      kind: "call",
+      toolName: "propose_artifact_revision",
+      input: {
+        artifactId: reviseId,
+        content: "The keeper relit the lamp in 1923, after the long dark.",
+        summary: "Name the year.",
       },
     };
   // 006 T053 (e2e): "Propose a Drive document titled X" proposes one, citing passage 1.

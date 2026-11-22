@@ -255,6 +255,25 @@ export const PROPOSE_DRIVE_DOCUMENT_TOOL = "propose_drive_document";
  */
 export const REPORT_GOAL_MET_TOOL = "report_goal_met";
 
+/**
+ * Built-in artifact proposal tools (011 US2, C-11, Q14). They only write an
+ * `artifact_proposals` row. Nothing is saved until the owner approves the card.
+ * Off until specs/011-artifacts/reviews/artifact-proposals.md says passed.
+ * A test ties this literal to that record.
+ */
+export const PROPOSE_ARTIFACT_TOOL = "propose_artifact";
+export const PROPOSE_ARTIFACT_REVISION_TOOL = "propose_artifact_revision";
+export const ARTIFACT_PROPOSALS_REVIEWED = false;
+
+/** The proposal tools offered to a persona. Empty until the review gate is on. */
+export function artifactProposalToolNames(
+  reviewed = ARTIFACT_PROPOSALS_REVIEWED,
+): string[] {
+  return reviewed
+    ? [PROPOSE_ARTIFACT_TOOL, PROPOSE_ARTIFACT_REVISION_TOOL]
+    : [];
+}
+
 /** Built-in tools that need no card: they change nothing the owner hasn't seen. */
 const CARDLESS_TOOLS = new Set([
   PROPOSE_MEMORY_TOOL,
@@ -262,6 +281,8 @@ const CARDLESS_TOOLS = new Set([
   PROPOSE_SCHEDULE_TOOL,
   PROPOSE_DRIVE_DOCUMENT_TOOL,
   REPORT_GOAL_MET_TOOL,
+  PROPOSE_ARTIFACT_TOOL,
+  PROPOSE_ARTIFACT_REVISION_TOOL,
 ]);
 
 /**

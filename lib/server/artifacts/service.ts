@@ -38,15 +38,18 @@ import type {
   ArtifactVersionDiffDTO,
   ArtifactVersionDTO,
 } from "@/lib/artifacts/types";
+import { ARTIFACT_PROPOSALS_REVIEWED } from "../mcp/policy";
 import {
   artifactCitations,
   artifactNotionExports,
+  artifactProposals,
   artifactVersions,
   artifacts,
   knowledgeChunks,
   knowledgeSources,
   pendingFileDeletions,
   personas,
+  type ArtifactCitationSnapshot,
 } from "../db/schema";
 
 const MAX_TEXT_BYTES = 200 * 1024;
@@ -930,4 +933,178 @@ export async function readArtifactDownload(
     mimeType: safeDownloadType(loaded.version.mimeType),
     filename: loaded.version.filename,
   };
+}
+
+class ProposalDone extends Error {
+  constructor(
+    readonly result: ActionResult<{
+      proposalId: string;
+      status: "approved" | "declined";
+      artifactId?: string;
+      version?: number;
+    }>,
+  ) {
+    super("proposal decided");
+  }
+}
+
+/**
+ * The owner's decision on a persona artifact proposal (011 C-11). Approving verifies
+ * the stored bytes and creates v1 or vN+1 once. A second decision does not write again.
+ * Off while ARTIFACT_PROPOSALS_REVIEWED is false.
+ */
+export async function decideArtifactProposal(
+  db: Db,
+  ownerId: string,
+  input: { proposalId: string; decision: "approve" | "decline" },
+): Promise<
+  ActionResult<{
+    proposalId: string;
+    status: "approved" | "declined";
+    artifactId?: string;
+    version?: number;
+  }>
+> {
+  if (!ARTIFACT_PROPOSALS_REVIEWED)
+    return fail(
+      "forbidden",
+      "Artifact proposals stay off until they are reviewed.",
+    );
+  try {
+    return await db.transaction(async (tx) => {
+      const q = tx as unknown as Db;
+      const [proposal] = await q
+        .select()
+        .from(artifactProposals)
+        .where(
+          and(
+            eq(artifactProposals.ownerId, ownerId),
+            eq(artifactProposals.id, input.proposalId),
+          ),
+        )
+        .for("update");
+      if (!proposal) return fail("not_found", "Proposal not found");
+      if (proposal.status !== "proposed")
+        return fail("conflict", "This proposal was already decided.");
+      if (input.decision === "decline") {
+        await q
+          .update(artifactProposals)
+          .set({ status: "declined", decidedAt: new Date() })
+          .where(eq(artifactProposals.id, proposal.id));
+        return ok({ proposalId: proposal.id, status: "declined" as const });
+      }
+      const stored = await getBlobStore().get(proposal.contentBlobPath);
+      const bytes = stored?.bytes;
+      if (!bytes || sha256(bytes) !== proposal.contentHash)
+        return fail(
+          "invalid_input",
+          "The proposed text no longer matches what was shown.",
+        );
+      let artifactId = proposal.targetArtifactId;
+      let versionNo = 1;
+      if (proposal.action === "revise") {
+        const [current] = await q
+          .select()
+          .from(artifacts)
+          .where(
+            and(
+              eq(artifacts.ownerId, ownerId),
+              eq(artifacts.id, proposal.targetArtifactId!),
+            ),
+          )
+          .for("update");
+        if (!current || current.currentVersion !== proposal.baseVersion)
+          return fail(
+            "conflict",
+            "This artifact changed. Propose the revision again.",
+          );
+        artifactId = current.id;
+        versionNo = current.currentVersion + 1;
+      } else {
+        artifactId = randomUUID();
+      }
+      const filename = "note.md";
+      const blobPath = artifactVersionBlobPath(
+        ownerId,
+        artifactId!,
+        versionNo,
+        filename,
+      );
+      await getBlobStore().put(blobPath, bytes, "text/markdown");
+      const citations = (
+        (proposal.citationsSnapshot ?? []) as ArtifactCitationSnapshot[]
+      ).map((citation) => ({
+        n: citation.n,
+        kind: citation.kind,
+        sourceId: citation.sourceId ?? null,
+        sourceVersion: citation.sourceVersion ?? null,
+        toolCallId: null,
+        sourceTitle: citation.sourceTitle,
+        sourceKind: citation.sourceKind,
+        location: citation.location ?? "",
+        passage: citation.passage,
+        contextBefore: (citation.contextBefore ?? "").slice(0, 600),
+        contextAfter: (citation.contextAfter ?? "").slice(0, 600),
+      }));
+      const saved =
+        proposal.action === "create"
+          ? await insertArtifact(q, ownerId, {
+              id: artifactId!,
+              personaId: proposal.personaId,
+              type: proposal.type,
+              origin: "chat",
+              title: proposal.title,
+              version: {
+                origin: "persona_proposal",
+                summary: proposal.summary,
+                filename,
+                mimeType: "text/markdown",
+                blobPath,
+                byteSize: bytes.byteLength,
+                sha256: proposal.contentHash,
+                citations,
+              },
+            })
+          : await appendArtifactVersion(q, ownerId, artifactId!, {
+              origin: "persona_proposal",
+              summary: proposal.summary,
+              filename,
+              mimeType: "text/markdown",
+              blobPath,
+              byteSize: bytes.byteLength,
+              sha256: proposal.contentHash,
+              citations,
+            });
+      if (!saved)
+        throw new ProposalDone(fail("not_found", "Artifact not found"));
+      const claimed = await q
+        .update(artifactProposals)
+        .set({
+          status: "approved",
+          decidedAt: new Date(),
+          createdArtifactId: artifactId,
+          createdVersion: versionNo,
+        })
+        .where(
+          and(
+            eq(artifactProposals.id, proposal.id),
+            eq(artifactProposals.status, "proposed"),
+          ),
+        )
+        .returning({ id: artifactProposals.id });
+      if (!claimed.length)
+        throw new ProposalDone(
+          fail("conflict", "This proposal was already decided."),
+        );
+      return ok({
+        proposalId: proposal.id,
+        status: "approved" as const,
+        artifactId: artifactId!,
+        version: versionNo,
+      });
+    });
+  } catch (error) {
+    if (error instanceof ProposalDone) return error.result;
+    throw error;
+  }
 }
