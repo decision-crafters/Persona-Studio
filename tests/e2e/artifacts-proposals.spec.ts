@@ -17,7 +17,7 @@ test("approve and decline artifact proposals, then compare and restore", async (
   test.skip(!proposalsOn, "artifact proposals are off until the Q14 review");
   test.setTimeout(120_000);
   await signIn(page);
-  await createPersona(page, "Proposal Keeper");
+  await createPersona(page, "Artifact Keeper");
   const personaUrl = page.url().replace(/\/edit\?tab=knowledge$/, "");
   await page.goto(personaUrl);
   await page
