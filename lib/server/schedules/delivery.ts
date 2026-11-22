@@ -7,6 +7,7 @@ import { checkToolSourceUrl } from "../mcp/client";
 import { appOrigin } from "../mcp/oauth/app-origin";
 import { pinnedFetch, type PinnedFetch } from "../net/pinned-fetch";
 import { getPersona } from "../repos/personas";
+import { getRoomRow } from "../repos/rooms";
 import {
   claimDeliveryRetry,
   getRunById,
@@ -117,8 +118,10 @@ export async function postWebhook(
 }
 
 function runUrl(run: RunRow): string | null {
-  if (!run.conversationId) return null;
   try {
+    // 003 US4: a room run links to its room.
+    if (run.roomId) return `${appOrigin()}/rooms/${run.roomId}`;
+    if (!run.conversationId) return null;
     return `${appOrigin()}/personas/${run.personaId}/chat/${run.conversationId}`;
   } catch {
     return null;
@@ -163,14 +166,18 @@ async function prepare(db: Db, run: RunRow, at: Date) {
   const schedule = await getSchedule(db, run.ownerId, run.scheduleId);
   const hook = schedule && webhookOf(schedule);
   if (!schedule || !hook || !hook.events.includes(event)) return null;
-  // A room target's delivery comes with 003 PR5.
-  if (!run.personaId) return null;
-  const persona = await getPersona(db, run.ownerId, run.personaId);
+  // 003 US4: a room run is named by its room (the body's `persona` field keeps its name).
+  const name = run.roomId
+    ? ((await getRoomRow(db, run.ownerId, run.roomId))?.name ?? "Room")
+    : run.personaId
+      ? ((await getPersona(db, run.ownerId, run.personaId))?.name ?? "Persona")
+      : null;
+  if (!name) return null;
   return {
     hook,
     body: deliveryBody({
       event,
-      personaName: persona?.name ?? "Persona",
+      personaName: name,
       scheduleName: schedule.name,
       run,
       content: hook.content,

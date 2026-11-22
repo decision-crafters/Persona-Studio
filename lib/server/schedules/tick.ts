@@ -12,6 +12,7 @@ import {
   listExpiredLeasesAll,
   listPastDeadlineAll,
   listQueuedRuns,
+  pauseSchedule,
   skipRun,
   type ScheduleRow,
   endGoal,
@@ -22,6 +23,8 @@ import { now as clockNow } from "./clock";
 import { expireRun } from "./expire";
 import { deliverRunEvent, retryDeliveries } from "./delivery";
 import { recordRunOutcome } from "./outcome";
+import { getRoomRow } from "../repos/rooms";
+import { roomsEnabled } from "../rooms/service";
 
 /**
  * One scheduler tick (012 contracts/tick.md; R4–R8; FR-012 to FR-017, FR-023).
@@ -133,8 +136,18 @@ async function claimDue(
   now: Date,
   summary: TickSummary,
 ) {
-  if (!s.nextRunAt || !s.personaId) return;
+  if (!s.nextRunAt) return;
   const ownerId = s.ownerId;
+  // 003 US4: a room schedule whose room is gone, or that comes due while Rooms is off,
+  // pauses with that reason and starts nothing (FR-016).
+  let roomBusy = false;
+  if (s.targetKind === "room") {
+    if (!(await roomsEnabled(db, ownerId)))
+      return pauseSchedule(db, ownerId, s.id, "rooms_off");
+    const room = s.roomId ? await getRoomRow(db, ownerId, s.roomId) : null;
+    if (!room) return pauseSchedule(db, ownerId, s.id, "target_missing");
+    roomBusy = !!(room.activeRunId || room.activeRoundId);
+  } else if (!s.personaId) return;
   // FR-042: a goal whose end date has passed stops here, with no catch-up run.
   if (s.mode === "goal" && s.endsAt && s.endsAt <= now) {
     await endGoal(db, ownerId, s.id);
@@ -150,6 +163,7 @@ async function claimDue(
     scheduleId: s.id,
     scheduleName: s.name,
     personaId: s.personaId,
+    roomId: s.roomId,
   };
   for (const missed of due.missed) {
     const row = await claimOccurrence(db, ownerId, {
@@ -163,8 +177,9 @@ async function claimDue(
   }
   if (due.run) {
     const occurrence = due.run.toISOString();
-    let reason: "previous_active" | "daily_limit" | null = null;
+    let reason: "previous_active" | "daily_limit" | "room_busy" | null = null;
     if (await activeRunFor(db, ownerId, s.id)) reason = "previous_active";
+    else if (roomBusy) reason = "room_busy";
     else if (
       s.maxRunsPerDay !== null &&
       (await countRunsSince(

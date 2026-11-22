@@ -13,6 +13,7 @@ import { ROOM_RUN_APPROVALS_REVIEWED } from "../../mcp/policy";
 import { roomsEnabled } from "../service";
 import { parseRunLimits, type RunLimits } from "./limits";
 import type { RunEndReason } from "./plan";
+import { syncScheduledRun } from "./schedule-sync";
 
 /**
  * Room runs (003 US1, FR-001–FR-003, FR-008, FR-012; contracts/server-actions.md): give a
@@ -72,6 +73,8 @@ export function toRoomRunDTO({ run, roomRun }: Row): RoomRunDTO {
 }
 
 export type EngineDeps = {
+  /** 003 US4: the scheduled run this room run starts for (the schedule path only). */
+  scheduledRunId?: string;
   /** Starts the run's workflow; tests replace it. */
   start?: (runId: string) => Promise<{ runId: string }>;
   /** Cancels the run's workflow; tests replace it. */
@@ -151,6 +154,12 @@ export async function startRun(
       roomId: room.id,
       goal: p.data.goal,
       limits: limits.limits,
+      ...(deps.scheduledRunId
+        ? {
+            startKind: "schedule" as const,
+            scheduledRunId: deps.scheduledRunId,
+          }
+        : {}),
     }));
   } catch {
     // The room's one-active-run index: another run got there first.
@@ -176,6 +185,7 @@ export async function startRun(
     await repo.endRoomRun(db, ownerId, runId, "failed", {
       error: "The run couldn't start. Try again.",
     });
+    await syncScheduledRun(db, ownerId, runId);
     return fail("internal", "The run couldn't start. Try again.");
   }
   return ok({ runId });
@@ -222,6 +232,7 @@ export async function stopRun(
     );
   await repo.stopRunRounds(db, ownerId, p.data.runId);
   await repo.endRoomRun(db, ownerId, p.data.runId, "stopped");
+  await syncScheduledRun(db, ownerId, p.data.runId);
   return ok({ runId: p.data.runId, status: "stopped" });
 }
 

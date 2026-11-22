@@ -191,6 +191,8 @@ export const schedulePausedReason = pgEnum("schedule_paused_reason", [
   "failures",
   /** 003: a room schedule whose room was deleted. */
   "target_missing",
+  /** 003: a room schedule came due while Rooms was off. */
+  "rooms_off",
 ]);
 export const scheduleGoalOutcome = pgEnum("schedule_goal_outcome", [
   "met",
@@ -224,6 +226,10 @@ export const scheduledRunReason = pgEnum("scheduled_run_reason", [
   "schedule_deleted",
   /** 003: the target room already had an active run or round. */
   "room_busy",
+  /** 003: a scheduled room run that the owner stopped, Rooms turned off, or too few members. */
+  "stopped",
+  "rooms_off",
+  "too_few_members",
 ]);
 export const scheduledRunDelivery = pgEnum("scheduled_run_delivery", [
   "none",
@@ -1012,6 +1018,12 @@ export const personaSchedules = pgTable(
     roomId: text("room_id").references(() => rooms.id, {
       onDelete: "set null",
     }),
+    /** 003: a room target's run limits (null: the room-run defaults). */
+    roomRunLimits: jsonb("room_run_limits").$type<{
+      rounds: number;
+      minutes: number;
+      tokens: number;
+    }>(),
     name: text("name").notNull(),
     instructions: text("instructions").notNull(),
     cadence: jsonb("cadence").$type<ScheduleCadence>().notNull(),
@@ -1044,6 +1056,10 @@ export const personaSchedules = pgTable(
       t.personaId,
       sql`lower(${t.name})`,
     ),
+    // 003: a room's schedule names are unique too (persona_id is null for room targets).
+    uniqueIndex("persona_schedules_room_name_uq")
+      .on(t.roomId, sql`lower(${t.name})`)
+      .where(sql`${t.targetKind} = 'room'`),
     index("persona_schedules_due_idx").on(t.ownerId, t.enabled, t.nextRunAt),
     check(
       "persona_schedules_target",
