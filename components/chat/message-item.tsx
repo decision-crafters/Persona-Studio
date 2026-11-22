@@ -23,9 +23,11 @@ import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
 import { useState } from "react";
-import { HardDrive } from "lucide-react";
+import Link from "next/link";
+import { Files, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
+import { saveReplyAsArtifactAction } from "@/lib/server/actions/artifacts";
 export function MessageItem({
   message,
   persona,
@@ -34,6 +36,7 @@ export function MessageItem({
   onDecide,
   onCitation,
   onContext,
+  canSaveToArtifacts = false,
 }: {
   message: Message;
   persona: Persona;
@@ -42,9 +45,29 @@ export function MessageItem({
   streaming: boolean;
   onCitation: (citation: CitationPartData, messageId: string) => void;
   onContext: () => void;
+  /** Persona chat only. A room reply is not saved from this toolbar. */
+  canSaveToArtifacts?: boolean;
 }) {
   const human = message.role === "user";
   const [savingToDrive, setSavingToDrive] = useState(false);
+  const [artifactId, setArtifactId] = useState<string | null>(null);
+  const [savingArtifact, setSavingArtifact] = useState(false);
+  const [artifactError, setArtifactError] = useState("");
+
+  async function saveReply() {
+    setSavingArtifact(true);
+    setArtifactError("");
+    const result = await saveReplyAsArtifactAction({
+      personaId: persona.id,
+      messageId: message.id,
+    });
+    setSavingArtifact(false);
+    if (!result.ok) {
+      setArtifactError(result.error.message);
+      return;
+    }
+    setArtifactId(result.data.artifactId);
+  }
   const { createdAt, status, grounded, usage } = message.metadata;
   const usageText = formatUsage(usage);
   // Once each: a resumed or replayed turn must not show one source as two chips.
@@ -353,7 +376,7 @@ export function MessageItem({
           </small>
         )}
         {!human && !streaming && status === "complete" && (
-          <div>
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               type="button"
               variant="ghost"
@@ -363,6 +386,28 @@ export function MessageItem({
               <HardDrive size={14} aria-hidden />
               Save to Drive
             </Button>
+            {canSaveToArtifacts &&
+              (artifactId ? (
+                <Link
+                  href={`/artifacts/${artifactId}`}
+                  className="inline-flex h-8 items-center gap-1 rounded-md px-3 text-sm font-medium hover:bg-muted"
+                >
+                  <Files size={14} aria-hidden />
+                  Open in Artifacts
+                </Link>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={savingArtifact}
+                  onClick={() => void saveReply()}
+                >
+                  <Files size={14} aria-hidden />
+                  {savingArtifact ? "Saving…" : "Save to Artifacts"}
+                </Button>
+              ))}
+            {artifactError ? <p role="alert">{artifactError}</p> : null}
             {savingToDrive && (
               <SaveToDriveDialog
                 personaId={persona.id}

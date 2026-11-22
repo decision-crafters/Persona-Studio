@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/server/db/client";
-import { toolSources, tools } from "@/lib/server/db/schema";
+import { artifacts, toolSources, tools } from "@/lib/server/db/schema";
 import * as repo from "@/lib/server/repos/research";
 import { SOURCE_PROPOSALS_REVIEWED } from "./proposal-review";
 
@@ -83,6 +83,8 @@ export type ResearchRunView = {
   proposals: SourceProposalView[];
   /** Whether approving is switched on (the owner's Q14 review passed). */
   approvalsEnabled: boolean;
+  /** The artifact saved from this run, if the owner has saved the brief (011). */
+  artifactId: string | null;
 };
 
 export type SourceProposalView = {
@@ -142,6 +144,11 @@ export async function getResearchRunView(
     : [];
   const readerName = reader?.name ?? "the fallback reader";
   const noteQuote = new Map(notes.map((n) => [n.id, n.quote]));
+  const [linked] = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(and(eq(artifacts.ownerId, ownerId), eq(artifacts.runId, runId)))
+    .limit(1);
   const [tool] = research.searchToolId
     ? await db
         .select({ name: tools.name, source: toolSources.name })
@@ -254,6 +261,7 @@ export async function getResearchRunView(
           })),
         }
       : null,
+    artifactId: linked?.id ?? null,
     proposals: proposals.map((p) => ({
       id: p.id,
       url: p.url,

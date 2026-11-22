@@ -174,7 +174,7 @@ description: "Tasks for 011 artifacts"
 
 ### Tests first
 
-- [ ] T040 [P] [US4] Write `tests/integration/artifact-research-and-chapters.test.ts` covering:
+- [x] T040 [P] [US4] Write `tests/integration/artifact-research-and-chapters.test.ts` covering:
   - `saveResearchBriefAsArtifact` links `run_id`, snapshots `research_briefs.markdown` + `research_citations`, and is idempotent on repeat calls;
   - deleting the 007 run via `deleteResearchRun()` (`lib/server/runs/research/history.ts`) sets `artifacts.run_id = NULL` while leaving the artifact, version, Blob, and citations intact;
   - `saveReplyAsArtifact` snapshots chat reply + citations;
@@ -182,10 +182,10 @@ description: "Tasks for 011 artifacts"
 
 ### Implementation
 
-- [ ] T041 [US4] Implement `saveResearchBriefAsArtifact` and `saveReplyAsArtifact` in `lib/server/artifacts/service.ts` (PR4)
-- [ ] T042 [US4] Add `saveResearchBriefAsArtifactAction` and `saveReplyAsArtifactAction` (`withOwner`) to `lib/server/actions/artifacts.ts` matching `contracts/server-actions.md` (PR4)
-- [ ] T043 [P] [US4] Add "Save to Artifacts" / "Open in Artifacts" button to `components/research/run-view.tsx` (alongside `SaveToDriveDialog`) (PR4)
-- [ ] T044 [P] [US4] Add "Save to Artifacts" action to persona chat reply toolbar (passing message content and resolved citations) (PR4)
+- [x] T041 [US4] Implement `saveResearchBriefAsArtifact` and `saveReplyAsArtifact` in `lib/server/artifacts/service.ts` (PR4)
+- [x] T042 [US4] Add `saveResearchBriefAsArtifactAction` and `saveReplyAsArtifactAction` (`withOwner`) to `lib/server/actions/artifacts.ts` matching `contracts/server-actions.md` (PR4)
+- [x] T043 [P] [US4] Add "Save to Artifacts" / "Open in Artifacts" button to `components/research/run-view.tsx` (alongside `SaveToDriveDialog`) (PR4)
+- [x] T044 [P] [US4] Add "Save to Artifacts" action to persona chat reply toolbar (passing message content and resolved citations) (PR4)
 
 **Checkpoint**: 007 brief linking, chat reply saving, and 008 `book_chapter` contract are verified.
 

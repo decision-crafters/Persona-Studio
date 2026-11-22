@@ -25,6 +25,7 @@ import {
   insertArtifact,
   type ArtifactCitationRow,
   type ArtifactVersionRow,
+  type NewArtifactCitation,
 } from "../repos/artifacts";
 import { getPersona } from "../repos/personas";
 import { computeLineDiff } from "@/lib/artifacts/diff";
@@ -45,9 +46,16 @@ import {
   artifactProposals,
   artifactVersions,
   artifacts,
+  citations,
+  conversations,
   knowledgeChunks,
   knowledgeSources,
+  messages,
   pendingFileDeletions,
+  researchBriefs,
+  researchCitations,
+  researchRuns,
+  runs,
   personas,
   type ArtifactCitationSnapshot,
 } from "../db/schema";
@@ -1107,4 +1115,358 @@ export async function decideArtifactProposal(
     if (error instanceof ProposalDone) return error.result;
     throw error;
   }
+}
+
+function clipTitle(value: string, fallback: string): string {
+  const trimmed = value.trim().replace(/\s+/g, " ").slice(0, 200).trim();
+  return titleOk(trimmed) ?? fallback;
+}
+
+function messageText(parts: unknown[]): string {
+  return parts
+    .map((part) => {
+      if (!part || typeof part !== "object") return "";
+      const text = (part as { type?: unknown; text?: unknown }).text;
+      const type = (part as { type?: unknown }).type;
+      return type === "text" && typeof text === "string" ? text : "";
+    })
+    .join("");
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    if ((current as { code?: string }).code === "23505") return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+async function putTextArtifact(
+  db: Db,
+  ownerId: string,
+  input: {
+    id?: string;
+    personaId: string;
+    type: ArtifactType;
+    origin: ArtifactOrigin;
+    title: string;
+    runId?: string | null;
+    originRef?: string | null;
+    filename: string;
+    versionOrigin: NewArtifactVersionOrigin;
+    summary?: string | null;
+    content: string;
+    citations?: NewArtifactCitation[];
+  },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  const title = titleOk(input.title);
+  if (!title) return fail("invalid_input", "Title must be 1–200 characters.");
+  const bytes = new TextEncoder().encode(input.content);
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_TEXT_BYTES)
+    return fail("invalid_input", "The note must be between 1 byte and 200 KB.");
+  const artifactId = input.id ?? randomUUID();
+  const blobPath = artifactVersionBlobPath(
+    ownerId,
+    artifactId,
+    1,
+    input.filename,
+  );
+  await getBlobStore().put(blobPath, bytes, "text/markdown");
+  try {
+    const created = await insertArtifact(db, ownerId, {
+      id: artifactId,
+      personaId: input.personaId,
+      type: input.type,
+      origin: input.origin,
+      title,
+      runId: input.runId,
+      originRef: input.originRef,
+      version: {
+        origin: input.versionOrigin,
+        summary: input.summary ?? null,
+        filename: input.filename,
+        mimeType: "text/markdown",
+        blobPath,
+        byteSize: bytes.byteLength,
+        sha256: sha256(bytes),
+        citations: input.citations,
+      },
+    });
+    if (!created) {
+      await getBlobStore().del([blobPath]);
+      return fail("not_found", "That artifact isn't available.");
+    }
+    return ok({ artifactId: created.artifact.id, version: 1 });
+  } catch (error) {
+    await getBlobStore().del([blobPath]);
+    if (isUniqueViolation(error))
+      return fail("conflict", "That artifact was already saved.");
+    throw error;
+  }
+}
+
+type NewArtifactVersionOrigin = NonNullable<
+  Parameters<typeof insertArtifact>[2]["version"]["origin"]
+>;
+
+/**
+ * 008 hook (011 FR-013): store an accepted chapter as an artifact, or append the next
+ * immutable version. Skill-run columns stay unset.
+ */
+export async function createArtifactVersion(
+  db: Db,
+  ownerId: string,
+  input: {
+    personaId: string;
+    artifactId?: string;
+    type: ArtifactType;
+    origin: ArtifactOrigin;
+    originRef?: string | null;
+    title: string;
+    content: string;
+    versionOrigin: NewArtifactVersionOrigin;
+    summary?: string;
+    citations?: NewArtifactCitation[];
+  },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  if (input.artifactId) {
+    const existing = await getArtifact(db, ownerId, input.artifactId);
+    if (!existing || existing.artifact.personaId !== input.personaId)
+      return fail("not_found", "Artifact not found");
+    const bytes = new TextEncoder().encode(input.content);
+    if (bytes.byteLength < 1 || bytes.byteLength > MAX_TEXT_BYTES)
+      return fail(
+        "invalid_input",
+        "The note must be between 1 byte and 200 KB.",
+      );
+    const limited = await textRateRefusal(db, ownerId);
+    if (limited) return limited;
+    const versionNo = existing.artifact.currentVersion + 1;
+    const filename = existing.version.filename;
+    const blobPath = artifactVersionBlobPath(
+      ownerId,
+      existing.artifact.id,
+      versionNo,
+      filename,
+    );
+    await getBlobStore().put(blobPath, bytes, "text/markdown");
+    const appended = await appendArtifactVersion(
+      db,
+      ownerId,
+      existing.artifact.id,
+      {
+        origin: input.versionOrigin,
+        summary: input.summary ?? null,
+        filename,
+        mimeType: "text/markdown",
+        blobPath,
+        byteSize: bytes.byteLength,
+        sha256: sha256(bytes),
+        citations: input.citations,
+      },
+    );
+    if (!appended) {
+      await getBlobStore().del([blobPath]);
+      return fail("not_found", "Artifact not found");
+    }
+    return ok({
+      artifactId: appended.artifact.id,
+      version: appended.version.version,
+    });
+  }
+  const persona = await getPersona(db, ownerId, input.personaId);
+  if (!persona) return fail("not_found", "Persona not found");
+  const capped = await capRefusal(db, ownerId, input.personaId);
+  if (capped) return capped;
+  const limited = await textRateRefusal(db, ownerId);
+  if (limited) return limited;
+  const saved = await putTextArtifact(db, ownerId, {
+    personaId: input.personaId,
+    type: input.type,
+    origin: input.origin,
+    title: input.title,
+    originRef: input.originRef,
+    filename: "chapter.md",
+    versionOrigin: input.versionOrigin,
+    summary: input.summary,
+    content: input.content,
+    citations: input.citations,
+  });
+  if (!saved.ok && saved.error.code === "not_found")
+    return fail("not_found", "Persona not found");
+  return saved;
+}
+
+/** Snapshot a finished 007 brief. A second save opens the same artifact. */
+export async function saveResearchBriefAsArtifact(
+  db: Db,
+  ownerId: string,
+  input: { runId: string },
+): Promise<
+  ActionResult<{ artifactId: string; version: number; alreadyLinked: boolean }>
+> {
+  const [run] = await db
+    .select()
+    .from(runs)
+    .where(and(eq(runs.ownerId, ownerId), eq(runs.id, input.runId)));
+  if (!run || run.kind !== "research" || !run.personaId)
+    return fail("not_found", "Research run not found");
+  const [linked] = await db
+    .select()
+    .from(artifacts)
+    .where(
+      and(eq(artifacts.ownerId, ownerId), eq(artifacts.runId, input.runId)),
+    );
+  if (linked)
+    return ok({
+      artifactId: linked.id,
+      version: linked.currentVersion,
+      alreadyLinked: true,
+    });
+  const [research] = await db
+    .select()
+    .from(researchRuns)
+    .where(
+      and(
+        eq(researchRuns.ownerId, ownerId),
+        eq(researchRuns.runId, input.runId),
+      ),
+    );
+  const [brief] = await db
+    .select()
+    .from(researchBriefs)
+    .where(
+      and(
+        eq(researchBriefs.ownerId, ownerId),
+        eq(researchBriefs.runId, input.runId),
+      ),
+    );
+  if (!research || !brief)
+    return fail("not_found", "This run has no brief to save.");
+  const cited = await db
+    .select()
+    .from(researchCitations)
+    .where(
+      and(
+        eq(researchCitations.ownerId, ownerId),
+        eq(researchCitations.runId, input.runId),
+      ),
+    );
+  const capped = await capRefusal(db, ownerId, run.personaId);
+  if (capped) return capped;
+  const limited = await textRateRefusal(db, ownerId);
+  if (limited) return limited;
+  const saved = await putTextArtifact(db, ownerId, {
+    personaId: run.personaId,
+    type: "research_brief",
+    origin: "research_run",
+    title: clipTitle(research.question, "Research brief"),
+    runId: input.runId,
+    filename: "brief.md",
+    versionOrigin: "research_brief",
+    content: `# ${research.question.trim()}\n\n${brief.text}`,
+    citations: cited.map((citation) => ({
+      n: citation.n,
+      kind: "passage" as const,
+      sourceTitle: citation.sourceTitle,
+      sourceKind: "web",
+      sourceLink: citation.url,
+      location: citation.location,
+      passage: citation.passage,
+      contextBefore: citation.contextBefore.slice(0, 600),
+      contextAfter: citation.contextAfter.slice(0, 600),
+    })),
+  });
+  if (!saved.ok) {
+    if (saved.error.code === "conflict") {
+      const [again] = await db
+        .select()
+        .from(artifacts)
+        .where(
+          and(eq(artifacts.ownerId, ownerId), eq(artifacts.runId, input.runId)),
+        );
+      if (again)
+        return ok({
+          artifactId: again.id,
+          version: again.currentVersion,
+          alreadyLinked: true,
+        });
+    }
+    return saved.error.code === "not_found"
+      ? fail("not_found", "Research run not found")
+      : saved;
+  }
+  return ok({ ...saved.data, alreadyLinked: false });
+}
+
+/** Snapshot one assistant reply and the citations stored for it. */
+export async function saveReplyAsArtifact(
+  db: Db,
+  ownerId: string,
+  input: { personaId: string; messageId: string; title?: string },
+): Promise<ActionResult<{ artifactId: string; version: number }>> {
+  const persona = await getPersona(db, ownerId, input.personaId);
+  if (!persona) return fail("not_found", "Persona not found");
+  const [message] = await db
+    .select()
+    .from(messages)
+    .where(
+      and(eq(messages.ownerId, ownerId), eq(messages.id, input.messageId)),
+    );
+  if (!message || message.role !== "assistant")
+    return fail("not_found", "That reply isn't available.");
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.id, message.conversationId),
+      ),
+    );
+  if (!conversation || conversation.personaId !== input.personaId)
+    return fail("not_found", "That reply isn't available.");
+  const content = messageText(message.parts);
+  if (!content.trim())
+    return fail("invalid_input", "That reply has no text to save.");
+  const title = input.title == null ? null : titleOk(input.title);
+  if (input.title != null && !title)
+    return fail("invalid_input", "Title must be 1–200 characters.");
+  const cited = await db
+    .select()
+    .from(citations)
+    .where(
+      and(eq(citations.ownerId, ownerId), eq(citations.messageId, message.id)),
+    );
+  const capped = await capRefusal(db, ownerId, input.personaId);
+  if (capped) return capped;
+  const limited = await textRateRefusal(db, ownerId);
+  if (limited) return limited;
+  const saved = await putTextArtifact(db, ownerId, {
+    personaId: input.personaId,
+    type: "markdown",
+    origin: "chat",
+    title: title ?? clipTitle(content, "Reply"),
+    originRef: message.id,
+    filename: "reply.md",
+    versionOrigin: "owner_save",
+    content,
+    citations: cited.map((citation) => ({
+      n: citation.n,
+      kind: citation.kind,
+      sourceId: citation.sourceId,
+      sourceVersion: citation.sourceVersion,
+      toolCallId: citation.toolCallId,
+      sourceTitle: citation.sourceTitle,
+      sourceKind: citation.sourceKind,
+      location: citation.location,
+      passage: citation.passage,
+      contextBefore: (citation.contextBefore ?? "").slice(0, 600),
+      contextAfter: (citation.contextAfter ?? "").slice(0, 600),
+    })),
+  });
+  return saved.ok ? ok({ ...saved.data, version: 1 as const }) : saved;
 }

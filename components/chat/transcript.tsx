@@ -107,6 +107,7 @@ export function Transcript({
                   }
                   onCitation={onCitation}
                   onContext={onContext}
+                  canSaveToArtifacts
                 />
               ))
             )}

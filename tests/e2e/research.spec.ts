@@ -109,6 +109,17 @@ test("research: connect hint, consent, and a run from start to finish", async ({
   await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
   await noSeriousViolations(page, "finished research run");
 
+  // 011 US4: saving the brief is explicit, and a second click opens the same artifact.
+  await page.getByRole("button", { name: "Save to Artifacts" }).click();
+  const openArtifact = page.getByRole("button", { name: "Open in Artifacts" });
+  await expect(openArtifact).toBeVisible();
+  await openArtifact.click();
+  await expect(page).toHaveURL(/\/artifacts\/[0-9a-f-]{36}$/);
+  const artifactUrl = page.url();
+  await expect(page.locator("h1.text-2xl")).toHaveText(
+    "When was the lamp at Cape Wren relit?",
+  );
+
   // Reopening the run's address shows the same run (V5).
   await page.goto(runUrl);
   await expect(page.getByText("Complete", { exact: true })).toBeVisible();
@@ -151,6 +162,11 @@ test("research: connect hint, consent, and a run from start to finish", async ({
       name: "When was the lamp at Cape Wren relit?",
     }),
   ).toHaveCount(0);
+  // Deleting the run keeps the saved brief (011, 2026-11-21).
+  await page.goto(artifactUrl);
+  await expect(page.locator("h1.text-2xl")).toHaveText(
+    "When was the lamp at Cape Wren relit?",
+  );
 
   // V11 (T073): a source finder, granted for the run. The fake deep_research report names
   // two pages, a private address and an http: one; only the two pages are suggested.
