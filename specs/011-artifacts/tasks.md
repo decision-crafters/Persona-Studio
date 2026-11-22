@@ -42,10 +42,10 @@ description: "Tasks for 011 artifacts"
 
 **Purpose**: Shared types, pure utilities, and environment documentation with zero new npm dependencies.
 
-- [ ] T001 Copy `specs/011-artifacts/contracts/artifact-types.ts` to `lib/artifacts/types.ts` and verify imports against `lib/types.ts` (PR1)
-- [ ] T002 [P] Write `tests/unit/artifact-diff.test.ts` covering line additions, deletions, unchanged context lines, and max-size guard (`> 500 KB` / `> 10,000` lines returns `tooLargeToDiff: true`) (PR1)
-- [ ] T003 [P] Implement pure line-diff utility `computeLineDiff()` in `lib/artifacts/diff.ts` to pass `tests/unit/artifact-diff.test.ts` (PR1)
-- [ ] T004 [P] Add optional `ARTIFACT_MAX_PER_PERSONA` (`default 200`) documentation row to `.env.example` and `docs/deploy.md` (no new required secret) (PR1)
+- [x] T001 Copy `specs/011-artifacts/contracts/artifact-types.ts` to `lib/artifacts/types.ts` and verify imports against `lib/types.ts` (PR1)
+- [x] T002 [P] Write `tests/unit/artifact-diff.test.ts` covering line additions, deletions, unchanged context lines, and max-size guard (`> 500 KB` / `> 10,000` lines returns `tooLargeToDiff: true`) (PR1)
+- [x] T003 [P] Implement pure line-diff utility `computeLineDiff()` in `lib/artifacts/diff.ts` to pass `tests/unit/artifact-diff.test.ts` (PR1)
+- [x] T004 [P] Add optional `ARTIFACT_MAX_PER_PERSONA` (`default 200`) documentation row to `.env.example` and `docs/deploy.md` (no new required secret) (PR1)
 
 ---
 
@@ -55,22 +55,22 @@ description: "Tasks for 011 artifacts"
 
 ### Tests first
 
-- [ ] T005 [P] Write `tests/integration/artifacts-schema.test.ts` (PGlite) verifying every constraint from `specs/011-artifacts/data-model.md`:
+- [x] T005 [P] Write `tests/integration/artifacts-schema.test.ts` (PGlite) verifying every constraint from `specs/011-artifacts/data-model.md`:
   - `artifacts`: `title` CHECK `char_length(btrim(title)) between 1 and 200`, `current_version` CHECK `current_version >= 1`, `type` enum (`markdown`, `pdf`, `write_tool_file`, `research_brief`, `book_chapter`), `origin` enum (`chat`, `research_run`, `book_chapter`, `upload`, `owner_edit`, `skill_run`), unique `(owner_id, run_id)` when `run_id IS NOT NULL`, `persona_id` `ON DELETE CASCADE`, `run_id` `ON DELETE SET NULL`, reserved nullable `skill_run_id` / `skill_name` / `skill_version` with no FK, and CHECK `origin = 'skill_run' OR (skill_run_id IS NULL AND skill_name IS NULL AND skill_version IS NULL)`;
   - `artifact_versions`: `version` CHECK `version >= 1`, `origin` enum (`persona_proposal`, `owner_save`, `owner_upload`, `owner_edit`, `research_brief`, `book_chapter`, `write_tool`, `restore`), `filename` CHECK `char_length(filename) between 1 and 200`, `byte_size` CHECK `byte_size >= 0`, `sha256` "64-char hex", unique `(artifact_id, version)`;
   - `artifact_citations`: `n` unique per `(artifact_version_id, n)`, `kind` reuses `citation_kind` (`passage`, `tool_result`), `passage` NOT NULL, `context_before` / `context_after` CHECK `char_length(...) <= 600`, `source_id` and `tool_call_id` `ON DELETE SET NULL`;
   - `artifact_proposals`: `action` enum (`create`, `revise`), `status` enum (`proposed`, `approved`, `declined`), `summary` CHECK `summary is null or char_length(summary) <= 500`, CHECK `(action = 'create' AND target_artifact_id IS NULL AND base_version IS NULL) OR (action = 'revise' AND target_artifact_id IS NOT NULL AND base_version IS NOT NULL)`;
   - `artifact_notion_exports`: `origin` enum (`owner`, `persona_proposal`), `status` enum (`proposed`, `prepared`, `creating`, `created`, `failed`, `declined`), `created_page_url` nullable `https` only, CHECK `status <> 'created' OR (created_page_id IS NOT NULL AND created_page_url IS NOT NULL)`;
   - `rate_limit_counters_action` CHECK accepts `'artifact_upload'` (PR1)
-- [ ] T006 [P] Write `tests/integration/artifacts-scoping.test.ts` verifying every method in `lib/server/repos/artifacts.ts` takes `ownerId` first and rejects or hides records belonging to another owner or mismatched persona (AR6) (PR1)
+- [x] T006 [P] Write `tests/integration/artifacts-scoping.test.ts` verifying every method in `lib/server/repos/artifacts.ts` takes `ownerId` first and rejects or hides records belonging to another owner or mismatched persona (AR6) (PR1)
 
 ### Implementation
 
-- [ ] T007 Add the 7 enums (`artifact_type`, `artifact_origin` including reserved `skill_run`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`), the 5 tables (`artifacts` including `origin` and reserved nullable `skill_run_id` / `skill_name` / `skill_version` with no FK, `artifact_versions`, `artifact_citations`, `artifact_proposals`, `artifact_notion_exports`), and `'artifact_upload'` in `rate_limit_counters_action` CHECK to `lib/server/db/schema.ts` matching `specs/011-artifacts/data-model.md`. 011 insert paths MUST leave the reserved skill columns NULL (PR1)
-- [ ] T008 Generate `drizzle/00xx_artifacts.sql` at implementation time (numbered sequentially after the then-highest migration on `main`, currently `0018_room_runs.sql` pre-003) and verify PGlite migrate passes `tests/integration/artifacts-schema.test.ts` (PR1)
-- [ ] T009 [P] Add `'artifact_upload'` to `RateAction` in `lib/server/rate-limit.ts` (PR1)
-- [ ] T010 [P] Add `artifactVersionBlobPath`, `artifactProposalBlobPath`, and `artifactNotionExportBlobPath` helpers (using `safeName`) to `lib/server/blob.ts` (PR1)
-- [ ] T011 Implement owner-scoped repository functions in `lib/server/repos/artifacts.ts` (list with persona/type filters & cursor pagination, get artifact + version + citations, insert artifact + `v1`, append `vN+1` with `current_version` bump, claim proposal, prepare/claim Notion export, collect all Blob paths for artifact/persona delete) so `tests/integration/artifacts-scoping.test.ts` passes (PR1)
+- [x] T007 Add the 7 enums (`artifact_type`, `artifact_origin` including reserved `skill_run`, `artifact_version_origin`, `artifact_proposal_action`, `artifact_proposal_status`, `artifact_notion_origin`, `artifact_notion_status`), the 5 tables (`artifacts` including `origin` and reserved nullable `skill_run_id` / `skill_name` / `skill_version` with no FK, `artifact_versions`, `artifact_citations`, `artifact_proposals`, `artifact_notion_exports`), and `'artifact_upload'` in `rate_limit_counters_action` CHECK to `lib/server/db/schema.ts` matching `specs/011-artifacts/data-model.md`. 011 insert paths MUST leave the reserved skill columns NULL (PR1)
+- [x] T008 Generate `drizzle/00xx_artifacts.sql` at implementation time (numbered sequentially after the then-highest migration on `main`, currently `0018_room_runs.sql` pre-003) and verify PGlite migrate passes `tests/integration/artifacts-schema.test.ts` (PR1). Assigned `drizzle/0020_artifacts.sql` after main took `0019_room_schedules.sql`.
+- [x] T009 [P] Add `'artifact_upload'` to `RateAction` in `lib/server/rate-limit.ts` (PR1)
+- [x] T010 [P] Add `artifactVersionBlobPath`, `artifactProposalBlobPath`, and `artifactNotionExportBlobPath` helpers (using `safeName`) to `lib/server/blob.ts` (PR1)
+- [x] T011 Implement owner-scoped repository functions in `lib/server/repos/artifacts.ts` (list with persona/type filters & cursor pagination, get artifact + version + citations, insert artifact + `v1`, append `vN+1` with `current_version` bump, claim proposal, prepare/claim Notion export, collect all Blob paths for artifact/persona delete) so `tests/integration/artifacts-scoping.test.ts` passes (PR1)
 
 **Checkpoint**: Schema, migrations, Blob helpers, and owner-scoped repo pass all foundational tests.
 

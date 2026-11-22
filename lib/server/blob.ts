@@ -103,6 +103,29 @@ export function safeName(name: string): string {
   );
 }
 
+/** artifacts/{ownerId}/{artifactId}/v{version}-{safeName} (011). */
+export function artifactVersionBlobPath(
+  ownerId: string,
+  artifactId: string,
+  version: number,
+  filename: string,
+) {
+  return `artifacts/${ownerId}/${artifactId}/v${version}-${safeName(filename)}`;
+}
+
+/** artifact-proposals/{ownerId}/{proposalId}.txt (011). */
+export function artifactProposalBlobPath(ownerId: string, proposalId: string) {
+  return `artifact-proposals/${ownerId}/${proposalId}.txt`;
+}
+
+/** notion-exports/{ownerId}/{exportId}.md (011). */
+export function artifactNotionExportBlobPath(
+  ownerId: string,
+  exportId: string,
+) {
+  return `notion-exports/${ownerId}/${exportId}.md`;
+}
+
 /** knowledge/{ownerId}/{personaId}/{uuid}-{safeName} */
 export const UPLOAD_PATH =
   /^knowledge\/([^/]+)\/([^/]+)\/[0-9a-f-]{36}-[\w.\-]+$/;

@@ -856,7 +856,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check', 'research_run')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check', 'research_run', 'artifact_upload')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
@@ -1783,4 +1783,299 @@ export const sourceProposals = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("source_proposals_run_page_uq").on(t.runId, t.pageId)],
+);
+
+// --- 011 Artifacts (specs/011-artifacts/data-model.md) ---
+// `skill_run` and the skill_* columns are reserved for 013 (roadmap Q19). There is
+// no foreign key, and 011 insert paths leave them NULL.
+
+/** Citation list stored on an artifact proposal until the owner approves it. */
+export type ArtifactCitationSnapshot = {
+  n: string;
+  kind: "passage" | "tool_result";
+  sourceId?: string | null;
+  sourceVersion?: number | null;
+  toolCallId?: string | null;
+  sourceTitle: string;
+  sourceKind: string;
+  sourceLink?: string | null;
+  location?: string;
+  passage: string;
+  contextBefore?: string;
+  contextAfter?: string;
+};
+
+export const artifactType = pgEnum("artifact_type", [
+  "markdown",
+  "pdf",
+  "write_tool_file",
+  "research_brief",
+  "book_chapter",
+]);
+export const artifactOrigin = pgEnum("artifact_origin", [
+  "chat",
+  "research_run",
+  "book_chapter",
+  "upload",
+  "owner_edit",
+  "skill_run",
+]);
+export const artifactVersionOrigin = pgEnum("artifact_version_origin", [
+  "persona_proposal",
+  "owner_save",
+  "owner_upload",
+  "owner_edit",
+  "research_brief",
+  "book_chapter",
+  "write_tool",
+  "restore",
+]);
+export const artifactProposalAction = pgEnum("artifact_proposal_action", [
+  "create",
+  "revise",
+]);
+export const artifactProposalStatus = pgEnum("artifact_proposal_status", [
+  "proposed",
+  "approved",
+  "declined",
+]);
+export const artifactNotionOrigin = pgEnum("artifact_notion_origin", [
+  "owner",
+  "persona_proposal",
+]);
+export const artifactNotionStatus = pgEnum("artifact_notion_status", [
+  "proposed",
+  "prepared",
+  "creating",
+  "created",
+  "failed",
+  "declined",
+]);
+
+export const artifacts = pgTable(
+  "artifacts",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    type: artifactType("type").notNull(),
+    origin: artifactOrigin("origin").notNull(),
+    title: text("title").notNull(),
+    currentVersion: integer("current_version").notNull().default(1),
+    runId: text("run_id").references(() => runs.id, { onDelete: "set null" }),
+    originRef: text("origin_ref"),
+    /** Reserved for 013. No FK. NULL unless origin is skill_run. */
+    skillRunId: text("skill_run_id"),
+    skillName: text("skill_name"),
+    skillVersion: text("skill_version"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("artifacts_owner_updated_idx").on(t.ownerId, t.updatedAt.desc()),
+    index("artifacts_owner_persona_type_idx").on(
+      t.ownerId,
+      t.personaId,
+      t.type,
+      t.updatedAt.desc(),
+    ),
+    uniqueIndex("artifacts_run_uq")
+      .on(t.ownerId, t.runId)
+      .where(sql`${t.runId} is not null`),
+    check(
+      "artifacts_title",
+      sql`char_length(btrim(${t.title})) between 1 and 200`,
+    ),
+    check("artifacts_current_version", sql`${t.currentVersion} >= 1`),
+    check(
+      "artifacts_skill_name_len",
+      sql`${t.skillName} is null or char_length(btrim(${t.skillName})) between 1 and 200`,
+    ),
+    check(
+      "artifacts_skill_version_len",
+      sql`${t.skillVersion} is null or char_length(btrim(${t.skillVersion})) between 1 and 64`,
+    ),
+    check(
+      "artifacts_skill_origin",
+      sql`${t.origin} = 'skill_run' or (${t.skillRunId} is null and ${t.skillName} is null and ${t.skillVersion} is null)`,
+    ),
+  ],
+);
+
+export const artifactVersions = pgTable(
+  "artifact_versions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    artifactId: text("artifact_id")
+      .notNull()
+      .references(() => artifacts.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    origin: artifactVersionOrigin("origin").notNull(),
+    summary: text("summary"),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    blobPath: text("blob_path").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    sha256: text("sha256").notNull(),
+    model: text("model"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("artifact_versions_artifact_version_uq").on(
+      t.artifactId,
+      t.version,
+    ),
+    index("artifact_versions_owner_idx").on(t.ownerId, t.artifactId),
+    check("artifact_versions_version", sql`${t.version} >= 1`),
+    check(
+      "artifact_versions_filename",
+      sql`char_length(${t.filename}) between 1 and 200`,
+    ),
+    check("artifact_versions_byte_size", sql`${t.byteSize} >= 0`),
+    check("artifact_versions_sha256", sql`${t.sha256} ~ '^[0-9a-fA-F]{64}$'`),
+    check(
+      "artifact_versions_summary",
+      sql`${t.summary} is null or char_length(${t.summary}) <= 500`,
+    ),
+  ],
+);
+
+export const artifactCitations = pgTable(
+  "artifact_citations",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    artifactVersionId: text("artifact_version_id")
+      .notNull()
+      .references(() => artifactVersions.id, { onDelete: "cascade" }),
+    n: text("n").notNull(),
+    kind: citationKind("kind").notNull(),
+    sourceId: text("source_id").references(() => knowledgeSources.id, {
+      onDelete: "set null",
+    }),
+    sourceVersion: integer("source_version"),
+    toolCallId: text("tool_call_id").references(() => toolCalls.id, {
+      onDelete: "set null",
+    }),
+    sourceTitle: text("source_title").notNull(),
+    sourceKind: text("source_kind").notNull(),
+    sourceLink: text("source_link"),
+    location: text("location").notNull().default(""),
+    passage: text("passage").notNull(),
+    contextBefore: text("context_before").notNull().default(""),
+    contextAfter: text("context_after").notNull().default(""),
+  },
+  (t) => [
+    uniqueIndex("artifact_citations_version_n_uq").on(t.artifactVersionId, t.n),
+    index("artifact_citations_owner_idx").on(t.ownerId, t.artifactVersionId),
+    check(
+      "artifact_citations_context_len",
+      sql`char_length(${t.contextBefore}) <= 600 and char_length(${t.contextAfter}) <= 600`,
+    ),
+  ],
+);
+
+export const artifactProposals = pgTable(
+  "artifact_proposals",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: text("message_id").notNull(),
+    action: artifactProposalAction("action").notNull(),
+    targetArtifactId: text("target_artifact_id").references(
+      () => artifacts.id,
+      {
+        onDelete: "cascade",
+      },
+    ),
+    baseVersion: integer("base_version"),
+    type: artifactType("type").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    mimeType: text("mime_type").notNull(),
+    contentBlobPath: text("content_blob_path").notNull(),
+    contentHash: text("content_hash").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    citationsSnapshot: jsonb("citations_snapshot")
+      .$type<ArtifactCitationSnapshot[]>()
+      .notNull()
+      .default([]),
+    status: artifactProposalStatus("status").notNull().default("proposed"),
+    createdArtifactId: text("created_artifact_id").references(
+      () => artifacts.id,
+      { onDelete: "set null" },
+    ),
+    createdVersion: integer("created_version"),
+    decidedAt: ts("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("artifact_proposals_owner_idx").on(t.ownerId, t.personaId, t.status),
+    check(
+      "artifact_proposals_title",
+      sql`char_length(btrim(${t.title})) between 1 and 200`,
+    ),
+    check(
+      "artifact_proposals_summary",
+      sql`${t.summary} is null or char_length(${t.summary}) <= 500`,
+    ),
+    check(
+      "artifact_proposals_action_target",
+      sql`(${t.action} = 'create' and ${t.targetArtifactId} is null and ${t.baseVersion} is null)
+        or (${t.action} = 'revise' and ${t.targetArtifactId} is not null and ${t.baseVersion} is not null)`,
+    ),
+    check(
+      "artifact_proposals_decided",
+      sql`${t.status} = 'proposed' or ${t.decidedAt} is not null`,
+    ),
+  ],
+);
+
+export const artifactNotionExports = pgTable(
+  "artifact_notion_exports",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    personaId: personaId(),
+    artifactId: text("artifact_id").references(() => artifacts.id, {
+      onDelete: "set null",
+    }),
+    artifactVersion: integer("artifact_version"),
+    toolSourceId: text("tool_source_id").references(() => toolSources.id, {
+      onDelete: "set null",
+    }),
+    origin: artifactNotionOrigin("origin").notNull(),
+    originRef: text("origin_ref"),
+    title: text("title").notNull(),
+    parentId: text("parent_id"),
+    parentTitle: text("parent_title"),
+    contentBlobPath: text("content_blob_path").notNull(),
+    contentHash: text("content_hash").notNull(),
+    status: artifactNotionStatus("status").notNull(),
+    approvedAt: ts("approved_at"),
+    createdPageId: text("created_page_id"),
+    createdPageUrl: text("created_page_url"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("artifact_notion_exports_owner_idx").on(t.ownerId, t.personaId),
+    check(
+      "artifact_notion_exports_title",
+      sql`char_length(btrim(${t.title})) between 1 and 200`,
+    ),
+    check(
+      "artifact_notion_exports_page_url",
+      sql`${t.createdPageUrl} is null or ${t.createdPageUrl} like 'https://%'`,
+    ),
+    check(
+      "artifact_notion_exports_created",
+      sql`${t.status} <> 'created' or (${t.createdPageId} is not null and ${t.createdPageUrl} is not null)`,
+    ),
+  ],
 );
