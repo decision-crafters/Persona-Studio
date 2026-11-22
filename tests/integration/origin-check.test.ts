@@ -11,6 +11,8 @@ vi.mock("@/lib/server/require-owner", () => ({
 import { POST as chatPOST } from "@/app/api/chat/route";
 import { POST as uploadPOST } from "@/app/api/knowledge/upload/route";
 import { POST as uploadPathPOST } from "@/app/api/knowledge/upload/path/route";
+import { POST as artifactUploadPOST } from "@/app/api/artifacts/upload/route";
+import { POST as artifactUploadPathPOST } from "@/app/api/artifacts/upload/path/route";
 // The base config: the default export is wrapped by withWorkflow (007).
 import { nextConfig } from "@/next.config.mjs";
 
@@ -23,6 +25,8 @@ const routes = {
   "/api/chat": chatPOST,
   "/api/knowledge/upload": uploadPOST,
   "/api/knowledge/upload/path": uploadPathPOST,
+  "/api/artifacts/upload": artifactUploadPOST,
+  "/api/artifacts/upload/path": artifactUploadPathPOST,
 } as Record<string, (r: Request) => Promise<Response>>;
 
 function post(path: string, headers: Record<string, string>) {
