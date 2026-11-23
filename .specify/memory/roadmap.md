@@ -1,6 +1,40 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.27.1 → 1.28.0
+Bump rationale: MINOR. A new planned spec (014, recorded as specced with its spec
+dir) and Open Questions Q24–Q29, which the owner resolved the same day by
+confirming every recommended default. No status or decision change on existing
+entries.
+
+Changes this revision:
+  - Added spec 014 — Persona generator [status: specced] (owner, 2026-11-22): the
+    owner starts from a prompt, or pastes a prompt they already have; a preinstalled
+    Persona workshop room (002 and 003) with a builder and creative helpers
+    (spark, reality check, consistency; synthetic names) interviews in rounds until
+    members and the owner accept, with a round limit; the draft is shown on an
+    approval card and nothing is saved until the owner approves a valid draft
+    (parse succeeds, nothing listed as unsupported); approve creates a normal
+    private persona from the existing structured fields, with overflow into
+    knowledge files and no new instructions field; the generator prompt also works
+    standalone without the room. Spec dir specs/014-persona-generator/ (spec, plan,
+    research, data model, contracts, quickstart, tasks). Owner decisions
+    2026-11-22, confirming every recommended default: Q24 default 6 rounds (range
+    1–20, same as 003; the owner may change the limit for a given workshop); Q25
+    at the limit, show the draft with disagreements and let the owner approve a
+    valid one, decline, or start again; Q26 four synthetic seed personas
+    (Workshop Builder, Spark, Ground, Continuity) and a Persona workshop
+    template, seeded on first use, resettable; Q27 knowledge files on the same
+    card; Q28 create-only, version origin `generator`; Q29 workshop tools limited
+    to votes, `propose_persona`, and 003's `report_goal_met` unless the owner
+    later enables others.
+  - Open Questions Q24–Q29 added and resolved 2026-11-22 (owner), confirming
+    every recommended default, as recorded above.
+
+Specs affected: 014 (new); numbering note on the private-phase order paragraph
+Open questions added/resolved: Q24, Q25, Q26, Q27, Q28, Q29 added and resolved
+
+Previous revisions: 1.27.1 (2026-11-22). Before that:
 Version change: 1.27.0 → 1.27.1
 Bump rationale: PATCH. Wording/clarification only: 008 stays specced (plan and tasks
 are now written; implementation has not started, so this is not in-progress). No new
@@ -1090,8 +1124,12 @@ private copy, already decided under Q11); R12's remaining public-release checks 
 demand gate is met. **013 (owner, 2026-11-21):** Persona skills with sandboxed
 execution ~~is now planned; the number is assigned.~~ is now specced (2026-11-21,
 docs PR #168); the number remains assigned. It is not inserted into the
-private-phase order above. The next unused number stays unassigned until the owner
-approves another proposal (R15 still has no number), in approval order.
+private-phase order above. ~~The next unused number stays unassigned until the owner
+approves another proposal (R15 still has no number), in approval order.~~
+**014 (owner, 2026-11-22):** Persona generator is now specced; the number is
+assigned. It depends on 002 (verified). Implementation waits for 003. It is not inserted into the
+private-phase order above. The next unused number stays unassigned until the
+owner approves another proposal (R15 still has no number), in approval order.
 
 ### R0 — Foundation
 
@@ -2189,6 +2227,59 @@ approves another proposal (R15 still has no number), in approval order.
   names, behind an approval card, prepare/confirm at-most-once, with no token in the
   sandbox.
 
+### 014 — Persona generator [status: specced]
+
+- **Description:** The owner starts from a prompt describing a persona they want,
+  or pastes a prompt they already have. A preinstalled Persona workshop room
+  (built on 002 Rooms and 003 persona-to-persona runs) opens with a builder
+  persona plus creative helpers — one that sparks ideas, one that does a reality
+  check, and one that checks consistency. They interview the owner and each other
+  in rounds until every workshop member and the owner accept the draft, with a
+  round limit. The same builder and generator prompt also work in a one-to-one
+  chat, without the room.
+- **Outcome:** the draft appears on an approval card; nothing is saved until the
+  owner approves a valid draft. A draft is valid only when the existing persona
+  parse succeeds and lists nothing as unsupported. Approving creates a normal
+  private persona from the existing structured fields, with overflow into
+  knowledge files, and no new free-form instructions field.
+- **Scope (in):** starting a workshop from a prompt; preinstalled synthetic
+  workshop personas and room template; workshop runs that interview in rounds;
+  member votes to accept or request changes; a standalone builder chat; an
+  approval card the owner can edit, approve, or decline; create-on-approve of a
+  valid draft, including optional Markdown or plain-text knowledge files on the
+  same card; a `PERSONA_PROPOSALS_REVIEWED` gate that defaults to off; the
+  owner's Q14 review of the approval and save path; validity defined as a clean
+  parse with an empty unsupported list.
+- **Scope (out):** a new free-form instructions or system-prompt field; revising
+  or overwriting an existing persona in v1; a bulk importer or sync with an
+  external prompt library; avatar generation; creating memories as part of the
+  proposal; domain-specific or private workshop setups and private prompts
+  (C-13); changing 002's member limit, 003's run engine, or the published
+  persona-file limits; multi-user workshops (005); turning a room outcome accept
+  into a persona create.
+- **Depends on:** 002.
+- **Governed by:** C-02, C-03, C-11, C-13; constitution IV (the owner approves
+  every lasting change); Q14 for the approval and save path.
+- **Spec dir:** specs/014-persona-generator/
+- **Notes:** Added 2026-11-22 (owner). **Specced 2026-11-22:**
+  [spec](../../specs/014-persona-generator/spec.md) (spec, plan, research, data
+  model, contracts, quickstart, tasks). 5 stories (start a workshop from a prompt
+  P1, approve a valid draft P1, knowledge overflow on the same card P2, standalone
+  builder P2, recovery when contested or invalid P3), FR-001–FR-024, SC-001–SC-008,
+  42 tasks in PR1–PR5, Q14 on PR3 only. Owner decisions 2026-11-22,
+  confirming every recommended default: Q24 default 6 rounds (range 1–20, same as
+  003; the owner may change the limit for a given workshop); Q25 at the limit,
+  show the draft with disagreements and let the owner approve a valid one,
+  decline, or start again; Q26 four synthetic seed personas (Workshop Builder,
+  Spark, Ground, Continuity) and a Persona workshop template, seeded on first
+  use, resettable; Q27 knowledge files on the same card; Q28 create-only, version
+  origin `generator`; Q29 workshop tools limited to votes, `propose_persona`, and
+  003's `report_goal_met` unless the owner later enables others. The prerequisite
+  that 003 (room runs) be implemented on `main` is met; the workshop is a 003
+  run. 003 is recorded here as a sequencing prerequisite, not under Depends on,
+  so this entry is not flagged blocked while 003 is still short of verified.
+  Public examples and seed souls are synthetic only (C-13).
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -2315,6 +2406,57 @@ approves another proposal (R15 still has no number), in approval order.
   (c) leave as is and show "hit the reply limit" as the run's end reason. Raised
   2026-11-22 while building 003; awaiting owner.
 
+- ~~**Q24** — What is the default round limit for a persona workshop run (014)?
+  Recommended default (Openpersona, 2026-11-22): 6 rounds, in 003's existing
+  range of 1–20, and the owner may change the limit for a given workshop.
+  Awaiting owner.~~ **Resolved 2026-11-22 (owner):** 6 rounds, in 003's existing
+  range of 1–20, and the owner may change the limit for a given workshop.
+- ~~**Q25** — When a workshop hits its round limit without every member accepting
+  the draft (014), what happens? Recommended default (Openpersona, 2026-11-22):
+  the latest draft still appears on the approval card with the disagreements
+  listed; the owner may approve it if it is valid, decline it, or start another
+  workshop; nothing is saved unless they approve a valid draft. Awaiting owner.~~
+  **Resolved 2026-11-22 (owner):** the latest draft still appears on the approval
+  card with the disagreements listed; the owner may approve it if it is valid,
+  decline it, or start another workshop; nothing is saved unless they approve a
+  valid draft.
+- ~~**Q26** — What is preinstalled in the Persona workshop, and can the owner
+  change it (014)? Recommended default (Openpersona, 2026-11-22): four synthetic
+  system personas — Workshop Builder (facilitator), Workshop Spark (ideas),
+  Workshop Ground (reality check), and Workshop Continuity (consistency) — and a
+  "Persona workshop" room template, seeded on first use; the owner may edit them
+  or change membership within 002's 2–5 members; a reset action restores the
+  shipped souls and membership. Helper names are product copy; none is named
+  Quill. Awaiting owner.~~ **Resolved 2026-11-22 (owner):** four synthetic system
+  personas — Workshop Builder (facilitator), Workshop Spark (ideas), Workshop
+  Ground (reality check), and Workshop Continuity (consistency) — and a
+  "Persona workshop" room template, seeded on first use; the owner may edit them
+  or change membership within 002's 2–5 members; a reset action restores the
+  shipped souls and membership. Helper names are product copy; none is named
+  Quill.
+- ~~**Q27** — Are overflow knowledge files shown on the same approval card as the
+  persona fields (014)? Recommended default (Openpersona, 2026-11-22): yes; one
+  card shows the structured fields and any Markdown or plain-text knowledge
+  files; approving a valid draft creates the persona and attaches those files in
+  one action; declining saves nothing. Awaiting owner.~~ **Resolved 2026-11-22
+  (owner):** yes; one card shows the structured fields and any Markdown or
+  plain-text knowledge files; approving a valid draft creates the persona and
+  attaches those files in one action; declining saves nothing.
+- ~~**Q28** — Does the generator create only new personas, or can it also revise
+  an existing one (014)? Recommended default (Openpersona, 2026-11-22): v1 is
+  create-only; the new persona's first version uses origin `generator`. Revising
+  an existing persona from the generator is later. Awaiting owner.~~ **Resolved
+  2026-11-22 (owner):** v1 is create-only; the new persona's first version uses
+  origin `generator`. Revising an existing persona from the generator is later.
+- ~~**Q29** — Which tools may workshop members use in v1 (014)? Recommended
+  default (Openpersona, 2026-11-22): only `record_workshop_vote` and, for the
+  builder, `propose_persona` and 003's `report_goal_met`. Memory, Drive, Notion,
+  web, and other write tools stay off unless the owner later enables them on
+  those personas. Awaiting owner.~~ **Resolved 2026-11-22 (owner):** only
+  `record_workshop_vote` and, for the builder, `propose_persona` and 003's
+  `report_goal_met`. Memory, Drive, Notion, web, and other write tools stay off
+  unless the owner later enables them on those personas.
+
 ## Cross-Cutting Notes
 
 - Package manager is pnpm 12.3.4 (`packageManager` in package.json). An older global pnpm
@@ -2327,4 +2469,4 @@ approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.27.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
+**Version**: 1.28.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
