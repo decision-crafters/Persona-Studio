@@ -1,13 +1,11 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.26.3 → 1.27.0
+Version change: 1.27.1 → 1.28.0
 Bump rationale: MINOR. A new planned spec (014, recorded as specced with its spec
 dir) and Open Questions Q24–Q29, which the owner resolved the same day by
 confirming every recommended default. No status or decision change on existing
-entries. (Open PR #197 also proposes 1.27.0, for 003 implemented and Q23; if that
-PR merges first, this revision rebases to 1.27.0 → 1.28.0 and keeps Q24–Q29 as
-resolved.)
+entries.
 
 Changes this revision:
   - Added spec 014 — Persona generator [status: specced] (owner, 2026-11-22): the
@@ -31,11 +29,41 @@ Changes this revision:
     to votes, `propose_persona`, and 003's `report_goal_met` unless the owner
     later enables others.
   - Open Questions Q24–Q29 added and resolved 2026-11-22 (owner), confirming
-    every recommended default, as recorded above. Q23 is not added here; it is
-    the room-run reply-limit question on open PR #197.
+    every recommended default, as recorded above.
 
 Specs affected: 014 (new); numbering note on the private-phase order paragraph
 Open questions added/resolved: Q24, Q25, Q26, Q27, Q28, Q29 added and resolved
+
+Previous revisions: 1.27.1 (2026-11-22). Before that:
+Version change: 1.27.0 → 1.27.1
+Bump rationale: PATCH. Wording/clarification only: 008 stays specced (plan and tasks
+are now written; implementation has not started, so this is not in-progress). No new
+planned spec, constraint, or Open Question. Recommended implementation defaults
+(PQ1–PQ11) live in the 008 plan for review on the docs PR, not as roadmap questions.
+
+Changes this revision:
+  - 008 notes: plan, research, data model, contracts, quickstart, Q14 review
+    checklists, and 63 tasks in 7 PR slices are recorded; the 011 book_chapter hook
+    is noted as present on main since #186; 012 scheduled drafting is noted as out
+    of scope for v1. Status remains specced.
+
+Specs affected: 008 (notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.27.0 (2026-11-22). Before that:
+Version change: 1.26.3 → 1.27.0
+Bump rationale: MINOR. A new Open Question (Q23, the reply limit for room runs), with a
+status transition (003 specced → implemented). No new planned spec or constraint.
+
+Changes this revision:
+  - 003: specced → implemented (owner, 2026-11-22). All 39 tasks done across #163–#184;
+    Q14 reviews passed (#173, #175) and both gates are on; RN1–RN8 closed with removal
+    checks. Notes list the plan changes and the three quickstart steps left for a live
+    check (V6, V11, V12).
+  - Q23 added: whether a room run's turns count against the chat reply limit.
+
+Specs affected: 003 (status, Notes)
+Open questions added/resolved: Q23 added
 
 Previous revisions: 1.26.3 (2026-11-21). Before that:
 Version change: 1.26.2 → 1.26.3
@@ -1659,7 +1687,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### Later phases
 
-### 003 — Persona-to-persona runs [status: specced]
+### 003 — Persona-to-persona runs [status: implemented]
 
 - **Description:** Personas work through a task together without a turn from the user, on durable workflows.
 - **Outcome:** the owner gives a room a goal and the room's members work on it without the
@@ -1690,6 +1718,19 @@ owner approves another proposal (R15 still has no number), in approval order.
   goal-met tool only in the facilitator's closing slot), research R1–R9, data model,
   contracts, quickstart V1–V12, 39 tasks in PR1–PR6 (Q14 on PR3 and PR4), threat rows
   RN1–RN8 (renamed from RR; 007 owns RR1–RR12). Implementation waits for 007 PR2 (engine); 007 resumes next.
+  **Implemented 2026-11-22 (owner):** T001–T039 done across #163 (PR1), #169 (PR2a), #171
+  (PR2b), #173 (PR3, approval pause), #175 (PR4, typing pause, goal met, owner input),
+  #176 and #178 (PR5, room schedules), #179 (PR6a, run history), #181 (PR6b, edge cases;
+  turning Rooms off ends a run), #183 (Q14 gates on) and #184 (PR6c, threat rows RN1–RN8
+  closed with removal checks, docs, quickstart record). Q14 reviews passed with no
+  findings: #173 ([comment](https://github.com/decision-crafters/Persona-Studio/pull/173#issuecomment-7072741042))
+  and #175 ([comment](https://github.com/decision-crafters/Persona-Studio/pull/175#issuecomment-7072741256)).
+  Changes from the plan, recorded in tasks.md: no stream route (the panel polls); every
+  tool call in a run waits (pre-approval for runs isn't built); turns run one at a time;
+  room schedules repeat only and keep their run limits (migration 0019, three new run
+  reasons). The quickstart's V6 (typing, by hand), V11 (a real restart) and V12 (a
+  keyboard-only pass) each have a manual step left for a live check. A run's turns count
+  against the owner's chat reply limit (Q23).
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
@@ -1980,7 +2021,16 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Governed by:** C-01, C-02, C-04, C-09.
 - **Spec dir:** specs/008-book-writing/
 - **Notes:** US4 (several personas) depends on 002 rooms and 003. Nonfiction from research is P1, fiction with a story bible P2, co-writing P3.
-  Chapters are stored as artifacts (011, added 2026-11-07).
+  Chapters are stored as artifacts (011, added 2026-11-07). The 011 `book_chapter` hook
+  (`type` / `origin` / `origin_ref`, `createArtifactVersion`) is on `main` since 011 PR4
+  (#186). 011 is not added as a formal Depends-on entry until it is verified, so this
+  item does not show as blocked.
+  **Plan and tasks ready 2026-11-22:** [spec](../../specs/008-book-writing/spec.md) remains
+  Draft; added plan, research (R1–R11), data model, contracts, quickstart, reviews
+  checklists, and 63 tasks in 7 PR slices (PR3, PR5, and PR6 need a Q14 review).
+  Implementation defaults PQ1–PQ11 are listed in the plan as recommended defaults for
+  review, not as owner-ratified decisions. Scheduled chapter drafting (012) is out of
+  scope for v1 (PQ7).
 
 ### 011 — Artifacts [status: specced]
 
@@ -2224,11 +2274,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   Spark, Ground, Continuity) and a Persona workshop template, seeded on first
   use, resettable; Q27 knowledge files on the same card; Q28 create-only, version
   origin `generator`; Q29 workshop tools limited to votes, `propose_persona`, and
-  003's `report_goal_met` unless the owner later enables others. Implementation waits for 003 (room runs) to be implemented on `main`;
-  the workshop is a 003 run. 003 is recorded here as a sequencing
-  prerequisite, not under Depends on, so this entry is not flagged blocked
-  while 003 is still short of verified. Public examples and seed souls are
-  synthetic only (C-13).
+  003's `report_goal_met` unless the owner later enables others. The prerequisite
+  that 003 (room runs) be implemented on `main` is met; the workshop is a 003
+  run. 003 is recorded here as a sequencing prerequisite, not under Depends on,
+  so this entry is not flagged blocked while 003 is still short of verified.
+  Public examples and seed souls are synthetic only (C-13).
 
 ## Open Questions
 
@@ -2349,6 +2399,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   and returns output and files. A harness backend is deferred; if added later, its tool
   calls must surface as approval cards and use only the owner's scoped, revocable key,
   never a platform key placed in the sandbox.
+- **Q23** — Should a room run's turns count against the owner's chat reply limit (60 per
+  10 minutes)? Today they do (003), so a long run with a fast model can hit the limit,
+  have its turns refused and end as "failed". Options: (a) don't count run turns (the run's
+  own round and token limits already cap it); (b) give runs their own reply allowance;
+  (c) leave as is and show "hit the reply limit" as the run's end reason. Raised
+  2026-11-22 while building 003; awaiting owner.
 
 - ~~**Q24** — What is the default round limit for a persona workshop run (014)?
   Recommended default (Openpersona, 2026-11-22): 6 rounds, in 003's existing
@@ -2413,4 +2469,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.27.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
+**Version**: 1.28.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
