@@ -1,6 +1,21 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.28.0 → 1.28.1
+Bump rationale: PATCH. Wording clarifications on 003 from its debrief (#200); no status
+change, no new planned spec, constraint or Open Question.
+
+Changes this revision:
+  - 003 Scope (in): rounds are planned by the run (independent first, then in turn) with
+    the room's facilitator, not by the room's style setting (F1); the limits are rounds,
+    time and tokens, with no separate step limit (F2). Superseded words are struck through.
+  - 003 Notes: the debrief recorded; run pre-approvals (FR-009) aren't built (F3); F4 (the
+    manual quickstart steps) and F5 (Q23) await the owner.
+
+Specs affected: 003 (Scope (in), Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.28.0 (2026-11-22). Before that:
 Version change: 1.27.1 → 1.28.0
 Bump rationale: MINOR. A new planned spec (014, recorded as specced with its spec
 dir) and Open Questions Q24–Q29, which the owner resolved the same day by
@@ -1694,8 +1709,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   owner, round after round, within limits; the run survives restarts, pauses whole for any
   approval, and ends with an outcome draft (or HOLD) that the owner accepts, edits or
   discards in the room. A run can start on demand or from a schedule.
-- **Scope (in):** a room run with a goal; rounds driven by the room's style and facilitator;
-  per-run limits (rounds, steps, time, tokens) and a stop; durable, resumable execution on
+- **Scope (in):** a room run with a goal; ~~rounds driven by the room's style and
+  facilitator~~ rounds planned by the run (the first independent, later ones in turn), with
+  the room's facilitator opening and closing each; per-run limits (rounds, ~~steps,~~ time,
+  tokens) and a stop; durable, resumable execution on
   007's engine; the whole run pausing for an approval with a deadline in the Runs inbox;
   ending in 002's outcome draft (HOLD rules unchanged); starting from a 012 schedule
   (its reserved room column); run history in the room.
@@ -1730,7 +1747,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   room schedules repeat only and keep their run limits (migration 0019, three new run
   reasons). The quickstart's V6 (typing, by hand), V11 (a real restart) and V12 (a
   keyboard-only pass) each have a manual step left for a live check. A run's turns count
-  against the owner's chat reply limit (Q23).
+  against the owner's chat reply limit (Q23). **Debrief 2026-11-23**
+  ([report](../../specs/003-persona-runs/roadmap-reviews/debrief-2026-11-23T1212.md), #200):
+  proceed with updates, no must-address findings. F1 and F2 applied above (round planning;
+  three limits, no separate step limit). F3: pre-approving read-only tools for runs (FR-009)
+  isn't built, so every tool call in a run waits for the owner. F4 (the manual quickstart
+  steps) and F5 (Q23) await the owner.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
@@ -2469,4 +2491,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.28.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-22
+**Version**: 1.28.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-23
