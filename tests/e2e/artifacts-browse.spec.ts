@@ -82,6 +82,10 @@ test("browse artifacts and keep a removed citation", async ({
 
   await page.goto(adaEditor);
   await page.getByRole("button", { name: "Remove lighthouse.txt" }).click();
+  // Wait for the removal to finish: leaving the page at once can cancel the action.
+  await expect(
+    page.getByRole("button", { name: "Remove lighthouse.txt" }),
+  ).toHaveCount(0);
   await page.goto(url);
   await expect(page.getByText("Removed")).toBeVisible();
   await expect(page.locator("mark")).toContainText("lamp");
