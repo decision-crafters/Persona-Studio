@@ -141,7 +141,14 @@ export async function runRoomTurn(
         sequential,
         slots: round.speakers,
         k,
-        finished: slots.map(isFinished),
+        // A run takes its turns one at a time, so a slot it claimed with no stored reply
+        // is an attempt a restart cut off (#202): it counts as finished (failed) and
+        // doesn't hold up the rest of the round.
+        finished: slots.map(
+          (m, j) =>
+            isFinished(m) ||
+            (!!opts.runTurn && !m && round.claimed.includes(String(j))),
+        ),
       })
     )
       return turnError(409, "not_your_turn", "Wait for the earlier speakers");

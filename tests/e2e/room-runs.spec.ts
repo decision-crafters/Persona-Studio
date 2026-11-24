@@ -125,6 +125,14 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
     timeout: 30_000,
   });
   await expect(heading).toBeFocused();
+  // #203: each round of the stopped run is labelled once, with the run's round limit,
+  // even though the owner's message landed mid-run.
+  const labels = await transcript
+    .locator(".room-turn-label")
+    .filter({ hasText: "Room run: Plan the winter lamp hours" })
+    .allTextContents();
+  expect(new Set(labels).size).toBe(labels.length);
+  for (const label of labels) expect(label).toMatch(/· round \d+ of 3$/);
 
   // 003 US5: the room's run history, newest first, each run linked to its rounds and
   // its outcome draft.

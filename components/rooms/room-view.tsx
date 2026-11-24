@@ -34,6 +34,10 @@ import { RoomSettings } from "./room-settings";
 import { RunPanel } from "./run-panel";
 import { SchedulesPanel } from "@/components/schedules-panel";
 import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
+import {
+  firstOfRunRounds,
+  runRoundOf,
+} from "@/lib/server/rooms/runs/round-labels";
 
 /**
  * A room (002 US1, US2; FR-005–FR-013): the history, the running round's speakers, and
@@ -118,6 +122,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
   // Saved messages of the running round are shown in its speaker slots instead.
   const history = room.history.filter(
     (m) => !round || m.metadata?.roomRoundId !== round.id || m.role === "user",
+  );
+  // 003 US5 (#203): each run round is labelled once, at its first message.
+  const runLabelAt = firstOfRunRounds(
+    history.map((m) => m.metadata?.roomRoundId),
+    (id) => id in room.runRounds,
   );
   const initialFor = (slot: Slot) =>
     round
@@ -342,8 +351,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
           // 003 US5: the first message of a run's round is labelled, with an anchor.
           const roundId = m.metadata?.roomRoundId;
           const runRound = roundId ? room.runRounds[roundId] : undefined;
-          const firstOfRound =
-            !!runRound && history[i - 1]?.metadata?.roomRoundId !== roundId;
+          const firstOfRound = runLabelAt.has(i);
           const runOf = runRound
             ? room.runs.find((r) => r.id === runRound.runId)
             : undefined;
@@ -364,10 +372,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
                     <span id={`run-${runRound.runId}`} />
                   )}
                   Room run{runOf ? `: ${runOf.goal}` : ""} · round{" "}
-                  {runRound.position}
-                  {runOf
-                    ? ` of ${runOf.roundsDone || runOf.limits.rounds}`
-                    : ""}
+                  {runRoundOf(runRound.position, runOf?.limits.rounds)}
                 </p>
               )}
               {(turn === "open" || turn === "close") && (
