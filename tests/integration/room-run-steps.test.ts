@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { messages, roomRounds, rooms } from "@/lib/server/db/schema";
 import { getRoom, setFacilitator } from "@/lib/server/rooms/service";
 import { runRoomTurn } from "@/lib/server/rooms/turn";
-import { getRoomConversation } from "@/lib/server/repos/rooms";
+import { claimSlot, getRoomConversation } from "@/lib/server/repos/rooms";
 import { listMessages } from "@/lib/server/repos/conversations";
 import { getRoomRun } from "@/lib/server/repos/room-runs";
 import { startRun } from "@/lib/server/rooms/runs/service";
@@ -223,6 +223,28 @@ describe("room run steps", () => {
     });
     expect(ping.ok && ping.data.typingUntil).toBeNull();
     expect((await waitWhileTyping(runId)).until).toBeNull();
+    await endRun(runId, "stopped");
+  });
+
+  it("a turn cut off by a restart is retried as failed, not run twice (#202)", async () => {
+    const runId = await newRun(1);
+    await beginRoomRun(runId);
+    const round = await beginRunRound(runId, 1);
+    // The killed process claimed slot 0 and died before its reply was stored.
+    expect(await claimSlot(ctx.db, ctx.ownerId, round.roundId, "0")).toBe(true);
+    expect(await memberTurn(runId, round.roundId, 0)).toEqual({
+      status: "failed",
+    });
+    expect(await replies(round.roundId)).toHaveLength(0);
+    // The rest of the round still runs.
+    expect((await memberTurn(runId, round.roundId, 1)).status).toBe("done");
+    for (let k = 2; k < round.slots.length; k++)
+      expect((await memberTurn(runId, round.roundId, k)).status).toBe("done");
+    expect(await replies(round.roundId)).toHaveLength(round.slots.length - 1);
+    // The round still finishes, and one lost turn doesn't fail the run.
+    expect(await finishRunRound(runId, round.roundId, 1)).toEqual({
+      allFailed: false,
+    });
     await endRun(runId, "stopped");
   });
 
