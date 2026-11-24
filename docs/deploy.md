@@ -177,6 +177,12 @@ needed:
 The engine adds its own routes under `/.well-known/workflow/` (outside the sign-in
 redirect).
 
+**Restarts.** `instrumentation.ts` starts the engine when the server boots. Off Vercel, that
+is what resumes runs a restart interrupted: the Local World and the Postgres World re-queue
+active runs only when started, and a member turn cut off mid-reply counts as failed rather
+than running twice. Run one server process per Local World data directory; with the Postgres
+World and several processes, set `WORKFLOW_POSTGRES_JOB_LOCK_STALE_SECONDS`.
+
 **Self-hosting: block the flow route first.** Off Vercel, the engine's
 `POST /.well-known/workflow/v1/flow` route has **no authentication**: anyone who can reach
 it can forge or replay a run's steps. The engine delivers to it over loopback, so:

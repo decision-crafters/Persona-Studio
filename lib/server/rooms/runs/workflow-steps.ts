@@ -27,8 +27,10 @@ export async function memberTurnDurable(
   return (await import("./steps")).memberTurn(runId, roundId, slot, approvals);
 }
 // A turn runs once: a retry after a crash must not start the turn again (it finds the
-// stored reply, or counts a claimed slot as failed).
-memberTurnDurable.maxRetries = 0;
+// stored reply, or counts a claimed slot as failed). One retry is needed for that: a step
+// interrupted by a restart counts its lost attempt, so with no retries left the recovered
+// step would fail the whole run instead of reaching memberTurn (#202).
+memberTurnDurable.maxRetries = 1;
 
 export async function finishRunRoundDurable(
   runId: string,
