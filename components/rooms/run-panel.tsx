@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,10 @@ export function RunPanel({
   const [error, setError] = useState<string | null>(null);
   const [older, setOlder] = useState<RoomRunDTO[]>([]);
   const [noMore, setNoMore] = useState(runs.length < 20);
+  // #205: Start and Stop replace the button that had focus, so focus moves to the panel's
+  // heading instead of falling to the page (WCAG 2.4.3).
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const started = useRef(false);
   const past = [...runs, ...older].filter((r) => r.status === "ended");
 
   async function showOlder() {
@@ -105,6 +109,7 @@ export function RunPanel({
     try {
       const r = await startRoomRun({ roomId, goal: goal.trim(), limits });
       if (!r.ok) return setError(r.error.message);
+      started.current = true;
       setOpen(false);
       setGoal("");
       router.refresh();
@@ -117,6 +122,8 @@ export function RunPanel({
 
   async function stop() {
     if (!run) return;
+    // Stop is disabled while it works and removed once the run ends.
+    headingRef.current?.focus();
     setBusy(true);
     setError(null);
     try {
@@ -130,7 +137,12 @@ export function RunPanel({
 
   return (
     <section className="editor-surface" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">
+      <h2
+        id={`${id}-title`}
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-lg font-semibold text-foreground"
+      >
         Room run
       </h2>
       {active && run ? (
@@ -272,7 +284,15 @@ export function RunPanel({
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent
+          finalFocus={() => {
+            // After a run starts, the trigger is gone: focus the panel instead. Escape
+            // and Cancel return to Start a run as before.
+            if (!started.current) return true;
+            started.current = false;
+            return headingRef.current;
+          }}
+        >
           <DialogTitle>Start a run</DialogTitle>
           <DialogDescription>
             The room works on this goal without you, round after round, until a
