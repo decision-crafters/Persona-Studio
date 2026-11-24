@@ -102,6 +102,9 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await again.getByLabel("Rounds (1–20)").fill("3");
   await again.getByRole("button", { name: "Start the run" }).click();
   await expect(again).toBeHidden();
+  // #205: the Start button is gone, so focus goes to the run panel, not the page.
+  const heading = panel.getByRole("heading", { name: "Room run" });
+  await expect(heading).toBeFocused();
   await expect(
     panel.getByText("Anything you write in the room joins their next turns."),
   ).toBeVisible();
@@ -121,6 +124,7 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   ).toBeVisible({
     timeout: 30_000,
   });
+  await expect(heading).toBeFocused();
 
   // 003 US5: the room's run history, newest first, each run linked to its rounds and
   // its outcome draft.
