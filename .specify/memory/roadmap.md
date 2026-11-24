@@ -1,6 +1,27 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.28.1 → 1.29.0
+Bump rationale: MINOR. A new planned spec (015, design polish) and a new Open Question
+(Q30, adopting DESIGN.md), from triaging the open GitHub issues on 2026-11-24 with the
+Bug Triage Workflow extension (spec-kit-core, installed with the owner's approval). No
+status change.
+
+Changes this revision:
+  - 003 Notes: the manual checks (V6, V11, V12; F4) ran 2026-11-24 and found #202 (a run
+    stays stuck after a restart; V11 fails), #203 (round label total) and #205 (focus
+    after Start/Stop). Verified waits on fixing them and re-running V6, V11 and V12.
+    Assessments are in .specify/bugs/.
+  - 002 Notes: #204, outcome drafts fail silently on providers whose JSON mode needs
+    "json" in the prompt (affects 002 drafts and 003 run drafts).
+  - Added 015 — Design polish [status: planned]: GitHub issues #187–#196 from the
+    2026-11-22 design review.
+  - Q30 added: adopt DESIGN.md as the design-system source of truth (#195)?
+
+Specs affected: 002 (Notes), 003 (Notes), 015 (new)
+Open questions added/resolved: Q30 added
+
+Previous revisions: 1.28.1 (2026-11-23). Before that:
 Version change: 1.28.0 → 1.28.1
 Bump rationale: PATCH. Wording clarifications on 003 from its debrief (#200); no status
 change, no new planned spec, constraint or Open Question.
@@ -1698,7 +1719,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   review of #119 is the owner's recorded comment on #119
   ([comment](https://github.com/decision-crafters/Persona-Studio/pull/119#issuecomment-7016565808),
   2026-11-19); 51/51 tasks, no diagnostics. Optional follow-up: a short room pass with a
-  live model (the quickstart ran on the automated suites).
+  live model (the quickstart ran on the automated suites). **Bug 2026-11-24:**
+  [#204](https://github.com/decision-crafters/Persona-Studio/issues/204), outcome drafts
+  fail silently on OpenAI-compatible providers whose JSON mode needs "json" in the
+  prompt; the failure isn't logged or shown (assessment:
+  `.specify/bugs/outcome-draft-json-mode/`). It also affects 003 run drafts.
 
 ### Later phases
 
@@ -1752,7 +1777,16 @@ owner approves another proposal (R15 still has no number), in approval order.
   proceed with updates, no must-address findings. F1 and F2 applied above (round planning;
   three limits, no separate step limit). F3: pre-approving read-only tools for runs (FR-009)
   isn't built, so every tool call in a run waits for the owner. F4 (the manual quickstart
-  steps) and F5 (Q23) await the owner.
+  steps) and F5 (Q23) await the owner. **Manual checks 2026-11-24 (F4):** V6, V11 and V12
+  ran by hand on `main` d617f72 and found
+  [#202](https://github.com/decision-crafters/Persona-Studio/issues/202) (V11 fails: a run
+  stays stuck after a server restart, because nothing starts the workflow World at boot
+  and the member-turn step has no retry left), [#203](https://github.com/decision-crafters/Persona-Studio/issues/203)
+  (the round label shows the rounds done as the total during a run, and repeats after an
+  owner message) and [#205](https://github.com/decision-crafters/Persona-Studio/issues/205)
+  (keyboard focus falls to the page after Start and Stop). Assessments are in
+  `.specify/bugs/` (Bug Triage Workflow). Verified waits on fixing all three, #202 first,
+  and re-running V6, V11 and V12.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
@@ -2302,6 +2336,35 @@ owner approves another proposal (R15 still has no number), in approval order.
   so this entry is not flagged blocked while 003 is still short of verified.
   Public examples and seed souls are synthetic only (C-13).
 
+### Design
+
+### 015 — Design polish [status: planned]
+
+- **Description:** Fix what the 2026-11-22 design review found on the public pages and
+  in the studio, against one written design reference.
+- **Outcome:** a visitor can see what the product does and sign in without dead ends;
+  studio lists, cards and navigation look consistent and use one accent and one creation
+  path; internal ids, model ids and token counts aren't shown to the owner unless asked
+  for; the fixes follow a written set of design tokens.
+- **Scope (in):** public pages: the open-source links ([#187](https://github.com/decision-crafters/Persona-Studio/issues/187)),
+  showing the product ([#188](https://github.com/decision-crafters/Persona-Studio/issues/188)),
+  the sign-in page ([#189](https://github.com/decision-crafters/Persona-Studio/issues/189));
+  studio: the Rooms list card ([#190](https://github.com/decision-crafters/Persona-Studio/issues/190)),
+  persona library cards ([#191](https://github.com/decision-crafters/Persona-Studio/issues/191)),
+  creation buttons and accent colours ([#192](https://github.com/decision-crafters/Persona-Studio/issues/192)),
+  raw identifiers ([#193](https://github.com/decision-crafters/Persona-Studio/issues/193)),
+  navigation, tabs, breadcrumbs and empty states ([#194](https://github.com/decision-crafters/Persona-Studio/issues/194));
+  a design reference ([#195](https://github.com/decision-crafters/Persona-Studio/issues/195), Q30)
+  and a code audit against it ([#196](https://github.com/decision-crafters/Persona-Studio/issues/196)).
+- **Scope (out):** a new visual identity (this keeps the current look); per-persona
+  theming changes beyond the tokens; new features.
+- **Depends on:** none.
+- **Governed by:** C-13 (any screenshot or demo uses synthetic personas only); the
+  accessibility rules in AGENTS.md (4.5:1 contrast, no serious or critical axe violations).
+- **Notes:** Added 2026-11-24 from triaging the open issues. The bugs (#187, #189, #190,
+  #191) are small and can go first as their own PRs, before a spec; the enhancements wait
+  for Q30. Not yet specced.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -2427,6 +2490,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   own round and token limits already cap it); (b) give runs their own reply allowance;
   (c) leave as is and show "hit the reply limit" as the run's end reason. Raised
   2026-11-22 while building 003; awaiting owner.
+- **Q30** — Should Persona Studio adopt a `DESIGN.md` (the google-labs-code design.md spec)
+  as its design-system source of truth (#195), written from the current live values
+  before the 015 fixes? Options: (a) yes, write it first and fix against it; (b) fix the
+  015 bugs now and decide on DESIGN.md later; (c) no, keep tokens in `app/globals.css`
+  only. Raised 2026-11-24 from the issue triage; awaiting owner.
 
 - ~~**Q24** — What is the default round limit for a persona workshop run (014)?
   Recommended default (Openpersona, 2026-11-22): 6 rounds, in 003's existing
@@ -2491,4 +2559,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.28.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-23
+**Version**: 1.29.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-24
