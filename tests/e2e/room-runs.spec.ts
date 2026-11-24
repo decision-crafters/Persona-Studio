@@ -94,12 +94,13 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   await noSeriousViolations(page, "room after the run");
 
   // 003 US3 (FR-011): during a run, the owner's message joins the room without starting
-  // an owner round; then Stop ends the run. Three rounds at most: every turn counts
-  // against the owner's reply limit, which later specs share (one database).
+  // an owner round; then Stop ends the run. The limit is high so the run is still going
+  // when the owner's message lands (three rounds on the mock model could finish first);
+  // Stop ends it after a few rounds, well inside the e2e reply limit (300).
   await panel.getByRole("button", { name: "Start a run" }).click();
   const again = page.getByRole("dialog", { name: "Start a run" });
   await again.getByLabel("Goal").fill("Plan the winter lamp hours");
-  await again.getByLabel("Rounds (1–20)").fill("3");
+  await again.getByLabel("Rounds (1–20)").fill("20");
   await again.getByRole("button", { name: "Start the run" }).click();
   await expect(again).toBeHidden();
   // #205: the Start button is gone, so focus goes to the run panel, not the page.
@@ -132,7 +133,7 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
     .filter({ hasText: "Room run: Plan the winter lamp hours" })
     .allTextContents();
   expect(new Set(labels).size).toBe(labels.length);
-  for (const label of labels) expect(label).toMatch(/· round \d+ of 3$/);
+  for (const label of labels) expect(label).toMatch(/· round \d+ of 20$/);
 
   // 003 US5: the room's run history, newest first, each run linked to its rounds and
   // its outcome draft.
