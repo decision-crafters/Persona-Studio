@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
 import { seedUser } from "./helpers";
 import { MockLanguageModelV4 } from "ai/test";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   knowledgeSources,
   memoryItems,
@@ -318,5 +318,55 @@ describe("room outcomes", () => {
     expect(!discard.ok && discard.error.code).toBe("not_found");
     expect((await listOutcomes(ctx.db, intruder, ctx.roomId)).draft).toBeNull();
     await discardOutcome(ctx.db, ctx.ownerId, { outcomeId: d.data.outcomeId });
+  });
+
+  it('drafts on a provider whose JSON mode needs "json" in the messages (#204)', async () => {
+    // Some OpenAI-compatible providers refuse JSON mode unless a message says "json".
+    const strict = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "strict-json",
+      doGenerate: async (options) => {
+        const prompt = JSON.stringify(options.prompt);
+        if (!/json/i.test(prompt))
+          throw new Error(
+            "'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'",
+          );
+        return {
+          content: [{ type: "text", text: JSON.stringify(agreed(prompt)) }],
+          finishReason: { unified: "stop", raw: "stop" },
+          usage,
+          warnings: [],
+        };
+      },
+    });
+    const r = await draftOutcome(deps(strict), {
+      roomId: ctx.roomId,
+      drafterPersonaId: id("Keeper"),
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it("logs a failed draft, without the room's content (#204)", async () => {
+    const broken = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "broken",
+      doGenerate: async () => {
+        throw new Error("provider unavailable");
+      },
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const r = await draftOutcome(deps(broken), {
+        roomId: ctx.roomId,
+        drafterPersonaId: id("Keeper"),
+      });
+      expect(!r.ok && r.error.code).toBe("internal");
+      expect(logged).toHaveBeenCalledOnce();
+      const line = String(logged.mock.calls[0]?.[0]);
+      expect(line).toContain("[room-outcome] Error: provider unavailable");
+      expect(line).not.toContain("lamp");
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

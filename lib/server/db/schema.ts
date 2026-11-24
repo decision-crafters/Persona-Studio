@@ -1557,6 +1557,10 @@ export const roomRuns = pgTable(
       onDelete: "set null",
     }),
     endReason: roomRunEndReason("end_reason"),
+    /** #204: the run ended with a draft due, and drafting failed. */
+    outcomeDraftFailed: boolean("outcome_draft_failed")
+      .notNull()
+      .default(false),
     endedAt: ts("ended_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

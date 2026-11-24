@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   knowledgeSources,
   memoryItems,
@@ -15,7 +15,7 @@ import { getRoomConversation } from "@/lib/server/repos/rooms";
 import { listMessages } from "@/lib/server/repos/conversations";
 import { getRoomRun } from "@/lib/server/repos/room-runs";
 import { draftOutcome } from "@/lib/server/rooms/outcomes";
-import { startRun } from "@/lib/server/rooms/runs/service";
+import { startRun, toRoomRunDTO } from "@/lib/server/rooms/runs/service";
 import { nextStep } from "@/lib/server/rooms/runs/plan";
 import {
   beginRoomRun,
@@ -26,6 +26,7 @@ import {
   loadRunState,
   memberTurn,
 } from "@/lib/server/rooms/runs/steps";
+import { setFacilitator } from "@/lib/server/rooms/service";
 import { setupRoom } from "./rooms-helpers";
 
 /**
@@ -207,5 +208,31 @@ describe("room run edge cases", () => {
     expect(
       JSON.stringify(await listMessages(ctx.db, ctx.ownerId, c!.id)),
     ).toContain("data-memory-proposal");
+  });
+
+  it("a run whose outcome draft fails says so, and the failure is logged (#204)", async () => {
+    const failing = await setupRoom(["Breaker MOCK_FAIL_DRAFT", "Keeper"]);
+    await setFacilitator(failing.db, failing.ownerId, {
+      roomId: failing.roomId,
+      personaId: failing.personas["Breaker MOCK_FAIL_DRAFT"],
+    });
+    const runId = await newRun(failing, "Agree on a lamp schedule", 1);
+    await runRound(runId, 1);
+    await endRun(runId, "round_limit");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await draftRunOutcome(runId)).toEqual({ outcomeId: null });
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining("[room-outcome]"),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+    const row = await getRoomRun(failing.db, failing.ownerId, runId);
+    expect(toRoomRunDTO(row!)).toMatchObject({
+      endReason: "round_limit",
+      outcomeId: null,
+      outcomeDraftFailed: true,
+    });
   });
 });

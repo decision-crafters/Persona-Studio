@@ -8,6 +8,7 @@ import { roomOutcomes, type RoomPosition } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
 import { attr, fence } from "../ai/instructions";
 import { listMessages } from "../repos/conversations";
+import { logError } from "../log";
 import { getPersona } from "../repos/personas";
 import {
   getRoomConversation,
@@ -162,6 +163,8 @@ export async function draftOutcome(
     "Summarize what the room concluded, give each member's position (by member id), say",
     "whether the members agree, disagree, or it is unclear, rate your confidence, and list",
     "the ids of the replies your summary draws on. Don't invent a consensus.",
+    // #204: some providers' JSON mode refuses a request whose messages never say "json".
+    "Reply with a single JSON object that matches the requested schema.",
   ].join("\n");
 
   let output: z.infer<typeof draftSchema>;
@@ -172,7 +175,9 @@ export async function draftOutcome(
       prompt,
       output: Output.object({ schema: draftSchema }),
     }));
-  } catch {
+  } catch (error) {
+    // #204: logged (redacted, no room content), so a failing provider is visible.
+    logError("room-outcome", error, { roomId: room.id });
     return fail(
       "internal",
       "The drafter couldn't produce an outcome. Try again.",
