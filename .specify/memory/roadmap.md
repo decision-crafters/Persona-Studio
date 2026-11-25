@@ -2445,13 +2445,15 @@ owner approves another proposal (R15 still has no number), in approval order.
   studio page and as a command, so the default and persona models are chosen on evidence.
 - **Outcome:** the owner compares models on cited answers, honest refusals, planted
   instructions, multi-step tool use, null optional fields, approval stops and structured
-  drafts, keeps the results over time, and sets the default from them; CI can check that
-  the default still passes the core checks.
+  drafts, keeps the results over time, and sets the default from them; a hand-started
+  command can check that the default still passes the core checks.
 - **Scope (in):** eight checks in three groups (core grounding, tools, structured
-  output), synthetic content and side-effect-free test tools only; a Models page (select
-  models, call estimate, a per-run budget, stored runs with changes marked, delete, Make
-  default with a warning on failed core checks); a command that writes a Markdown report
-  and exits non-zero on a failed core check.
+  output), synthetic content and side-effect-free test tools only; a Settings → Models
+  section (one model per run, about 10 calls with a hard cap of 15, running in the
+  background; a comparison from each model's latest run; changes marked; delete; Make
+  default with a warning on failed core checks); its own allowance, not the chat limit; a
+  command, started by hand only, that writes a Markdown report and exits non-zero on a
+  failed core check. Clarified 2026-11-25 (5 questions).
 - **Scope (out):** a mini room run check (later); judging writing quality; switching the
   default automatically; cost in money; public results.
 - **Depends on:** 001, 009 (security).

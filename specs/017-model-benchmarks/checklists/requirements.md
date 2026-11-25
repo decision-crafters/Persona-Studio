@@ -36,7 +36,9 @@
   - the suite runs both as a page and as a command;
   - the checks cover core grounding, tools and structured output;
   - no mini room run for now.
-- Defaults to confirm in `/speckit-clarify`:
-  - a call budget of 40 per run;
-  - which checks are core;
-  - where the page sits (Settings → Models).
+- Clarified on 2026-11-25 (5 questions):
+  - runs continue in the background;
+  - benchmarks have their own allowance, not the chat limit;
+  - one model per run (about 10 calls, hard cap 15), compared across stored runs;
+  - the page sits in Settings → Models;
+  - CI runs are manual only.
