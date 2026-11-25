@@ -39,6 +39,9 @@ const READ_TOOLS = [
 ];
 
 async function noSeriousViolations(page: Page, where: string) {
+  // Let refreshes and streams finish first: Next.js streams page metadata, and axe once
+  // caught a page mid-refresh with no <title> (document-title, CI on #209, #210, #215).
+  await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/Persona Studio/);
   const r = await new AxeBuilder({ page }).analyze();
   const bad = r.violations

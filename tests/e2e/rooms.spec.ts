@@ -11,6 +11,9 @@ test.describe.configure({ mode: "serial" });
 
 /** `scope`: a selector to check only that part, e.g. an open modal dialog. */
 async function noSeriousViolations(page: Page, where: string, scope?: string) {
+  // Let refreshes and streams finish first: Next.js streams page metadata, and axe once
+  // caught a page mid-refresh with no <title> (document-title, CI on #209, #210, #215).
+  await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/Persona Studio/);
   await expect
     .poll(
