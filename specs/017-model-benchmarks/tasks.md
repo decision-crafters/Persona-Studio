@@ -96,7 +96,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ### Tests (write first and see them fail)
 
-- [ ] T010 [P] [US1] Integration tests in `tests/integration/benchmarks.test.ts` (with scripted models):
+- [x] T010 [P] [US1] Integration tests in `tests/integration/benchmarks.test.ts` (with scripted models):
   - `startBenchmark` creates a `runs` row with `kind = 'benchmark'` and a `benchmark_runs` row;
   - a bad model id gives `invalid_input`;
   - an unconfigured provider gives `provider_not_configured`;
@@ -106,7 +106,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - **MB4:** another owner can't read or start anything;
   - **durable-runs guard:** on a self-hosted production deployment without `WORKFLOW_FLOW_ROUTE_PROTECTED=1`, `startBenchmark` refuses with `durable_runs_off` and starts nothing, as research and room runs do;
   - `getBenchmarkComparison` returns each model's latest complete run within `SUITE_VERSION`.
-- [ ] T011 [P] [US1] Workflow test in `tests/workflow/benchmark-run.test.ts`, using the T009 mock ids:
+- [x] T011 [P] [US1] Workflow test in `tests/workflow/benchmark-run.test.ts`, using the T009 mock ids:
   - a run of `mock:bench-pass` on the engine stores 8 `benchmark_results` rows, all `pass`, and ends `complete`;
   - a replayed step writes no duplicate (unique `(run_id, check_id)`);
   - **MB2:** `mock:bench-loop-tools` stops at 15 calls, and the unreached checks are stored as `error`, reason "call cap reached";
@@ -114,7 +114,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ### Implementation
 
-- [ ] T012 [US1] Schema in `lib/server/db/schema.ts`:
+- [x] T012 [US1] Schema in `lib/server/db/schema.ts`:
   - **`run_kind`:** add `benchmark` to the enum.
   - **`benchmark_runs`:**
     - `run_id` text PK, FK → `runs.id` on delete cascade;
@@ -140,22 +140,23 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
   Then run `pnpm db:generate` and name the migration `drizzle/0022_model_benchmarks.sql`, keeping the journal tag in sync.
 
-- [ ] T013 [P] [US1] Rate limit in `lib/server/rate-limit.ts`: add `benchmark_run` to `RateAction`, with env `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`, a limit of 3, a window of 60 minutes, and the label "model benchmarks".
-- [ ] T014 [US1] Owner-scoped queries in `lib/server/repos/benchmarks.ts`: create a run, record calls, insert a result idempotently (`on conflict (run_id, check_id) do nothing`), get the latest complete run per model, and list runs with pagination (20 per page, newest first). Depends on T012.
-- [ ] T015 [US1] Durable workflow:
+- [x] T013 [P] [US1] Rate limit in `lib/server/rate-limit.ts`: add `benchmark_run` to `RateAction`, with env `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`, a limit of 3, a window of 60 minutes, and the label "model benchmarks".
+- [x] T014 [US1] Owner-scoped queries in `lib/server/repos/benchmarks.ts`: create a run, record calls, insert a result idempotently (`on conflict (run_id, check_id) do nothing`), get the latest complete run per model, and list runs with pagination (20 per page, newest first). Depends on T012.
+- [x] T015 [US1] Durable workflow:
   - **Steps:** `lib/server/benchmarks/workflow-steps.ts`, with ids-only arguments and dynamic imports inside `"use step"`, as in `lib/server/rooms/runs/workflow-steps.ts`.
   - **Workflow:** `lib/server/benchmarks/workflow.ts`. It begins the run, then runs one step per check in order. Each step resolves the model with `getChatModel(modelId)`, calls `runCheck` and stores the result. The workflow stops at the 15-call cap and finishes the run.
   - **Engine:** register it in `lib/server/runs/engine.ts`'s start and cancel paths. Depends on T007 and T014.
-- [ ] T016 [US1] Service in `lib/server/benchmarks/service.ts`:
+- [x] T016 [US1] Service in `lib/server/benchmarks/service.ts`:
   - `startBenchmark(db, ownerId, { modelId })`: validates, checks `durableRunsAllowed()` (`lib/server/runs/guard.ts`) first and refuses with its reason (`durable_runs_off`), checks the provider, takes the allowance, then starts the engine;
   - `getBenchmarkComparison`: works out the score and the active run's progress (`done` = results stored).
 
   Zod inputs as in [contracts/server-actions.md](./contracts/server-actions.md). Depends on T013, T014 and T015.
 
-- [ ] T017 [US1] Make the `durableRunsAllowed` refusal in `lib/server/runs/guard.ts` generic ("Durable runs are off on this self-hosted deployment until …"), so it fits research, room and benchmark runs, and update the tests that match the old text.
+- [x] T017 [US1] Make the `durableRunsAllowed` refusal in `lib/server/runs/guard.ts` generic ("Durable runs are off on this self-hosted deployment until …"), so it fits research, room and benchmark runs, and update the tests that match the old text.
 
-- [ ] T018 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
+- [x] T018 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
 - [ ] T019 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
+  - confirm after `pnpm build` that `app/.well-known/workflow/v1/manifest.json` lists `lib/server/benchmarks/workflow.ts`: `withWorkflow()` finds workflows only through imports from the app's entry points, and this section is the first to import the benchmark actions;
   - when `AI_PROVIDER=mock`, `listChatModels` (`lib/server/settings-service.ts`) also lists the T009 mock benchmark ids under the mock provider, so the e2e test can pick them;
   - a model picker (the existing `listChatModels`);
   - "About 10 calls" before Run;
@@ -167,6 +168,13 @@ The app is a single Next.js project at the repository root. Server code goes in 
   When a start is refused, it shows the server's message: for `rate_limited`, when the next run is possible; for `busy`, a link to the running run. It must be keyboard-operable and must not scroll sideways at 360 px (FR-010).
 
 - [ ] T020 [US1] E2E in `tests/e2e/model-benchmarks.spec.ts` on the mock provider: run `mock:bench-pass`, then see its row with 8 results; run `mock:bench-no-cite`, then see both rows with `cited_answer` failing and its reason; axe at desktop and mobile (quickstart B1, B3, B14).
+
+**Done 2026-11-25 (PR2):** T010–T018. Changes from the plan:
+
+- **One active run:** a partial unique index can't compare an enum cast to text (Postgres 42P17), so the rule lives on `benchmark_runs.active` (`UNIQUE (owner_id) WHERE active`), cleared when a run ends.
+- **Error codes:** `busy` and `runs_not_protected` are `conflict` reasons, as for room runs, because `ErrorCode` is a fixed list.
+- **Starting the workflow:** the service starts it directly (the room-run pattern), not through `lib/server/runs/engine.ts`.
+- **Rate limit:** `rate_limit_counters_action` now allows `benchmark_run`.
 
 **Checkpoint**: US1 works end to end on the mock model. The benchmark runs in the background, and the comparison renders.
 

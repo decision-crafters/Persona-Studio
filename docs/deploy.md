@@ -190,7 +190,7 @@ it can forge or replay a run's steps. The engine delivers to it over loopback, s
 1. Block external requests to `/.well-known/workflow/v1/flow` at your reverse proxy,
    ingress or firewall. Loopback delivery never passes through that layer.
 2. Then set `WORKFLOW_FLOW_ROUTE_PROTECTED=1`. Until you do, a self-hosted production
-   deployment refuses to start research runs and room runs, and says why.
+   deployment refuses to start research runs, room runs and model benchmark runs, and says why.
 
 Self-hosted run state (step inputs and results) is stored **unencrypted** in your
 database; it never includes model keys or tool credentials (they stay in the steps), but

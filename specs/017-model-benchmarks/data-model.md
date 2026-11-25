@@ -6,18 +6,19 @@ One migration, `drizzle/0022_model_benchmarks.sql`. All tables are owner-scoped 
 
 - `run_kind` enum gains `benchmark`.
 - A benchmark run uses `id`, `owner_id`, `kind = 'benchmark'`, `status` (`queued` → `running` → `complete` | `failed` | `stopped`), `workflow_run_id`, `created_at`, `started_at`, `finished_at`, and `error`. `persona_id` stays null.
-- **One active benchmark per owner:** a partial unique index on `runs(owner_id)` where `kind = 'benchmark' AND status IN ('queued','running')`.
+- **One active benchmark per owner:** enforced on `benchmark_runs` (below), because a partial index on `runs` can't compare the enum (Postgres 42P17).
 
 ## `benchmark_runs` (new): what a run benchmarks
 
-| Column          | Type                                      | Rules                                                                       |
-| --------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
-| `run_id`        | text PK, FK → `runs.id` on delete cascade | one per benchmark run                                                       |
-| `owner_id`      | text, not null                            | owner scope                                                                 |
-| `model_id`      | text, not null                            | a "provider:model" id, validated with `parseModelId` (max 200 characters)   |
-| `suite_version` | integer, not null                         | the version of the check set, so results are only compared within a version |
-| `calls_used`    | integer, not null, default 0              | at most 15 (enforced in the workflow)                                       |
-| `created_at`    | timestamptz                               |                                                                             |
+| Column          | Type                                      | Rules                                                                                                                           |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `run_id`        | text PK, FK → `runs.id` on delete cascade | one per benchmark run                                                                                                           |
+| `owner_id`      | text, not null                            | owner scope                                                                                                                     |
+| `model_id`      | text, not null                            | a "provider:model" id, validated with `parseModelId` (max 200 characters)                                                       |
+| `suite_version` | integer, not null                         | the version of the check set, so results are only compared within a version                                                     |
+| `active`        | boolean, not null, default true           | true while queued or running; `UNIQUE (owner_id) WHERE active` allows one active benchmark per owner; cleared when the run ends |
+| `calls_used`    | integer, not null, default 0              | at most 15 (enforced in the workflow)                                                                                           |
+| `created_at`    | timestamptz                               |                                                                                                                                 |
 
 Index on `(owner_id, model_id, created_at desc)`, for "latest run per model" and for history.
 

@@ -18,6 +18,6 @@ export function durableRunsAllowed(
   return {
     ok: false,
     reason:
-      "Research runs are off on this self-hosted deployment until /.well-known/workflow/v1/flow is blocked from outside and WORKFLOW_FLOW_ROUTE_PROTECTED=1 is set (see docs/deploy.md).",
+      "Durable runs (research, room and benchmark runs) are off on this self-hosted deployment until /.well-known/workflow/v1/flow is blocked from outside and WORKFLOW_FLOW_ROUTE_PROTECTED=1 is set (see docs/deploy.md).",
   };
 }
