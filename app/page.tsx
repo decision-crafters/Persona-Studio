@@ -8,9 +8,9 @@ import {
 } from "@/components/landing-page";
 
 export const metadata: Metadata = {
-  title: "Persona Studio — Grounded conversations, open source",
+  title: "Persona Studio — Grounded conversations",
   description:
-    "Chat with AI personas grounded in their own documents and web pages. Check source passages, approve persona changes, and self-host on Vercel with Ollama Cloud. MIT licensed.",
+    "Chat with AI personas grounded in their own documents and web pages. Check source passages, approve persona changes, and self-host on Vercel with Ollama Cloud.",
 };
 
 export default function LandingPage() {
