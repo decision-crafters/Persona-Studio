@@ -17,7 +17,6 @@ One migration, `drizzle/0022_model_benchmarks.sql`. All tables are owner-scoped 
 | `model_id`      | text, not null                            | a "provider:model" id, validated with `parseModelId` (max 200 characters)   |
 | `suite_version` | integer, not null                         | the version of the check set, so results are only compared within a version |
 | `calls_used`    | integer, not null, default 0              | at most 15 (enforced in the workflow)                                       |
-| `started_by`    | enum `page` \| `command`                  | the command doesn't write here today (R8); kept for later                   |
 | `created_at`    | timestamptz                               |                                                                             |
 
 Index on `(owner_id, model_id, created_at desc)`, for "latest run per model" and for history.

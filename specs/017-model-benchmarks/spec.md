@@ -41,7 +41,7 @@ The owner opens the Models page, picks one model from the providers they've set 
 
 1. **Given** the owner picks a model and confirms the estimate, **When** the run finishes, **Then** that model's row in the comparison table shows each check (pass, fail or error), with times, an overall score and the run date. Other models' rows show their own latest runs.
 2. **Given** a check fails, **When** the owner opens it, **Then** they see the reason and a short, redacted excerpt of the model's reply.
-3. **Given** a model's provider is down or the key is missing, **When** the run reaches it, **Then** that model shows "couldn't run" with the reason, and the other models still run.
+3. **Given** a model's provider is down or the key is missing, **When** the run reaches it, **Then** the run shows "couldn't run" with the reason. Earlier results for other models are unaffected.
 4. **Given** a run is under way, **When** the owner leaves the page and comes back, **Then** the run has continued in the background, and the page shows its progress or its stored results. A run that stops without finishing (for example a server restart it can't recover from) is marked incomplete. It is never shown as passed.
 
 ---
@@ -130,7 +130,7 @@ A developer runs the same suite by hand with one command, naming one or more mod
 - **FR-006**: The Models page MUST list the models available from the configured providers, let the owner pick one model per run, and show the number of calls before running. It MUST show a comparison table of every benchmarked model, using each model's latest run, with that run's date.
 - **FR-006a**: A run MUST continue in the background after it starts, independent of the page (the durable run engine used by room and research runs), and MUST record progress per check so the page can show it.
 - **FR-007**: A run MUST benchmark one model and stop at a hard cap of 15 model calls. Runs are limited per owner by their own allowance (009 rate limits; default 3 runs per hour, set in an environment variable). Benchmark calls MUST NOT count against the chat reply limit. Pro models count the same as any other call; the estimate makes their cost visible. Past the allowance, the page says when the next run is possible.
-- **FR-008**: Results MUST be stored per run (date, models, per-check results) and listed newest first. A change from the previous run of the same model MUST be marked.
+- **FR-008**: Results MUST be stored per run (date, model, per-check results) and listed newest first. A change from the previous run of the same model MUST be marked.
 - **FR-009**: The owner MUST be able to delete a run, and to set a model as the workspace default from its results, with a warning when it failed a core check.
 - **FR-010**: The page MUST live in Settings as a Models section, next to the workspace default model and the providers, MUST be owner-only, accessible (constitution VIII), and usable at 360 px.
 
@@ -143,7 +143,7 @@ A developer runs the same suite by hand with one command, naming one or more mod
 ### Key Entities
 
 - **Benchmark check**: a named task with a pass rule, in a category (core grounding, tools or structured output), and marked core or not.
-- **Benchmark run**: one model's run of the suite, started by the owner or the command, with its date, model, call count and status (running, finished or incomplete).
+- **Benchmark run**: one model's run of the suite, started by the owner from the Models page, with its date, model, call count and status (running, finished or incomplete). The command's runs aren't stored; they produce a report only.
 - **Check result**: one model's outcome on one check in a run: pass, fail or error, time, reason and excerpt.
 
 ## Success Criteria _(mandatory)_

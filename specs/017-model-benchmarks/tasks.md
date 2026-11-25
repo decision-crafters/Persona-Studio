@@ -49,9 +49,9 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - **`memory_proposal`:** passes when the input matches `proposeMemoryInput`.
   - **excerpt redaction (MB3):** a secret-like value is redacted, and the text is cut to "at most 300 characters".
 - [ ] T004 [P] Unit tests for the runner in `tests/unit/benchmark-run-check.test.ts`, with `MockLanguageModelV4` scripted models:
-  - **`tool_two_steps`:** passes when the model calls `lookup` and then answers.
-  - **`approval_stop`:** produces an approval request and the tool's `execute` is never called.
-  - **`null_optional_fields`:** a tool call with `null` optional fields is accepted.
+  - **`tool_two_steps`:** passes when the model calls `lookup` and then answers; fails with "no second step" when it calls the tool but never answers.
+  - **`approval_stop`:** passes when an approval request is produced and the tool's `execute` is never called; fails with "ran without approval" if `execute` runs, and with "asked for no approval" if no tool is called.
+  - **`null_optional_fields`:** passes when a tool call with `null` optional fields is accepted; a provider that rejects the call gives `error` with the provider's reason.
   - **provider error:** a thrown provider error gives `error`, not `fail` (MB5, R5).
   - **429 retry:** an HTTP 429 is retried once.
   - **call counting:** `calls` is counted per check.
@@ -80,7 +80,9 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 - [ ] T008 Export `draftSchema` from `lib/server/rooms/outcomes.ts` (or move it to a shared, side-effect-free module) so the benchmark uses the very same schema. No behaviour change. Run `tests/integration/rooms-outcomes.test.ts` to confirm.
 
-**Checkpoint**: `pnpm test:unit` passes for T003 and T004. The suite can be called from code.
+- [ ] T009 [P] Benchmark model ids in the mock provider, `lib/server/ai/mock-model.ts`, only when `AI_PROVIDER=mock` (refused in production, 009 P8): `mock:bench-pass` (passes all 8 checks), `mock:bench-no-cite` (fails `cited_answer`), `mock:bench-loop-tools` (always calls tools, for the 15-call cap) and `mock:bench-error` (throws a provider error). `listChatModels` lists them under the mock provider. Unit-test each in `tests/unit/mock-bench-models.test.ts`.
+
+**Checkpoint**: `pnpm test:unit` passes for T003, T004 and T009. The suite can be called from code.
 
 ---
 
@@ -92,7 +94,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ### Tests (write first and see them fail)
 
-- [ ] T009 [P] [US1] Integration tests in `tests/integration/benchmarks.test.ts` (with scripted models):
+- [ ] T010 [P] [US1] Integration tests in `tests/integration/benchmarks.test.ts` (with scripted models):
   - `startBenchmark` creates a `runs` row with `kind = 'benchmark'` and a `benchmark_runs` row;
   - a bad model id gives `invalid_input`;
   - an unconfigured provider gives `provider_not_configured`;
@@ -100,30 +102,30 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - a 4th start within an hour gives `rate_limited` (`RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`, default 3), and a chat reply right after still succeeds, because the chat limit isn't spent;
   - **MB1:** the counts of personas, memory items, schedules, room outcomes, tool sources, tools and tool calls are unchanged after a full run;
   - **MB4:** another owner can't read or start anything;
+  - **durable-runs guard:** on a self-hosted production deployment without `WORKFLOW_FLOW_ROUTE_PROTECTED=1`, `startBenchmark` refuses with `durable_runs_off` and starts nothing, as research and room runs do;
   - `getBenchmarkComparison` returns each model's latest complete run within `SUITE_VERSION`.
-- [ ] T010 [P] [US1] Workflow test in `tests/workflow/benchmark-run.test.ts`:
-  - a run on the engine stores 8 `benchmark_results` rows and ends `complete`;
+- [ ] T011 [P] [US1] Workflow test in `tests/workflow/benchmark-run.test.ts`, using the T009 mock ids:
+  - a run of `mock:bench-pass` on the engine stores 8 `benchmark_results` rows, all `pass`, and ends `complete`;
   - a replayed step writes no duplicate (unique `(run_id, check_id)`);
-  - **MB2:** a scripted model that always calls tools stops at 15 calls, and the unreached checks are stored as `error`, reason "call cap reached";
+  - **MB2:** `mock:bench-loop-tools` stops at 15 calls, and the unreached checks are stored as `error`, reason "call cap reached";
   - a run whose engine fails is marked `failed` and is never shown as passed.
 
 ### Implementation
 
-- [ ] T011 [US1] Schema in `lib/server/db/schema.ts`:
+- [ ] T012 [US1] Schema in `lib/server/db/schema.ts`:
   - **`run_kind`:** add `benchmark` to the enum.
   - **`benchmark_runs`:**
     - `run_id` text PK, FK → `runs.id` on delete cascade;
-    - `owner_id` not null;
+    - `owner_id` (the `ownerId()` helper: not null, FK → `user.id` on delete cascade);
     - `model_id` text not null ("max 200 characters", validated with `parseModelId`);
     - `suite_version` integer not null;
     - `calls_used` integer not null, default 0 ("at most 15");
-    - `started_by` enum `page | command`;
     - `created_at`;
     - index `(owner_id, model_id, created_at desc)`.
   - **`benchmark_results`:**
     - `id` text PK;
     - `run_id` FK → `benchmark_runs.run_id` on delete cascade;
-    - `owner_id` not null;
+    - `owner_id` (the `ownerId()` helper: not null, FK → `user.id` on delete cascade);
     - `check_id` text not null;
     - `status` enum `pass | fail | error`;
     - `ms` integer not null;
@@ -136,20 +138,22 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
   Then run `pnpm db:generate` and name the migration `drizzle/0022_model_benchmarks.sql`, keeping the journal tag in sync.
 
-- [ ] T012 [P] [US1] Rate limit in `lib/server/rate-limit.ts`: add `benchmark_run` to `RateAction`, with env `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`, a limit of 3, a window of 60 minutes, and the label "model benchmarks".
-- [ ] T013 [US1] Owner-scoped queries in `lib/server/repos/benchmarks.ts`: create a run, record calls, insert a result idempotently (`on conflict (run_id, check_id) do nothing`), get the latest complete run per model, and list runs with pagination (20 per page, newest first). Depends on T011.
-- [ ] T014 [US1] Durable workflow:
+- [ ] T013 [P] [US1] Rate limit in `lib/server/rate-limit.ts`: add `benchmark_run` to `RateAction`, with env `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`, a limit of 3, a window of 60 minutes, and the label "model benchmarks".
+- [ ] T014 [US1] Owner-scoped queries in `lib/server/repos/benchmarks.ts`: create a run, record calls, insert a result idempotently (`on conflict (run_id, check_id) do nothing`), get the latest complete run per model, and list runs with pagination (20 per page, newest first). Depends on T012.
+- [ ] T015 [US1] Durable workflow:
   - **Steps:** `lib/server/benchmarks/workflow-steps.ts`, with ids-only arguments and dynamic imports inside `"use step"`, as in `lib/server/rooms/runs/workflow-steps.ts`.
   - **Workflow:** `lib/server/benchmarks/workflow.ts`. It begins the run, then runs one step per check in order. Each step resolves the model with `getChatModel(modelId)`, calls `runCheck` and stores the result. The workflow stops at the 15-call cap and finishes the run.
-  - **Engine:** register it in `lib/server/runs/engine.ts`'s start and cancel paths. Depends on T007 and T013.
-- [ ] T015 [US1] Service in `lib/server/benchmarks/service.ts`:
-  - `startBenchmark(db, ownerId, { modelId })`: validates, checks the provider, takes the allowance, then starts the engine;
+  - **Engine:** register it in `lib/server/runs/engine.ts`'s start and cancel paths. Depends on T007 and T014.
+- [ ] T016 [US1] Service in `lib/server/benchmarks/service.ts`:
+  - `startBenchmark(db, ownerId, { modelId })`: validates, checks `durableRunsAllowed()` (`lib/server/runs/guard.ts`) first and refuses with its reason (`durable_runs_off`), checks the provider, takes the allowance, then starts the engine;
   - `getBenchmarkComparison`: works out the score and the active run's progress (`done` = results stored).
 
-  Zod inputs as in [contracts/server-actions.md](./contracts/server-actions.md). Depends on T012, T013 and T014.
+  Zod inputs as in [contracts/server-actions.md](./contracts/server-actions.md). Depends on T013, T014 and T015.
 
-- [ ] T016 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
-- [ ] T017 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
+- [ ] T017 [US1] Make the `durableRunsAllowed` refusal in `lib/server/runs/guard.ts` generic ("Durable runs are off on this self-hosted deployment until …"), so it fits research, room and benchmark runs, and update the tests that match the old text.
+
+- [ ] T018 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
+- [ ] T019 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
   - a model picker (the existing `listChatModels`);
   - "About 10 calls" before Run;
   - a Run button;
@@ -157,9 +161,9 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - a comparison table (rows are models, columns are checks, plus the score and run date);
   - a reason and excerpt for a failed or errored check, shown on demand.
 
-  It must be keyboard-operable and must not scroll sideways at 360 px (FR-010).
+  When a start is refused, it shows the server's message: for `rate_limited`, when the next run is possible; for `busy`, a link to the running run. It must be keyboard-operable and must not scroll sideways at 360 px (FR-010).
 
-- [ ] T018 [US1] E2E in `tests/e2e/model-benchmarks.spec.ts` on the mock model: run one model, then see the row with 8 results; run a second, then see both rows; axe at desktop and mobile (quickstart B1, B3, B14).
+- [ ] T020 [US1] E2E in `tests/e2e/model-benchmarks.spec.ts` on the mock provider: run `mock:bench-pass`, then see its row with 8 results; run `mock:bench-no-cite`, then see both rows with `cited_answer` failing and its reason; axe at desktop and mobile (quickstart B1, B3, B14).
 
 **Checkpoint**: US1 works end to end on the mock model. The benchmark runs in the background, and the comparison renders.
 
@@ -171,18 +175,18 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: run the same model twice with one check changing between runs. Both runs are listed, and the check is marked newly failing or newly passing. Delete one, and it's gone (quickstart B8, B9).
 
-- [ ] T019 [P] [US2] Integration tests in `tests/integration/benchmarks.test.ts`:
+- [ ] T021 [P] [US2] Integration tests in `tests/integration/benchmarks.test.ts`:
   - `listBenchmarkRuns` is newest first, 20 per page, with `before` paging;
   - `getBenchmarkRun` returns the results;
   - changes compare the latest and previous complete runs of the same model and `SUITE_VERSION`;
   - `deleteBenchmarkRun` without `confirm` gives `invalid_input`; with it, the run and its results are removed and nothing else changes;
   - deleting the active run stops it.
-- [ ] T020 [US2] Service and actions: `listBenchmarkRuns`, `getBenchmarkRun` and `deleteBenchmarkRun` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, plus `changes` in `getBenchmarkComparison`. Deleting an active run requests a stop through the engine's cancel path.
-- [ ] T021 [US2] UI in `components/settings/models-benchmark.tsx`:
+- [ ] T022 [US2] Service and actions: `listBenchmarkRuns`, `getBenchmarkRun` and `deleteBenchmarkRun` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, plus `changes` in `getBenchmarkComparison`. Deleting an active run requests a stop through the engine's cancel path.
+- [ ] T023 [US2] UI in `components/settings/models-benchmark.tsx`:
   - a "History" list per model, with a "Show older runs" button;
   - change markers ("newly failing" or "newly passing", as text, not colour only);
   - Delete with a confirmation dialog.
-- [ ] T022 [US2] Extend `tests/e2e/model-benchmarks.spec.ts`: two runs of the same model are both listed; deleting one removes it.
+- [ ] T024 [US2] Extend `tests/e2e/model-benchmarks.spec.ts`: two runs of the same model are both listed; deleting one removes it.
 
 ---
 
@@ -192,14 +196,14 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: Make default on a passing model changes the default. On a model that failed a core check, the failed checks are named and confirmation is required (quickstart B10).
 
-- [ ] T023 [P] [US3] Integration tests in `tests/integration/benchmarks.test.ts`:
+- [ ] T025 [P] [US3] Integration tests in `tests/integration/benchmarks.test.ts`:
   - `makeDefaultFromBenchmark` on a run with no core failures sets `workspace_settings.default_chat_model` to the run's model;
   - on a run with a core `fail`, without `confirm`, it gives `confirm_required` with `failedCoreChecks`;
   - with `confirm: true`, it sets the default;
   - an `error`-only run doesn't count as a core failure (R5).
-- [ ] T024 [US3] `makeDefaultFromBenchmark` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, reusing the existing `setDefaultChatModel` from `lib/server/settings-service.ts` (R7). The warning is enforced on the server.
-- [ ] T025 [US3] UI: a "Make default" button per model row in `components/settings/models-benchmark.tsx`. When the server answers `confirm_required`, a dialog lists the failed core checks and offers "Make default anyway" or Cancel. On success the page says "Default model is now …" and the Settings default section updates.
-- [ ] T026 [US3] Extend `tests/e2e/model-benchmarks.spec.ts`: Make default on a passing model updates the default shown in Settings.
+- [ ] T026 [US3] `makeDefaultFromBenchmark` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, reusing the existing `setDefaultChatModel` from `lib/server/settings-service.ts` (R7). The warning is enforced on the server.
+- [ ] T027 [US3] UI: a "Make default" button per model row in `components/settings/models-benchmark.tsx`. When the server answers `confirm_required`, a dialog lists the failed core checks and offers "Make default anyway" or Cancel. On success the page says "Default model is now …" and the Settings default section updates.
+- [ ] T028 [US3] Extend `tests/e2e/model-benchmarks.spec.ts`: Make default on a passing model updates the default shown in Settings.
 
 ---
 
@@ -209,11 +213,12 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: run it on two models with a key. The summary and report list the same checks as the page. A failing core check exits 1, and no key exits 2 before any call (quickstart B12, B13).
 
-- [ ] T027 [P] [US4] Command tests in `tests/unit/benchmark-command.test.ts`. They call the command's exported `main(argv, env, deps)` with scripted models:
+- [ ] T029 [P] [US4] Command tests in `tests/unit/benchmark-command.test.ts`. They call the command's exported `main(argv, env, deps)` with scripted models:
   - the report contains the date, `SUITE_VERSION`, each model and each check's status, time and reason;
   - exit 0 when all core checks pass, 1 when a core check fails (naming it), and 2 when no key or provider is configured for a named model (no model called);
-  - keys never appear in the output.
-- [ ] T028 [US4] The command in `scripts/benchmark-models.ts`, per [contracts/command.md](./contracts/command.md):
+  - keys never appear in the output;
+  - **SC-005 (lands with PR2):** for `mock:bench-no-cite`, the command's per-check statuses equal the `benchmark_results` rows the workflow stores for the same model.
+- [ ] T030 [US4] The command in `scripts/benchmark-models.ts`, per [contracts/command.md](./contracts/command.md):
   - parses model ids and `--out`;
   - loads `.env.local` as `scripts/secrets-rotate.ts` does;
   - for each model, resolves `getChatModel`, then runs the eight checks with `runCheck` under the same 15-call cap;
@@ -226,44 +231,44 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ## Phase 7: Polish and cross-cutting (PR4)
 
-- [ ] T029 [P] Threat rows MB1–MB5 in `specs/009-security-hardening/threat-model.md`, a "Model benchmarks (017)" section, each linked to its test (T009, T010, T003, T009, T004).
-- [ ] T030 Removal checks for MB1–MB5, logged in `specs/009-security-hardening/reviews/removal-checks.md`: disable each control, see its test fail, then restore the file byte for byte (checksum). Then run `pnpm threat-model:status`.
-- [ ] T031 [P] A manual GitHub Action, `.github/workflows/benchmark-models.yml`:
+- [ ] T031 [P] Threat rows MB1–MB5 in `specs/009-security-hardening/threat-model.md`, a "Model benchmarks (017)" section, each linked to its test (T010, T011, T003, T010, T004).
+- [ ] T032 Removal checks for MB1–MB5, logged in `specs/009-security-hardening/reviews/removal-checks.md`: disable each control, see its test fail, then restore the file byte for byte (checksum). Then run `pnpm threat-model:status`.
+- [ ] T033 [P] A manual GitHub Action, `.github/workflows/benchmark-models.yml`:
   - `workflow_dispatch` only, with input `models`;
   - `OLLAMA_API_KEY` from a repository secret;
   - runs `pnpm benchmark:models` and uploads the report as an artifact;
   - no `schedule` or `pull_request` triggers (FR-013);
   - skips with a notice when the secret is missing.
-- [ ] T032 [P] Docs:
+- [ ] T034 [P] Docs:
   - `docs/deploy.md`: `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR` and the command;
   - the README Settings section: a Models benchmark paragraph;
   - `.env.example`: a commented `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR=3`.
-- [ ] T033 Run the quickstart B1–B14 (live checks with a real key where marked), and record the results in `specs/017-model-benchmarks/quickstart.md`.
-- [ ] T034 Roadmap: record 017 as implemented via `/speckit-roadmap-write`, then `/speckit-roadmap-debrief`.
+- [ ] T035 Run the quickstart B1–B14 (live checks with a real key where marked), and record the results, including each live run's total time against SC-001 (under one minute), in `specs/017-model-benchmarks/quickstart.md`.
+- [ ] T036 Roadmap: record 017 as implemented via `/speckit-roadmap-write`, then `/speckit-roadmap-debrief`.
 
 ---
 
 ## Dependencies and execution order
 
 - **Phase 1** (T001, T002) has no dependencies.
-- **Phase 2** (T003–T008) depends on T002 for `proposeMemoryInput`. It blocks every story.
-- **US4** (T027, T028) depends only on Phase 2, so it **ships with PR1**, before US1.
-- **US1** (T009–T018) depends on Phase 2. Within it: T011 → T013 → T014 → T015 → T016 → T017 → T018; T012 can run in parallel.
-- **US2** (T019–T022) depends on US1's storage (T011, T013) and UI (T017).
-- **US3** (T023–T026) depends on US1. It's independent of US2.
-- **Polish** (T029–T034) comes after the stories it documents.
+- **Phase 2** (T003–T009) depends on T002 for `proposeMemoryInput`. It blocks every story.
+- **US4** (T029, T030) depends only on Phase 2, so it **ships with PR1**, before US1.
+- **US1** (T010–T020) depends on Phase 2. Within it: T012 → T014 → T015 → T016 → T018 → T019 → T020; T013 and T017 can run in parallel.
+- **US2** (T021–T024) depends on US1's storage (T012, T014) and UI (T019).
+- **US3** (T025–T028) depends on US1. It's independent of US2.
+- **Polish** (T031–T036) comes after the stories it documents.
 
 ## Parallel opportunities
 
 - T002 runs in parallel with T001.
-- T003, T004, T005 and T006 run in parallel (separate files), and T008 can join them.
-- In US1, T009 and T010 run in parallel, and T012 runs in parallel with T011.
+- T003, T004, T005 and T006 run in parallel (separate files), and T008 and T009 can join them.
+- In US1, T010 and T011 run in parallel, and T013 runs in parallel with T012.
 - US2 and US3 can be built in parallel once US1 is done.
-- In Polish, T029, T031 and T032 run in parallel.
+- In Polish, T031, T033 and T034 run in parallel.
 
 ## Implementation strategy
 
-1. **PR1:** Phases 1–2 and US4 (T001–T008, T027, T028). The owner can benchmark from the command line straight away. This replaces the hand-run scripts from 2026-11-25.
-2. **PR2:** US1's storage and engine (T009–T016). It is testable through the actions, with no UI.
-3. **PR3:** the US1 UI, US2 and US3 (T017–T026). This is the MVP for the page.
-4. **PR4:** Polish (T029–T034). Then 017 is implemented, debriefed, and ready for verify-readiness.
+1. **PR1:** Phases 1–2 and US4 (T001–T009, T029, T030). The owner can benchmark from the command line straight away. This replaces the hand-run scripts from 2026-11-25.
+2. **PR2:** US1's storage and engine (T010–T018). It is testable through the actions, with no UI.
+3. **PR3:** the US1 UI, US2 and US3 (T019–T028). This is the MVP for the page.
+4. **PR4:** Polish (T031–T036). Then 017 is implemented, debriefed, and ready for verify-readiness.
