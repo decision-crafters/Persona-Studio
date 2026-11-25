@@ -1,19 +1,15 @@
 import "server-only";
 import { tool, type ToolSet } from "ai";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import type { Db } from "../db/client";
 import { memoryItems } from "../db/schema";
 import { PROPOSE_MEMORY_TOOL } from "../mcp/policy";
 import { acceptedMemoryTexts, insertProposal } from "../repos/memory";
 import { ToolCallError } from "../chat/tools";
-import {
-  MEMORY_TEXT_MAX,
-  cleanMemoryText,
-  isSimilarMemory,
-} from "@/lib/memory-states";
+import { cleanMemoryText, isSimilarMemory } from "@/lib/memory-states";
 import type { MemoryProposalPartData } from "@/lib/chat/types";
 import { memoryOrigin, type MemoryOriginSources } from "@/lib/memory-origin";
+import { proposeMemoryInput } from "./memory-input";
 
 /**
  * The internal `propose_memory` tool (T092; FR-026, roadmap C-12). It is the only way
@@ -62,13 +58,7 @@ export async function createMemoryTool(
   const proposeMemory = tool({
     description:
       "Ask the user to let you remember something about them or their work for later conversations. The user decides on a card; nothing is saved until they accept.",
-    inputSchema: z.object({
-      text: z
-        .string()
-        .min(1)
-        .max(MEMORY_TEXT_MAX)
-        .describe("One short sentence to remember, in the third person."),
-    }),
+    inputSchema: proposeMemoryInput,
     execute: async ({ text }, { toolCallId }) => {
       const clean = cleanMemoryText(text);
       if (!clean) throw new ToolCallError("That memory is empty or too long.");

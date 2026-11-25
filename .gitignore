@@ -33,3 +33,5 @@ test-results/
 /.swc
 app/.well-known/workflow/
 .pglite-workflow-test/
+# 017: model benchmark reports (pnpm benchmark:models)
+.benchmarks/
