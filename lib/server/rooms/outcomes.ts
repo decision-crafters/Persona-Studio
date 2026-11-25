@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { generateText, Output } from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from "../actions/result";
 import { attr, fence } from "../ai/instructions";
 import { listMessages } from "../repos/conversations";
 import { logError } from "../log";
+import { recoverJsonObject } from "./draft-json";
 import { getPersona } from "../repos/personas";
 import {
   getRoomConversation,
@@ -164,7 +165,9 @@ export async function draftOutcome(
     "whether the members agree, disagree, or it is unclear, rate your confidence, and list",
     "the ids of the replies your summary draws on. Don't invent a consensus.",
     // #204: some providers' JSON mode refuses a request whose messages never say "json".
-    "Reply with a single JSON object that matches the requested schema.",
+    // #221: a provider without structured outputs never sees the schema, so spell it out.
+    "Reply with a single JSON object and nothing else, in exactly this shape:",
+    '{"summary": string, "positions": [{"personaId": string, "position": string}], "agreement": "agree" | "disagree" | "unclear", "confidence": "high" | "medium" | "low", "citedMessageIds": [string]}',
   ].join("\n");
 
   let output: z.infer<typeof draftSchema>;
@@ -176,12 +179,20 @@ export async function draftOutcome(
       output: Output.object({ schema: draftSchema }),
     }));
   } catch (error) {
-    // #204: logged (redacted, no room content), so a failing provider is visible.
-    logError("room-outcome", error, { roomId: room.id });
-    return fail(
-      "internal",
-      "The drafter couldn't produce an outcome. Try again.",
-    );
+    // #221: without structured outputs, the reply may still hold the right JSON in plain
+    // text (fenced, or with a sentence around it). It must pass the same schema.
+    const recovered = NoObjectGeneratedError.isInstance(error)
+      ? draftSchema.safeParse(recoverJsonObject(error.text))
+      : null;
+    if (recovered?.success) output = recovered.data;
+    else {
+      // #204: logged (redacted, no room content), so a failing provider is visible.
+      logError("room-outcome", error, { roomId: room.id });
+      return fail(
+        "internal",
+        "The drafter couldn't produce an outcome. Try again.",
+      );
+    }
   }
 
   const memberIds = new Set(members.map((m) => m.personaId));
