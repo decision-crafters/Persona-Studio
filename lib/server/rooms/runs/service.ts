@@ -37,6 +37,8 @@ export type RoomRunDTO = {
   activeMinutes: number;
   stopRequested: boolean;
   outcomeId: string | null;
+  /** #204: the run's outcome draft failed; the owner can draft it from the room. */
+  outcomeDraftFailed: boolean;
   /** US2: while the run waits for the owner's decision. */
   approvalDeadline: string | null;
   createdAt: string;
@@ -58,6 +60,7 @@ export function toRoomRunDTO({ run, roomRun }: Row): RoomRunDTO {
       : (run.status as "queued" | "running" | "awaiting_approval"),
     endReason: roomRun.endReason,
     roundsDone: roomRun.roundsDone,
+    outcomeDraftFailed: roomRun.outcomeDraftFailed,
     tokensUsed: roomRun.tokensUsed,
     activeMinutes: Math.floor(roomRun.activeMs / 60_000),
     stopRequested: run.stopRequested,

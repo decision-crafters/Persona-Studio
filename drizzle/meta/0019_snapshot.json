@@ -111,12 +111,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -272,12 +268,8 @@
           "name": "citations_owner_id_user_id_fk",
           "tableFrom": "citations",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -285,12 +277,8 @@
           "name": "citations_message_id_messages_id_fk",
           "tableFrom": "citations",
           "tableTo": "messages",
-          "columnsFrom": [
-            "message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["message_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -298,12 +286,8 @@
           "name": "citations_chunk_id_knowledge_chunks_id_fk",
           "tableFrom": "citations",
           "tableTo": "knowledge_chunks",
-          "columnsFrom": [
-            "chunk_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["chunk_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -311,12 +295,8 @@
           "name": "citations_source_id_knowledge_sources_id_fk",
           "tableFrom": "citations",
           "tableTo": "knowledge_sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -324,12 +304,8 @@
           "name": "citations_tool_call_id_tool_calls_id_fk",
           "tableFrom": "citations",
           "tableTo": "tool_calls",
-          "columnsFrom": [
-            "tool_call_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_call_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -453,12 +429,8 @@
           "name": "conversations_owner_id_user_id_fk",
           "tableFrom": "conversations",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -466,12 +438,8 @@
           "name": "conversations_persona_id_personas_id_fk",
           "tableFrom": "conversations",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -479,12 +447,8 @@
           "name": "conversations_room_id_rooms_id_fk",
           "tableFrom": "conversations",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -535,12 +499,8 @@
           "name": "deployment_owner_id_user_id_fk",
           "tableFrom": "deployment",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -614,12 +574,8 @@
           "name": "drive_check_settings_persona_id_personas_id_fk",
           "tableFrom": "drive_check_settings",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -627,12 +583,8 @@
           "name": "drive_check_settings_owner_id_user_id_fk",
           "tableFrom": "drive_check_settings",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -762,12 +714,8 @@
           "name": "drive_checks_owner_id_user_id_fk",
           "tableFrom": "drive_checks",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -775,12 +723,8 @@
           "name": "drive_checks_persona_id_personas_id_fk",
           "tableFrom": "drive_checks",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -936,12 +880,8 @@
           "name": "drive_document_creations_owner_id_user_id_fk",
           "tableFrom": "drive_document_creations",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -949,12 +889,8 @@
           "name": "drive_document_creations_persona_id_personas_id_fk",
           "tableFrom": "drive_document_creations",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -962,12 +898,8 @@
           "name": "drive_document_creations_tool_source_id_tool_sources_id_fk",
           "tableFrom": "drive_document_creations",
           "tableTo": "tool_sources",
-          "columnsFrom": [
-            "tool_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1110,12 +1042,8 @@
           "name": "drive_files_source_id_knowledge_sources_id_fk",
           "tableFrom": "drive_files",
           "tableTo": "knowledge_sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1123,12 +1051,8 @@
           "name": "drive_files_owner_id_user_id_fk",
           "tableFrom": "drive_files",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1136,12 +1060,8 @@
           "name": "drive_files_persona_id_personas_id_fk",
           "tableFrom": "drive_files",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1149,12 +1069,8 @@
           "name": "drive_files_tool_source_id_tool_sources_id_fk",
           "tableFrom": "drive_files",
           "tableTo": "tool_sources",
-          "columnsFrom": [
-            "tool_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1299,12 +1215,8 @@
           "name": "drive_pending_additions_owner_id_user_id_fk",
           "tableFrom": "drive_pending_additions",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1312,12 +1224,8 @@
           "name": "drive_pending_additions_persona_id_personas_id_fk",
           "tableFrom": "drive_pending_additions",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1325,12 +1233,8 @@
           "name": "drive_pending_additions_selection_id_drive_selections_id_fk",
           "tableFrom": "drive_pending_additions",
           "tableTo": "drive_selections",
-          "columnsFrom": [
-            "selection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["selection_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1392,12 +1296,8 @@
           "name": "drive_selection_files_selection_id_drive_selections_id_fk",
           "tableFrom": "drive_selection_files",
           "tableTo": "drive_selections",
-          "columnsFrom": [
-            "selection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["selection_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1405,12 +1305,8 @@
           "name": "drive_selection_files_source_id_drive_files_source_id_fk",
           "tableFrom": "drive_selection_files",
           "tableTo": "drive_files",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "source_id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["source_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1418,12 +1314,8 @@
           "name": "drive_selection_files_owner_id_user_id_fk",
           "tableFrom": "drive_selection_files",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1431,10 +1323,7 @@
       "compositePrimaryKeys": {
         "drive_selection_files_selection_id_source_id_pk": {
           "name": "drive_selection_files_selection_id_source_id_pk",
-          "columns": [
-            "selection_id",
-            "source_id"
-          ]
+          "columns": ["selection_id", "source_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1564,12 +1453,8 @@
           "name": "drive_selections_owner_id_user_id_fk",
           "tableFrom": "drive_selections",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1577,12 +1462,8 @@
           "name": "drive_selections_persona_id_personas_id_fk",
           "tableFrom": "drive_selections",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1590,12 +1471,8 @@
           "name": "drive_selections_tool_source_id_tool_sources_id_fk",
           "tableFrom": "drive_selections",
           "tableTo": "tool_sources",
-          "columnsFrom": [
-            "tool_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1805,12 +1682,8 @@
           "name": "knowledge_chunks_owner_id_user_id_fk",
           "tableFrom": "knowledge_chunks",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1818,12 +1691,8 @@
           "name": "knowledge_chunks_persona_id_personas_id_fk",
           "tableFrom": "knowledge_chunks",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1831,12 +1700,8 @@
           "name": "knowledge_chunks_source_id_knowledge_sources_id_fk",
           "tableFrom": "knowledge_chunks",
           "tableTo": "knowledge_sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1961,12 +1826,8 @@
           "name": "knowledge_source_versions_owner_id_user_id_fk",
           "tableFrom": "knowledge_source_versions",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1974,12 +1835,8 @@
           "name": "knowledge_source_versions_persona_id_personas_id_fk",
           "tableFrom": "knowledge_source_versions",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1987,12 +1844,8 @@
           "name": "knowledge_source_versions_source_id_knowledge_sources_id_fk",
           "tableFrom": "knowledge_source_versions",
           "tableTo": "knowledge_sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2133,12 +1986,8 @@
           "name": "knowledge_sources_owner_id_user_id_fk",
           "tableFrom": "knowledge_sources",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2146,12 +1995,8 @@
           "name": "knowledge_sources_persona_id_personas_id_fk",
           "tableFrom": "knowledge_sources",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2284,12 +2129,8 @@
           "name": "memory_items_owner_id_user_id_fk",
           "tableFrom": "memory_items",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2297,12 +2138,8 @@
           "name": "memory_items_persona_id_personas_id_fk",
           "tableFrom": "memory_items",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2310,12 +2147,8 @@
           "name": "memory_items_origin_message_id_messages_id_fk",
           "tableFrom": "memory_items",
           "tableTo": "messages",
-          "columnsFrom": [
-            "origin_message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["origin_message_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2443,12 +2276,8 @@
           "name": "messages_owner_id_user_id_fk",
           "tableFrom": "messages",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2456,12 +2285,8 @@
           "name": "messages_conversation_id_conversations_id_fk",
           "tableFrom": "messages",
           "tableTo": "conversations",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2580,12 +2405,8 @@
           "name": "oauth_clients_owner_id_user_id_fk",
           "tableFrom": "oauth_clients",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2737,12 +2558,8 @@
           "name": "oauth_connections_owner_id_user_id_fk",
           "tableFrom": "oauth_connections",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2750,12 +2567,8 @@
           "name": "oauth_connections_oauth_client_id_oauth_clients_id_fk",
           "tableFrom": "oauth_connections",
           "tableTo": "oauth_clients",
-          "columnsFrom": [
-            "oauth_client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["oauth_client_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2875,12 +2688,8 @@
           "name": "oauth_pending_sign_ins_owner_id_user_id_fk",
           "tableFrom": "oauth_pending_sign_ins",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2888,12 +2697,8 @@
           "name": "oauth_pending_sign_ins_tool_source_id_tool_sources_id_fk",
           "tableFrom": "oauth_pending_sign_ins",
           "tableTo": "tool_sources",
-          "columnsFrom": [
-            "tool_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2901,12 +2706,8 @@
           "name": "oauth_pending_sign_ins_oauth_client_id_oauth_clients_id_fk",
           "tableFrom": "oauth_pending_sign_ins",
           "tableTo": "oauth_clients",
-          "columnsFrom": [
-            "oauth_client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["oauth_client_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2975,12 +2776,8 @@
           "name": "pending_file_deletions_owner_id_user_id_fk",
           "tableFrom": "pending_file_deletions",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3256,12 +3053,8 @@
           "name": "persona_schedules_owner_id_user_id_fk",
           "tableFrom": "persona_schedules",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3269,12 +3062,8 @@
           "name": "persona_schedules_persona_id_personas_id_fk",
           "tableFrom": "persona_schedules",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3282,12 +3071,8 @@
           "name": "persona_schedules_room_id_rooms_id_fk",
           "tableFrom": "persona_schedules",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3429,12 +3214,8 @@
           "name": "persona_versions_owner_id_user_id_fk",
           "tableFrom": "persona_versions",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3442,12 +3223,8 @@
           "name": "persona_versions_persona_id_personas_id_fk",
           "tableFrom": "persona_versions",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3603,12 +3380,8 @@
           "name": "personas_owner_id_user_id_fk",
           "tableFrom": "personas",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3692,9 +3465,7 @@
         "rate_limit_key_unique": {
           "name": "rate_limit_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -3737,12 +3508,8 @@
           "name": "rate_limit_counters_owner_id_user_id_fk",
           "tableFrom": "rate_limit_counters",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3750,11 +3517,7 @@
       "compositePrimaryKeys": {
         "rate_limit_counters_owner_id_action_window_start_pk": {
           "name": "rate_limit_counters_owner_id_action_window_start_pk",
-          "columns": [
-            "owner_id",
-            "action",
-            "window_start"
-          ]
+          "columns": ["owner_id", "action", "window_start"]
         }
       },
       "uniqueConstraints": {},
@@ -3835,12 +3598,8 @@
           "name": "research_briefs_run_id_runs_id_fk",
           "tableFrom": "research_briefs",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3848,12 +3607,8 @@
           "name": "research_briefs_owner_id_user_id_fk",
           "tableFrom": "research_briefs",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3972,12 +3727,8 @@
           "name": "research_citations_owner_id_user_id_fk",
           "tableFrom": "research_citations",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3985,12 +3736,8 @@
           "name": "research_citations_run_id_runs_id_fk",
           "tableFrom": "research_citations",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3998,12 +3745,8 @@
           "name": "research_citations_note_id_research_notes_id_fk",
           "tableFrom": "research_citations",
           "tableTo": "research_notes",
-          "columnsFrom": [
-            "note_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["note_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4011,12 +3754,8 @@
           "name": "research_citations_page_id_research_pages_id_fk",
           "tableFrom": "research_citations",
           "tableTo": "research_pages",
-          "columnsFrom": [
-            "page_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["page_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4092,12 +3831,8 @@
           "name": "research_notes_owner_id_user_id_fk",
           "tableFrom": "research_notes",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4105,12 +3840,8 @@
           "name": "research_notes_run_id_runs_id_fk",
           "tableFrom": "research_notes",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4118,12 +3849,8 @@
           "name": "research_notes_page_id_research_pages_id_fk",
           "tableFrom": "research_notes",
           "tableTo": "research_pages",
-          "columnsFrom": [
-            "page_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["page_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4233,12 +3960,8 @@
           "name": "research_pages_owner_id_user_id_fk",
           "tableFrom": "research_pages",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4246,12 +3969,8 @@
           "name": "research_pages_run_id_runs_id_fk",
           "tableFrom": "research_pages",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4400,12 +4119,8 @@
           "name": "research_runs_run_id_runs_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4413,12 +4128,8 @@
           "name": "research_runs_owner_id_user_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4426,12 +4137,8 @@
           "name": "research_runs_search_tool_id_tools_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "tools",
-          "columnsFrom": [
-            "search_tool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["search_tool_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4439,12 +4146,8 @@
           "name": "research_runs_finder_tool_id_tools_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "tools",
-          "columnsFrom": [
-            "finder_tool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["finder_tool_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4452,12 +4155,8 @@
           "name": "research_runs_finder_status_tool_id_tools_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "tools",
-          "columnsFrom": [
-            "finder_status_tool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["finder_status_tool_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4465,12 +4164,8 @@
           "name": "research_runs_reader_tool_id_tools_id_fk",
           "tableFrom": "research_runs",
           "tableTo": "tools",
-          "columnsFrom": [
-            "reader_tool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reader_tool_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4583,12 +4278,8 @@
           "name": "research_steps_owner_id_user_id_fk",
           "tableFrom": "research_steps",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4596,12 +4287,8 @@
           "name": "research_steps_run_id_runs_id_fk",
           "tableFrom": "research_steps",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4697,12 +4384,8 @@
           "name": "room_members_room_id_rooms_id_fk",
           "tableFrom": "room_members",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4710,12 +4393,8 @@
           "name": "room_members_persona_id_personas_id_fk",
           "tableFrom": "room_members",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4723,12 +4402,8 @@
           "name": "room_members_owner_id_user_id_fk",
           "tableFrom": "room_members",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4736,10 +4411,7 @@
       "compositePrimaryKeys": {
         "room_members_room_id_persona_id_pk": {
           "name": "room_members_room_id_persona_id_pk",
-          "columns": [
-            "room_id",
-            "persona_id"
-          ]
+          "columns": ["room_id", "persona_id"]
         }
       },
       "uniqueConstraints": {},
@@ -4881,12 +4553,8 @@
           "name": "room_outcomes_owner_id_user_id_fk",
           "tableFrom": "room_outcomes",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4894,12 +4562,8 @@
           "name": "room_outcomes_room_id_rooms_id_fk",
           "tableFrom": "room_outcomes",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4907,12 +4571,8 @@
           "name": "room_outcomes_drafted_by_persona_id_personas_id_fk",
           "tableFrom": "room_outcomes",
           "tableTo": "personas",
-          "columnsFrom": [
-            "drafted_by_persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["drafted_by_persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5071,12 +4731,8 @@
           "name": "room_rounds_owner_id_user_id_fk",
           "tableFrom": "room_rounds",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5084,12 +4740,8 @@
           "name": "room_rounds_room_id_rooms_id_fk",
           "tableFrom": "room_rounds",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5097,12 +4749,8 @@
           "name": "room_rounds_run_id_runs_id_fk",
           "tableFrom": "room_rounds",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5284,12 +4932,8 @@
           "name": "room_runs_run_id_runs_id_fk",
           "tableFrom": "room_runs",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5297,12 +4941,8 @@
           "name": "room_runs_owner_id_user_id_fk",
           "tableFrom": "room_runs",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5310,12 +4950,8 @@
           "name": "room_runs_room_id_rooms_id_fk",
           "tableFrom": "room_runs",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5323,12 +4959,8 @@
           "name": "room_runs_scheduled_run_id_scheduled_runs_id_fk",
           "tableFrom": "room_runs",
           "tableTo": "scheduled_runs",
-          "columnsFrom": [
-            "scheduled_run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["scheduled_run_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5336,12 +4968,8 @@
           "name": "room_runs_outcome_id_room_outcomes_id_fk",
           "tableFrom": "room_runs",
           "tableTo": "room_outcomes",
-          "columnsFrom": [
-            "outcome_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["outcome_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5459,12 +5087,8 @@
           "name": "rooms_owner_id_user_id_fk",
           "tableFrom": "rooms",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5472,12 +5096,8 @@
           "name": "rooms_facilitator_persona_id_personas_id_fk",
           "tableFrom": "rooms",
           "tableTo": "personas",
-          "columnsFrom": [
-            "facilitator_persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["facilitator_persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5609,12 +5229,8 @@
           "name": "runs_owner_id_user_id_fk",
           "tableFrom": "runs",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5622,12 +5238,8 @@
           "name": "runs_persona_id_personas_id_fk",
           "tableFrom": "runs",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5637,9 +5249,7 @@
         "runs_workflow_run_id_unique": {
           "name": "runs_workflow_run_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "workflow_run_id"
-          ]
+          "columns": ["workflow_run_id"]
         }
       },
       "policies": {},
@@ -5754,12 +5364,8 @@
           "name": "schedule_proposals_owner_id_user_id_fk",
           "tableFrom": "schedule_proposals",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5767,12 +5373,8 @@
           "name": "schedule_proposals_persona_id_personas_id_fk",
           "tableFrom": "schedule_proposals",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5780,12 +5382,8 @@
           "name": "schedule_proposals_conversation_id_conversations_id_fk",
           "tableFrom": "schedule_proposals",
           "tableTo": "conversations",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5793,12 +5391,8 @@
           "name": "schedule_proposals_schedule_id_persona_schedules_id_fk",
           "tableFrom": "schedule_proposals",
           "tableTo": "persona_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5856,12 +5450,8 @@
           "name": "schedule_tool_preapprovals_owner_id_user_id_fk",
           "tableFrom": "schedule_tool_preapprovals",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5869,12 +5459,8 @@
           "name": "schedule_tool_preapprovals_schedule_id_persona_schedules_id_fk",
           "tableFrom": "schedule_tool_preapprovals",
           "tableTo": "persona_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5882,12 +5468,8 @@
           "name": "schedule_tool_preapprovals_tool_id_tools_id_fk",
           "tableFrom": "schedule_tool_preapprovals",
           "tableTo": "tools",
-          "columnsFrom": [
-            "tool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5895,10 +5477,7 @@
       "compositePrimaryKeys": {
         "schedule_tool_preapprovals_schedule_id_tool_id_pk": {
           "name": "schedule_tool_preapprovals_schedule_id_tool_id_pk",
-          "columns": [
-            "schedule_id",
-            "tool_id"
-          ]
+          "columns": ["schedule_id", "tool_id"]
         }
       },
       "uniqueConstraints": {},
@@ -6134,12 +5713,8 @@
           "name": "scheduled_runs_owner_id_user_id_fk",
           "tableFrom": "scheduled_runs",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6147,12 +5722,8 @@
           "name": "scheduled_runs_schedule_id_persona_schedules_id_fk",
           "tableFrom": "scheduled_runs",
           "tableTo": "persona_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6160,12 +5731,8 @@
           "name": "scheduled_runs_persona_id_personas_id_fk",
           "tableFrom": "scheduled_runs",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6173,12 +5740,8 @@
           "name": "scheduled_runs_room_id_rooms_id_fk",
           "tableFrom": "scheduled_runs",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6186,12 +5749,8 @@
           "name": "scheduled_runs_conversation_id_conversations_id_fk",
           "tableFrom": "scheduled_runs",
           "tableTo": "conversations",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6296,12 +5855,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6311,9 +5866,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -6422,12 +5975,8 @@
           "name": "source_proposals_owner_id_user_id_fk",
           "tableFrom": "source_proposals",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6435,12 +5984,8 @@
           "name": "source_proposals_run_id_runs_id_fk",
           "tableFrom": "source_proposals",
           "tableTo": "runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6448,12 +5993,8 @@
           "name": "source_proposals_persona_id_personas_id_fk",
           "tableFrom": "source_proposals",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6461,12 +6002,8 @@
           "name": "source_proposals_page_id_research_pages_id_fk",
           "tableFrom": "source_proposals",
           "tableTo": "research_pages",
-          "columnsFrom": [
-            "page_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["page_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6474,12 +6011,8 @@
           "name": "source_proposals_knowledge_source_id_knowledge_sources_id_fk",
           "tableFrom": "source_proposals",
           "tableTo": "knowledge_sources",
-          "columnsFrom": [
-            "knowledge_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["knowledge_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6628,12 +6161,8 @@
           "name": "tool_calls_owner_id_user_id_fk",
           "tableFrom": "tool_calls",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6641,12 +6170,8 @@
           "name": "tool_calls_conversation_id_conversations_id_fk",
           "tableFrom": "tool_calls",
           "tableTo": "conversations",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6654,12 +6179,8 @@
           "name": "tool_calls_persona_id_personas_id_fk",
           "tableFrom": "tool_calls",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6667,12 +6188,8 @@
           "name": "tool_calls_schedule_id_persona_schedules_id_fk",
           "tableFrom": "tool_calls",
           "tableTo": "persona_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6682,9 +6199,7 @@
         "tool_calls_approval_id_unique": {
           "name": "tool_calls_approval_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "approval_id"
-          ]
+          "columns": ["approval_id"]
         }
       },
       "policies": {},
@@ -6850,12 +6365,8 @@
           "name": "tool_sources_owner_id_user_id_fk",
           "tableFrom": "tool_sources",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6863,12 +6374,8 @@
           "name": "tool_sources_persona_id_personas_id_fk",
           "tableFrom": "tool_sources",
           "tableTo": "personas",
-          "columnsFrom": [
-            "persona_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["persona_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6876,12 +6383,8 @@
           "name": "tool_sources_oauth_connection_id_oauth_connections_id_fk",
           "tableFrom": "tool_sources",
           "tableTo": "oauth_connections",
-          "columnsFrom": [
-            "oauth_connection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["oauth_connection_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7018,12 +6521,8 @@
           "name": "tools_owner_id_user_id_fk",
           "tableFrom": "tools",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7031,12 +6530,8 @@
           "name": "tools_tool_source_id_tool_sources_id_fk",
           "tableFrom": "tools",
           "tableTo": "tool_sources",
-          "columnsFrom": [
-            "tool_source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tool_source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7109,9 +6604,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -7206,12 +6699,8 @@
           "name": "workspace_settings_owner_id_user_id_fk",
           "tableFrom": "workspace_settings",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7227,47 +6716,27 @@
     "public.citation_kind": {
       "name": "citation_kind",
       "schema": "public",
-      "values": [
-        "passage",
-        "tool_result"
-      ]
+      "values": ["passage", "tool_result"]
     },
     "public.conversation_kind": {
       "name": "conversation_kind",
       "schema": "public",
-      "values": [
-        "direct",
-        "room"
-      ]
+      "values": ["direct", "room"]
     },
     "public.drive_check_outcome": {
       "name": "drive_check_outcome",
       "schema": "public",
-      "values": [
-        "running",
-        "complete",
-        "partial",
-        "paused",
-        "failed"
-      ]
+      "values": ["running", "complete", "partial", "paused", "failed"]
     },
     "public.drive_check_trigger": {
       "name": "drive_check_trigger",
       "schema": "public",
-      "values": [
-        "scheduled",
-        "manual"
-      ]
+      "values": ["scheduled", "manual"]
     },
     "public.drive_document_origin": {
       "name": "drive_document_origin",
       "schema": "public",
-      "values": [
-        "reply",
-        "brief",
-        "owner_text",
-        "persona_proposal"
-      ]
+      "values": ["reply", "brief", "owner_text", "persona_proposal"]
     },
     "public.drive_document_status": {
       "name": "drive_document_status",
@@ -7284,121 +6753,67 @@
     "public.drive_document_type": {
       "name": "drive_document_type",
       "schema": "public",
-      "values": [
-        "doc",
-        "sheet",
-        "text_file"
-      ]
+      "values": ["doc", "sheet", "text_file"]
     },
     "public.drive_pending_status": {
       "name": "drive_pending_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "confirmed",
-        "declined"
-      ]
+      "values": ["pending", "confirmed", "declined"]
     },
     "public.drive_selection_kind": {
       "name": "drive_selection_kind",
       "schema": "public",
-      "values": [
-        "file",
-        "folder"
-      ]
+      "values": ["file", "folder"]
     },
     "public.knowledge_category": {
       "name": "knowledge_category",
       "schema": "public",
-      "values": [
-        "fact",
-        "event",
-        "preference",
-        "discovery",
-        "voice"
-      ]
+      "values": ["fact", "event", "preference", "discovery", "voice"]
     },
     "public.knowledge_source_kind": {
       "name": "knowledge_source_kind",
       "schema": "public",
-      "values": [
-        "pdf",
-        "text",
-        "markdown",
-        "url",
-        "drive"
-      ]
+      "values": ["pdf", "text", "markdown", "url", "drive"]
     },
     "public.knowledge_source_status": {
       "name": "knowledge_source_status",
       "schema": "public",
-      "values": [
-        "queued",
-        "processing",
-        "ready",
-        "failed",
-        "deleted"
-      ]
+      "values": ["queued", "processing", "ready", "failed", "deleted"]
     },
     "public.memory_scope": {
       "name": "memory_scope",
       "schema": "public",
-      "values": [
-        "private"
-      ]
+      "values": ["private"]
     },
     "public.memory_status": {
       "name": "memory_status",
       "schema": "public",
-      "values": [
-        "proposed",
-        "accepted",
-        "rejected",
-        "deleted"
-      ]
+      "values": ["proposed", "accepted", "rejected", "deleted"]
     },
     "public.message_role": {
       "name": "message_role",
       "schema": "public",
-      "values": [
-        "user",
-        "assistant",
-        "system"
-      ]
+      "values": ["user", "assistant", "system"]
     },
     "public.oauth_registration": {
       "name": "oauth_registration",
       "schema": "public",
-      "values": [
-        "dynamic",
-        "manual"
-      ]
+      "values": ["dynamic", "manual"]
     },
     "public.oauth_status": {
       "name": "oauth_status",
       "schema": "public",
-      "values": [
-        "not_connected",
-        "connected",
-        "reconnect_needed"
-      ]
+      "values": ["not_connected", "connected", "reconnect_needed"]
     },
     "public.persona_version_origin": {
       "name": "persona_version_origin",
       "schema": "public",
-      "values": [
-        "create",
-        "user_edit",
-        "import"
-      ]
+      "values": ["create", "user_edit", "import"]
     },
     "public.research_page_source": {
       "name": "research_page_source",
       "schema": "public",
-      "values": [
-        "built_in",
-        "reader_tool"
-      ]
+      "values": ["built_in", "reader_tool"]
     },
     "public.research_step_kind": {
       "name": "research_step_kind",
@@ -7417,45 +6832,27 @@
     "public.room_agreement": {
       "name": "room_agreement",
       "schema": "public",
-      "values": [
-        "agree",
-        "disagree",
-        "unclear"
-      ]
+      "values": ["agree", "disagree", "unclear"]
     },
     "public.room_outcome_status": {
       "name": "room_outcome_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "accepted",
-        "discarded"
-      ]
+      "values": ["draft", "accepted", "discarded"]
     },
     "public.room_round_kind": {
       "name": "room_round_kind",
       "schema": "public",
-      "values": [
-        "message",
-        "discuss"
-      ]
+      "values": ["message", "discuss"]
     },
     "public.room_round_status": {
       "name": "room_round_status",
       "schema": "public",
-      "values": [
-        "running",
-        "complete",
-        "stopped"
-      ]
+      "values": ["running", "complete", "stopped"]
     },
     "public.room_round_style": {
       "name": "room_round_style",
       "schema": "public",
-      "values": [
-        "independent",
-        "in_turn"
-      ]
+      "values": ["independent", "in_turn"]
     },
     "public.room_run_end_reason": {
       "name": "room_run_end_reason",
@@ -7475,26 +6872,17 @@
     "public.room_run_start_kind": {
       "name": "room_run_start_kind",
       "schema": "public",
-      "values": [
-        "manual",
-        "schedule"
-      ]
+      "values": ["manual", "schedule"]
     },
     "public.run_kind": {
       "name": "run_kind",
       "schema": "public",
-      "values": [
-        "research",
-        "room"
-      ]
+      "values": ["research", "room"]
     },
     "public.run_search_grant": {
       "name": "run_search_grant",
       "schema": "public",
-      "values": [
-        "auto",
-        "run_grant"
-      ]
+      "values": ["auto", "run_grant"]
     },
     "public.run_status": {
       "name": "run_status",
@@ -7511,71 +6899,42 @@
     "public.schedule_delivery_content": {
       "name": "schedule_delivery_content",
       "schema": "public",
-      "values": [
-        "link",
-        "summary"
-      ]
+      "values": ["link", "summary"]
     },
     "public.schedule_goal_outcome": {
       "name": "schedule_goal_outcome",
       "schema": "public",
-      "values": [
-        "met",
-        "max_runs",
-        "ended"
-      ]
+      "values": ["met", "max_runs", "ended"]
     },
     "public.schedule_mode": {
       "name": "schedule_mode",
       "schema": "public",
-      "values": [
-        "recurring",
-        "goal"
-      ]
+      "values": ["recurring", "goal"]
     },
     "public.schedule_paused_reason": {
       "name": "schedule_paused_reason",
       "schema": "public",
-      "values": [
-        "failures",
-        "target_missing",
-        "rooms_off"
-      ]
+      "values": ["failures", "target_missing", "rooms_off"]
     },
     "public.schedule_proposal_action": {
       "name": "schedule_proposal_action",
       "schema": "public",
-      "values": [
-        "create",
-        "update"
-      ]
+      "values": ["create", "update"]
     },
     "public.schedule_proposal_status": {
       "name": "schedule_proposal_status",
       "schema": "public",
-      "values": [
-        "proposed",
-        "accepted",
-        "rejected"
-      ]
+      "values": ["proposed", "accepted", "rejected"]
     },
     "public.schedule_target_kind": {
       "name": "schedule_target_kind",
       "schema": "public",
-      "values": [
-        "persona",
-        "room"
-      ]
+      "values": ["persona", "room"]
     },
     "public.scheduled_run_delivery": {
       "name": "scheduled_run_delivery",
       "schema": "public",
-      "values": [
-        "none",
-        "pending",
-        "sent",
-        "failed"
-      ]
+      "values": ["none", "pending", "sent", "failed"]
     },
     "public.scheduled_run_reason": {
       "name": "scheduled_run_reason",
@@ -7614,29 +6973,17 @@
     "public.source_proposal_status": {
       "name": "source_proposal_status",
       "schema": "public",
-      "values": [
-        "proposed",
-        "approved",
-        "rejected",
-        "already_in_knowledge"
-      ]
+      "values": ["proposed", "approved", "rejected", "already_in_knowledge"]
     },
     "public.tool_auth_method": {
       "name": "tool_auth_method",
       "schema": "public",
-      "values": [
-        "none",
-        "header",
-        "oauth"
-      ]
+      "values": ["none", "header", "oauth"]
     },
     "public.tool_call_decided_by": {
       "name": "tool_call_decided_by",
       "schema": "public",
-      "values": [
-        "owner",
-        "schedule"
-      ]
+      "values": ["owner", "schedule"]
     },
     "public.tool_call_status": {
       "name": "tool_call_status",
@@ -7654,39 +7001,22 @@
     "public.tool_kind": {
       "name": "tool_kind",
       "schema": "public",
-      "values": [
-        "read",
-        "write",
-        "unknown"
-      ]
+      "values": ["read", "write", "unknown"]
     },
     "public.tool_permission": {
       "name": "tool_permission",
       "schema": "public",
-      "values": [
-        "auto",
-        "approval",
-        "off"
-      ]
+      "values": ["auto", "approval", "off"]
     },
     "public.tool_source_status": {
       "name": "tool_source_status",
       "schema": "public",
-      "values": [
-        "untested",
-        "connected",
-        "error",
-        "drifted",
-        "needs_sign_in"
-      ]
+      "values": ["untested", "connected", "error", "drifted", "needs_sign_in"]
     },
     "public.tool_transport": {
       "name": "tool_transport",
       "schema": "public",
-      "values": [
-        "http",
-        "sse"
-      ]
+      "values": ["http", "sse"]
     }
   },
   "schemas": {},

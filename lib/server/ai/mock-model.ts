@@ -324,12 +324,18 @@ export function createMockChatModel(text?: string): LanguageModel {
   return new MockLanguageModelV4({
     provider: "mock",
     modelId: "mock",
-    doGenerate: async (options) => ({
-      content: [{ type: "text", text: text ?? mockReplyFor(options.prompt) }],
-      finishReason,
-      usage,
-      warnings: [],
-    }),
+    doGenerate: async (options) => {
+      // #204 (tests only): a drafter named with MOCK_FAIL_DRAFT gets a model error.
+      const raw = JSON.stringify(options.prompt);
+      if (raw.includes("ROOM_OUTCOME_DRAFT") && raw.includes("MOCK_FAIL_DRAFT"))
+        throw new Error("mock draft failure");
+      return {
+        content: [{ type: "text", text: text ?? mockReplyFor(options.prompt) }],
+        finishReason,
+        usage,
+        warnings: [],
+      };
+    },
     doStream: async (options) => {
       // 003 T034 (tests only): a persona named with MOCK_FAIL_TURN gets a model error.
       if (

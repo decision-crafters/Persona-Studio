@@ -210,6 +210,9 @@ export function RunPanel({
               {run.roundsDone === 1 ? "round" : "rounds"}:{" "}
               {END_TEXT[run.endReason]}.
               {run.outcomeId ? " Its outcome draft is below." : ""}
+              {!run.outcomeId && run.outcomeDraftFailed
+                ? " Its outcome draft failed: use Draft outcome to try again."
+                : ""}
             </p>
           )}
           <p className="text-sm text-foreground">
@@ -259,6 +262,12 @@ export function RunPanel({
                 <br />
                 {r.roundsDone > 0 && (
                   <a href={`#run-${r.id}`}>See its rounds</a>
+                )}
+                {!r.outcomeId && r.outcomeDraftFailed && (
+                  <>
+                    {r.roundsDone > 0 && " · "}
+                    The outcome draft failed
+                  </>
                 )}
                 {r.outcomeId && outcomeIds.includes(r.outcomeId) && (
                   <>

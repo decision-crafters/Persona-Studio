@@ -347,7 +347,10 @@ export async function draftRunOutcome(
     { db, ownerId },
     { roomId, drafterPersonaId: drafter },
   );
-  if (!draft.ok) return { outcomeId: null };
+  if (!draft.ok) {
+    await repo.setRoomRunDraftFailed(db, ownerId, runId);
+    return { outcomeId: null };
+  }
   await repo.setRoomRunOutcome(db, ownerId, runId, draft.data.outcomeId);
   const now = await repo.getRoomRun(db, ownerId, runId);
   return { outcomeId: now?.roomRun.outcomeId ?? draft.data.outcomeId };

@@ -1,0 +1,1 @@
+ALTER TABLE "room_runs" ADD COLUMN "outcome_draft_failed" boolean DEFAULT false NOT NULL;

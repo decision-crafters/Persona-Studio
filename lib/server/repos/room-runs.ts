@@ -367,6 +367,24 @@ export async function accountRunRound(
 }
 
 /** Records the run's outcome draft once. */
+/** #204: records that the run's outcome draft failed, so the room can say so. */
+export async function setRoomRunDraftFailed(
+  db: Db,
+  ownerId: string,
+  runId: string,
+): Promise<void> {
+  await db
+    .update(roomRuns)
+    .set({ outcomeDraftFailed: true, updatedAt: new Date() })
+    .where(
+      and(
+        eq(roomRuns.ownerId, ownerId),
+        eq(roomRuns.runId, runId),
+        isNull(roomRuns.outcomeId),
+      ),
+    );
+}
+
 export async function setRoomRunOutcome(
   db: Db,
   ownerId: string,
