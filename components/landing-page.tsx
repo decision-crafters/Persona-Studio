@@ -9,7 +9,11 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
-const githubUrl = "https://github.com/Persona-Studio";
+/**
+ * #187: the public repository's address. The repository is private until the R12 release
+ * (roadmap Q10), so there is no GitHub link and no open-source claim until this is set.
+ */
+const repoUrl: string | null = null;
 const features = [
   {
     icon: BookOpen,
@@ -27,7 +31,7 @@ const features = [
     icon: Server,
     title: "Self-host on Vercel with Ollama Cloud",
     description:
-      "Your studio, your deployment. Run the open-source app on Vercel and power your conversations with Ollama Cloud.",
+      "Your studio, your deployment. Run the app on your own Vercel project and power your conversations with Ollama Cloud.",
   },
 ];
 const steps = [
@@ -61,12 +65,22 @@ export function LandingHeader() {
           <span className="text-primary">.</span>
         </span>
       </Link>
-      <a
-        href={githubUrl}
-        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        Open source <ArrowUpRight className="size-4" aria-hidden="true" />
-      </a>
+      <nav aria-label="Account" className="flex items-center gap-4 text-sm">
+        {repoUrl && (
+          <a
+            href={repoUrl}
+            className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+          >
+            GitHub <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
+        )}
+        <a
+          href="/sign-in"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Sign in
+        </a>
+      </nav>
     </header>
   );
 }
@@ -79,7 +93,7 @@ export function LandingHero() {
     >
       <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
         <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-        Open source. Grounded in your knowledge.
+        Self-hosted. Grounded in your knowledge.
       </p>
       <h1
         id="hero-title"
@@ -100,20 +114,21 @@ export function LandingHero() {
         >
           Sign in <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </a>
-        <a
-          href={githubUrl}
-          className={buttonVariants({
-            variant: "outline",
-            size: "lg",
-            className: "px-6",
-          })}
-        >
-          View on GitHub{" "}
-          <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
-        </a>
+        {repoUrl && (
+          <a
+            href={repoUrl}
+            className={buttonVariants({
+              variant: "outline",
+              size: "lg",
+              className: "px-6",
+            })}
+          >
+            GitHub <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+          </a>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">
-        MIT licensed. Yours to explore, adapt, and self-host.
+        Runs on your own deployment, with your own model provider.
       </p>
     </section>
   );
@@ -193,13 +208,15 @@ export function LandingHowItWorks() {
 export function LandingFooter() {
   return (
     <footer className="flex flex-col gap-4 border-t border-border py-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-      <p>Persona Studio · Open source under the MIT license.</p>
-      <a
-        href={githubUrl}
-        className="flex items-center gap-1 hover:text-foreground"
-      >
-        GitHub <ArrowUpRight className="size-3" aria-hidden="true" />
-      </a>
+      <p>Persona Studio</p>
+      {repoUrl && (
+        <a
+          href={repoUrl}
+          className="flex items-center gap-1 hover:text-foreground"
+        >
+          GitHub <ArrowUpRight className="size-3" aria-hidden="true" />
+        </a>
+      )}
     </footer>
   );
 }
