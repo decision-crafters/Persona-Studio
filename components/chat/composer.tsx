@@ -15,7 +15,7 @@ export function Composer({
   status: ChatStatus;
   onSend: (text: string) => void;
   onStop: () => void;
-  /** e.g. "Live · gpt-oss:120b" for database personas, "Demo data" otherwise. */
+  /** e.g. "Live · deepseek-v4.1-flash" for database personas, "Demo data" otherwise. */
   modeLabel: string;
   /** True while a tool call waits for approval (T076): the reply continues first. */
   locked?: boolean;

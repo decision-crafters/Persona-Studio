@@ -259,7 +259,7 @@ function makeProfile(
     boundaries: [...boundaries],
     createdAt,
     updatedAt: createdAt,
-    chatModel: "ollama:gpt-oss:120b",
+    chatModel: "ollama:deepseek-v4.1-flash",
     version: 1,
   };
   const knowledge = profile.titles.map((title, i) => ({
@@ -401,7 +401,7 @@ function makeProfile(
             grounded: true,
             status: "complete",
             createdAt,
-            model: persona.chatModel ?? "ollama:gpt-oss:120b",
+            model: persona.chatModel ?? "ollama:deepseek-v4.1-flash",
             invalidMarkers: [],
           },
           parts: [

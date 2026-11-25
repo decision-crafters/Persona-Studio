@@ -106,8 +106,16 @@ export function providerStatus(env: Env = process.env): ProviderStatus {
   };
 }
 
+/**
+ * The Ollama Cloud model used when neither OLLAMA_MODEL nor a workspace or persona model is
+ * set. Chosen 2026-11-25 (owner) over gpt-oss:120b after a comparison on Ollama Cloud:
+ * cited answers, a two-step tool turn, the outcome draft's JSON, honest refusals and planted
+ * instructions all passed, and it was the fastest of the newer models.
+ */
+export const DEFAULT_OLLAMA_MODEL = "deepseek-v4.1-flash";
+
 export function defaultChatModelId(env: Env = process.env): string {
-  return `ollama:${clean(env.OLLAMA_MODEL) ?? "gpt-oss:120b"}`;
+  return `ollama:${clean(env.OLLAMA_MODEL) ?? DEFAULT_OLLAMA_MODEL}`;
 }
 
 export function parseModelId(id: string): { provider: string; model: string } {
