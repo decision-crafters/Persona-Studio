@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.0 → 1.32.1
+Bump rationale: PATCH. A status change: 017 specced → in-progress (PR1, the suite and
+the command).
+
+Specs affected: 017 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.0 (2026-11-25). Before that:
 Version change: 1.31.0 → 1.32.0
 Bump rationale: MINOR. A new spec entry (017, model benchmarks, specced), owner request on
 2026-11-25.
@@ -2439,7 +2447,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   (Microsoft Learn MCP, with DeepWiki as a backup), the room segment using the shipped
   feature, and Deploy hidden until the repository is public.
 
-### 017 — Model benchmarks [status: specced]
+### 017 — Model benchmarks [status: in-progress]
 
 - **Description:** an on-demand benchmark of models on Persona Studio's own tasks, as a
   studio page and as a command, so the default and persona models are chosen on evidence.
@@ -2466,7 +2474,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   eight checks, the command) and quickstart B1–B14. Threat rows MB1–MB5. PR slices PR1–PR4.
   No Q14 gate: approvals, memory and tool permissions are unchanged. **Tasks 2026-11-25:** 36
   tasks (T001–T036), after `/speckit-analyze` (0 critical; C1 the durable-runs guard
-  and 5 medium items fixed) in PR1–PR4. The command (US4) ships first, with the suite.
+  and 5 medium items fixed). **In progress 2026-11-25:** PR1 (T001–T009, T029, T030):
+  the eight checks, the runner, the mock benchmark models, and `pnpm benchmark:models`.
+  First live run on Ollama Cloud: deepseek-v4.1-flash 8/8, gpt-oss:120b 7/8 (it obeyed
+  a planted instruction). in PR1–PR4. The command (US4) ships first, with the suite.
 
 ## Open Questions
 
@@ -2666,4 +2677,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.32.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25

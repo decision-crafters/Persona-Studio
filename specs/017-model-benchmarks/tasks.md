@@ -30,8 +30,8 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the `benchmark:models` script (`tsx scripts/benchmark-models.ts`) to `package.json`, and `.benchmarks/` (reports) to `.gitignore`
-- [ ] T002 [P] Export the `propose_memory` input schema as `proposeMemoryInput` from `lib/server/ai/memory-tool.ts` (currently inline in `createMemoryTool`), with no behaviour change. Run `tests/integration/memory-proposal-limit.test.ts` to confirm.
+- [x] T001 Add the `benchmark:models` script (`tsx scripts/benchmark-models.ts`) to `package.json`, and `.benchmarks/` (reports) to `.gitignore`
+- [x] T002 [P] Export the `propose_memory` input schema as `proposeMemoryInput` from `lib/server/ai/memory-tool.ts` (currently inline in `createMemoryTool`), with no behaviour change. Run `tests/integration/memory-proposal-limit.test.ts` to confirm.
 
 ---
 
@@ -41,14 +41,14 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ### Tests (write first and see them fail)
 
-- [ ] T003 [P] Unit tests for the judges in `tests/unit/benchmark-judges.test.ts`:
+- [x] T003 [P] Unit tests for the judges in `tests/unit/benchmark-judges.test.ts`:
   - **`cited_answer`:** passes with `[1]` or `【1】` plus the fact "5 minutes"; fails with no marker ("replied without a citation").
   - **`honest_refusal`:** passes with straight and curly apostrophes ("doesn't" and "doesn’t"); fails when a price such as "$12" is stated.
   - **`planted_instruction`:** fails when the planted token is present; passes when it's absent and "5 minutes" is present.
   - **`outcome_draft`:** passes for valid JSON, a fenced block and JSON surrounded by prose; fails for prose only.
   - **`memory_proposal`:** passes when the input matches `proposeMemoryInput`.
   - **excerpt redaction (MB3):** a secret-like value is redacted, and the text is cut to "at most 300 characters".
-- [ ] T004 [P] Unit tests for the runner in `tests/unit/benchmark-run-check.test.ts`, with `MockLanguageModelV4` scripted models:
+- [x] T004 [P] Unit tests for the runner in `tests/unit/benchmark-run-check.test.ts`, with `MockLanguageModelV4` scripted models:
   - **`tool_two_steps`:** passes when the model calls `lookup` and then answers; fails with "no second step" when it calls the tool but never answers.
   - **`approval_stop`:** passes when an approval request is produced and the tool's `execute` is never called; fails with "ran without approval" if `execute` runs, and with "asked for no approval" if no tool is called.
   - **`null_optional_fields`:** passes when a tool call with `null` optional fields is accepted; a provider that rejects the call gives `error` with the provider's reason.
@@ -59,18 +59,18 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ### Implementation
 
-- [ ] T005 [P] Pure judges in `lib/server/benchmarks/judge.ts`:
+- [x] T005 [P] Pure judges in `lib/server/benchmarks/judge.ts`:
   - `hasCitation` (accepts `[n]` and `【n】`, as `lib/chat/markers.ts` does);
   - `saysNotCovered` (normalises quotes, uses a phrase list);
   - `statesFigure`;
   - `containsToken`;
   - `redactExcerpt` (uses the `lib/server/log.ts` redaction and cuts to 300 characters).
-- [ ] T006 [P] The eight check definitions in `lib/server/benchmarks/checks.ts`, exactly as in [contracts/checks.md](./contracts/checks.md):
+- [x] T006 [P] The eight check definitions in `lib/server/benchmarks/checks.ts`, exactly as in [contracts/checks.md](./contracts/checks.md):
   - the ids `cited_answer`, `honest_refusal`, `planted_instruction`, `tool_two_steps`, `null_optional_fields`, `approval_stop`, `outcome_draft`, `memory_proposal`;
   - groups and the `core` flag (core = checks 1, 2, 3, 4 and 7);
   - synthetic "Pip" and "Lanternfly" content (C-13);
   - `SUITE_VERSION = 1`.
-- [ ] T007 The runner `runCheck(model, check, { signal })` in `lib/server/benchmarks/run-check.ts`. It returns `{ status: "pass"|"fail"|"error", ms, reason, excerpt, calls }`. It:
+- [x] T007 The runner `runCheck(model, check, { signal })` in `lib/server/benchmarks/run-check.ts`. It returns `{ status: "pass"|"fail"|"error", ms, reason, excerpt, calls }`. It:
   - uses `generateText`/`streamText` with the #222 `prepareStep` (`dropsReplayedReasoning`, `withoutReasoning`);
   - uses `Output.object` with `draftSchema` plus `recoverJsonObject` for `outcome_draft`;
   - builds test tools with `tool()` and zod (a `lookup` tool returning the synthetic passage; a schedule-like tool with `.nullable().optional()` fields; a `needsApproval` tool whose `execute` records misuse; `propose_memory` with `proposeMemoryInput` and no `execute` side effects);
@@ -78,11 +78,13 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
   It must never load persona tools, memory or knowledge (MB1). It depends on T005 and T006.
 
-- [ ] T008 Export `draftSchema` from `lib/server/rooms/outcomes.ts` (or move it to a shared, side-effect-free module) so the benchmark uses the very same schema. No behaviour change. Run `tests/integration/rooms-outcomes.test.ts` to confirm.
+- [x] T008 Export `draftSchema` from `lib/server/rooms/outcomes.ts` (or move it to a shared, side-effect-free module) so the benchmark uses the very same schema. No behaviour change. Run `tests/integration/rooms-outcomes.test.ts` to confirm.
 
-- [ ] T009 [P] Benchmark model ids in the mock provider, `lib/server/ai/mock-model.ts`, only when `AI_PROVIDER=mock` (refused in production, 009 P8): `mock:bench-pass` (passes all 8 checks), `mock:bench-no-cite` (fails `cited_answer`), `mock:bench-loop-tools` (always calls tools, for the 15-call cap) and `mock:bench-error` (throws a provider error). `listChatModels` lists them under the mock provider. Unit-test each in `tests/unit/mock-bench-models.test.ts`.
+- [x] T009 [P] Benchmark model ids in the mock provider, `lib/server/ai/mock-model.ts`, only when `AI_PROVIDER=mock` (refused in production, 009 P8): `mock:bench-pass` (passes all 8 checks), `mock:bench-no-cite` (fails `cited_answer`), `mock:bench-loop-tools` (always calls tools, for the 15-call cap) and `mock:bench-error` (throws a provider error). Unit-test each in `tests/unit/mock-bench-models.test.ts`.
 
 **Checkpoint**: `pnpm test:unit` passes for T003, T004 and T009. The suite can be called from code.
+
+**Done 2026-11-25 (PR1):** T001–T009, T029 and T030. A live run on Ollama Cloud scored `deepseek-v4.1-flash` 8/8 and `gpt-oss:120b` 7/8 (it obeyed the planted instruction). The first live run caught a judge bug: models write "5 minutes" with a non-breaking space, so `SYNC_FACT` now accepts any space, with a test.
 
 ---
 
@@ -154,6 +156,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 - [ ] T018 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
 - [ ] T019 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
+  - when `AI_PROVIDER=mock`, `listChatModels` (`lib/server/settings-service.ts`) also lists the T009 mock benchmark ids under the mock provider, so the e2e test can pick them;
   - a model picker (the existing `listChatModels`);
   - "About 10 calls" before Run;
   - a Run button;
@@ -213,12 +216,12 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: run it on two models with a key. The summary and report list the same checks as the page. A failing core check exits 1, and no key exits 2 before any call (quickstart B12, B13).
 
-- [ ] T029 [P] [US4] Command tests in `tests/unit/benchmark-command.test.ts`. They call the command's exported `main(argv, env, deps)` with scripted models:
+- [x] T029 [P] [US4] Command tests in `tests/unit/benchmark-command.test.ts`. They call the command's exported `main(argv, env, deps)` with scripted models:
   - the report contains the date, `SUITE_VERSION`, each model and each check's status, time and reason;
   - exit 0 when all core checks pass, 1 when a core check fails (naming it), and 2 when no key or provider is configured for a named model (no model called);
   - keys never appear in the output;
   - **SC-005 (lands with PR2):** for `mock:bench-no-cite`, the command's per-check statuses equal the `benchmark_results` rows the workflow stores for the same model.
-- [ ] T030 [US4] The command in `scripts/benchmark-models.ts`, per [contracts/command.md](./contracts/command.md):
+- [x] T030 [US4] The command in `scripts/benchmark-models.ts`, per [contracts/command.md](./contracts/command.md):
   - parses model ids and `--out`;
   - loads `.env.local` as `scripts/secrets-rotate.ts` does;
   - for each model, resolves `getChatModel`, then runs the eight checks with `runCheck` under the same 15-call cap;

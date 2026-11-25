@@ -154,6 +154,11 @@ export async function getChatModel(
   env: Env = process.env,
 ): Promise<LanguageModel> {
   if (isMockProvider(env)) {
+    // 017 T009: scripted benchmark models, for the benchmark's own tests.
+    if (id.startsWith("mock:bench-")) {
+      const { createBenchMockModel } = await import("./mock-bench-models");
+      return createBenchMockModel(id.slice("mock:".length));
+    }
     const { createMockChatModel } = await import("./mock-model");
     return createMockChatModel();
   }
