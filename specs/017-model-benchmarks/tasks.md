@@ -217,7 +217,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - parses model ids and `--out`;
   - loads `.env.local` as `scripts/secrets-rotate.ts` does;
   - for each model, resolves `getChatModel`, then runs the eight checks with `runCheck` under the same 15-call cap;
-  - prints a summary table, writes the Markdown report to `--out` (default: a file named by date in the `.benchmarks/` folder), and exits with the codes in [contracts/command.md](./contracts/command.md);
+  - prints a summary table, writes the Markdown report to `--out` (default: a file named by date in the gitignored reports folder from T001), and exits with the codes in [contracts/command.md](./contracts/command.md);
   - writes nothing to the database.
 
   Depends on T007.
