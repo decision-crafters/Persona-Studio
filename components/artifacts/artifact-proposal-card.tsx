@@ -11,6 +11,7 @@ import { ArtifactDiff } from "@/components/artifacts/artifact-diff";
 import { decideArtifactProposalAction } from "@/lib/server/actions/artifacts";
 import type { ArtifactProposalPartData } from "@/lib/artifacts/types";
 import type { Persona } from "@/lib/types";
+import { plural } from "@/lib/plural";
 
 /**
  * A persona's request to create or revise an artifact (011 US2, C-11). Nothing is
@@ -84,7 +85,7 @@ export function ArtifactProposalCard({
       <p className="text-muted-foreground text-xs">
         {proposal.citationCount === 0
           ? "No citations attached."
-          : `${proposal.citationCount} citation${proposal.citationCount === 1 ? "" : "s"}`}
+          : plural(proposal.citationCount, "citation")}
       </p>
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}

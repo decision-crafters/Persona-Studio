@@ -28,6 +28,7 @@ import { DrivePickerDialog } from "./drive/drive-picker-dialog";
 import { DriveStatus } from "./drive/drive-status";
 import { DrivePendingList } from "./drive/drive-pending-list";
 import { SaveToDriveDialog } from "./drive/save-to-drive-dialog";
+import { plural } from "@/lib/plural";
 
 /**
  * G6 (T051): real knowledge ingestion for a saved persona. Files go to private Blob
@@ -92,7 +93,7 @@ function statusLabel(s: KnowledgeSource): string {
     case "processing":
       return "Processing…";
     case "ready":
-      return `Ready · ${s.passageCount} ${s.passageCount === 1 ? "passage" : "passages"}`;
+      return `Ready · ${plural(s.passageCount, "passage")}`;
     case "failed":
       return `Failed · ${s.error ?? "Unknown error"}`;
     default:

@@ -10,6 +10,7 @@ import type {
   OutcomeDraftDTO,
   OutcomeRevisionDTO,
 } from "@/lib/server/rooms/outcomes";
+import { plural } from "@/lib/plural";
 
 /**
  * A room's outcome (002 US4; FR-016–FR-020): draft, review, edit, accept or discard. A
@@ -126,8 +127,7 @@ export function OutcomePanel({
               {draft.holdReason ? "HOLD" : "Draft"}
             </Badge>{" "}
             Drafted by {nameOf(draft.draftedByPersonaId)} · judged from{" "}
-            {draft.judgedFrom.length}{" "}
-            {draft.judgedFrom.length === 1 ? "reply" : "replies"}
+            {plural(draft.judgedFrom.length, "reply", "replies")}
           </p>
           {draft.holdReason && <p role="note">On hold: {draft.holdReason}</p>}
           <ul aria-label="Positions">

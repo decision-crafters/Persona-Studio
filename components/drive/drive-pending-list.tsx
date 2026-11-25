@@ -6,6 +6,7 @@ import {
   listPendingDriveFiles,
 } from "@/lib/server/actions/drive";
 import type { DrivePendingDTO } from "@/lib/drive/types";
+import { plural } from "@/lib/plural";
 
 /**
  * 006 US3 (T042, FR-010): new files found in a selected Drive folder wait here. Nothing
@@ -53,7 +54,7 @@ export function DrivePendingList({
       const n = r.data.decided.length;
       const skipped = r.data.skipped?.length ?? 0;
       setMessage(
-        `${decision === "confirm" ? "Added" : "Declined"} ${n} ${n === 1 ? "file" : "files"}.` +
+        `${decision === "confirm" ? "Added" : "Declined"} ${plural(n, "file")}.` +
           (skipped ? ` ${skipped} couldn't be added and still wait.` : ""),
       );
       setSelected(new Set());
