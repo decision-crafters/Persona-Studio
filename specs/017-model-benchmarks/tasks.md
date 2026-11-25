@@ -213,11 +213,11 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - the report contains the date, `SUITE_VERSION`, each model and each check's status, time and reason;
   - exit 0 when all core checks pass, 1 when a core check fails (naming it), and 2 when no key or provider is configured for a named model (no model called);
   - keys never appear in the output.
-- [ ] T028 [US4] The command in `scripts/benchmark-models.ts`:
+- [ ] T028 [US4] The command in `scripts/benchmark-models.ts`, per [contracts/command.md](./contracts/command.md):
   - parses model ids and `--out`;
   - loads `.env.local` as `scripts/secrets-rotate.ts` does;
   - for each model, resolves `getChatModel`, then runs the eight checks with `runCheck` under the same 15-call cap;
-  - prints a summary table, writes the Markdown report to `--out` (default: a file named by date in the gitignored reports folder from T001), and exits with the codes in [contracts/command.md](./contracts/command.md);
+  - prints a summary table, writes the Markdown report to the path given with --out (default: a file named by date in the gitignored reports folder from T001), and exits with the exit codes listed in the command contract;
   - writes nothing to the database.
 
   Depends on T007.
