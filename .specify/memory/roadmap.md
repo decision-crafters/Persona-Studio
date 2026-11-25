@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.1 → 1.32.2
+Bump rationale: PATCH. A status change from /speckit-spec-status-reconcile (owner
+approved, 2026-11-25): 011 specced → in-progress. 45 of 58 tasks were already done.
+
+Specs affected: 011 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.1 (2026-11-25). Before that:
 Version change: 1.32.0 → 1.32.1
 Bump rationale: PATCH. A status change: 017 specced → in-progress (PR1, the suite and
 the command).
@@ -2143,7 +2151,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   review, not as owner-ratified decisions. Scheduled chapter drafting (012) is out of
   scope for v1 (PQ7).
 
-### 011 — Artifacts [status: specced]
+### 011 — Artifacts [status: in-progress]
 
 - **Description:** An Artifacts page where personas save the outputs they generate —
   Markdown, PDF, files produced by write tools, research reports (007) and book chapters
@@ -2179,6 +2187,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   and does not generate them. A reserved `skill_run` artifact origin and nullable skill
   metadata leave room for 013 (Q19). ~~Q19 stays open until 013 is specced.~~
   **Q19 resolved 2026-11-21 (owner)** when 013 was specced (see 013 and Q19).
+  **In progress (recorded 2026-11-25, reconcile):** PR1–PR4 are merged (the last is #186,
+  research briefs and chat replies saved as artifacts), with the artifact-proposals Q14
+  review recorded; 45 of 58 tasks are done. Remaining: US5, Save to Notion
+  (T045–T053, needs a Q14 review), and polish T055–T058 (threat rows AR1–AR8, full CI,
+  live Notion checks L1–L5, a C-13 fixture check).
 
 ### 012 — Scheduled persona runs [status: verified]
 
@@ -2677,4 +2690,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.32.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
