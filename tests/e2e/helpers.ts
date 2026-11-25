@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Dialog, type Page } from "@playwright/test";
 
 /**
  * The owner's session, shared between specs in one run. Better Auth allows 10 sign-ins
@@ -81,8 +81,21 @@ export async function signIn(page: Page) {
 export async function createPersona(page: Page, name: string) {
   await page.goto("/personas/new");
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByRole("button", { name: "Save persona" }).click();
-  await expect(page).toHaveURL(/\/edit\?tab=knowledge$/);
+  // On a CI retry, the failed attempt's persona already has this name, and the editor
+  // asks "Another persona is already named …. Save anyway?". Playwright dismisses dialogs
+  // by default, which cancelled the save and failed every retry. Accept only that prompt.
+  const sameName = async (dialog: Dialog) => {
+    if (dialog.message().startsWith("Another persona is already named"))
+      await dialog.accept();
+    else await dialog.dismiss();
+  };
+  page.on("dialog", sameName);
+  try {
+    await page.getByRole("button", { name: "Save persona" }).click();
+    await expect(page).toHaveURL(/\/edit\?tab=knowledge$/);
+  } finally {
+    page.off("dialog", sameName);
+  }
   return page.url();
 }
 
