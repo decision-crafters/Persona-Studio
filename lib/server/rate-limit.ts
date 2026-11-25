@@ -19,7 +19,8 @@ export type RateAction =
   | "webhook_test"
   | "drive_check"
   | "research_run"
-  | "artifact_upload";
+  | "artifact_upload"
+  | "benchmark_run";
 
 const CONFIG: Record<
   RateAction,
@@ -96,6 +97,13 @@ const CONFIG: Record<
     limit: 50,
     windowMs: 60 * 60_000,
     label: "artifact uploads",
+  },
+  // 017 FR-007: model benchmark runs (about 10 model calls each), not the chat limit.
+  benchmark_run: {
+    env: "RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR",
+    limit: 3,
+    windowMs: 60 * 60_000,
+    label: "model benchmarks",
   },
 };
 

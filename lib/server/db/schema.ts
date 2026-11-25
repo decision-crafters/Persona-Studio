@@ -856,7 +856,7 @@ export const rateLimitCounters = pgTable(
     primaryKey({ columns: [t.ownerId, t.action, t.windowStart] }),
     check(
       "rate_limit_counters_action",
-      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check', 'research_run', 'artifact_upload')`,
+      sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check', 'research_run', 'artifact_upload', 'benchmark_run')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
   ],
@@ -1433,7 +1433,7 @@ export const driveDocumentCreations = pgTable(
 );
 
 // --- Runs (007 research runs; 003 adds kinds) ---
-export const runKind = pgEnum("run_kind", ["research", "room"]);
+export const runKind = pgEnum("run_kind", ["research", "room", "benchmark"]);
 export const runStatus = pgEnum("run_status", [
   "queued",
   "running",
@@ -1499,6 +1499,71 @@ export const runs = pgTable(
     check(
       "runs_research_has_persona",
       sql`${t.kind} <> 'research' or ${t.personaId} is not null`,
+    ),
+  ],
+);
+
+// --- 017 model benchmarks ---
+export const benchmarkCheckStatus = pgEnum("benchmark_check_status", [
+  "pass",
+  "fail",
+  "error",
+]);
+
+/** What a benchmark run benchmarks (017 data-model.md); its run is a `runs` row. */
+export const benchmarkRuns = pgTable(
+  "benchmark_runs",
+  {
+    runId: text("run_id")
+      .primaryKey()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    /** A "provider:model" id (max 200 characters). */
+    modelId: text("model_id").notNull(),
+    suiteVersion: integer("suite_version").notNull(),
+    /** At most 15 (CALL_CAP), enforced by the steps. */
+    callsUsed: integer("calls_used").notNull().default(0),
+    /** 017 R6: true while queued or running; one active benchmark per owner. */
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("benchmark_runs_one_active_uq")
+      .on(t.ownerId)
+      .where(sql`${t.active}`),
+    index("benchmark_runs_owner_model_created_idx").on(
+      t.ownerId,
+      t.modelId,
+      t.createdAt.desc(),
+    ),
+    check("benchmark_runs_model_len", sql`char_length(${t.modelId}) <= 200`),
+  ],
+);
+
+/** One check's result in a benchmark run; written once per (run, check). */
+export const benchmarkResults = pgTable(
+  "benchmark_results",
+  {
+    id: text("id").primaryKey(),
+    runId: text("run_id")
+      .notNull()
+      .references(() => benchmarkRuns.runId, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    checkId: text("check_id").notNull(),
+    status: benchmarkCheckStatus("status").notNull(),
+    ms: integer("ms").notNull(),
+    /** At most 300 characters, redacted. */
+    reason: text("reason").notNull().default(""),
+    /** At most 300 characters, redacted (MB3). */
+    excerpt: text("excerpt").notNull().default(""),
+    calls: integer("calls").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("benchmark_results_run_check_uq").on(t.runId, t.checkId),
+    check(
+      "benchmark_results_text_len",
+      sql`char_length(${t.reason}) <= 300 AND char_length(${t.excerpt}) <= 300`,
     ),
   ],
 );

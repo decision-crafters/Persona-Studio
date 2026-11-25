@@ -357,9 +357,9 @@ async function runOne(
 export async function runCheck(
   model: LanguageModel,
   id: CheckId,
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; cap?: number } = {},
 ): Promise<CheckResult> {
-  const budget: Budget = { used: 0, cap: CALL_CAP, capped: false };
+  const budget: Budget = { used: 0, cap: opts.cap ?? CALL_CAP, capped: false };
   return runOne(counted(model, budget), id, budget, opts.signal);
 }
 
