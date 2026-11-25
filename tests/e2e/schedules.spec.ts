@@ -13,6 +13,9 @@ test.use({ timezoneId: "Europe/London" });
 async function noSeriousViolations(page: Page, where: string) {
   // Next streams the page title after the shell; check once it's there, so axe doesn't
   // race it (CI saw `document-title` here). A page that never gets a title still fails.
+  // Let refreshes and streams finish first: Next.js streams page metadata, and axe once
+  // caught a page mid-refresh with no <title> (document-title, CI on #209, #210, #215).
+  await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/Persona Studio/);
   // A finished chat reply calls router.refresh(), which can briefly clear the title while
   // axe runs (CI, 2026-11-18). Scan again until clean: a violation that persists for 10 s
