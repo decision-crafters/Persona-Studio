@@ -518,6 +518,9 @@
   gap: 18px;
 }
 .persona-card {
+  /* #191: a column, so the footer sits at the bottom of a stretched card. */
+  display: flex;
+  flex-direction: column;
   border: 1px solid #34382f;
   background:
     radial-gradient(ellipse at 30% 0%, #26302266, transparent 65%), #1a1e18;
@@ -620,8 +623,13 @@
   color: #a0a697;
   line-height: 1.9;
   margin-top: 12px;
-  min-height: 42px;
   max-width: 260px;
+  /* #191: three lines at most, ending in an ellipsis. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .card-knowledge {
   display: flex;
@@ -668,7 +676,8 @@
 }
 .card-footer {
   border-top: 1px solid #343b2e;
-  margin: 0 -21px;
+  /* #191: pinned to the bottom of the card (auto top margin in a column). */
+  margin: auto -21px 0;
   padding: 13px 21px;
   display: flex;
   align-items: center;

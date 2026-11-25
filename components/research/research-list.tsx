@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { deleteResearchRun } from "@/lib/server/actions/research";
 import type { ResearchRunSummary } from "@/lib/server/runs/research/history";
+import { plural } from "@/lib/plural";
 
 /**
  * A persona's research runs, newest first (007 US3, T049): question, date, status and
@@ -65,8 +66,7 @@ export function ResearchList({
                 {STATUS[r.status]}
               </Badge>
               <span className="text-sm text-foreground">
-                {when(r.createdAt)} ·{" "}
-                {r.sourceCount === 1 ? "1 source" : `${r.sourceCount} sources`}
+                {when(r.createdAt)} · {plural(r.sourceCount, "source")}
               </span>
               {r.status !== "queued" && r.status !== "running" && (
                 <Button

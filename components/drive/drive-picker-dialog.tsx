@@ -18,6 +18,7 @@ import {
   previewDriveFolder,
 } from "@/lib/server/actions/drive";
 import type { DriveItemDTO, DriveToolSourceOption } from "@/lib/drive/types";
+import { plural } from "@/lib/plural";
 
 /**
  * 006 US1 (T024): browse or search the owner's Google Drive and confirm files to add as
@@ -87,9 +88,7 @@ export function DrivePickerDialog({
     setError(null);
     setItems((prev) => (append ? [...prev, ...r.data.items] : r.data.items));
     setNext(r.data.nextPageToken);
-    setStatus(
-      `${r.data.items.length} ${r.data.items.length === 1 ? "item" : "items"} shown`,
-    );
+    setStatus(`${plural(r.data.items.length, "item")} shown`);
   }
 
   /** Loads a page for an owner action (open a folder, search, show more, …). */

@@ -24,6 +24,7 @@ import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import { cn } from "@/lib/utils";
 import { useStudio } from "./studio-provider";
+import { plural } from "@/lib/plural";
 export function ToolIcons({ sources }: { sources: ToolSource[] }) {
   return (
     <div className="tool-icons">
@@ -181,7 +182,7 @@ export default function PersonaStudio({
                 {features.evolution && pendingUpdates > 0 && (
                   <Link href="/evolution" className="evolution-badge">
                     <Sparkles size={11} />
-                    {`${pendingUpdates} ${pendingUpdates === 1 ? "update" : "updates"}`}
+                    {plural(pendingUpdates, "update")}
                   </Link>
                 )}
                 <Link
@@ -196,11 +197,15 @@ export default function PersonaStudio({
                 <h2>{p.name}</h2>
                 <span>{p.identity}</span>
               </Link>
-              <p className="persona-summary">{p.backstory}</p>
+              {/* #191: a short, clamped bio; none at all when there is no bio (the
+                  identity line above already describes the persona). */}
+              {p.backstory.trim() && (
+                <p className="persona-summary">{p.backstory}</p>
+              )}
               <div className="card-knowledge">
                 <span>
                   <BookOpen size={14} />
-                  {knowledge.length} sources
+                  {plural(knowledge.length, "source")}
                 </span>
                 <span className="mini-divider" />
                 <ToolIcons sources={toolSources} />
