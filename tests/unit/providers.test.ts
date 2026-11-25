@@ -71,6 +71,7 @@ describe("provider factory (T013)", () => {
     expect(() => parseModelId("nocolon")).toThrow();
     expect(defaultChatModelId({ OLLAMA_MODEL: "qwen3:32b" })).toBe(
       "ollama:qwen3:32b",
-    );
+    ); // 2026-11-25 (owner): the default moved from gpt-oss:120b to a newer model.
+    expect(defaultChatModelId({})).toBe("ollama:deepseek-v4.1-flash");
   });
 });

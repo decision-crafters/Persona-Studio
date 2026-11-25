@@ -254,7 +254,7 @@ const modelId = z
     } catch {
       return false;
     }
-  }, "Use a model id like ollama:gpt-oss:120b");
+  }, "Use a model id like ollama:deepseek-v4.1-flash");
 
 /** Sets (or, with null, clears) the workspace's default chat model. */
 export async function setDefaultChatModel(
@@ -264,7 +264,10 @@ export async function setDefaultChatModel(
 ): Promise<ActionResult<{ model: string | null }>> {
   const parsed = z.object({ model: modelId.nullable() }).safeParse(input);
   if (!parsed.success)
-    return fail("invalid_input", "Use a model id like ollama:gpt-oss:120b");
+    return fail(
+      "invalid_input",
+      "Use a model id like ollama:deepseek-v4.1-flash",
+    );
   const model = parsed.data.model;
   await db
     .insert(workspaceSettings)
@@ -311,7 +314,10 @@ export async function testChatModel(
 ): Promise<ActionResult<{ ok: boolean; latencyMs?: number; error?: string }>> {
   const parsed = z.object({ model: modelId.optional() }).safeParse(input ?? {});
   if (!parsed.success)
-    return fail("invalid_input", "Use a model id like ollama:gpt-oss:120b");
+    return fail(
+      "invalid_input",
+      "Use a model id like ollama:deepseek-v4.1-flash",
+    );
   const limit = await consumeRateLimit(db, ownerId, "chat_reply");
   if (!limit.ok)
     return fail(
