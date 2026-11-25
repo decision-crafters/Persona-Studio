@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.31.0 → 1.32.0
+Bump rationale: MINOR. A new spec entry (017, model benchmarks, specced), owner request on
+2026-11-25.
+
+Changes this revision:
+  - Added 017 — Model benchmarks [status: specced], spec dir specs/017-model-benchmarks/.
+
+Specs affected: 017 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.31.0 (2026-11-25). Before that:
 Version change: 1.30.0 → 1.31.0
 Bump rationale: MINOR. A new spec entry (016, landing demo, specced) that carries R12's
 landing demo into its own spec, as the owner decided on 2026-11-25.
@@ -2428,6 +2439,28 @@ owner approves another proposal (R15 still has no number), in approval order.
   (Microsoft Learn MCP, with DeepWiki as a backup), the room segment using the shipped
   feature, and Deploy hidden until the repository is public.
 
+### 017 — Model benchmarks [status: specced]
+
+- **Description:** an on-demand benchmark of models on Persona Studio's own tasks, as a
+  studio page and as a command, so the default and persona models are chosen on evidence.
+- **Outcome:** the owner compares models on cited answers, honest refusals, planted
+  instructions, multi-step tool use, null optional fields, approval stops and structured
+  drafts, keeps the results over time, and sets the default from them; CI can check that
+  the default still passes the core checks.
+- **Scope (in):** eight checks in three groups (core grounding, tools, structured
+  output), synthetic content and side-effect-free test tools only; a Models page (select
+  models, call estimate, a per-run budget, stored runs with changes marked, delete, Make
+  default with a warning on failed core checks); a command that writes a Markdown report
+  and exits non-zero on a failed core check.
+- **Scope (out):** a mini room run check (later); judging writing quality; switching the
+  default automatically; cost in money; public results.
+- **Depends on:** 001, 009 (security).
+- **Governed by:** C-13; constitution VI (provider-agnostic models) and VIII.
+- **Spec dir:** specs/017-model-benchmarks/
+- **Notes:** Specced 2026-11-25 (owner). Prompted by moving the default model from
+  gpt-oss:120b to deepseek-v4.1-flash (#228) after a hand-run comparison, and by #221 to
+  #223, where endpoint and model behaviour broke runs.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -2626,4 +2659,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.31.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.32.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
