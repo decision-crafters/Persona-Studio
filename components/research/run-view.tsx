@@ -14,6 +14,7 @@ import type {
   ResearchRunView,
   ResearchStepView,
 } from "@/lib/server/runs/research/view";
+import { plural } from "@/lib/plural";
 
 /**
  * A research run (007 US1, T038–T040). The page renders the run from Postgres and, while
@@ -54,7 +55,7 @@ function stepText(s: ResearchStepView): string {
     case "finder":
       return s.reason
         ? `No suggested pages: ${s.reason}`
-        : `${s.toolName} suggested ${s.urlCount === 1 ? "1 page" : `${s.urlCount} pages`}`;
+        : `${s.toolName} suggested ${plural(s.urlCount, "page")}`;
     default:
       return `Error: ${s.message}`;
   }

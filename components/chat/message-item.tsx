@@ -28,6 +28,7 @@ import { Files, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
 import { saveReplyAsArtifactAction } from "@/lib/server/actions/artifacts";
+import { plural } from "@/lib/plural";
 export function MessageItem({
   message,
   persona,
@@ -147,8 +148,7 @@ export function MessageItem({
         {!human && retrieval && (
           <details className="text-muted-foreground text-sm">
             <summary>
-              Searched {retrieval.sources}{" "}
-              {retrieval.sources === 1 ? "source" : "sources"}
+              Searched {plural(retrieval.sources, "source")}
               {retrieval.mode === "lexical" ? " · keyword search" : ""}
             </summary>
             <ul>

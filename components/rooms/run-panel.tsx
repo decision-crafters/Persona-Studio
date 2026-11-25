@@ -24,6 +24,7 @@ import {
   type RunLimits,
 } from "@/lib/server/rooms/runs/limits";
 import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
+import { plural } from "@/lib/plural";
 
 /**
  * A room's run (003 US1, T016): give the room a goal and let it work without you. While a
@@ -206,9 +207,8 @@ export function RunPanel({
         <>
           {run?.endReason && (
             <p className="text-sm text-foreground">
-              The last run ({run.goal}) ended after {run.roundsDone}{" "}
-              {run.roundsDone === 1 ? "round" : "rounds"}:{" "}
-              {END_TEXT[run.endReason]}.
+              The last run ({run.goal}) ended after{" "}
+              {plural(run.roundsDone, "round")}: {END_TEXT[run.endReason]}.
               {run.outcomeId ? " Its outcome draft is below." : ""}
               {!run.outcomeId && run.outcomeDraftFailed
                 ? " Its outcome draft failed: use Draft outcome to try again."
@@ -257,8 +257,8 @@ export function RunPanel({
                     },
                   )}
                 </time>{" "}
-                · {r.roundsDone} {r.roundsDone === 1 ? "round" : "rounds"} ·
-                Ended: {r.endReason ? END_TEXT[r.endReason] : "unknown"}
+                · {plural(r.roundsDone, "round")} · Ended:{" "}
+                {r.endReason ? END_TEXT[r.endReason] : "unknown"}
                 <br />
                 {r.roundsDone > 0 && (
                   <a href={`#run-${r.id}`}>See its rounds</a>
