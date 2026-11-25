@@ -2464,7 +2464,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   #223, where endpoint and model behaviour broke runs. **Planned 2026-11-25:** plan, research R1–R9,
   data model (a `benchmark` run kind and two new tables), contracts (Server Actions, the
   eight checks, the command) and quickstart B1–B14. Threat rows MB1–MB5. PR slices PR1–PR4.
-  No Q14 gate: approvals, memory and tool permissions are unchanged.
+  No Q14 gate: approvals, memory and tool permissions are unchanged. **Tasks 2026-11-25:** 34
+  tasks (T001–T034) in PR1–PR4. The command (US4) ships first, with the suite.
 
 ## Open Questions
 
