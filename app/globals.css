@@ -775,7 +775,16 @@
   grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
+.rooms-grid > li {
+  /* #190: /rooms wraps each card in a list item; let the card fill it. */
+  display: flex;
+  min-width: 0;
+}
 .room-card {
+  /* #190: a link, laid out as a block column like the library card. */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   border: 1px solid #30372a;
   background: #1a1e17;
   border-radius: 8px;
@@ -806,7 +815,7 @@
 .room-card-main > div {
   flex: 1;
 }
-.room-card h3 {
+.room-card :is(h2, h3) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -814,7 +823,7 @@
   font-weight: 500;
   color: #d6dfca;
 }
-.room-card h3 svg {
+.room-card :is(h2, h3) svg {
   color: #7f8d72;
 }
 .room-card p {
@@ -825,7 +834,8 @@
 .room-footer {
   display: flex;
   align-items: center;
-  margin-top: 20px;
+  margin-top: auto;
+  padding-top: 20px;
   gap: 12px;
 }
 .avatar-stack {
