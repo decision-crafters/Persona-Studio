@@ -34,6 +34,10 @@ import type {
   PersonaMessageMetadata,
   PersonaUIMessage,
 } from "@/lib/chat/types";
+import {
+  dropsReplayedReasoning,
+  withoutReasoning,
+} from "../ai/reasoning-replay";
 
 /**
  * One persona's turn in a conversation (002 research R4): steps 4–9 of the chat pipeline,
@@ -264,6 +268,10 @@ export async function runPersonaTurn(
           },
           toolApproval: chatTools.toolApproval,
           stopWhen: isStepCount(5),
+          // #222: some OpenAI-compatible endpoints reject replayed reasoning.
+          prepareStep: dropsReplayedReasoning(model)
+            ? ({ messages }) => ({ messages: withoutReasoning(messages) })
+            : undefined,
           abortSignal: opts.signal,
         });
         let failed = false;
