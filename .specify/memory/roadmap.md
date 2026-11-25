@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.30.0 → 1.31.0
+Bump rationale: MINOR. A new spec entry (016, landing demo, specced) that carries R12's
+landing demo into its own spec, as the owner decided on 2026-11-25.
+
+Changes this revision:
+  - Added 016 — Landing demo [status: specced], spec dir specs/016-landing-demo/.
+  - R12: the landing demo is now specified in 016 (#219 shipped the hero screenshot).
+
+Specs affected: 016 (new), R12 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.30.0 (2026-11-25). Before that:
 Version change: 1.29.0 → 1.30.0
 Bump rationale: MINOR. A decision change: the owner lifted Q10's interim "keep it
 private" on 2026-11-25 and started the path to the public release (R12). Q10's release
@@ -2390,6 +2402,32 @@ owner approves another proposal (R15 still has no number), in approval order.
   for Q30. #187 (landing links and open-source claims) is handled in the R12 release
   path (#215). Not yet specced.
 
+### 016 — Landing demo [status: specced]
+
+- **Description:** R12's landing demo: a short looping product video, a no-signup "Try
+  it" sandbox with one synthetic persona, and a Deploy with Vercel call to action once the
+  repository is public.
+- **Outcome:** a signed-out visitor sees the product's promises (citations, honest
+  refusals, approval cards, memory proposals, rooms) in under a minute, and can try a
+  synthetic persona without an account, at no model cost and with no access to owner
+  data.
+- **Scope (in):** a 30–45 s silent looping video, regenerated from the repository on the
+  mock model, ending with a room of three synthetic personas (rooms shipped in 002 and
+  003); a sandbox with one docs-guide persona, suggested questions, citations, one
+  read-only public tool behind approval cards, the mock model only (Q15), nothing kept
+  after a visit, 009 rate limits per visitor and in total, and an owner switch to turn it
+  off; a Deploy call to action shown only when the public repository address is set; 009
+  threat rows for the sandbox.
+- **Scope (out):** a real model in the sandbox (Q15); visitor accounts; more than one
+  demo persona; uploads, memory, schedules or rooms in the sandbox; the release itself.
+- **Depends on:** 001, 009 (security).
+- **Governed by:** C-13; constitution III, IV, V and VIII.
+- **Spec dir:** specs/016-landing-demo/
+- **Notes:** Specced 2026-11-25 from GitHub #188 part 2. Part 1, the hero screenshot,
+  shipped in #219. Defaults to confirm in `/speckit-clarify`: the demo tool server
+  (Microsoft Learn MCP, with DeepWiki as a backup), the room segment using the shipped
+  feature, and Deploy hidden until the repository is public.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -2588,4 +2626,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.30.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.31.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
