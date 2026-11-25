@@ -369,4 +369,55 @@ describe("room outcomes", () => {
       logged.mockRestore();
     }
   });
+
+  it("drafts on a provider without structured outputs, from a plain-text reply (#221)", async () => {
+    // Like an OpenAI-compatible endpoint that ignores responseFormat: the model sees only
+    // the instructions and answers in prose around a fenced JSON block.
+    let sawShape = false;
+    const plain = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "no-structured-outputs",
+      doGenerate: async (options) => {
+        const prompt = JSON.stringify(options.prompt);
+        sawShape = prompt.includes("citedMessageIds");
+        const reply = `Here is the outcome draft:\n\`\`\`json\n${JSON.stringify(agreed(prompt))}\n\`\`\`\nLet me know if anything should change.`;
+        return {
+          content: [{ type: "text", text: reply }],
+          finishReason: { unified: "stop", raw: "stop" },
+          usage,
+          warnings: [],
+        };
+      },
+    });
+    const r = await draftOutcome(deps(plain), {
+      roomId: ctx.roomId,
+      drafterPersonaId: id("Keeper"),
+    });
+    expect(sawShape).toBe(true);
+    expect(r.ok).toBe(true);
+  });
+
+  it("still fails visibly when the plain reply has no valid draft (#221, #204)", async () => {
+    const prose = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "prose-only",
+      doGenerate: async () => ({
+        content: [{ type: "text", text: "The room mostly agreed on 1923." }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage,
+        warnings: [],
+      }),
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const r = await draftOutcome(deps(prose), {
+        roomId: ctx.roomId,
+        drafterPersonaId: id("Keeper"),
+      });
+      expect(!r.ok && r.error.code).toBe("internal");
+      expect(String(logged.mock.calls[0]?.[0])).toContain("[room-outcome]");
+    } finally {
+      logged.mockRestore();
+    }
+  });
 });
