@@ -24,6 +24,7 @@ import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
 import { cn } from "@/lib/utils";
 import { useStudio } from "./studio-provider";
+import { LocalTime } from "@/components/local-time";
 import { plural } from "@/lib/plural";
 export function ToolIcons({ sources }: { sources: ToolSource[] }) {
   return (
@@ -303,7 +304,9 @@ export default function PersonaStudio({
                     <span />
                     {room.mode}
                   </span>
-                  <small>{room.time}</small>
+                  <small>
+                    <LocalTime iso={room.time} withDate />
+                  </small>
                 </div>
               </Link>
             ))}

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { useStudio } from "@/components/studio-provider";
 import { createRoom } from "@/lib/server/actions/rooms";
+import { LocalTime } from "@/components/local-time";
 
 /**
  * 002 US1/US5 (FR-001, FR-004): the owner's rooms and the "New room" dialog. A room has a
@@ -136,6 +137,9 @@ export function RoomsPage() {
                     <span />
                     {room.mode}
                   </span>
+                  <small>
+                    <LocalTime iso={room.time} withDate />
+                  </small>
                 </div>
               </Link>
             </li>
