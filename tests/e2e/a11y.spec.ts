@@ -48,6 +48,26 @@ test.use({
   timezoneId: "Asia/Tokyo",
 });
 
+test("the public landing page shows the product and passes axe (#188)", async ({
+  page,
+}) => {
+  // Signed out: a fresh context has no session.
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Good company/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /answers a question with a numbered citation/,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "See how it works" }),
+  ).toHaveAttribute("href", "#how-title");
+  await expect(page.getByText("Each studio has one owner")).toBeVisible();
+  await serious(page, "landing page");
+});
+
 test("axe: primary screens have no serious or critical violations", async ({
   page,
 }, testInfo) => {
