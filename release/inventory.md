@@ -51,6 +51,14 @@ critical** (3 moderate remain):
   advisories reached through `@ai-sdk/workflow` → `ajv` (GHSA-v2hh-gcrm-f6hx,
   GHSA-7p8r-x3mc-p8w7, GHSA-f65p-4m7j-42xc, GHSA-fph4-wmhf-6fwf, GHSA-jqff-g426-hqxp,
   GHSA-4c8g-83qw-93j6, GHSA-qw65-cvwx-89v3); released 2026-09-02.
+- Release path (owner, 2026-11-25): the full audit, development dependencies included,
+  went from 1 critical and 10 high to **0 high or critical** (10 moderate, 2 low remain).
+  `shadcn` 4.19.0 → 4.23.0 drops the CLI's MCP server and its dependencies
+  (`@modelcontextprotocol/sdk`, `express`, `proxy-addr`, `body-parser`, zod 3,
+  `cosmiconfig` → `js-yaml`). 4.23.0 rather than 4.23.1, because 4.23.1 was published the
+  same day and is under the two-week minimum release age. An override raises `ip-address`
+  to 10.3.1, the first fixed release (GHSA-mwp4-54f8-5fhr), reached through `shadcn` →
+  `@shadcn/registry` → `socks`.
 
 ### Accepted exceptions
 
