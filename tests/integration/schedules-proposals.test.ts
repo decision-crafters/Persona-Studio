@@ -10,6 +10,7 @@ import { claimOccurrence } from "@/lib/server/repos/schedules";
 import { executeScheduledRun } from "@/lib/server/schedules/run";
 import {
   createScheduleProposalTool,
+  proposeScheduleInput,
   decideScheduleProposal,
 } from "@/lib/server/schedules/proposals";
 import { createSchedule } from "@/lib/server/schedules/service";
@@ -270,6 +271,44 @@ describe("schedule proposals (US9, SR13)", () => {
       instructions: "Index the archive.",
     });
     expect(after.endsAt?.toISOString()).toBe(endsAt);
+  });
+
+  it("treats null for an unused setting as not set (#223)", async () => {
+    // The provider checks the model-facing schema before execute runs: null must pass it.
+    const nulls = { maxRuns: null, endsAt: null, goalText: null, mode: null };
+    expect(proposeScheduleInput.safeParse(proposal(nulls)).success).toBe(true);
+    // A create with nulls is a normal proposal, with the defaults for what it left unset.
+    const { proposalId } = await propose(proposal(nulls));
+    const row = await proposalRow(proposalId);
+    expect(row?.status).toBe("proposed");
+    expect(row?.proposed).toMatchObject({ mode: "recurring" });
+    // An update with nulls changes only what it names; null never clears a setting.
+    const s = await createSchedule(db, ownerId, {
+      personaId,
+      name: "Index",
+      instructions: "Index the archive.",
+      cadence: { kind: "daily", at: "08:00" },
+      timeZone: "Europe/London",
+      mode: "goal",
+      goalText: "Finish the index.",
+      maxRuns: 5,
+    });
+    if (!s.ok) throw new Error(s.error.message);
+    const t = tool();
+    await t.tools.propose_schedule.execute!(
+      {
+        action: "update",
+        scheduleId: s.data.id,
+        cadence: { kind: "daily", at: "09:00" },
+        maxRuns: null,
+        endsAt: null,
+        goalText: null,
+      } as never,
+      { toolCallId: "call-nulls", messages: [] } as never,
+    );
+    expect(t.proposals.get("call-nulls")!.proposed).toEqual({
+      cadence: { kind: "daily", at: "09:00" },
+    });
   });
 
   it("refuses extra fields through the real chat path too", async () => {

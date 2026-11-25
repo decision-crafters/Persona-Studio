@@ -57,34 +57,50 @@ const cadenceInput = z.discriminatedUnion("kind", [
  * The model-facing schema. Strict, so extra fields (pre-approved tools, a webhook, the
  * owner's limits) fail the call in the chat path too, not just when `execute` is called
  * directly (Grok review). Every setting is optional here: a create must send the four
- * basics, and an update sends only what it changes.
+ * basics, and an update sends only what it changes. Models often send `null` for settings
+ * they don't use, so every optional setting also accepts `null`, which means "not set"
+ * (#223): the provider checks this schema before `execute` runs.
  */
-const toolInput = z
+export const proposeScheduleInput = z
   .object({
     action: z.enum(["create", "update"]),
     scheduleId: z
       .string()
+      .nullable()
       .optional()
       .describe("For an update: the id of one of your own schedules."),
     name: z
       .string()
+      .nullable()
       .optional()
       .describe("Short name, up to 80 characters (required to create)."),
     instructions: z
       .string()
+      .nullable()
       .optional()
       .describe("What you should do on each run (required to create)."),
     cadence: cadenceInput
+      .nullable()
       .optional()
       .describe("Times are HH:MM in the time zone (required to create)."),
     timeZone: z
       .string()
+      .nullable()
       .optional()
       .describe("IANA time zone, e.g. Europe/London (required to create)."),
-    mode: z.enum(["recurring", "goal"]).optional(),
-    goalText: z.string().optional(),
-    maxRuns: z.number().int().optional().describe("Goal mode: 1–20."),
-    endsAt: z.string().optional().describe("Goal mode: optional ISO end date."),
+    mode: z.enum(["recurring", "goal"]).nullable().optional(),
+    goalText: z.string().nullable().optional(),
+    maxRuns: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe("Goal mode: 1–20."),
+    endsAt: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Goal mode: optional ISO end date."),
   })
   .strict();
 
@@ -153,8 +169,12 @@ export function createScheduleProposalTool(
   const proposeSchedule = tool({
     description:
       "Propose a schedule for yourself (a new one, or a change to one of yours), for example to check something again later. For a change, send only the settings that change. The owner sees the exact settings on a card and decides; nothing runs until they accept.",
-    inputSchema: toolInput,
-    execute: async (input, { toolCallId }) => {
+    inputSchema: proposeScheduleInput,
+    execute: async (raw, { toolCallId }) => {
+      // #223: `null` means "not set", as if the setting were left out.
+      const input = Object.fromEntries(
+        Object.entries(raw).filter(([, v]) => v !== null),
+      );
       const action = (input as { action?: unknown }).action;
       const parsed =
         action === "update"
