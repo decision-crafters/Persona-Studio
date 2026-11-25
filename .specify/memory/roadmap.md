@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.29.0 → 1.30.0
+Bump rationale: MINOR. A decision change: the owner lifted Q10's interim "keep it
+private" on 2026-11-25 and started the path to the public release (R12). Q10's release
+mechanics are unchanged. No spec status change.
+
+Changes this revision:
+  - Q10: the interim deferral is lifted; the release path and its order are recorded.
+  - R12: the 2026-11-25 progress note, with the order of the remaining steps.
+  - 015 Notes: #187 (landing links and claims) is handled in the release path.
+
+Specs affected: 015 (Notes); R12, Q10
+Open questions added/resolved: none
+
+Previous revisions: 1.29.0 (2026-11-24). Before that:
 Version change: 1.28.1 → 1.29.0
 Bump rationale: MINOR. A new planned spec (015, design polish) and a new Open Question
 (Q30, adopting DESIGN.md), from triaging the open GitHub issues on 2026-11-24 with the
@@ -1363,6 +1377,16 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### R12 — Open-source release readiness
 
+- **Progress (2026-11-25, owner):** the release path is started (Q10 revised). Order:
+  (1) the Next.js security upgrade, 16.4.3 → 16.4.6 (#216, owner-approved install);
+  (2) the remaining development-only audit findings (1 critical, 10 high on 2026-11-25;
+  none in production dependencies); (3) the remaining R12 items: the timed deploy
+  (SC-011), the end-to-end release check and the landing demo (#188); (4) the history
+  rewrite, with the owner's explicit go; (5) `threat-model:status --release` passes (L2
+  closes); (6) the owner makes the repository public and the landing links return
+  (`repoUrl` in `components/landing-page.tsx`, #215). Until then the landing page makes
+  no open-source or GitHub claims (#187, #215). The Bitbucket fork (R13, Q11) is
+  unchanged.
 - **Progress (2026-11-12):** in progress. Done: the R12 brief and the "Connecting MCP
   servers" guide (#53), safe Markdown replies with threat rows I6–I8 (#54), and the README
   screenshots with the mock model recorded (#55). Remaining: the Deploy button (001 T115),
@@ -2363,7 +2387,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   accessibility rules in AGENTS.md (4.5:1 contrast, no serious or critical axe violations).
 - **Notes:** Added 2026-11-24 from triaging the open issues. The bugs (#187, #189, #190,
   #191) are small and can go first as their own PRs, before a spec; the enhancements wait
-  for Q30. Not yet specced.
+  for Q30. #187 (landing links and open-source claims) is handled in the R12 release
+  path (#215). Not yet specced.
 
 ## Open Questions
 
@@ -2415,7 +2440,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   (2026-11-15, owner):** 009's threat-model row L2 (private history published) is
   **deferred to R12**: it blocks only the release check (`threat-model:status --release`),
   not 009, because it can't arise while the repo is private. The history rewrite stays the
-  last step before any public release.
+  last step before any public release. **Revised 2026-11-25 (owner):** the interim
+  deferral is lifted; the owner chose to start the path to the public release now (R12,
+  progress 2026-11-25). The mechanics above still apply: the history rewrite is last, it
+  needs the owner's explicit go for the force-push, and the owner makes the visibility
+  change.
 - ~~**Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
   Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.~~
@@ -2559,4 +2588,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.29.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-24
+**Version**: 1.30.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
