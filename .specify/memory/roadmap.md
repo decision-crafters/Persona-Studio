@@ -2461,7 +2461,10 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Spec dir:** specs/017-model-benchmarks/
 - **Notes:** Specced 2026-11-25 (owner). Prompted by moving the default model from
   gpt-oss:120b to deepseek-v4.1-flash (#228) after a hand-run comparison, and by #221 to
-  #223, where endpoint and model behaviour broke runs.
+  #223, where endpoint and model behaviour broke runs. **Planned 2026-11-25:** plan, research R1–R9,
+  data model (a `benchmark` run kind and two new tables), contracts (Server Actions, the
+  eight checks, the command) and quickstart B1–B14. Threat rows MB1–MB5. PR slices PR1–PR4.
+  No Q14 gate: approvals, memory and tool permissions are unchanged.
 
 ## Open Questions
 
