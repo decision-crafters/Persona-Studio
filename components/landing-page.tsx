@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -89,47 +90,79 @@ export function LandingHero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="flex flex-col items-start gap-7 py-20 sm:py-28"
+      className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
     >
-      <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
-        <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-        Self-hosted. Grounded in your knowledge.
-      </p>
-      <h1
-        id="hero-title"
-        className="max-w-4xl text-5xl leading-tight font-medium tracking-tight text-balance sm:text-7xl"
-      >
-        Good company.
-        <br />
-        <span className="text-primary">Grounded thinking.</span>
-      </h1>
-      <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground text-pretty">
-        Chat with AI personas grounded in their own documents and web pages,
-        with citations that take you straight to the source.
-      </p>
-      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <a
-          href="/sign-in"
-          className={buttonVariants({ size: "lg", className: "px-6" })}
+      <div className="flex flex-col items-start gap-6">
+        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
+          <span
+            className="size-1.5 rounded-full bg-primary"
+            aria-hidden="true"
+          />
+          Self-hosted. Grounded in your knowledge.
+        </p>
+        <h1
+          id="hero-title"
+          className="text-5xl leading-tight font-medium tracking-tight text-balance sm:text-6xl"
         >
-          Sign in <ArrowRight data-icon="inline-end" aria-hidden="true" />
-        </a>
-        {repoUrl && (
+          Good company.
+          <br />
+          <span className="text-primary">Grounded thinking.</span>
+        </h1>
+        <p className="text-lg leading-relaxed text-muted-foreground text-pretty">
+          Chat with AI personas grounded in their own documents and web pages,
+          with citations that take you straight to the source.
+        </p>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a
-            href={repoUrl}
+            href="/sign-in"
+            className={buttonVariants({ size: "lg", className: "px-6" })}
+          >
+            Sign in <ArrowRight data-icon="inline-end" aria-hidden="true" />
+          </a>
+          <a
+            href="#how-title"
             className={buttonVariants({
               variant: "outline",
               size: "lg",
               className: "px-6",
             })}
           >
-            GitHub <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+            See how it works
           </a>
-        )}
+          {repoUrl && (
+            <a
+              href={repoUrl}
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "px-6",
+              })}
+            >
+              GitHub <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Each studio has one owner, who signs in here. Persona Studio runs on
+          your own deployment, with your own model provider.
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Runs on your own deployment, with your own model provider.
-      </p>
+      {/* #188: what the product looks like. Synthetic persona and documents (C-13). */}
+      <figure className="flex flex-col gap-3">
+        <Image
+          src="/images/landing-cited-answer.png"
+          width={1280}
+          height={800}
+          priority
+          sizes="(min-width: 1024px) 640px, 100vw"
+          alt="A persona answers a question with a numbered citation, and the cited passage from its help document opens highlighted beside the reply."
+          className="rounded-xl border border-border shadow-2xl shadow-black/40"
+        />
+        <figcaption className="text-xs text-muted-foreground">
+          A cited answer: the source passage opens beside the reply. Example
+          persona and documents are synthetic.
+        </figcaption>
+      </figure>
     </section>
   );
 }
