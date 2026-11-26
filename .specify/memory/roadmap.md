@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.7 → 1.32.8
+Bump rationale: PATCH. Wording: 015's notes record its plan (2026-11-25).
+
+Specs affected: 015 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.7 (2026-11-25). Before that:
 Version change: 1.32.6 → 1.32.7
 Bump rationale: PATCH. Q30 resolved (adopt DESIGN.md); 015 planned → specced; 016 on
 hold until the 015 fixes (owner, 2026-11-25).
@@ -2509,6 +2516,15 @@ owner approves another proposal (R15 still has no number), in approval order.
 
   Already fixed: #187 (#215), #189 (#237), #190 and #191. The format's linter would be a
   new dependency (owner approval); until then the check is an in-repo script.
+  **Planned 2026-11-25:**
+  - plan, research R1–R12, contracts and quickstart P1–P14;
+  - tokens in DESIGN.md front matter generate `app/design-tokens.css` (one source);
+  - `pnpm design:check` in CI (sections, references, WCAG contrast, generated file in
+    sync, no new hardcoded colours) with an in-repo YAML-subset parser (no new
+    dependency; `@google/design.md` 0.4.0 would add `unified`, `remark` and `yaml`);
+  - `pnpm design:audit` matches hardcoded values to tokens by OKLab distance;
+  - persona colour becomes `--persona-accent` only;
+  - PR slices PR1–PR6.
 
 - **Spec dir:** specs/015-design-polish/
 
@@ -2790,4 +2806,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.7 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.8 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
