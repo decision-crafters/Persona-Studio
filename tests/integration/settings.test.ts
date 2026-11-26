@@ -107,6 +107,33 @@ describe("settings (T105)", () => {
     expect(down.ok && down.data.length).toBeGreaterThan(0); // the defaults
   });
 
+  it("lists the mock benchmark models only with AI_PROVIDER=mock (017)", async () => {
+    const fetchImpl = vi.fn(async () =>
+      Response.json({ models: [{ name: "gpt-oss:120b" }] }),
+    ) as unknown as typeof fetch;
+    resetChatModelCacheForTests();
+    vi.stubEnv("AI_PROVIDER", "mock");
+    const mock = await listChatModels(db, ownerId, {
+      fetchImpl,
+      resolve: publicDns,
+    });
+    expect(
+      mock.ok && mock.data.filter((m) => m.via === "mock").map((m) => m.id),
+    ).toEqual([
+      "mock:bench-pass",
+      "mock:bench-no-cite",
+      "mock:bench-loop-tools",
+      "mock:bench-error",
+    ]);
+    vi.stubEnv("AI_PROVIDER", "");
+    const real = await listChatModels(db, ownerId, {
+      fetchImpl,
+      resolve: publicDns,
+    });
+    expect(real.ok && real.data.some((m) => m.via === "mock")).toBe(false);
+    resetChatModelCacheForTests();
+  });
+
   it("lists AI Gateway language models only when the Gateway is configured", async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
@@ -121,6 +148,9 @@ describe("settings (T105)", () => {
         : Response.json({ models: [{ name: "gpt-oss:120b" }] });
     }) as unknown as typeof fetch;
 
+    // Real providers only: CI runs every test with AI_PROVIDER=mock, which adds the
+    // mock benchmark models (017) to the list.
+    vi.stubEnv("AI_PROVIDER", "");
     // No Gateway: Ollama models only, and the Gateway list isn't fetched.
     const without = await listChatModels(db, ownerId, {
       fetchImpl,
