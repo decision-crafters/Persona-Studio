@@ -10,7 +10,7 @@
 
 - **Decision:** `pnpm design:tokens` writes `app/design-tokens.css`, which has a generated-file header and is never edited by hand.
   - It defines the variable names the app already uses, so no component changes in US1: `--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--primary-foreground`, `--secondary`, `--muted-foreground`, `--border`, `--destructive`, the identity hues, and `--radius-*`.
-  - It adds new ones: `--space-*`, `--motion-*`, `--font-heading`, `--surface-sidebar`, and so on.
+  - It adds new ones named by their token path without the group prefix: `--surface-sidebar`, `--border-subtle`, `--space-*`, `--motion-*`, `--font-*`. It never uses the `--color-*` prefix, which is Tailwind v4's theme namespace (analyze I1).
   - `app/globals.css` imports it, and its own `:root` block and literal `--radius-*` values are removed. The `@theme inline` block maps Tailwind names to the variables, as today.
 - **Why:** FR-006 asks for one place, and a generated file can't drift silently, because the check regenerates it and compares.
 - **Alternatives:**
@@ -33,11 +33,13 @@
 ## R4 — Contrast pairs
 
 - **Decision:** the check computes WCAG 2.x contrast for:
-  - every `colors.text.*` token on every `colors.surface.*` token, needing 4.5:1 unless the pair is listed under the `contrast-exempt` comment rules in the Colors prose (none in the first version);
+  - **role-based text pairs** (analyze C1): the body text tokens (`text.default`, `text.muted`, `text.danger`) on every `colors.surface.*` token, needing 4.5:1. `text.on-primary` is checked only on `colors.primary`, because it is the text colour for primary buttons and is dark by design (about 1.1:1 on the dark surfaces). Any other pairing has to appear in a component to be checked;
   - every component's `textColor` on its `backgroundColor`, needing 4.5:1 (3:1 when its type token is large, at least 18.66 px bold or 24 px);
   - `colors.border.focus` (the ring) on every surface, needing 3:1 (non-text, WCAG 1.4.11).
 
   Translucent colours are composited on their surface before measuring.
+
+- **Redefinitions (analyze U1):** outside `@theme inline`, `app/globals.css` must not redefine a variable that `app/design-tokens.css` owns (for example `--primary: var(--rose)`). The check's `redefined` rule fails on it, so a changed style value can't bypass the tokens.
 
 - **Why:** this covers FR-007's documented pairs without hand-listing every combination.
 - **Current values (computed 2026-11-25):**
@@ -55,10 +57,10 @@
     - `text.{default, muted, on-primary, danger}`;
     - `primary`, `border.{default, subtle, focus}`, `danger`;
     - `identity.{sage, blue, rose, amber, …}`, the persona identity palette. The existing named hues get the role FR-003 asks for. The rest of the persona palette in `lib/personas.tsx` is added here.
-  - **Typography:** `body` (Arial 14/1.5), `label` (12), `caption` (11), `heading-{xl, lg, md}` (Georgia 400: 34/28/20, as live), `mono`.
+  - **Typography:** `body` (Arial 14/1.5), `label` (12), `caption` (11), and the live Georgia sizes (analyze I2): `heading-xl` 34 (page titles, `.heading-row h1`), `heading-md` 21 (card and section headings), `heading-sm` 18 (the nav section label), plus `mono`. The Georgia 12 px Notion icon becomes a `label` variant or a documented exception, decided in the audit.
   - **Spacing:** `xs 4`, `sm 8`, `md 12`, `lg 16`, `xl 24`, `2xl 32`, `3xl 48`.
   - **Rounded:** `sm 5`, `md 7`, `lg 9`, `xl 12` (as live).
-  - **Motion:** `fast 180ms ease` (buttons), `base 200ms ease` (card hover), `reduced 0ms` under `prefers-reduced-motion`.
+  - **Motion:** `fast 180ms ease` (buttons) and `base 200ms ease` (card hover). Reduced motion stays a CSS `prefers-reduced-motion` rule, not a token (analyze I4).
   - **Components:** `button-primary`, `button-secondary`, `button-ghost`, `input`, `input-invalid`, `card`, `tab`, `tab-active`, `badge`, `empty-state`, `skeleton`.
 - **Why:** the names follow the format's examples and the roles the review asked for: one primary, and identity colours kept apart.
 
@@ -76,7 +78,7 @@
   It writes `specs/015-design-polish/audit.md`, a table of file, line, value, nearest token, distance and proposed fix. The #192–#194 items are added by hand with their files.
 
 - **Why:** with 174 distinct hexes, it has to be measured, not done by eye. OKLab distance tracks visible difference closely enough for this (CIEDE2000 is unnecessary at these thresholds).
-- **Exceptions:** listed in a `DESIGN.md` Colors subsection, "Exceptions", as `value: reason` lines. The check reads them, and the target is 20 or fewer (SC-002).
+- **Exceptions:** listed in a `DESIGN.md` Colors subsection, "Exceptions", as ``- `#value` — reason`` lines (the data-model format). The check reads them, and the target is 20 or fewer (SC-002).
 
 ## R7 — Persona colour as identity only (US3)
 
@@ -102,7 +104,11 @@
 
 - **Decision:** `lib/models/display-name.ts` provides `displayModelName(id)`:
   - a table for the known models (the Ollama Cloud defaults, the 017 benchmarked models, the gateway favourites);
-  - otherwise a derived name: drop the provider prefix, split on `-`, `_` and `:`, title-case the words, and keep version numbers and size suffixes (`31b` → `31B`).
+  - otherwise a derived name:
+    - drop the provider prefix;
+    - split on `-`, `_` and `:`, and also at a letter-to-digit boundary (`gemma4` → `gemma 4`, analyze I3);
+    - keep version and size groups whole (`v4.1` stays one word, `31b` → `31B`);
+    - title-case the words.
 
   It is used in:
   - the model picker's labels (`settings-service` `label`);

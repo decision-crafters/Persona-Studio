@@ -43,7 +43,9 @@ colors:
     amber: "#cab992"
 typography:
   body: { … }      # written as nested maps in the file (no flow maps)
-  heading-xl: …
+  heading-xl: …    # Georgia 400, 34px
+  heading-md: …    # Georgia, 21px
+  heading-sm: …    # Georgia, 18px
 rounded:
   sm: 5px
   md: 7px

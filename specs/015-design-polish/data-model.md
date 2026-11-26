@@ -23,25 +23,25 @@ There is no database change. The "data" here is the token tree in `DESIGN.md`, t
 
 ## Derived: CSS variables (app/design-tokens.css)
 
-| Token path                  | CSS variable                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `colors.surface.background` | `--background`                                                                                                       |
-| `colors.text.default`       | `--foreground`                                                                                                       |
-| `colors.surface.card`       | `--card`                                                                                                             |
-| `colors.surface.popover`    | `--popover`                                                                                                          |
-| `colors.primary`            | `--primary`                                                                                                          |
-| `colors.text.on-primary`    | `--primary-foreground`                                                                                               |
-| `colors.surface.secondary`  | `--secondary`                                                                                                        |
-| `colors.text.muted`         | `--muted-foreground`                                                                                                 |
-| `colors.border.default`     | `--border`                                                                                                           |
-| `colors.border.focus`       | `--ring`                                                                                                             |
-| `colors.danger`             | `--destructive`                                                                                                      |
-| `colors.identity.<name>`    | `--identity-<name>` (and the old `--sage`, `--blue`, `--rose`, `--amber` aliases until the audit removes their uses) |
-| any other `colors.a.b`      | `--color-a-b`                                                                                                        |
-| `rounded.<n>`               | `--radius-<n>`                                                                                                       |
-| `spacing.<n>`               | `--space-<n>`                                                                                                        |
-| `motion.<n>`                | `--motion-<n>-duration`, `--motion-<n>-easing`                                                                       |
-| `typography.<n>`            | `--font-<n>-family`, `--font-<n>-size`, `--font-<n>-weight`, `--font-<n>-line-height`                                |
+| Token path                  | CSS variable                                                                                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colors.surface.background` | `--background`                                                                                                                                                  |
+| `colors.text.default`       | `--foreground`                                                                                                                                                  |
+| `colors.surface.card`       | `--card`                                                                                                                                                        |
+| `colors.surface.popover`    | `--popover`                                                                                                                                                     |
+| `colors.primary`            | `--primary`                                                                                                                                                     |
+| `colors.text.on-primary`    | `--primary-foreground`                                                                                                                                          |
+| `colors.surface.secondary`  | `--secondary`                                                                                                                                                   |
+| `colors.text.muted`         | `--muted-foreground`                                                                                                                                            |
+| `colors.border.default`     | `--border`                                                                                                                                                      |
+| `colors.border.focus`       | `--ring`                                                                                                                                                        |
+| `colors.danger`             | `--destructive`                                                                                                                                                 |
+| `colors.identity.<name>`    | `--identity-<name>` (and the old `--sage`, `--blue`, `--rose`, `--amber` aliases until the audit removes their uses)                                            |
+| any other `colors.a.b`      | `--a-b` (for example `colors.surface.sidebar` → `--surface-sidebar`, `colors.border.subtle` → `--border-subtle`); never `--color-*`, Tailwind's theme namespace |
+| `rounded.<n>`               | `--radius-<n>`                                                                                                                                                  |
+| `spacing.<n>`               | `--space-<n>`                                                                                                                                                   |
+| `motion.<n>`                | `--motion-<n>-duration`, `--motion-<n>-easing`                                                                                                                  |
+| `typography.<n>`            | `--font-<n>-family`, `--font-<n>-size`, `--font-<n>-weight`, `--font-<n>-line-height`                                                                           |
 
 The mapping table lives in `lib/design/tokens.ts`. The generator writes the variables in token order, under a header comment naming `DESIGN.md` as the source.
 

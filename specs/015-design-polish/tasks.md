@@ -35,7 +35,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 **Purpose**: script entries and folders. No new dependencies (plan, R3).
 
 - [ ] T001 Add the scripts `design:tokens` (`tsx scripts/design-tokens.ts`), `design:check` (`tsx scripts/design-check.ts`) and `design:audit` (`tsx scripts/design-audit.ts`) to `package.json`, and create `lib/design/`.
-- [ ] T002 Record the "before" screenshots of the library, a persona editor, chat and Settings at 1280×800, using synthetic personas (C-13). Keep them out of git, in the scratchpad, for quickstart P3 (R11).
+- [ ] T002 Record the "before" screenshots of the library, a persona editor, chat and Settings at 1280×800, using synthetic personas (C-13). Save them in a gitignored `.design-baseline/` folder (add it to `.gitignore`), so a later session can compare, for quickstart P3 (R11).
 
 ---
 
@@ -67,9 +67,10 @@ The app is a single Next.js project at the repository root. Shared code goes in 
   - `sections`, for the format's order, duplicates, and the "also" names (Brand & Style, Layout & Spacing, Elevation, Motion);
   - `syntax`;
   - `references`;
-  - `contrast`, with R4's three pair kinds;
+  - `contrast`, with R4's three pair kinds. The role-based text pairs include a passing fixture where `text.on-primary` is dark and only checked on `colors.primary`, and a failing one where muted text is too dim on a surface;
   - `generated`;
-  - `hardcoded`: allows `var(--…)` and the documented `### Exceptions`, and ignores `#123`-style issue references inside CSS comments.
+  - `hardcoded`: allows `var(--…)` and the documented `### Exceptions`, and ignores `#123`-style issue references inside CSS comments;
+  - `redefined`: fails when `globals.css`, outside `@theme inline`, redefines a variable that the generated file owns (for example `--primary: var(--rose)`).
 
   Each failure prints `file:line rule — message`.
 
@@ -106,7 +107,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 ### Implementation for User Story 1
 
 - [ ] T015 [US1] Write `DESIGN.md` at the repository root (contracts/design-md.md).
-  - **Front matter:** `version: alpha`, `name: Persona Studio`, a description, and every token group from research R5, with the live values from `app/globals.css`: surfaces `#131515`, `#1b1d1c`, `#222522`, sidebar `#101211`, secondary `#282b27`; text `#e9e9e4`, `#92958e`, on-primary `#222b18`, danger text `#f0a8a0`; primary `#c6db9d`; borders `#30332e` and `#272a26`, focus `{colors.primary}`; danger `#d78d87`; identity sage `#b6c99d`, blue `#a0b9c7`, rose `#c0a3b0`, amber `#cab992`, plus the preset accents from `PRESET_ACCENTS` in `lib/server/repos/personas.ts`; radii `5/7/9/12px`; motion `180ms` and `200ms ease`; typography body Arial 14 px, headings Georgia 400 (34/28/20); spacing `xs 4` to `3xl 48`; the components listed in R5.
+  - **Front matter:** `version: alpha`, `name: Persona Studio`, a description, and every token group from research R5, with the live values from `app/globals.css`: surfaces `#131515`, `#1b1d1c`, `#222522`, sidebar `#101211`, secondary `#282b27`; text `#e9e9e4`, `#92958e`, on-primary `#222b18`, danger text `#f0a8a0`; primary `#c6db9d`; borders `#30332e` and `#272a26`, focus `{colors.primary}`; danger `#d78d87`; identity sage `#b6c99d`, blue `#a0b9c7`, rose `#c0a3b0`, amber `#cab992`, plus the preset accents from `PRESET_ACCENTS` in `lib/server/repos/personas.ts`; radii `5/7/9/12px`; motion `180ms` and `200ms ease`; typography body Arial 14 px, headings Georgia 400 at the live sizes `heading-xl` 34, `heading-md` 21 and `heading-sm` 18; spacing `xs 4` to `3xl 48`; the components listed in R5.
   - **Sections:** the ten sections, in order. Colors states the primary-versus-identity rule (FR-003, FR-010) and has an empty `### Exceptions` list. Voice & Content Strategy covers terminology, plurals, dates, empty, loading and error copy, one tagline, and no internal ids (FR-005). Components lists states including non-browser validation (FR-004).
   - **Restriction:** a comment at the top of the front matter notes the YAML subset (R3).
 - [ ] T016 [US1] Implement `scripts/design-tokens.ts`, which reads `DESIGN.md` and writes `app/design-tokens.css` with a "GENERATED from DESIGN.md — do not edit; run pnpm design:tokens" header.
@@ -114,6 +115,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 - [ ] T018 [US1] Run `pnpm design:tokens`. In `app/globals.css`:
   - add `@import "./design-tokens.css";` after the Tailwind imports;
   - remove the hand-written `:root` colour block and the literal `--radius-*` values from `@theme inline`, mapping them to `var(--radius-*)`;
+  - map `--color-destructive` in `@theme inline` to `var(--destructive)` instead of the literal `#d78d87`;
   - keep `color-scheme: dark`.
 
   Check visually against T002, then confirm T013 and T014 pass.
@@ -168,7 +170,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 3
 
-- [ ] T028 [P] [US3] Write `tests/unit/persona-context.test.ts`, failing first. `personaStyle()` returns only `--persona-accent` and `--persona-accent-text` (the readable text colour for the accent, chosen by contrast), and never `--primary` or `--ring`.
+- [ ] T028 [P] [US3] Write `tests/unit/persona-context.test.ts`, failing first. `personaStyle()` returns only `--persona-accent` and `--persona-accent-text` (the readable text colour for the accent, chosen by contrast), and never `--primary` or `--ring`. For every `PRESET_ACCENTS` colour and for arbitrary ones (`#ffffff`, `#000000`, `#808080`, `#ff00ff`), `--persona-accent-text` is at least 4.5:1 on `--persona-accent` (analyze U2).
 - [ ] T029 [P] [US3] Write `tests/e2e/design-accent.spec.ts`, failing first. Create a persona with accent `#c0a3b0`. In the library, editor and chat, Save, Send, New conversation and the slider (`accent-color`) all compute to the primary token, and so does the focus ring of a focused button. The avatar ring and the conversation header's name compute to `#c0a3b0`. The library header has exactly one primary button, named "New persona". Run axe at desktop and 360 px.
 
 ### Implementation for User Story 3

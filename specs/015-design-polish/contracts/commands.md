@@ -11,14 +11,15 @@
 
 Each rule prints `file:line rule — message` on failure:
 
-| Rule         | Fails when                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `sections`   | A `##` section is out of the format's order, or duplicated                                                           |
-| `syntax`     | The front matter uses YAML outside the subset, or a top-level key appears twice                                      |
-| `references` | A `{…}` reference doesn't resolve, points to a group, or forms a cycle                                               |
-| `contrast`   | A text or surface pair, a component's text and background, or the focus ring on a surface is below the R4 thresholds |
-| `generated`  | `app/design-tokens.css` differs from what `design:tokens` would write                                                |
-| `hardcoded`  | `app/globals.css` contains a colour that isn't a token reference and isn't a documented exception (enabled from PR2) |
+| Rule         | Fails when                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `sections`   | A `##` section is out of the format's order, or duplicated                                                                       |
+| `syntax`     | The front matter uses YAML outside the subset, or a top-level key appears twice                                                  |
+| `references` | A `{…}` reference doesn't resolve, points to a group, or forms a cycle                                                           |
+| `contrast`   | A role-based text and surface pair, a component's text and background, or the focus ring on a surface is below the R4 thresholds |
+| `generated`  | `app/design-tokens.css` differs from what `design:tokens` would write                                                            |
+| `hardcoded`  | `app/globals.css` contains a colour that isn't a token reference and isn't a documented exception (enabled from PR2)             |
+| `redefined`  | `app/globals.css`, outside `@theme inline`, redefines a variable that `app/design-tokens.css` owns                               |
 
 **Exit codes:**
 
