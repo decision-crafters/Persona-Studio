@@ -1,6 +1,23 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.2 → 1.32.3
+Bump rationale: PATCH. A status change (003 implemented → verified), owner
+approved 2026-11-25, after the follow-up debrief and passing manual checks.
+
+Changes this revision:
+  - 003: implemented → verified (owner, 2026-11-25). verify-readiness consistent
+    (39/39 tasks; 002, 007 and 012 satisfied). Manual quickstart checks V6, V11
+    and V12 passed on main 8006993 (4:06–4:17 PM ET). #202 closed after the
+    rerun. The Nov 23 debrief's F1–F3 were already applied; F4 is resolved; Q23
+    (F5) stays open and does not block verified.
+  - 014 Notes: 003's sequencing prerequisite is now met at verified (1.32.3).
+    The earlier "short of verified" clause is struck through.
+
+Specs affected: 003 (status, Notes), 014 (Notes)
+Open questions added/resolved: none (Q23 remains open)
+
+Previous revisions: 1.32.2 (2026-11-25). Before that:
 Version change: 1.32.1 → 1.32.2
 Bump rationale: PATCH. A status change from /speckit-spec-status-reconcile (owner
 approved, 2026-11-25): 011 specced → in-progress. 45 of 58 tasks were already done.
@@ -1790,7 +1807,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### Later phases
 
-### 003 — Persona-to-persona runs [status: implemented]
+### 003 — Persona-to-persona runs [status: verified]
 
 - **Description:** Personas work through a task together without a turn from the user, on durable workflows.
 - **Outcome:** the owner gives a room a goal and the room's members work on it without the
@@ -1848,8 +1865,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   (the round label shows the rounds done as the total during a run, and repeats after an
   owner message) and [#205](https://github.com/decision-crafters/Persona-Studio/issues/205)
   (keyboard focus falls to the page after Start and Stop). Assessments are in
-  `.specify/bugs/` (Bug Triage Workflow). Verified waits on fixing all three, #202 first,
-  and re-running V6, V11 and V12.
+  `.specify/bugs/` (Bug Triage Workflow). ~~Verified waits on fixing all three, #202 first,
+  and re-running V6, V11 and V12.~~
+  **Manual checks re-run 2026-11-25 (F4):** V6, V11 and V12 ran by hand on `main`
+  `8006993` (4:06–4:17 PM ET, America/New_York; local `pnpm dev`, PGlite, Local World,
+  Rooms on, two synthetic personas) and passed. V11 restart-recovery 2 of 2 (resumed in
+  about 12 s and 4 s; each run reached its round limit and created an outcome draft).
+  V6 typing guard passed. V12 keyboard and accessibility passed (axe: 0 serious or
+  critical). [#202](https://github.com/decision-crafters/Persona-Studio/issues/202) was
+  closed after the rerun
+  ([comment](https://github.com/decision-crafters/Persona-Studio/issues/202#issuecomment-7179072222)).
+  #203–#205 and #221–#223 are fixed (#209, #210, #211, #225, #226, #227). F4 is
+  resolved. Q23 (F5) remains open and does not block verified.
+  **Follow-up debrief 2026-11-25**
+  ([report](../../specs/003-persona-runs/roadmap-reviews/debrief-2026-11-25T1956.md)):
+  ready to record verified; no must-address findings.
+  **Verified 2026-11-25 (owner):** verify-readiness consistent (39/39 tasks; 002, 007
+  and 012 satisfied; no error diagnostics). Recorded after the Nov 23 debrief (F1–F3
+  applied in 1.28.1; F4 resolved above) and the Nov 25 manual checks.
 
 ### 004 — Shared memory and soul evolution [status: undecided]
 
@@ -2401,7 +2434,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   003's `report_goal_met` unless the owner later enables others. The prerequisite
   that 003 (room runs) be implemented on `main` is met; the workshop is a 003
   run. 003 is recorded here as a sequencing prerequisite, not under Depends on,
-  so this entry is not flagged blocked while 003 is still short of verified.
+  ~~so this entry is not flagged blocked while 003 is still short of verified.~~
+  **2026-11-25:** 003 was recorded verified (1.32.3).
   Public examples and seed souls are synthetic only (C-13).
 
 ### Design
@@ -2690,4 +2724,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.32.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
