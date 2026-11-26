@@ -2089,11 +2089,35 @@
 }
 
 /* First-run setup and sign-in */
+/* #189: a way back, and the card near the top instead of floating in an empty band. */
 .auth-page {
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
   padding: 24px;
+}
+.auth-header {
+  width: min(960px, 100%);
+  margin: 0 auto;
+}
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  padding: 6px 0;
+}
+.auth-back:hover,
+.auth-back:focus-visible {
+  color: var(--foreground);
+}
+.auth-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: clamp(24px, 8vh, 96px);
 }
 .auth-card {
   width: min(400px, 100%);
@@ -2114,7 +2138,25 @@
   line-height: 1.6;
 }
 .auth-card .auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   color: #f0a8a0;
+  border: 1px solid #6b3a36;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #2a1a18;
+}
+.auth-card .auth-error svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.auth-card .auth-field-error {
+  color: #f0a8a0;
+  font-size: 12px;
+}
+.auth-card .auth-help {
+  font-size: 12px;
 }
 
 /* R4 memory (T095–T097) */
