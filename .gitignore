@@ -35,3 +35,5 @@ app/.well-known/workflow/
 .pglite-workflow-test/
 # 017: model benchmark reports (pnpm benchmark:models)
 .benchmarks/
+# 015: before/after screenshots for the design-token wiring (quickstart P3)
+.design-baseline/

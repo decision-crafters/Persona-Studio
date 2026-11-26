@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.9 → 1.32.10
+Bump rationale: PATCH. A status change: 015 specced → in-progress (PR1, T001–T020).
+
+Specs affected: 015 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.9 (2026-11-25). Before that:
 Version change: 1.32.8 → 1.32.9
 Bump rationale: PATCH. Wording: 015's notes record its tasks (2026-11-25).
 
@@ -2487,7 +2494,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### Design
 
-### 015 — Design polish [status: specced]
+### 015 — Design polish [status: in-progress]
 
 - **Description:** Fix what the 2026-11-22 design review found on the public pages and
   in the studio, against one written design reference.
@@ -2539,6 +2546,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   - Polish 4.
 
   The MVP is US1 (DESIGN.md and the check, no visual change). 016 resumes after US3.
+
+  **In progress 2026-11-25:** PR1 (T001–T020).
+  - `DESIGN.md` at the root;
+  - `pnpm design:tokens` generates `app/design-tokens.css`;
+  - `pnpm design:check` runs in CI;
+  - before-and-after screenshots of four pages are pixel-identical.
 
 - **Spec dir:** specs/015-design-polish/
 
@@ -2820,4 +2833,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.9 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.10 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
