@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.3 → 1.32.4
+Bump rationale: PATCH. A status change: 017 in-progress → implemented (all 36 tasks,
+PR1–PR4 merged), with its debrief (2026-11-26). Also removes a stray text fragment from
+017's notes.
+
+Specs affected: 017 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.3 (2026-11-25). Before that:
 Version change: 1.32.2 → 1.32.3
 Bump rationale: PATCH. A status change (003 implemented → verified), owner
 approved 2026-11-25, after the follow-up debrief and passing manual checks.
@@ -2494,7 +2503,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   (Microsoft Learn MCP, with DeepWiki as a backup), the room segment using the shipped
   feature, and Deploy hidden until the repository is public.
 
-### 017 — Model benchmarks [status: in-progress]
+### 017 — Model benchmarks [status: implemented]
 
 - **Description:** an on-demand benchmark of models on Persona Studio's own tasks, as a
   studio page and as a command, so the default and persona models are chosen on evidence.
@@ -2524,7 +2533,18 @@ owner approves another proposal (R15 still has no number), in approval order.
   and 5 medium items fixed). **In progress 2026-11-25:** PR1 (T001–T009, T029, T030):
   the eight checks, the runner, the mock benchmark models, and `pnpm benchmark:models`.
   First live run on Ollama Cloud: deepseek-v4.1-flash 8/8, gpt-oss:120b 7/8 (it obeyed
-  a planted instruction). in PR1–PR4. The command (US4) ships first, with the suite.
+  a planted instruction). **Implemented 2026-11-26:** T001–T036 across #230 (PR1, the
+  suite and the command), #232 (PR2, storage, the background engine, the allowance and
+  the self-hosting guard), #233 (PR3, Settings → Models: run, compare, history, delete,
+  Make default) and #235 (PR4: threat rows MB1–MB5 closed with removal checks, docs, the
+  quickstart record). Changes from the plan: one active run is enforced on
+  `benchmark_runs.active` (Postgres can't index the enum cast); `busy`,
+  `runs_not_protected`, `confirm_required` and `not_complete` are `conflict` reasons; the
+  manual GitHub Action is documented in `docs/deploy.md` but not added (owner,
+  2026-11-26). Live runs on Ollama Cloud (2026-11-25): deepseek-v4.1-flash,
+  mimo-v2.6-flash, glm-5.3-flash and kimi-k3.1-pro 8/8; gpt-oss:120b and muse-spark-open
+  7/8. Left before verified: one real model run from Settings → Models (quickstart B1
+  live). Debrief: `specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-26.md`.
 
 ## Open Questions
 
@@ -2724,4 +2744,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-25
+**Version**: 1.32.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
