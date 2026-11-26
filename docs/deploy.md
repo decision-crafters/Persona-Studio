@@ -215,6 +215,80 @@ traffic itself, and neither step is needed.
   and stored as text snapshots in Blob storage under `research/`; deleting a run or its
   persona deletes them.
 
+## Model benchmarks
+
+Settings → Models benchmarks one model at a time on the durable run engine (the same one as
+research and room runs, so the self-hosting rules above apply, including the flow-route
+guard). No new secret: it uses the providers already configured.
+
+- `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR` (default 3) caps benchmark runs per owner. It's
+  separate from the chat limit.
+- Each run makes about 10 model calls and at most 15, with synthetic content only.
+- `pnpm benchmark:models <model-id> … [--out report.md]` runs the same checks from a shell
+  with the environment's keys (it reads `.env.local` when present) and writes a Markdown
+  report; it stores nothing. Exit codes: 0 all core checks pass, 1 a core check failed,
+  2 a key is missing or a core check errored.
+- **In GitHub Actions (optional, not set up yet).** To run benchmarks from GitHub, add an
+  `OLLAMA_API_KEY` repository secret and save this as
+  `.github/workflows/benchmark-models.yml`. It runs only when started by hand from the
+  Actions tab (no schedule, no pull requests), does nothing without the secret, and uploads
+  the report as an artifact.
+
+```yaml
+name: Model benchmarks
+
+# 017 (FR-013): started by hand only. No schedule and no pull_request triggers, so
+# benchmarks never spend model calls unless the owner asks for them.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Model ids, space-separated (for example: ollama:deepseek-v4.1-flash ollama:glm-5.3-flash)"
+        required: true
+        default: "ollama:deepseek-v4.1-flash"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env:
+      # The owner's Ollama Cloud key, from a repository secret. Never printed.
+      OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+      MODELS: ${{ inputs.models }}
+    steps:
+      - name: Skip without a key
+        if: env.OLLAMA_API_KEY == ''
+        run: echo "::notice::Add the OLLAMA_API_KEY repository secret to run model benchmarks. Nothing was run."
+      - uses: actions/checkout@v4
+        if: env.OLLAMA_API_KEY != ''
+      - uses: pnpm/action-setup@v4
+        if: env.OLLAMA_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.OLLAMA_API_KEY != ''
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.OLLAMA_API_KEY != ''
+      # The model ids come from the input as one environment variable, split by the shell,
+      # so no input text is pasted into the script itself.
+      - name: Benchmark
+        if: env.OLLAMA_API_KEY != ''
+        run: |
+          # shellcheck disable=SC2086
+          pnpm benchmark:models $MODELS --out benchmark-report.md
+      - uses: actions/upload-artifact@v4
+        if: always() && env.OLLAMA_API_KEY != ''
+        with:
+          name: model-benchmark-report
+          path: benchmark-report.md
+          retention-days: 30
+          if-no-files-found: ignore
+```
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace

@@ -252,19 +252,14 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 ## Phase 7: Polish and cross-cutting (PR4)
 
-- [ ] T031 [P] Threat rows MB1–MB5 in `specs/009-security-hardening/threat-model.md`, a "Model benchmarks (017)" section, each linked to its test (T010, T011, T003, T010, T004).
-- [ ] T032 Removal checks for MB1–MB5, logged in `specs/009-security-hardening/reviews/removal-checks.md`: disable each control, see its test fail, then restore the file byte for byte (checksum). Then run `pnpm threat-model:status`.
-- [ ] T033 [P] A manual GitHub Action, `.github/workflows/benchmark-models.yml`:
-  - `workflow_dispatch` only, with input `models`;
-  - `OLLAMA_API_KEY` from a repository secret;
-  - runs `pnpm benchmark:models` and uploads the report as an artifact;
-  - no `schedule` or `pull_request` triggers (FR-013);
-  - skips with a notice when the secret is missing.
-- [ ] T034 [P] Docs:
+- [x] T031 [P] Threat rows MB1–MB5 in `specs/009-security-hardening/threat-model.md`, a "Model benchmarks (017)" section, each linked to its test (T010, T011, T003, T010, T004).
+- [x] T032 Removal checks for MB1–MB5, logged in `specs/009-security-hardening/reviews/removal-checks.md`: disable each control, see its test fail, then restore the file byte for byte (checksum). Then run `pnpm threat-model:status`.
+- [x] T033 [P] Document a manual GitHub Action for `pnpm benchmark:models` in `docs/deploy.md` (owner, 2026-11-26: document it for now, don't add the workflow yet): `workflow_dispatch` only, with input `models`; `OLLAMA_API_KEY` from a repository secret; uploads the report as an artifact; no `schedule` or `pull_request` triggers (FR-013); does nothing without the secret.
+- [x] T034 [P] Docs:
   - `docs/deploy.md`: `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR` and the command;
   - the README Settings section: a Models benchmark paragraph;
   - `.env.example`: a commented `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR=3`.
-- [ ] T035 Run the quickstart B1–B14 (live checks with a real key where marked), and record the results, including each live run's total time against SC-001 (under one minute), in `specs/017-model-benchmarks/quickstart.md`.
+- [x] T035 Run the quickstart B1–B14 (live checks with a real key where marked), and record the results, including each live run's total time against SC-001 (under one minute), in `specs/017-model-benchmarks/quickstart.md`.
 - [ ] T036 Roadmap: record 017 as implemented via `/speckit-roadmap-write`, then `/speckit-roadmap-debrief`.
 
 ---
