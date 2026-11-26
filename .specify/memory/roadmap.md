@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.6 → 1.32.7
+Bump rationale: PATCH. Q30 resolved (adopt DESIGN.md); 015 planned → specced; 016 on
+hold until the 015 fixes (owner, 2026-11-25).
+
+Specs affected: 015 (status, Notes, Spec dir), 016 (Notes)
+Open questions added/resolved: Q30 resolved
+
+Previous revisions: 1.32.6 (2026-11-25). Before that:
 Version change: 1.32.5 → 1.32.6
 Bump rationale: PATCH. Wording: 016's notes record its plan (2026-11-25). No status
 change (016 stays specced).
@@ -2465,7 +2473,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### Design
 
-### 015 — Design polish [status: planned]
+### 015 — Design polish [status: specced]
 
 - **Description:** Fix what the 2026-11-22 design review found on the public pages and
   in the studio, against one written design reference.
@@ -2491,7 +2499,18 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Notes:** Added 2026-11-24 from triaging the open issues. The bugs (#187, #189, #190,
   #191) are small and can go first as their own PRs, before a spec; the enhancements wait
   for Q30. #187 (landing links and open-source claims) is handled in the R12 release
-  path (#215). Not yet specced.
+  path (#215). **Specced 2026-11-25** after Q30 (adopt DESIGN.md):
+  `specs/015-design-polish/`, with five stories:
+  - US1, `DESIGN.md` with tokens and a CI design check;
+  - US2, the audit (#196);
+  - US3, one accent and one creation path (#192);
+  - US4, friendly names (#193);
+  - US5, the #194 bundle.
+
+  Already fixed: #187 (#215), #189 (#237), #190 and #191. The format's linter would be a
+  new dependency (owner approval); until then the check is an in-repo script.
+
+- **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
 
@@ -2526,7 +2545,9 @@ owner approves another proposal (R15 still has no number), in approval order.
   `demo_rate_counters`), contracts (`/api/demo/chat`, `/try` and the Settings switch, the
   video command) and quickstart D1–D15. The sandbox uses a scripted, production-safe demo
   model, since the test mock is barred from production (009 P8); FR-008 is reworded to
-  match. Threat rows DM1–DM8. PR slices PR1–PR4.
+  match. Threat rows DM1–DM8. PR slices PR1–PR4. **On hold 2026-11-25 (owner):** tasks and
+  build wait until the 015 design fixes land (at least US3), so the demo shows the
+  polished interface.
 
 ### 017 — Model benchmarks [status: implemented]
 
@@ -2700,11 +2721,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   own round and token limits already cap it); (b) give runs their own reply allowance;
   (c) leave as is and show "hit the reply limit" as the run's end reason. Raised
   2026-11-22 while building 003; awaiting owner.
-- **Q30** — Should Persona Studio adopt a `DESIGN.md` (the google-labs-code design.md spec)
+- ~~**Q30** — Should Persona Studio adopt a `DESIGN.md` (the google-labs-code design.md spec)
   as its design-system source of truth (#195), written from the current live values
-  before the 015 fixes? Options: (a) yes, write it first and fix against it; (b) fix the
-  015 bugs now and decide on DESIGN.md later; (c) no, keep tokens in `app/globals.css`
-  only. Raised 2026-11-24 from the issue triage; awaiting owner.
+  before the 015 fixes?~~ **Resolved 2026-11-25 (owner):** (a) yes. Write it first, from
+  the current live values, and fix the design issues against it (015). 016's demo waits
+  until after the 015 fixes, so its video shows the polished interface.
 
 - ~~**Q24** — What is the default round limit for a persona workshop run (014)?
   Recommended default (Openpersona, 2026-11-22): 6 rounds, in 003's existing
@@ -2769,4 +2790,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.7 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
