@@ -260,7 +260,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
   - the README Settings section: a Models benchmark paragraph;
   - `.env.example`: a commented `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR=3`.
 - [x] T035 Run the quickstart B1–B14 (live checks with a real key where marked), and record the results, including each live run's total time against SC-001 (under one minute), in `specs/017-model-benchmarks/quickstart.md`.
-- [ ] T036 Roadmap: record 017 as implemented via `/speckit-roadmap-write`, then `/speckit-roadmap-debrief`.
+- [x] T036 Roadmap: record 017 as implemented via `/speckit-roadmap-write`, then `/speckit-roadmap-debrief`.
 
 ---
 
