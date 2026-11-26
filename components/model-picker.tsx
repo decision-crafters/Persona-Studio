@@ -45,6 +45,7 @@ const VIA_LABEL: Record<ChatModelOption["via"], string> = {
   ollama: "Ollama Cloud",
   gateway: "Vercel AI Gateway",
   "openai-compatible": "OpenAI-compatible endpoint",
+  mock: "Mock models (tests only)",
 };
 
 /** The model options, grouped by provider (and by the endpoint's configured name). */

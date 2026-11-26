@@ -20,6 +20,7 @@ import type {
   SettingsDTO,
 } from "@/lib/server/settings-service";
 import { ModelOptions } from "@/components/model-picker";
+import { ModelsBenchmark } from "@/components/settings/models-benchmark";
 
 /**
  * G10 / 001 T106 (FR-030, FR-031, FR-025): provider status (configured or missing, never
@@ -221,6 +222,17 @@ export function SettingsPanel() {
           </p>
         )}
       </section>
+
+      <ModelsBenchmark
+        models={models}
+        onDefaultChanged={async () => {
+          const s = await getSettings();
+          if (s.ok) {
+            setSettings(s.data);
+            setChoice(s.data.defaultChosen ? s.data.defaultChatModel : "");
+          }
+        }}
+      />
 
       <section className="editor-surface" aria-labelledby={`${id}-personas`}>
         <h3 id={`${id}-personas`}>Personas</h3>

@@ -17,10 +17,15 @@ import { ProviderNotConfiguredError } from "@/lib/server/ai/providers";
 import { consumeRateLimit } from "@/lib/server/rate-limit";
 import { createPersona } from "@/lib/server/repos/personas";
 import {
+  deleteBenchmarkRun,
   getBenchmarkComparison,
+  getBenchmarkRun,
+  listBenchmarkRuns,
+  makeDefaultFromBenchmark,
   startBenchmark,
   type BenchmarkDeps,
 } from "@/lib/server/benchmarks/service";
+import { workspaceSettings } from "@/lib/server/db/schema";
 import {
   beginBenchmark,
   finishBenchmark,
@@ -316,5 +321,201 @@ describe("model benchmarks (017 US1)", () => {
       noEngine,
     );
     expect(mine.ok).toBe(true);
+  });
+});
+
+/** A completed run of `modelId` for this owner, through the steps (no engine). */
+async function completedRun(db: Db, ownerId: string, modelId: string) {
+  const r = await startBenchmark(db, ownerId, { modelId }, noEngine);
+  if (!r.ok) throw new Error(r.error.message);
+  await runAll(r.data.runId);
+  return r.data.runId;
+}
+
+describe("benchmark history (017 US2)", () => {
+  let db: Db;
+  let ownerId: string;
+  beforeEach(async () => {
+    db = await getDb();
+    ownerId = await seedUser();
+    process.env.RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR = "50";
+  });
+
+  it("lists runs newest first, 20 a page, and pages with `before`", async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++)
+      ids.push(await completedRun(db, ownerId, "mock:bench-pass"));
+    const page = await listBenchmarkRuns(db, ownerId, {});
+    if (!page.ok) throw new Error(page.error.message);
+    expect(page.data.runs.map((r) => r.runId)).toEqual([...ids].reverse());
+    expect(page.data.runs[0]).toMatchObject({
+      modelId: "mock:bench-pass",
+      status: "complete",
+      score: 8,
+    });
+    const older = await listBenchmarkRuns(db, ownerId, {
+      before: page.data.runs[0]!.createdAt,
+    });
+    expect(older.ok && older.data.runs.map((r) => r.runId)).toEqual([
+      ids[1],
+      ids[0],
+    ]);
+    const one = await getBenchmarkRun(db, ownerId, { runId: ids[0] });
+    expect(one.ok && one.data.results).toHaveLength(8);
+    const other = await getBenchmarkRun(db, await seedUser("Other"), {
+      runId: ids[0],
+    });
+    expect(!other.ok && other.error.code).toBe("not_found");
+  });
+
+  it("marks checks that changed since the model's previous run", async () => {
+    await completedRun(db, ownerId, "mock:bench-pass");
+    const latest = await completedRun(db, ownerId, "mock:bench-pass");
+    // The provider changed the model behind the same name: cited_answer now fails.
+    await db
+      .update(benchmarkResults)
+      .set({ status: "fail", reason: "replied without a citation" })
+      .where(
+        and(
+          eq(benchmarkResults.runId, latest),
+          eq(benchmarkResults.checkId, "cited_answer"),
+        ),
+      );
+    const c = await getBenchmarkComparison(db, ownerId);
+    if (!c.ok) throw new Error(c.error.message);
+    expect(c.data.models[0]).toMatchObject({
+      runId: latest,
+      score: 7,
+      changes: [{ checkId: "cited_answer", from: "pass", to: "fail" }],
+    });
+  });
+
+  it("deletes a run and its results only after confirming, and nothing else", async () => {
+    const keep = await completedRun(db, ownerId, "mock:bench-pass");
+    const gone = await completedRun(db, ownerId, "mock:bench-no-cite");
+    const unconfirmed = await deleteBenchmarkRun(db, ownerId, { runId: gone });
+    expect(!unconfirmed.ok && unconfirmed.error.code).toBe("invalid_input");
+    const r = await deleteBenchmarkRun(db, ownerId, {
+      runId: gone,
+      confirm: true,
+    });
+    expect(r.ok).toBe(true);
+    expect(
+      await db
+        .select()
+        .from(benchmarkResults)
+        .where(eq(benchmarkResults.runId, gone)),
+    ).toHaveLength(0);
+    expect(await db.select().from(runs).where(eq(runs.id, gone))).toHaveLength(
+      0,
+    );
+    expect(
+      await db
+        .select()
+        .from(benchmarkResults)
+        .where(eq(benchmarkResults.runId, keep)),
+    ).toHaveLength(8);
+    const other = await deleteBenchmarkRun(db, await seedUser("Other"), {
+      runId: keep,
+      confirm: true,
+    });
+    expect(!other.ok && other.error.code).toBe("not_found");
+  });
+
+  it("deleting the active run stops it and frees the owner to start another", async () => {
+    const cancelled: string[] = [];
+    const r = await startBenchmark(
+      db,
+      ownerId,
+      { modelId: "mock:bench-pass" },
+      noEngine,
+    );
+    if (!r.ok) throw new Error(r.error.message);
+    const del = await deleteBenchmarkRun(
+      db,
+      ownerId,
+      { runId: r.data.runId, confirm: true },
+      { cancel: async (id) => void cancelled.push(id) },
+    );
+    expect(del.ok).toBe(true);
+    expect(cancelled).toEqual([`wrun-${r.data.runId}`]);
+    expect(
+      (
+        await startBenchmark(
+          db,
+          ownerId,
+          { modelId: "mock:bench-pass" },
+          noEngine,
+        )
+      ).ok,
+    ).toBe(true);
+  });
+});
+
+describe("make default from a benchmark (017 US3)", () => {
+  let db: Db;
+  let ownerId: string;
+  beforeEach(async () => {
+    db = await getDb();
+    ownerId = await seedUser();
+    process.env.RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR = "50";
+  });
+  const defaultModel = async () =>
+    (
+      await db
+        .select()
+        .from(workspaceSettings)
+        .where(eq(workspaceSettings.ownerId, ownerId))
+    )[0]?.defaultChatModel ?? null;
+
+  it("sets the workspace default from a passing run", async () => {
+    const runId = await completedRun(db, ownerId, "mock:bench-pass");
+    const r = await makeDefaultFromBenchmark(db, ownerId, { runId });
+    expect(r.ok && r.data.defaultChatModel).toBe("mock:bench-pass");
+    expect(await defaultModel()).toBe("mock:bench-pass");
+  });
+
+  it("asks for confirmation, naming the failed core checks (SC-004)", async () => {
+    const runId = await completedRun(db, ownerId, "mock:bench-no-cite");
+    const r = await makeDefaultFromBenchmark(db, ownerId, { runId });
+    expect(!r.ok && r.error).toMatchObject({
+      code: "conflict",
+      issues: {
+        reason: "confirm_required",
+        failedCoreChecks: ["cited_answer"],
+      },
+    });
+    expect(await defaultModel()).toBeNull();
+    const yes = await makeDefaultFromBenchmark(db, ownerId, {
+      runId,
+      confirm: true,
+    });
+    expect(yes.ok).toBe(true);
+    expect(await defaultModel()).toBe("mock:bench-no-cite");
+  });
+
+  it("an errored run doesn't count as failing a core check (R5)", async () => {
+    const runId = await completedRun(db, ownerId, "mock:bench-error");
+    const r = await makeDefaultFromBenchmark(db, ownerId, { runId });
+    expect(r.ok).toBe(true);
+  });
+
+  it("refuses a run that isn't this owner's or isn't complete", async () => {
+    const runId = await completedRun(db, ownerId, "mock:bench-pass");
+    const other = await makeDefaultFromBenchmark(db, await seedUser("Other"), {
+      runId,
+    });
+    expect(!other.ok && other.error.code).toBe("not_found");
+    const active = await startBenchmark(
+      db,
+      ownerId,
+      { modelId: "mock:bench-pass" },
+      noEngine,
+    );
+    if (!active.ok) throw new Error(active.error.message);
+    const r = await makeDefaultFromBenchmark(db, ownerId, {
+      runId: active.data.runId,
+    });
+    expect(!r.ok && r.error.code).toBe("conflict");
   });
 });

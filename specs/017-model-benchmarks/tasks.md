@@ -155,7 +155,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 - [x] T017 [US1] Make the `durableRunsAllowed` refusal in `lib/server/runs/guard.ts` generic ("Durable runs are off on this self-hosted deployment until …"), so it fits research, room and benchmark runs, and update the tests that match the old text.
 
 - [x] T018 [US1] Thin Server Actions `startBenchmark` and `getBenchmarkComparison` in `lib/server/actions/benchmarks.ts` (`withOwner`). Confirm `tests/integration/route-sweep.test.ts` discovers them and refuses a request with no owner.
-- [ ] T019 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
+- [x] T019 [US1] The Settings → Models section in `components/settings/models-benchmark.tsx`, mounted in `components/settings-panel.tsx` next to the default-model section. It has:
   - confirm after `pnpm build` that `app/.well-known/workflow/v1/manifest.json` lists `lib/server/benchmarks/workflow.ts`: `withWorkflow()` finds workflows only through imports from the app's entry points, and this section is the first to import the benchmark actions;
   - when `AI_PROVIDER=mock`, `listChatModels` (`lib/server/settings-service.ts`) also lists the T009 mock benchmark ids under the mock provider, so the e2e test can pick them;
   - a model picker (the existing `listChatModels`);
@@ -167,7 +167,7 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
   When a start is refused, it shows the server's message: for `rate_limited`, when the next run is possible; for `busy`, a link to the running run. It must be keyboard-operable and must not scroll sideways at 360 px (FR-010).
 
-- [ ] T020 [US1] E2E in `tests/e2e/model-benchmarks.spec.ts` on the mock provider: run `mock:bench-pass`, then see its row with 8 results; run `mock:bench-no-cite`, then see both rows with `cited_answer` failing and its reason; axe at desktop and mobile (quickstart B1, B3, B14).
+- [x] T020 [US1] E2E in `tests/e2e/model-benchmarks.spec.ts` on the mock provider: run `mock:bench-pass`, then see its row with 8 results; run `mock:bench-no-cite`, then see both rows with `cited_answer` failing and its reason; axe at desktop and mobile (quickstart B1, B3, B14).
 
 **Done 2026-11-25 (PR2):** T010–T018. Changes from the plan:
 
@@ -186,18 +186,18 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: run the same model twice with one check changing between runs. Both runs are listed, and the check is marked newly failing or newly passing. Delete one, and it's gone (quickstart B8, B9).
 
-- [ ] T021 [P] [US2] Integration tests in `tests/integration/benchmarks.test.ts`:
+- [x] T021 [P] [US2] Integration tests in `tests/integration/benchmarks.test.ts`:
   - `listBenchmarkRuns` is newest first, 20 per page, with `before` paging;
   - `getBenchmarkRun` returns the results;
   - changes compare the latest and previous complete runs of the same model and `SUITE_VERSION`;
   - `deleteBenchmarkRun` without `confirm` gives `invalid_input`; with it, the run and its results are removed and nothing else changes;
   - deleting the active run stops it.
-- [ ] T022 [US2] Service and actions: `listBenchmarkRuns`, `getBenchmarkRun` and `deleteBenchmarkRun` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, plus `changes` in `getBenchmarkComparison`. Deleting an active run requests a stop through the engine's cancel path.
-- [ ] T023 [US2] UI in `components/settings/models-benchmark.tsx`:
+- [x] T022 [US2] Service and actions: `listBenchmarkRuns`, `getBenchmarkRun` and `deleteBenchmarkRun` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, plus `changes` in `getBenchmarkComparison`. Deleting an active run requests a stop through the engine's cancel path.
+- [x] T023 [US2] UI in `components/settings/models-benchmark.tsx`:
   - a "History" list per model, with a "Show older runs" button;
   - change markers ("newly failing" or "newly passing", as text, not colour only);
   - Delete with a confirmation dialog.
-- [ ] T024 [US2] Extend `tests/e2e/model-benchmarks.spec.ts`: two runs of the same model are both listed; deleting one removes it.
+- [x] T024 [US2] Extend `tests/e2e/model-benchmarks.spec.ts`: two runs of the same model are both listed; deleting one removes it.
 
 ---
 
@@ -207,14 +207,24 @@ The app is a single Next.js project at the repository root. Server code goes in 
 
 **Independent Test**: Make default on a passing model changes the default. On a model that failed a core check, the failed checks are named and confirmation is required (quickstart B10).
 
-- [ ] T025 [P] [US3] Integration tests in `tests/integration/benchmarks.test.ts`:
+- [x] T025 [P] [US3] Integration tests in `tests/integration/benchmarks.test.ts`:
   - `makeDefaultFromBenchmark` on a run with no core failures sets `workspace_settings.default_chat_model` to the run's model;
   - on a run with a core `fail`, without `confirm`, it gives `confirm_required` with `failedCoreChecks`;
   - with `confirm: true`, it sets the default;
   - an `error`-only run doesn't count as a core failure (R5).
-- [ ] T026 [US3] `makeDefaultFromBenchmark` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, reusing the existing `setDefaultChatModel` from `lib/server/settings-service.ts` (R7). The warning is enforced on the server.
-- [ ] T027 [US3] UI: a "Make default" button per model row in `components/settings/models-benchmark.tsx`. When the server answers `confirm_required`, a dialog lists the failed core checks and offers "Make default anyway" or Cancel. On success the page says "Default model is now …" and the Settings default section updates.
-- [ ] T028 [US3] Extend `tests/e2e/model-benchmarks.spec.ts`: Make default on a passing model updates the default shown in Settings.
+- [x] T026 [US3] `makeDefaultFromBenchmark` in `lib/server/benchmarks/service.ts` and `lib/server/actions/benchmarks.ts`, reusing the existing `setDefaultChatModel` from `lib/server/settings-service.ts` (R7). The warning is enforced on the server.
+- [x] T027 [US3] UI: a "Make default" button per model row in `components/settings/models-benchmark.tsx`. When the server answers `confirm_required`, a dialog lists the failed core checks and offers "Make default anyway" or Cancel. On success the page says "Default model is now …" and the Settings default section updates.
+- [x] T028 [US3] Extend `tests/e2e/model-benchmarks.spec.ts`: Make default on a passing model updates the default shown in Settings.
+
+---
+
+**Done 2026-11-25 (PR3):** T019–T028.
+
+- The build's workflow manifest now lists `lib/server/benchmarks/workflow.ts`.
+- `confirm_required` and `not_complete` are `conflict` reasons, as in PR2.
+- The mock benchmark ids are listed from `lib/server/ai/bench-mock-ids.ts`, so production never loads the mock models.
+- The e2e test restores the workspace default when it ends (it shares one owner with other specs), and checks the comparison at 360 px.
+- The table's scroll box is `relative`, so the buttons' absolutely positioned `sr-only` labels can't widen the page.
 
 ---
 

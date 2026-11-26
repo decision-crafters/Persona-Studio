@@ -6,6 +6,7 @@ import { fail, ok, type ActionResult } from "./actions/result";
 import {
   defaultChatModelId,
   gatewayAuth,
+  isMockProvider,
   OPENAI_COMPATIBLE,
   openAICompatibleConfig,
   parseModelId,
@@ -28,6 +29,7 @@ export type Features = { rooms: boolean; evolution: boolean };
 // Moved to ./model-choice (007): workflow steps need them without this module's imports.
 export { resolveChatModelId, workspaceRow } from "./model-choice";
 import { resolveChatModelId, workspaceRow } from "./model-choice";
+import { BENCH_MOCK_IDS } from "./ai/bench-mock-ids";
 
 export type SettingsDTO = {
   defaultChatModel: string;
@@ -64,7 +66,7 @@ export type ChatModelOption = {
   id: string;
   label: string;
   /** Which provider runs it. */
-  via: "ollama" | "gateway" | "openai-compatible";
+  via: "ollama" | "gateway" | "openai-compatible" | "mock";
   /** Display name of the group (the configured endpoint's name, for openai-compatible). */
   group?: string;
 };
@@ -221,6 +223,14 @@ export async function listChatModels(
     ...(cache?.models ?? []),
     ...(await gatewayModels(now, opts)),
     ...(await compatibleModels(now, opts)),
+    // 017 T009: the mock provider's benchmark models, for the benchmark's own tests.
+    ...(isMockProvider()
+      ? BENCH_MOCK_IDS.map((id) => ({
+          id,
+          label: id.slice("mock:".length),
+          via: "mock" as const,
+        }))
+      : []),
   ];
   // The current defaults are always offered, even when a list can't be reached.
   const always = [

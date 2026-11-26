@@ -11,6 +11,7 @@ import {
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import { durableRunsAllowed } from "../runs/guard";
 import { setWorkflowRunId } from "../repos/research";
+import { setDefaultChatModel } from "../settings-service";
 import * as repo from "../repos/benchmarks";
 import { logError } from "../log";
 import { CHECKS, SUITE_VERSION, type CheckInfo } from "./checks";
@@ -30,6 +31,8 @@ export type BenchmarkDeps = {
   resolveModel?: (modelId: string) => Promise<LanguageModel>;
   /** The environment the self-hosting guard reads; tests replace it. */
   env?: Record<string, string | undefined>;
+  /** Cancels a run's workflow; tests replace it. */
+  cancel?: (workflowRunId: string) => Promise<void>;
 };
 
 const startInput = z.object({
@@ -135,6 +138,11 @@ export type ResultRow = {
   reason: string;
   excerpt: string;
 };
+export type Change = {
+  checkId: string;
+  from: ResultRow["status"];
+  to: ResultRow["status"];
+};
 export type ModelRow = {
   modelId: string;
   runId: string;
@@ -143,6 +151,8 @@ export type ModelRow = {
   score: number;
   callsUsed: number;
   results: ResultRow[];
+  /** US2: checks whose pass/not-pass changed since this model's previous run. */
+  changes: Change[];
 };
 export type Comparison = {
   suiteVersion: number;
@@ -158,13 +168,17 @@ export async function getBenchmarkComparison(
 ): Promise<ActionResult<Comparison>> {
   const done = await repo.completedRuns(db, ownerId, SUITE_VERSION);
   const latest = new Map<string, (typeof done)[number]>();
-  for (const r of done) if (!latest.has(r.modelId)) latest.set(r.modelId, r);
+  const previous = new Map<string, (typeof done)[number]>();
+  for (const r of done)
+    if (!latest.has(r.modelId)) latest.set(r.modelId, r);
+    else if (!previous.has(r.modelId)) previous.set(r.modelId, r);
   const picked = [...latest.values()];
-  const rows = await repo.resultsForRuns(
-    db,
-    ownerId,
-    picked.map((r) => r.runId),
-  );
+  const rows = await repo.resultsForRuns(db, ownerId, [
+    ...picked.map((r) => r.runId),
+    ...[...previous.values()].map((r) => r.runId),
+  ]);
+  const statusIn = (runId: string, checkId: string) =>
+    rows.find((x) => x.runId === runId && x.checkId === checkId)?.status;
   const order = new Map(CHECKS.map((c, i) => [c.id as string, i]));
   const models: ModelRow[] = picked
     .map((r) => {
@@ -180,6 +194,15 @@ export async function getBenchmarkComparison(
           reason,
           excerpt,
         }));
+      const prev = previous.get(r.modelId);
+      const changes: Change[] = prev
+        ? results.flatMap((x) => {
+            const before = statusIn(prev.runId, x.checkId);
+            return before && (before === "pass") !== (x.status === "pass")
+              ? [{ checkId: x.checkId, from: before, to: x.status }]
+              : [];
+          })
+        : [];
       return {
         modelId: r.modelId,
         runId: r.runId,
@@ -187,6 +210,7 @@ export async function getBenchmarkComparison(
         score: results.filter((x) => x.status === "pass").length,
         callsUsed: r.callsUsed,
         results,
+        changes,
       };
     })
     .sort((a, b) => b.score - a.score || a.modelId.localeCompare(b.modelId));
@@ -205,4 +229,160 @@ export async function getBenchmarkComparison(
         }
       : {}),
   });
+}
+
+export type RunSummary = {
+  runId: string;
+  modelId: string;
+  status: string;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  score: number;
+  callsUsed: number;
+};
+
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
+/** US2: the owner's runs, newest first (20 a page), optionally for one model. */
+export async function listBenchmarkRuns(
+  db: Db,
+  ownerId: string,
+  raw: unknown,
+): Promise<ActionResult<{ runs: RunSummary[] }>> {
+  const p = z
+    .object({
+      modelId: z.string().max(200).optional(),
+      before: z.string().datetime().optional(),
+    })
+    .safeParse(raw ?? {});
+  if (!p.success) return fail("invalid_input", "Invalid filter");
+  const list = await repo.listRuns(db, ownerId, {
+    modelId: p.data.modelId,
+    before: p.data.before ? new Date(p.data.before) : undefined,
+  });
+  const results = await repo.resultsForRuns(
+    db,
+    ownerId,
+    list.map((r) => r.runId),
+  );
+  return ok({
+    runs: list.map((r) => ({
+      runId: r.runId,
+      modelId: r.modelId,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+      startedAt: iso(r.startedAt),
+      finishedAt: iso(r.finishedAt),
+      score: results.filter((x) => x.runId === r.runId && x.status === "pass")
+        .length,
+      callsUsed: r.callsUsed,
+    })),
+  });
+}
+
+/** One run with its results, in check order. */
+export async function getBenchmarkRun(
+  db: Db,
+  ownerId: string,
+  raw: unknown,
+): Promise<ActionResult<{ run: RunSummary; results: ResultRow[] }>> {
+  const p = z.object({ runId: z.string().min(1).max(100) }).safeParse(raw);
+  if (!p.success) return fail("invalid_input", "Invalid run");
+  const r = await repo.getOwnedRun(db, ownerId, p.data.runId);
+  if (!r) return fail("not_found", "That benchmark run doesn't exist");
+  const order = new Map(CHECKS.map((c, i) => [c.id as string, i]));
+  const results = (await repo.listResults(db, r.runId))
+    .sort((a, b) => (order.get(a.checkId) ?? 99) - (order.get(b.checkId) ?? 99))
+    .map(({ checkId, status, ms, reason, excerpt }) => ({
+      checkId,
+      status,
+      ms,
+      reason,
+      excerpt,
+    }));
+  return ok({
+    run: {
+      runId: r.runId,
+      modelId: r.modelId,
+      status: r.status,
+      createdAt: r.createdAt.toISOString(),
+      startedAt: iso(r.startedAt),
+      finishedAt: iso(r.finishedAt),
+      score: results.filter((x) => x.status === "pass").length,
+      callsUsed: r.callsUsed,
+    },
+    results,
+  });
+}
+
+/** US2: deletes a run and its results (confirmed); an active run is stopped first. */
+export async function deleteBenchmarkRun(
+  db: Db,
+  ownerId: string,
+  raw: unknown,
+  deps: BenchmarkDeps = {},
+): Promise<ActionResult<Record<string, never>>> {
+  const p = z
+    .object({ runId: z.string().min(1).max(100), confirm: z.literal(true) })
+    .safeParse(raw);
+  if (!p.success)
+    return fail("invalid_input", "Confirm to delete this benchmark run");
+  const r = await repo.getOwnedRun(db, ownerId, p.data.runId);
+  if (!r) return fail("not_found", "That benchmark run doesn't exist");
+  if (r.active && r.workflowRunId) {
+    try {
+      await (deps.cancel ?? cancelBenchmarkWorkflow)(r.workflowRunId);
+    } catch (e) {
+      // The run is deleted anyway; a step that still runs finds no run and stops.
+      logError("benchmarks.cancel", e, { runId: r.runId });
+    }
+  }
+  await repo.deleteRun(db, ownerId, r.runId);
+  return ok({});
+}
+
+async function cancelBenchmarkWorkflow(workflowRunId: string) {
+  const { getRun } = await import("workflow/api");
+  await getRun(workflowRunId).cancel({ cancelReason: "Deleted by the owner" });
+}
+
+/**
+ * US3 (R7, SC-004): makes a run's model the workspace default. If the run failed a core
+ * check, the owner must confirm; the server enforces it. Errors aren't failures (R5).
+ */
+export async function makeDefaultFromBenchmark(
+  db: Db,
+  ownerId: string,
+  raw: unknown,
+): Promise<ActionResult<{ defaultChatModel: string }>> {
+  const p = z
+    .object({
+      runId: z.string().min(1).max(100),
+      confirm: z.literal(true).optional(),
+    })
+    .safeParse(raw);
+  if (!p.success) return fail("invalid_input", "Invalid run");
+  const r = await repo.getOwnedRun(db, ownerId, p.data.runId);
+  if (!r) return fail("not_found", "That benchmark run doesn't exist");
+  if (r.status !== "complete")
+    return conflict("not_complete", "Wait for the benchmark to finish first.");
+  const core = new Set(CHECKS.filter((c) => c.core).map((c) => c.id as string));
+  const failedCoreChecks = (await repo.listResults(db, r.runId))
+    .filter((x) => core.has(x.checkId) && x.status === "fail")
+    .map((x) => x.checkId)
+    .sort(
+      (a, b) =>
+        CHECKS.findIndex((c) => c.id === a) -
+        CHECKS.findIndex((c) => c.id === b),
+    );
+  if (failedCoreChecks.length && !p.data.confirm)
+    return conflict(
+      "confirm_required",
+      `This model failed core checks: ${failedCoreChecks.join(", ")}. Make it the default anyway?`,
+      { failedCoreChecks },
+    );
+  const set = await setDefaultChatModel(db, ownerId, { model: r.modelId });
+  if (!set.ok) return set;
+  return ok({ defaultChatModel: r.modelId });
 }
