@@ -34,8 +34,8 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 **Purpose**: script entries and folders. No new dependencies (plan, R3).
 
-- [ ] T001 Add the scripts `design:tokens` (`tsx scripts/design-tokens.ts`), `design:check` (`tsx scripts/design-check.ts`) and `design:audit` (`tsx scripts/design-audit.ts`) to `package.json`, and create `lib/design/`.
-- [ ] T002 Record the "before" screenshots of the library, a persona editor, chat and Settings at 1280×800, using synthetic personas (C-13). Save them in a gitignored `.design-baseline/` folder (add it to `.gitignore`), so a later session can compare, for quickstart P3 (R11).
+- [x] T001 Add the scripts `design:tokens` (`tsx scripts/design-tokens.ts`), `design:check` (`tsx scripts/design-check.ts`) and `design:audit` (`tsx scripts/design-audit.ts`) to `package.json`, and create `lib/design/`.
+- [x] T002 Record the "before" screenshots of the library, a persona editor, chat and Settings at 1280×800, using synthetic personas (C-13). Save them in a gitignored `.design-baseline/` folder (add it to `.gitignore`), so a later session can compare, for quickstart P3 (R11).
 
 ---
 
@@ -43,27 +43,27 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 **Purpose**: the pure modules the check, the generator and the audit share. Every story depends on these.
 
-- [ ] T003 [P] Write `tests/unit/design-yaml-subset.test.ts`, failing first. It must:
+- [x] T003 [P] Write `tests/unit/design-yaml-subset.test.ts`, failing first. It must:
   - parse nested maps (2-space indentation), quoted and bare string scalars, numbers and `#` comments;
   - refuse lists, anchors, flow maps (`{ }`) and multi-line strings, giving the line number in the error;
   - refuse a duplicate key within one map.
-- [ ] T004 [P] Write `tests/unit/design-contrast.test.ts`, failing first. It must check:
+- [x] T004 [P] Write `tests/unit/design-contrast.test.ts`, failing first. It must check:
   - the WCAG 2.x relative luminance and ratio, against known pairs (`#92958e` on `#131515` = 6.03, `#222b18` on `#c6db9d` = 9.83, `#92958e` on `#282b27` = 4.72, to 2 decimals);
   - `#rrggbbaa` composited on its surface before measuring;
   - large-text detection (≥ 24 px, or ≥ 18.66 px at weight ≥ 700).
-- [ ] T005 [P] Write `tests/unit/design-oklab.test.ts`, failing first. Identical colours give ΔE 0, and the thresholds sort test colours correctly: equal is `< 0.005`, close is `< 0.03`, anything else is far.
-- [ ] T006 [P] Implement `lib/design/yaml-subset.ts` so that T003 passes.
-- [ ] T007 [P] Implement `lib/design/contrast.ts` so that T004 passes.
-- [ ] T008 [P] Implement `lib/design/oklab.ts` so that T005 passes.
-- [ ] T009 Write `tests/unit/design-tokens.test.ts`, failing first. It covers loading DESIGN.md text:
+- [x] T005 [P] Write `tests/unit/design-oklab.test.ts`, failing first. Identical colours give ΔE 0, and the thresholds sort test colours correctly: equal is `< 0.005`, close is `< 0.03`, anything else is far.
+- [x] T006 [P] Implement `lib/design/yaml-subset.ts` so that T003 passes.
+- [x] T007 [P] Implement `lib/design/contrast.ts` so that T004 passes.
+- [x] T008 [P] Implement `lib/design/oklab.ts` so that T005 passes.
+- [x] T009 Write `tests/unit/design-tokens.test.ts`, failing first. It covers loading DESIGN.md text:
   - splitting the front matter from the body;
   - the `##` section list, with line numbers;
   - resolving `{path}` references, refusing a missing target, a group target (except typography in `components`) and cycles;
   - the flat/grouped collision (`primary-light` beside `primary.light`);
   - flattening to CSS variables with the mapping table in data-model.md (`colors.surface.background` → `--background`, …, `colors.identity.<name>` → `--identity-<name>` plus the `--sage`, `--blue`, `--rose` and `--amber` aliases, `rounded.<n>` → `--radius-<n>`, `spacing.<n>` → `--space-<n>`, `motion.<n>` → `--motion-<n>-duration` and `--motion-<n>-easing`, `typography.<n>` → `--font-<n>-*`);
   - the generator's golden output for a small fixture.
-- [ ] T010 Implement `lib/design/tokens.ts` (`loadDesign`, `resolve`, `toCssVariables`, `renderTokensCss`) so that T009 passes. The output must be deterministic: running it twice gives byte-identical output.
-- [ ] T011 Write `tests/unit/design-rules.test.ts`, failing first. It has one passing fixture, plus a failing fixture for each rule in contracts/commands.md:
+- [x] T010 Implement `lib/design/tokens.ts` (`loadDesign`, `resolve`, `toCssVariables`, `renderTokensCss`) so that T009 passes. The output must be deterministic: running it twice gives byte-identical output.
+- [x] T011 Write `tests/unit/design-rules.test.ts`, failing first. It has one passing fixture, plus a failing fixture for each rule in contracts/commands.md:
   - `sections`, for the format's order, duplicates, and the "also" names (Brand & Style, Layout & Spacing, Elevation, Motion);
   - `syntax`;
   - `references`;
@@ -74,7 +74,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
   Each failure prints `file:line rule — message`.
 
-- [ ] T012 Implement `lib/design/rules.ts` so that T011 passes. The `hardcoded` rule takes an `enabled` flag; it is off until T027.
+- [x] T012 Implement `lib/design/rules.ts` so that T011 passes. The `hardcoded` rule takes an `enabled` flag; it is off until T027.
 
 **Checkpoint**: the shared modules are tested. The stories can start.
 
@@ -88,13 +88,13 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 1
 
-- [ ] T013 [P] [US1] Write `tests/unit/design-commands.test.ts`, failing first. Using temporary files, check that:
+- [x] T013 [P] [US1] Write `tests/unit/design-commands.test.ts`, failing first. Using temporary files, check that:
   - `design:tokens` writes the CSS and exits 1 on an invalid DESIGN.md;
   - `design:check` exits 0 on the repository and 1 when the generated file was hand-edited.
 
   Export `main(argv, deps)` from both scripts so they can be tested.
 
-- [ ] T014 [P] [US1] Write `tests/e2e/design-tokens.spec.ts`, failing first. On the library, a persona editor, chat and Settings, it reads `getComputedStyle` for:
+- [x] T014 [P] [US1] Write `tests/e2e/design-tokens.spec.ts`, failing first. On the library, a persona editor, chat and Settings, it reads `getComputedStyle` for:
   - the body background and colour;
   - a card's background and border;
   - a primary button's background and text;
@@ -106,13 +106,13 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Write `DESIGN.md` at the repository root (contracts/design-md.md).
+- [x] T015 [US1] Write `DESIGN.md` at the repository root (contracts/design-md.md).
   - **Front matter:** `version: alpha`, `name: Persona Studio`, a description, and every token group from research R5, with the live values from `app/globals.css`: surfaces `#131515`, `#1b1d1c`, `#222522`, sidebar `#101211`, secondary `#282b27`; text `#e9e9e4`, `#92958e`, on-primary `#222b18`, danger text `#f0a8a0`; primary `#c6db9d`; borders `#30332e` and `#272a26`, focus `{colors.primary}`; danger `#d78d87`; identity sage `#b6c99d`, blue `#a0b9c7`, rose `#c0a3b0`, amber `#cab992`, plus the preset accents from `PRESET_ACCENTS` in `lib/server/repos/personas.ts`; radii `5/7/9/12px`; motion `180ms` and `200ms ease`; typography body Arial 14 px, headings Georgia 400 at the live sizes `heading-xl` 34, `heading-md` 21 and `heading-sm` 18; spacing `xs 4` to `3xl 48`; the components listed in R5.
   - **Sections:** the ten sections, in order. Colors states the primary-versus-identity rule (FR-003, FR-010) and has an empty `### Exceptions` list. Voice & Content Strategy covers terminology, plurals, dates, empty, loading and error copy, one tagline, and no internal ids (FR-005). Components lists states including non-browser validation (FR-004).
   - **Restriction:** a comment at the top of the front matter notes the YAML subset (R3).
-- [ ] T016 [US1] Implement `scripts/design-tokens.ts`, which reads `DESIGN.md` and writes `app/design-tokens.css` with a "GENERATED from DESIGN.md — do not edit; run pnpm design:tokens" header.
-- [ ] T017 [US1] Implement `scripts/design-check.ts`, which runs every rule in `lib/design/rules.ts` against `DESIGN.md`, `app/design-tokens.css` and `app/globals.css`. Exit 0 or 1, offline, under 2 s.
-- [ ] T018 [US1] Run `pnpm design:tokens`. In `app/globals.css`:
+- [x] T016 [US1] Implement `scripts/design-tokens.ts`, which reads `DESIGN.md` and writes `app/design-tokens.css` with a "GENERATED from DESIGN.md — do not edit; run pnpm design:tokens" header.
+- [x] T017 [US1] Implement `scripts/design-check.ts`, which runs every rule in `lib/design/rules.ts` against `DESIGN.md`, `app/design-tokens.css` and `app/globals.css`. Exit 0 or 1, offline, under 2 s.
+- [x] T018 [US1] Run `pnpm design:tokens`. In `app/globals.css`:
   - add `@import "./design-tokens.css";` after the Tailwind imports;
   - remove the hand-written `:root` colour block and the literal `--radius-*` values from `@theme inline`, mapping them to `var(--radius-*)`;
   - map `--color-destructive` in `@theme inline` to `var(--destructive)` instead of the literal `#d78d87`;
@@ -120,10 +120,17 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
   Check visually against T002, then confirm T013 and T014 pass.
 
-- [ ] T019 [US1] Add `- run: pnpm design:check` after `pnpm lint` in `.github/workflows/ci.yml`.
-- [ ] T020 [US1] If T017 reports a live pair below the R4 thresholds, adjust that token minimally, record the change and its reason in DESIGN.md's Colors section, and re-run T014.
+- [x] T019 [US1] Add `- run: pnpm design:check` after `pnpm lint` in `.github/workflows/ci.yml`.
+- [x] T020 [US1] If T017 reports a live pair below the R4 thresholds, adjust that token minimally, record the change and its reason in DESIGN.md's Colors section, and re-run T014.
 
 **Checkpoint**: PR1. DESIGN.md is the source, CI checks it, and the look is unchanged.
+
+**PR1 notes (2026-11-25):**
+
+- **Pixel-identical:** the before-and-after screenshots of the library, editor, chat and Settings are identical (T002/T018).
+- **T014 scope:** it checks every generated variable at each page's root, plus the body and the primary button. Cards, tabs and badges read those same variables.
+- **T020:** no live pair is below the R4 thresholds, so no token changed.
+- **Radius names:** `rounded.<n>` generates `--rounded-<n>`, and `@theme inline` maps `--radius-<n>` onto it (data-model.md).
 
 ---
 
