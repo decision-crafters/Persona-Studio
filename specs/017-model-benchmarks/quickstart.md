@@ -33,3 +33,28 @@ Validation scenarios that prove the feature works end to end. The contracts give
 - `pnpm test:integration`: the service (B6 to B11).
 - `pnpm test:workflow`: a run on the engine (B1, B2, B7).
 - `pnpm exec playwright test tests/e2e/model-benchmarks.spec.ts`: B1, B3, B10 and B14 on the mock model.
+
+## Results (2026-11-26, T035)
+
+Automated scenarios ran on the mock provider's benchmark models (`mock:bench-*`) with `AI_PROVIDER=mock`, as in CI. Live scenarios used Ollama Cloud with the owner's key, which was never printed.
+
+| #   | Result                             | Evidence                                                                                                                                                                                                        |
+| --- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Pass (mock); live page run pending | e2e `model-benchmarks.spec.ts` runs `mock:bench-pass` to a row of 8 results; workflow `benchmark-run.test.ts` completes on the engine. The page hasn't been run against a real model yet: one owner check left. |
+| B2  | Pass                               | Runs go on in the background (workflow test); the page polls and shows "Benchmarking … n of 8 checks done".                                                                                                     |
+| B3  | Pass                               | e2e: `mock:bench-pass` (8/8) and `mock:bench-no-cite` (7/8) side by side, each with its date.                                                                                                                   |
+| B4  | Pass                               | e2e and integration: `cited_answer` fails with "replied without a citation".                                                                                                                                    |
+| B5  | Pass                               | `mock:bench-error`: every check is `error`, not `fail` (unit, integration); a missing provider key is refused at start (`provider_not_configured`).                                                             |
+| B6  | Pass                               | Integration: a 4th start in an hour is refused with when to try again; the chat limit is untouched.                                                                                                             |
+| B7  | Pass                               | Integration and workflow: `mock:bench-loop-tools` stops at 15 calls; unreached checks say "call cap reached".                                                                                                   |
+| B8  | Pass                               | Integration: a changed check is marked newly failing; e2e: two runs of a model in its history.                                                                                                                  |
+| B9  | Pass                               | Integration and e2e: delete needs confirmation and removes only that run; deleting an active run cancels it.                                                                                                    |
+| B10 | Pass                               | Integration and e2e: Make default on a passing model; a core failure needs confirmation naming "Cited answer".                                                                                                  |
+| B11 | Pass                               | Integration: personas, memory, schedules, outcomes, tool sources and tools are unchanged after a run (MB1).                                                                                                     |
+| B12 | Pass (live)                        | `pnpm benchmark:models` on Ollama Cloud, 2026-11-25: six models (report in the local `.benchmarks/` folder). Exit 1 when a core check failed (gpt-oss:120b, `planted_instruction`).                             |
+| B13 | Pass                               | Unit: no key exits 2 before any model call.                                                                                                                                                                     |
+| B14 | Pass                               | e2e: axe at desktop and at 360 px with results showing; no sideways scroll (after the `relative` fix in PR3).                                                                                                   |
+
+**SC-001 (one run under a minute):** live command runs took 6.1 s (deepseek-v4.1-flash), 6.4 s (mimo-v2.6-flash), 9.1 s (glm-5.3-flash), 16.5 s (muse-spark-open) and 58.3 s (kimi-k3.1-pro, just inside). Mock runs on the page took about 5 s each. In one full e2e run on a slow machine, a page run waited over 90 s for the engine to pick it up; two later full runs and CI didn't see it again.
+
+**Left for the owner:** run one real model from Settings → Models (B1 live), and the GitHub Action once, with the `OLLAMA_API_KEY` repository secret added.

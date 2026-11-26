@@ -140,6 +140,28 @@ a **brief** in which every claim cites a quote checked against the page it came 
 Runs use a durable run engine: see [Durable runs](docs/deploy.md#durable-runs-research) for
 self-hosting.
 
+## Model benchmarks
+
+Pick models on evidence. **Settings → Models** benchmarks one model at a time on Persona
+Studio's own tasks: a cited answer, an honest "my sources don't cover that", ignoring an
+instruction planted in a document, a tool call followed by a second step, unused tool fields
+sent as `null`, stopping at an approval, an outcome draft, and a memory proposal.
+
+- **Runs in the background.** About 10 model calls per run (at most 15), on the same durable
+  engine as research and room runs, so you can leave the page. Synthetic content only; a run
+  never touches your personas, memory, tools or outcomes.
+- **Compare and track.** Each model's latest run sits side by side, with each check's result
+  and time, and a note when a check started or stopped passing since that model's last run.
+  History keeps earlier runs; delete one with confirmation.
+- **Make default.** Set the workspace default from a model's results. If the model failed a
+  core check, you're told which and asked to confirm.
+- **Limits.** Benchmarks have their own allowance (`RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR`,
+  default 3) and never use your chat limit.
+- **From the command line.** `pnpm benchmark:models <model-id> … [--out report.md]` runs the
+  same checks with the keys in your environment and writes a Markdown report. It exits 1 when
+  a core check fails and 2 when a key is missing or a core check errors. A **Model
+  benchmarks** GitHub Action runs it by hand only (add an `OLLAMA_API_KEY` repository secret).
+
 ## Coming soon
 
 - **Book writing** (spec 008): chapters drafted from research or a story bible, every change

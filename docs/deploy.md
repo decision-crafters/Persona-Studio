@@ -215,6 +215,23 @@ traffic itself, and neither step is needed.
   and stored as text snapshots in Blob storage under `research/`; deleting a run or its
   persona deletes them.
 
+## Model benchmarks
+
+Settings → Models benchmarks one model at a time on the durable run engine (the same one as
+research and room runs, so the self-hosting rules above apply, including the flow-route
+guard). No new secret: it uses the providers already configured.
+
+- `RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR` (default 3) caps benchmark runs per owner. It's
+  separate from the chat limit.
+- Each run makes about 10 model calls and at most 15, with synthetic content only.
+- `pnpm benchmark:models <model-id> … [--out report.md]` runs the same checks from a shell
+  with the environment's keys (it reads `.env.local` when present) and writes a Markdown
+  report; it stores nothing. Exit codes: 0 all core checks pass, 1 a core check failed,
+  2 a key is missing or a core check errored.
+- The **Model benchmarks** GitHub Action (`.github/workflows/benchmark-models.yml`) runs
+  the command by hand only, with an `OLLAMA_API_KEY` repository secret, and uploads the
+  report as an artifact. Without the secret it does nothing.
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace
