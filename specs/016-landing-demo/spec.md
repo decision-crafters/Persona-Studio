@@ -111,7 +111,7 @@ After the demo, a visitor who wants their own studio sees a **Deploy with Vercel
 - **FR-005**: A signed-out visitor MUST be able to open the Try it sandbox on its own public page, `/try`, from the landing page's Try it entry, without creating an account or giving any personal data. When the sandbox is off, `/try` MUST show a short "the demo isn't available" page with a link back, and no chat.
 - **FR-006**: The sandbox MUST offer exactly one preloaded synthetic persona (a docs guide), with its own synthetic documents and three or four suggested questions.
 - **FR-007**: The sandbox persona MUST answer with citations that open the highlighted source passage, and MUST say when its sources don't cover a question (constitution III).
-- **FR-008**: The sandbox MUST use the mock model only (Q15: no token cost). Using a real model is out of scope until the owner decides otherwise.
+- **FR-008**: The sandbox MUST use a scripted demo model only: no model provider and no token cost (Q15). The test mock model stays out of production (009 P8; plan research R1). Using a real model is out of scope until the owner decides otherwise.
 - **FR-009**: The sandbox persona's only tool MUST be a read-only documentation lookup on Microsoft Learn's public MCP server, the one allow-listed demo server. It MUST run only after the visitor approves its card (constitution IV). The sandbox MUST NOT have write tools, other servers, memory writes, schedules, rooms or uploads.
 - **FR-010**: The sandbox MUST NOT read, write or reveal any owner data: personas, knowledge, memory, tool credentials, conversations or settings. It MUST hold no secrets.
 - **FR-011**: Nothing a visitor does in the sandbox MUST be kept after the visit. No conversation, message or preference is stored server-side beyond what rate limiting needs.
@@ -142,14 +142,14 @@ After the demo, a visitor who wants their own studio sees a **Deploy with Vercel
 - **SC-001**: A signed-out visitor sees a cited answer from the sandbox within 30 seconds of arriving on the landing page.
 - **SC-002**: 100% of sandbox answers to the suggested questions carry a citation that opens the right passage, and 100% of out-of-scope questions get an honest "not covered" reply.
 - **SC-003**: No sandbox request can read or change owner data. This is shown by tests covering every sandbox entry point.
-- **SC-004**: The sandbox costs nothing in model tokens: it uses the mock model only.
+- **SC-004**: The sandbox costs nothing in model tokens: it uses the scripted demo model only, with no provider calls.
 - **SC-005**: Past the per-visitor limit (20 messages or 5 lookups an hour) or the total limit (500 messages or 100 lookups a day), 100% of further requests are refused with the matching message until the period resets.
 - **SC-006**: The landing page and sandbox have zero serious or critical accessibility violations at desktop and 360 px.
 - **SC-007**: The video can be regenerated from the repository with one command, and shows only synthetic content.
 
 ## Assumptions
 
-- **Mock model:** the sandbox uses the mock model (Q15 default). Its replies are scripted from the demo persona's documents, which is honest for a demo as long as it is labelled as such.
+- **Scripted demo model:** the sandbox uses a scripted, production-safe demo model (Q15 default: no token cost; plan R1). Its replies are built from the demo persona's documents, which is honest for a demo as long as it is labelled as such.
 - **Demo tool server:** Microsoft Learn's public MCP server (read-only, no account; clarified 2026-11-25). Its endpoint and terms are rechecked when building. There is no backup server.
 - **Rooms in the video:** the room segment uses the shipped rooms feature (002 and 003) with three synthetic personas, recorded against the mock model, so it no longer needs a "coming soon" label. A live sandbox room is out of scope for this spec.
 - **Deploy:** the Deploy call to action waits for the public repository (R12 release path). Until then it is hidden.

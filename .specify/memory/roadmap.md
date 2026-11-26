@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.5 → 1.32.6
+Bump rationale: PATCH. Wording: 016's notes record its plan (2026-11-25). No status
+change (016 stays specced).
+
+Specs affected: 016 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.5 (2026-11-25). Before that:
 Version change: 1.32.4 → 1.32.5
 Bump rationale: PATCH. Wording: 016's notes record the five clarify answers
 (2026-11-25). No status change (016 stays specced).
@@ -2514,6 +2522,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   20 messages and 5 lookups per visitor an hour, and 500 messages and 100 lookups in total
   a day (env-configurable); visitors are keyed by a daily-salted IP hash (no raw IP, no
   cookie); a Settings switch, off by default; the sandbox lives on its own page, `/try`.
+  **Planned 2026-11-25:** plan, research R1–R13, data model (one table,
+  `demo_rate_counters`), contracts (`/api/demo/chat`, `/try` and the Settings switch, the
+  video command) and quickstart D1–D15. The sandbox uses a scripted, production-safe demo
+  model, since the test mock is barred from production (009 P8); FR-008 is reworded to
+  match. Threat rows DM1–DM8. PR slices PR1–PR4.
 
 ### 017 — Model benchmarks [status: implemented]
 
@@ -2756,4 +2769,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
