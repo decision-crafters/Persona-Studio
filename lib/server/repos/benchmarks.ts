@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { benchmarkResults, benchmarkRuns, runs } from "../db/schema";
 
@@ -152,4 +152,69 @@ export async function resultsForRuns(
         inArray(benchmarkResults.runId, runIds),
       ),
     );
+}
+
+/** The owner's runs, newest first (20 a page), optionally for one model, before a time. */
+export async function listRuns(
+  db: Db,
+  ownerId: string,
+  opts: { modelId?: string; before?: Date; limit?: number } = {},
+) {
+  return db
+    .select({
+      runId: runs.id,
+      modelId: benchmarkRuns.modelId,
+      status: runs.status,
+      startedAt: runs.startedAt,
+      finishedAt: runs.finishedAt,
+      createdAt: benchmarkRuns.createdAt,
+      callsUsed: benchmarkRuns.callsUsed,
+      suiteVersion: benchmarkRuns.suiteVersion,
+      workflowRunId: runs.workflowRunId,
+      active: benchmarkRuns.active,
+    })
+    .from(benchmarkRuns)
+    .innerJoin(runs, eq(runs.id, benchmarkRuns.runId))
+    .where(
+      and(
+        eq(benchmarkRuns.ownerId, ownerId),
+        opts.modelId ? eq(benchmarkRuns.modelId, opts.modelId) : undefined,
+        opts.before ? lt(benchmarkRuns.createdAt, opts.before) : undefined,
+      ),
+    )
+    .orderBy(desc(benchmarkRuns.createdAt))
+    .limit(opts.limit ?? 20);
+}
+
+export async function getOwnedRun(db: Db, ownerId: string, runId: string) {
+  const [row] = await listRunsById(db, ownerId, runId);
+  return row;
+}
+
+async function listRunsById(db: Db, ownerId: string, runId: string) {
+  return db
+    .select({
+      runId: runs.id,
+      modelId: benchmarkRuns.modelId,
+      status: runs.status,
+      startedAt: runs.startedAt,
+      finishedAt: runs.finishedAt,
+      createdAt: benchmarkRuns.createdAt,
+      callsUsed: benchmarkRuns.callsUsed,
+      suiteVersion: benchmarkRuns.suiteVersion,
+      workflowRunId: runs.workflowRunId,
+      active: benchmarkRuns.active,
+    })
+    .from(benchmarkRuns)
+    .innerJoin(runs, eq(runs.id, benchmarkRuns.runId))
+    .where(
+      and(eq(benchmarkRuns.ownerId, ownerId), eq(benchmarkRuns.runId, runId)),
+    );
+}
+
+/** Deletes a run; its benchmark row and results go with it (cascade). */
+export async function deleteRun(db: Db, ownerId: string, runId: string) {
+  await db
+    .delete(runs)
+    .where(and(eq(runs.ownerId, ownerId), eq(runs.id, runId)));
 }

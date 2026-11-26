@@ -9,12 +9,7 @@ import { MockLanguageModelV4 } from "ai/test";
  * - bench-loop-tools: always calls a tool, to reach the 15-call cap.
  * - bench-error: every call fails, like a provider that is down.
  */
-export const BENCH_MOCK_IDS = [
-  "mock:bench-pass",
-  "mock:bench-no-cite",
-  "mock:bench-loop-tools",
-  "mock:bench-error",
-] as const;
+export { BENCH_MOCK_IDS } from "./bench-mock-ids";
 
 type Variant =
   "bench-pass" | "bench-no-cite" | "bench-loop-tools" | "bench-error";

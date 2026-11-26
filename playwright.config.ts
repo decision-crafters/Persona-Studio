@@ -115,6 +115,8 @@ export default defineConfig({
         // the whole suite would use up the production 60 replies per 10 minutes. The
         // integration tests raise it the same way; no spec tests the reply limit.
         RATE_LIMIT_CHAT_PER_10_MIN: "300",
+        // 017: the benchmark spec runs a few benchmarks as the shared owner (retries too).
+        RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR: "50",
         // e2e-only key (32 zero-ish bytes); CI sets its own test key.
         APP_ENCRYPTION_KEY:
           process.env.APP_ENCRYPTION_KEY ??
