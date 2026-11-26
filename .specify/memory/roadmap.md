@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.8 → 1.32.9
+Bump rationale: PATCH. Wording: 015's notes record its tasks (2026-11-25).
+
+Specs affected: 015 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.8 (2026-11-25). Before that:
 Version change: 1.32.7 → 1.32.8
 Bump rationale: PATCH. Wording: 015's notes record its plan (2026-11-25).
 
@@ -2526,6 +2533,13 @@ owner approves another proposal (R15 still has no number), in approval order.
   - persona colour becomes `--persona-accent` only;
   - PR slices PR1–PR6.
 
+  **Tasks 2026-11-25:** 61 tasks (T001–T061), tests first, in PR1–PR6:
+  - Setup 2 and Foundational 10;
+  - US1 8, US2 7, US3 6, US4 8, US5 16;
+  - Polish 4.
+
+  The MVP is US1 (DESIGN.md and the check, no visual change). 016 resumes after US3.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
@@ -2806,4 +2820,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.8 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.9 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
