@@ -175,7 +175,7 @@ The smaller items in #194 are fixed in one pass, using shared components and the
   - date and time formats (no raw ISO timestamps);
   - empty, loading and error copy;
   - one product tagline.
-- **FR-006**: The app's style variables MUST take their values from the tokens, through one mapping in the global stylesheet, so a token change reaches the app in one place.
+- **FR-006**: The app's style variables MUST take their values from the tokens, through one generated file that the global stylesheet imports, so a token change reaches the app in one place. The stylesheet MUST NOT redefine those variables.
 
 **Checks**
 
