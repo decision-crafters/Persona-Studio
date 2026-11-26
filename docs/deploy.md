@@ -228,9 +228,66 @@ guard). No new secret: it uses the providers already configured.
   with the environment's keys (it reads `.env.local` when present) and writes a Markdown
   report; it stores nothing. Exit codes: 0 all core checks pass, 1 a core check failed,
   2 a key is missing or a core check errored.
-- The **Model benchmarks** GitHub Action (`.github/workflows/benchmark-models.yml`) runs
-  the command by hand only, with an `OLLAMA_API_KEY` repository secret, and uploads the
-  report as an artifact. Without the secret it does nothing.
+- **In GitHub Actions (optional, not set up yet).** To run benchmarks from GitHub, add an
+  `OLLAMA_API_KEY` repository secret and save this as
+  `.github/workflows/benchmark-models.yml`. It runs only when started by hand from the
+  Actions tab (no schedule, no pull requests), does nothing without the secret, and uploads
+  the report as an artifact.
+
+```yaml
+name: Model benchmarks
+
+# 017 (FR-013): started by hand only. No schedule and no pull_request triggers, so
+# benchmarks never spend model calls unless the owner asks for them.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Model ids, space-separated (for example: ollama:deepseek-v4.1-flash ollama:glm-5.3-flash)"
+        required: true
+        default: "ollama:deepseek-v4.1-flash"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env:
+      # The owner's Ollama Cloud key, from a repository secret. Never printed.
+      OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+      MODELS: ${{ inputs.models }}
+    steps:
+      - name: Skip without a key
+        if: env.OLLAMA_API_KEY == ''
+        run: echo "::notice::Add the OLLAMA_API_KEY repository secret to run model benchmarks. Nothing was run."
+      - uses: actions/checkout@v4
+        if: env.OLLAMA_API_KEY != ''
+      - uses: pnpm/action-setup@v4
+        if: env.OLLAMA_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.OLLAMA_API_KEY != ''
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.OLLAMA_API_KEY != ''
+      # The model ids come from the input as one environment variable, split by the shell,
+      # so no input text is pasted into the script itself.
+      - name: Benchmark
+        if: env.OLLAMA_API_KEY != ''
+        run: |
+          # shellcheck disable=SC2086
+          pnpm benchmark:models $MODELS --out benchmark-report.md
+      - uses: actions/upload-artifact@v4
+        if: always() && env.OLLAMA_API_KEY != ''
+        with:
+          name: model-benchmark-report
+          path: benchmark-report.md
+          retention-days: 30
+          if-no-files-found: ignore
+```
 
 ## Replacing the encryption key
 

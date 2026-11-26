@@ -57,4 +57,4 @@ Automated scenarios ran on the mock provider's benchmark models (`mock:bench-*`)
 
 **SC-001 (one run under a minute):** live command runs took 6.1 s (deepseek-v4.1-flash), 6.4 s (mimo-v2.6-flash), 9.1 s (glm-5.3-flash), 16.5 s (muse-spark-open) and 58.3 s (kimi-k3.1-pro, just inside). Mock runs on the page took about 5 s each. In one full e2e run on a slow machine, a page run waited over 90 s for the engine to pick it up; two later full runs and CI didn't see it again.
 
-**Left for the owner:** run one real model from Settings → Models (B1 live), and the GitHub Action once, with the `OLLAMA_API_KEY` repository secret added.
+**Left for the owner:** run one real model from Settings → Models (B1 live). The GitHub Action is documented in `docs/deploy.md` but not set up yet (owner, 2026-11-26).

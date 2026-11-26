@@ -159,8 +159,9 @@ sent as `null`, stopping at an approval, an outcome draft, and a memory proposal
   default 3) and never use your chat limit.
 - **From the command line.** `pnpm benchmark:models <model-id> … [--out report.md]` runs the
   same checks with the keys in your environment and writes a Markdown report. It exits 1 when
-  a core check fails and 2 when a key is missing or a core check errors. A **Model
-  benchmarks** GitHub Action runs it by hand only (add an `OLLAMA_API_KEY` repository secret).
+  a core check fails and 2 when a key is missing or a core check errors. To run it from GitHub Actions
+  later, see [Model benchmarks](docs/deploy.md#model-benchmarks) for a ready-made, manual-only
+  workflow.
 
 ## Coming soon
 
