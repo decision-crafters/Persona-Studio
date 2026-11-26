@@ -93,7 +93,7 @@
 
 - **Decision:** the library header becomes:
   - **New persona**, the primary button;
-  - **Quick create**, a secondary button with the description "Describe a persona in a sentence and we'll draft it." The dialog's title matches;
+  - **Quick create**, a secondary button described by visible text, "Quick create starts a persona from just a name.", which matches what it does: the dialog takes only a name. The earlier wording, "Describe a persona in a sentence…", was wrong (corrected in PR3);
   - **Rooms**, an outline link, renamed from "New room" because it opens the list. Creating a room stays on `/rooms`.
 
   The sidebar's icon trigger keeps the same accessible name as the header's Quick create.

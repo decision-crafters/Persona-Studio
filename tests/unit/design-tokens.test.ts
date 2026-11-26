@@ -3,6 +3,7 @@ import {
   DesignError,
   loadDesign,
   renderTokensCss,
+  renderTokenValuesTs,
   resolveTokens,
   toCssVariables,
 } from "@/lib/design/tokens";
@@ -106,6 +107,25 @@ describe("resolveTokens", () => {
   });
 });
 
+describe("renderTokenValuesTs (015 PR3)", () => {
+  it("generates a typed map of the same values for code that needs them", () => {
+    const ts = renderTokenValuesTs(loadDesign(designMd()));
+    expect(ts.split("\n")[0]).toMatch(/GENERATED from DESIGN\.md/);
+    expect(ts).toContain('  "--background": "#131515",\n');
+    expect(ts).toContain('  "--rounded-md": "7px",\n');
+    expect(ts).toMatch(/^export const TOKEN_VALUES = \{$/m);
+    expect(ts.endsWith("} as const;\n")).toBe(true);
+  });
+
+  it("uses single quotes for a value that contains double quotes, as Prettier does", () => {
+    const yaml =
+      'version: alpha\ntypography:\n  heading:\n    fontFamily: Georgia, "Times New Roman", serif';
+    expect(renderTokenValuesTs(loadDesign(designMd({ yaml })))).toContain(
+      `  "--font-heading-family": 'Georgia, "Times New Roman", serif',\n`,
+    );
+  });
+});
+
 describe("toCssVariables and renderTokensCss", () => {
   it("maps tokens to the app's variable names (data-model.md)", () => {
     const vars = new Map(toCssVariables(loadDesign(designMd())));
@@ -119,7 +139,8 @@ describe("toCssVariables and renderTokensCss", () => {
     expect(vars.get("--ring")).toBe("#c6db9d");
     expect(vars.get("--destructive")).toBe("#d78d87");
     expect(vars.get("--identity-rose")).toBe("#c0a3b0");
-    expect(vars.get("--rose")).toBe("#c0a3b0");
+    // The old --rose alias was retired in 015 PR3.
+    expect(vars.has("--rose")).toBe(false);
     expect(vars.get("--rounded-md")).toBe("7px");
     expect(vars.get("--space-sm")).toBe("8px");
     expect(vars.get("--motion-fast-duration")).toBe("180ms");

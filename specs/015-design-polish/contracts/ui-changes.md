@@ -2,12 +2,12 @@
 
 ## US3: accent and creation
 
-| Where                                                           | Before                                                                  | After                                                                                                                                                          |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `personaStyle()`                                                | sets `--persona-accent`, `--primary`, `--ring`                          | sets `--persona-accent` and `--persona-accent-text` only                                                                                                       |
-| Editor Save, chat Send, New conversation, sliders, focus rings  | the persona's colour                                                    | `--primary` and `--ring` everywhere                                                                                                                            |
-| Identity marks (avatar ring, header name, room chip, card edge) | mixed                                                                   | `var(--persona-accent)`                                                                                                                                        |
-| Library header                                                  | "New room" (outline), "Quick create" (outline), "New persona" (primary) | **New persona** (primary), **Quick create** (secondary, with the description "Describe a persona in a sentence and we'll draft it."), **Rooms** (outline link) |
+| Where                                                           | Before                                                                  | After                                                                                                                                             |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `personaStyle()`                                                | sets `--persona-accent`, `--primary`, `--ring`                          | sets `--persona-accent` and `--persona-accent-text` only                                                                                          |
+| Editor Save, chat Send, New conversation, sliders, focus rings  | the persona's colour                                                    | `--primary` and `--ring` everywhere                                                                                                               |
+| Identity marks (avatar ring, header name, room chip, card edge) | mixed                                                                   | `var(--persona-accent)`                                                                                                                           |
+| Library header                                                  | "New room" (outline), "Quick create" (outline), "New persona" (primary) | **New persona** (primary), **Quick create** (secondary, described by "Quick create starts a persona from just a name."), **Rooms** (outline link) |
 
 ## US4: names and details
 

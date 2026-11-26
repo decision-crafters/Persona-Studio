@@ -17,7 +17,7 @@ import { loadDesign } from "../lib/design/tokens";
 
 /**
  * pnpm design:audit [--out specs/015-design-polish/audit.md] (015 US2; contracts/
- * commands.md). Scans app/globals.css and components/**\/*.tsx for hardcoded colours,
+ * commands.md). Scans app/globals.css and components/ and lib/ .tsx files for hardcoded colours,
  * radii and durations, matches each to the nearest token of the same role, and writes
  * the findings table. It reports and never fails (exit 0).
  */
@@ -49,9 +49,10 @@ export async function main(
       readFileSync(join(root, "app/globals.css"), "utf8"),
       "app/globals.css",
     ),
-    ...tsxFiles(join(root, "components")).flatMap((f) =>
-      scanTsx(readFileSync(f, "utf8"), relative(root, f)),
-    ),
+    ...[
+      ...tsxFiles(join(root, "components")),
+      ...tsxFiles(join(root, "lib")),
+    ].flatMap((f) => scanTsx(readFileSync(f, "utf8"), relative(root, f))),
   ];
   const findings = auditDesign(occ, design);
   const previous = existsSync(out) ? readFileSync(out, "utf8") : "";

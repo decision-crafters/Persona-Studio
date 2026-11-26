@@ -1,5 +1,6 @@
 import type { Persona } from "./types";
 import { presetPositions } from "./mock-data";
+import { accentText, nearPrimary } from "./persona-context";
 export type { Persona } from "./types";
 
 export function Portrait({
@@ -33,8 +34,13 @@ export function Portrait({
       style={{
         width: size,
         height: size,
+        // The persona's colour is its identity mark (015 FR-010). Close to the primary
+        // lime, a thin neutral ring keeps it distinct from primary buttons (R7).
         outline: `2px solid ${persona.accent}`,
         outlineOffset: 2,
+        ...(nearPrimary(persona.accent)
+          ? { boxShadow: "0 0 0 1px var(--border)" }
+          : {}),
         backgroundPosition: position,
         ...(image
           ? {
@@ -45,7 +51,7 @@ export function Portrait({
             ? {
                 backgroundImage: "none",
                 backgroundColor: persona.accent,
-                color: "#131515",
+                color: accentText(persona.accent),
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",

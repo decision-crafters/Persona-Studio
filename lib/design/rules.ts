@@ -3,6 +3,7 @@ import {
   DesignError,
   loadDesign,
   renderTokensCss,
+  renderTokenValuesTs,
   resolveTokens,
   toCssVariables,
   type Design,
@@ -20,6 +21,8 @@ export type CheckInput = {
   globalsCss: string;
   /** The `hardcoded` rule is enabled once the stylesheet is on the tokens (T027). */
   hardcoded: boolean;
+  /** lib/design/token-values.ts, when present (015 PR3). */
+  tokensTs?: string;
 };
 
 export type Issue = {
@@ -33,6 +36,7 @@ export type Issue = {
 export const FILES = {
   design: "DESIGN.md",
   tokens: "app/design-tokens.css",
+  tokenValues: "lib/design/token-values.ts",
   globals: "app/globals.css",
 } as const;
 
@@ -284,6 +288,18 @@ export function checkDesign(input: CheckInput): Issue[] {
     out.push(
       issue(
         FILES.tokens,
+        1,
+        "generated",
+        "differs from DESIGN.md; run pnpm design:tokens (never edit this file by hand)",
+      ),
+    );
+  if (
+    input.tokensTs !== undefined &&
+    input.tokensTs !== renderTokenValuesTs(design)
+  )
+    out.push(
+      issue(
+        FILES.tokenValues,
         1,
         "generated",
         "differs from DESIGN.md; run pnpm design:tokens (never edit this file by hand)",

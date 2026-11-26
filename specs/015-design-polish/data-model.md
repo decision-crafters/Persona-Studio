@@ -36,7 +36,7 @@ There is no database change. The "data" here is the token tree in `DESIGN.md`, t
 | `colors.border.default`     | `--border`                                                                                                                                                         |
 | `colors.border.focus`       | `--ring`                                                                                                                                                           |
 | `colors.danger`             | `--destructive`                                                                                                                                                    |
-| `colors.identity.<name>`    | `--identity-<name>` (and the old `--sage`, `--blue`, `--rose`, `--amber` aliases until the audit removes their uses)                                               |
+| `colors.identity.<name>`    | `--identity-<name>` (the old `--sage`, `--blue`, `--rose` and `--amber` aliases were retired in PR3)                                                               |
 | any other `colors.a.b`      | `--a-b` (for example `colors.surface.sidebar` → `--surface-sidebar`, `colors.border.subtle` → `--border-subtle`); never `--color-*`, Tailwind's theme namespace    |
 | `rounded.<n>`               | `--rounded-<n>`; `@theme inline` maps Tailwind's `--radius-<n>` onto it (PR1: generating `--radius-*` directly would make the theme variables refer to themselves) |
 | `spacing.<n>`               | `--space-<n>`                                                                                                                                                      |

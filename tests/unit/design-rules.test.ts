@@ -163,6 +163,15 @@ describe("checkDesign", () => {
     });
   });
 
+  it("generated: fails when token-values.ts is out of date", () => {
+    const out = checkDesign({
+      ...input(),
+      tokensTs: "export const TOKEN_VALUES = {} as const;\n",
+    });
+    expect(out.map((x) => x.rule)).toEqual(["generated"]);
+    expect(out[0].file).toBe("lib/design/token-values.ts");
+  });
+
   it("generated: fails when design-tokens.css was edited by hand", () => {
     const css = renderTokensCss(loadDesign(designMd())).replace(
       "--primary: #c6db9d",
