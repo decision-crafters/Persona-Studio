@@ -1,4 +1,5 @@
 "use client";
+import { displayModelName } from "@/lib/models/display-name";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,7 +96,7 @@ export function ModelsBenchmark({
     setBusy(false);
     if (!r.ok) return setError(r.error.message);
     setNotice(
-      `Benchmarking ${modelId}. It runs in the background; you can leave this page.`,
+      `Benchmarking ${displayModelName(modelId)}. It runs in the background; you can leave this page.`,
     );
     await load();
   }
@@ -117,7 +118,9 @@ export function ModelsBenchmark({
       return setError(r.error.message);
     }
     setDefaultOpen(false);
-    setNotice(`Default model is now ${r.data.defaultChatModel}.`);
+    setNotice(
+      `Default model is now ${displayModelName(r.data.defaultChatModel)}.`,
+    );
     await onDefaultChanged();
   }
 
@@ -174,7 +177,7 @@ export function ModelsBenchmark({
 
       {active && (
         <p role="status">
-          Benchmarking {active.modelId}: {active.done} of{" "}
+          Benchmarking {displayModelName(active.modelId)}: {active.done} of{" "}
           {data?.checks.length ?? 8} checks done.
         </p>
       )}
@@ -218,7 +221,12 @@ export function ModelsBenchmark({
               {data.models.map((row) => (
                 <tr key={row.modelId}>
                   <th scope="row">
-                    {row.modelId}
+                    {displayModelName(row.modelId)}
+                    {/* 015 US4: the exact id, for choosing between providers. */}
+                    <br />
+                    <small className="text-muted-foreground">
+                      {row.modelId}
+                    </small>
                     <br />
                     <small>
                       <LocalTime iso={row.runAt} withDate />
@@ -299,7 +307,7 @@ export function ModelsBenchmark({
 
       {history && (
         <div>
-          <h4>History: {history.modelId}</h4>
+          <h4>History: {displayModelName(history.modelId)}</h4>
           <ol aria-label={`Benchmark runs for ${history.modelId}`}>
             {history.runs.map((r) => (
               <li key={r.runId} className="flex flex-wrap items-center gap-2">

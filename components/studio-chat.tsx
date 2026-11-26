@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { chatModeLabel } from "@/lib/chat/mode-label";
 import { useRouter } from "next/navigation";
 import type { ChatController, CitationDTO, PersonaData } from "@/lib/types";
 import type { ToolDecision } from "@/lib/tool-calls";
@@ -41,11 +42,9 @@ export function StudioChat({
   const model = chat.messages.findLast(
     (m) => m.role === "assistant" && m.metadata.model,
   )?.metadata.model;
-  const modeLabel = data.live
-    ? model && model !== "mock"
-      ? `Live · ${model}`
-      : "Live"
-    : "Demo data";
+  // 015 US4 (#193): the model's display name, not its id; the id is in a reply's Details.
+  const mode = data.live ? "Live" : "Demo data";
+  const modeLabel = chatModeLabel(data.live, model);
   function openContext() {
     setCitation(null);
     setPanel("context");
@@ -83,7 +82,7 @@ export function StudioChat({
         <Transcript
           data={data}
           chat={chat}
-          modeLabel={modeLabel}
+          mode={mode}
           onContext={openContext}
           onDecide={onDecide}
           onCitation={(next, messageId) => {

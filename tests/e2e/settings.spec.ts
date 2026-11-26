@@ -21,8 +21,12 @@ test("settings: provider status, default model, persona model, hidden later phas
   await page.goto("/settings");
   const providers = page.getByRole("region", { name: "Model providers" });
   await expect(
-    providers.getByText("Ollama Cloud (OLLAMA_API_KEY)"),
+    providers.getByText("Ollama Cloud", { exact: true }).first(),
   ).toBeVisible();
+  // 015 US4 (#193): env-var names only in the closed self-hosting details.
+  await expect(providers.getByText("OLLAMA_API_KEY")).toBeHidden();
+  await providers.getByText("Details for self-hosting").click();
+  await expect(providers.getByText("OLLAMA_API_KEY")).toBeVisible();
   await expect(providers.getByText("Not set").first()).toBeVisible();
   // Secrets the e2e server has are never on the page.
   const html = await page.content();

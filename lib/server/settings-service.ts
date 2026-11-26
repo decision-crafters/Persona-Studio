@@ -1,4 +1,5 @@
 import "server-only";
+import { displayModelName } from "@/lib/models/display-name";
 import { z } from "zod";
 import type { Db } from "./db/client";
 import { workspaceSettings } from "./db/schema";
@@ -139,7 +140,7 @@ async function compatibleModels(now: number, opts: ListOpts) {
       .slice(0, 300)
       .map((id) => ({
         id: `${OPENAI_COMPATIBLE}:${id}`,
-        label: id,
+        label: displayModelName(`${OPENAI_COMPATIBLE}:${id}`),
         via: "openai-compatible" as const,
         group: config.name,
       }));
@@ -173,7 +174,9 @@ async function gatewayModels(now: number, opts: ListOpts) {
         const slash = id.indexOf("/");
         return {
           id: `${id.slice(0, slash)}:${id.slice(slash + 1)}`,
-          label: id,
+          label: displayModelName(
+            `${id.slice(0, slash)}:${id.slice(slash + 1)}`,
+          ),
           via: "gateway" as const,
         };
       });
@@ -210,7 +213,7 @@ export async function listChatModels(
         at: now,
         models: names.map((n) => ({
           id: `ollama:${n}`,
-          label: n,
+          label: displayModelName(`ollama:${n}`),
           via: "ollama" as const,
         })),
       };
@@ -227,7 +230,7 @@ export async function listChatModels(
     ...(isMockProvider()
       ? BENCH_MOCK_IDS.map((id) => ({
           id,
-          label: id.slice("mock:".length),
+          label: displayModelName(id),
           via: "mock" as const,
         }))
       : []),
@@ -240,15 +243,15 @@ export async function listChatModels(
     if (!list.some((m) => m.id === id))
       list.unshift(
         id.startsWith("ollama:")
-          ? { id, label: id.slice(7), via: "ollama" }
+          ? { id, label: displayModelName(id), via: "ollama" }
           : id.startsWith(`${OPENAI_COMPATIBLE}:`)
             ? {
                 id,
-                label: id.slice(OPENAI_COMPATIBLE.length + 1),
+                label: displayModelName(id),
                 via: "openai-compatible",
                 group: openAICompatibleConfig()?.name,
               }
-            : { id, label: id.replace(":", "/"), via: "gateway" },
+            : { id, label: displayModelName(id), via: "gateway" },
       );
   return ok(list);
 }

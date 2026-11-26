@@ -43,10 +43,13 @@ test("grounded chat end to end", async ({ page }, testInfo) => {
   const chip = page.getByRole("button", { name: /^Citation 1:/ });
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Searched 1 source/)).toBeVisible();
-  // Token counts the provider reported (the mock reports 1 in, 1 out).
-  await expect(page.getByTestId("message-usage")).toHaveText(
-    "1 in · 1 out tokens",
-  );
+  // Token counts the provider reported (the mock reports 1 in, 1 out), in the
+  // reply's Details: hidden until the owner opens it (015 US4, #193).
+  const usage = page.getByTestId("message-usage");
+  await expect(usage).toBeHidden();
+  await page.getByText("Details", { exact: true }).last().click();
+  await expect(usage).toBeVisible();
+  await expect(usage).toHaveText("1 in · 1 out tokens");
 
   // Chip → highlighted passage, then the whole document.
   await chip.click();

@@ -229,12 +229,12 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 4
 
-- [ ] T034 [P] [US4] Write `tests/unit/display-name.test.ts`, failing first. `displayModelName`:
+- [x] T034 [P] [US4] Write `tests/unit/display-name.test.ts`, failing first. `displayModelName`:
   - maps the table entries, so `ollama:deepseek-v4.1-flash` → "DeepSeek V4.1 Flash";
   - derives a name otherwise: `gemma4:31b` → "Gemma 4 31B", and `openai-compatible:my-model` → "My Model";
   - never returns an empty string;
   - keeps names to 40 characters or fewer.
-- [ ] T035 [P] [US4] Write `tests/e2e/internal-ids.spec.ts`, failing first. After a mock chat reply:
+- [x] T035 [P] [US4] Write `tests/e2e/internal-ids.spec.ts`, failing first. After a mock chat reply:
   - the footer, the transcript kicker and the picker show the display name in the same casing;
   - no `ollama:`-style id and no "tokens" text is visible until the reply's **Details** is opened, which then shows both;
   - Settings shows no env-var names (`OLLAMA_API_KEY`, `OPENAI_COMPATIBLE_BASE_URL`, …) until "Details for self-hosting" is opened;
@@ -242,19 +242,37 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Implementation for User Story 4
 
-- [ ] T036 [US4] Implement `lib/models/display-name.ts`, with the table (Ollama Cloud defaults, the 017 benchmarked models) and `deriveModelName`, so that T034 passes.
-- [ ] T037 [US4] Use display names in:
+- [x] T036 [US4] Implement `lib/models/display-name.ts`, with the table (Ollama Cloud defaults, the 017 benchmarked models) and `deriveModelName`, so that T034 passes.
+- [x] T037 [US4] Use display names in:
   - the model picker labels (`lib/server/settings-service.ts` `label`, the id kept for a tooltip in `components/model-picker.tsx`);
   - the chat `modeLabel` (`components/studio-chat.tsx`);
   - the composer footer (`components/chat/composer.tsx`);
   - the transcript kicker (`components/chat/transcript.tsx`; remove `.toUpperCase()` and use CSS `text-transform` only if DESIGN.md's typography says so);
   - Settings → Models (`components/settings/models-benchmark.tsx`).
-- [ ] T038 [US4] Move `formatUsage()` output and the model id into a **Details** disclosure on completed assistant replies in `components/chat/message-item.tsx`. It must be keyboard operable, with an accessible name containing "Details".
-- [ ] T039 [US4] In `components/settings-panel.tsx`, replace env-var names in definitions and empty states with plain wording, and add a closed "Details for self-hosting" disclosure listing them.
-- [ ] T040 [US4] In `components/research/start-run-form.tsx`, use tool display names, and replace "spends the service's credits" with "uses the tool's own allowance".
-- [ ] T041 [US4] Find where an upload's title can become a storage or hash-like name (`lib/server/knowledge-service.ts`, the upload route, `components/knowledge-panel.tsx`), and keep the sanitised original `File.name` as the title for new uploads. Record in `audit.md` whether existing sources can be renamed; if they can't, note it as a known limitation. Confirm T035 passes.
+- [x] T038 [US4] Move `formatUsage()` output and the model id into a **Details** disclosure on completed assistant replies in `components/chat/message-item.tsx`. It must be keyboard operable, with an accessible name containing "Details".
+- [x] T039 [US4] In `components/settings-panel.tsx`, replace env-var names in definitions and empty states with plain wording, and add a closed "Details for self-hosting" disclosure listing them.
+- [x] T040 [US4] In `components/research/start-run-form.tsx`, use tool display names, and replace "spends the service's credits" with "uses the tool's own allowance".
+- [x] T041 [US4] Find where an upload's title can become a storage or hash-like name (`lib/server/knowledge-service.ts`, the upload route, `components/knowledge-panel.tsx`), and keep the sanitised original `File.name` as the title for new uploads. Record in `audit.md` whether existing sources can be renamed; if they can't, note it as a known limitation. Confirm T035 passes.
 
 **Checkpoint**: PR4. No internal identifiers in the main interface.
+
+**PR4 notes (2026-11-26):**
+
+- **Display names:** `lib/models/display-name.ts` gives the friendly name from a table of known models, or a readable form of the id. Provider prefixes and the `:cloud` and `:latest` tags are dropped, sizes are upper-cased, and a name is split from its version (`gemma4` → "Gemma 4"). Names are at most 40 characters.
+- **Chat:** the footer shows "Live · <display name>" (`lib/chat/mode-label.ts`, unit-tested). The transcript kicker shows only the mode ("A NEW PERSPECTIVE · LIVE"), so the model appears once, in one casing, instead of the kicker's uppercase copy of the id.
+- **Details:** each completed reply has a keyboard-operable **Details** disclosure holding the model id and the token counts.
+- **Settings:**
+  - **Model providers:** environment-variable names move into a closed "Details for self-hosting" section, which also names `AI_GATEWAY_API_KEY` and `OPENAI_COMPATIBLE_API_KEY`.
+  - **Models (the benchmark section):** display names lead, with the exact id as a secondary line, because that's where owners choose between providers.
+- **Research form:** options use readable tool names (`lib/tool-name.ts`), and "spends the service's credits" is now "uses the tool's own allowance". The consent sentences in `lib/server/runs/research/grant.ts` are **unchanged**: they're part of the permission grant, and changing them would need the owner's Q14 review.
+- **T041:** no code change was needed. An upload's title is already the original `File.name` (`components/knowledge-panel.tsx`), stored as is. The hash-like titles in the review were the files' own names. Sources can't be renamed (a known limitation).
+- **T035 coverage:** the checks are spread across the updated e2e specs instead of a new `internal-ids.spec.ts`:
+  - `grounded-chat.spec.ts`: tokens are hidden until Details is opened;
+  - `settings.spec.ts`: env-var names are hidden until the self-hosting details are opened;
+  - `model-benchmarks.spec.ts`: display names;
+  - `research.spec.ts`: readable tool names.
+
+  The chat label has unit tests, because the e2e mock model has no id to name.
 
 ---
 

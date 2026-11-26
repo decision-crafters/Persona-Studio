@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.12 → 1.32.13
+Bump rationale: PATCH. Wording: 015's notes record PR4 (friendly names, details views).
+
+Specs affected: 015 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.12 (2026-11-26). Before that:
 Version change: 1.32.11 → 1.32.12
 Bump rationale: PATCH. Wording: 015's notes record PR3 (one accent, one creation path).
 
@@ -2580,6 +2587,13 @@ owner approves another proposal (R15 still has no number), in approval order.
   - one primary New persona button; Rooms is a link; Quick create is described;
   - 016 can resume.
 
+  **PR4 (T034–T041):**
+  - model display names in chat, the picker and Settings → Models;
+  - model ids and token counts in a per-reply Details disclosure;
+  - env-var names in "Details for self-hosting";
+  - readable tool names in the research form (consent text unchanged, Q14);
+  - uploads already keep their original names.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
@@ -2860,4 +2874,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.12 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.13 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
