@@ -77,6 +77,7 @@
 
   It writes `specs/015-design-polish/audit.md`, a table of file, line, value, nearest token, distance and proposed fix. The #192–#194 items are added by hand with their files.
 
+- **Tint rule (added in PR2):** a background merges into a token only when it also keeps its tint, meaning the OKLab chroma changes by less than 0.006. OKLab distance alone let olive dark fills merge into neutral greys, and on a large area (the chat composer, a selected row) the lost tint was visible. Text and borders are thin, so distance alone is enough for them. The audit compares a value only with tokens of the same role, and translucent values only with tokens of the same opacity.
 - **Why:** with 174 distinct hexes, it has to be measured, not done by eye. OKLab distance tracks visible difference closely enough for this (CIEDE2000 is unnecessary at these thresholds).
 - **Exceptions:** listed in a `DESIGN.md` Colors subsection, "Exceptions", as ``- `#value` — reason`` lines (the data-model format). The check reads them, and the target is 20 or fewer (SC-002).
 

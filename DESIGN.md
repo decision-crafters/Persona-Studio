@@ -19,12 +19,56 @@ colors:
     muted: "#92958e"
     on-primary: "#222b18"
     danger: "#f0a8a0"
+    # Sage text shades, for the reading surfaces (background and card).
+    light: "#c3cbb7"
+    soft: "#b0bba3"
+    sage: "#a4ad98"
+    quiet: "#939d85"
+    subtle: "#848f79"
+    accent: "#d0dfb6"
+    warning: "#e6d3a3"
   primary: "#c6db9d"
+  fill:
+    # Quiet fills for chips, hover and selected states (not reading surfaces).
+    raised: "#303729"
+    strong: "#454c40"
+    warm: "#454032"
+    danger: "#2a1a18"
+    # Olive-tinted fills, from darkest to lightest (cards, panels and selected rows).
+    olive-deep: "#181d15"
+    olive-dim: "#1d2319"
+    olive: "#23291e"
+    olive-soft: "#292f23"
+    olive-raised: "#2e3825"
+    olive-vivid: "#242c1d"
+    olive-strong: "#465139"
   border:
     default: "#30332e"
     subtle: "#272a26"
+    olive: "#394030"
+    strong: "#46543b"
+    accent: "#526244"
+    accent-muted: "#626c51"
+    warm: "#665d47"
+    danger: "#6b3a36"
     focus: "{colors.primary}"
   danger: "#d78d87"
+  overlay:
+    # Translucent layers: shadows, the dialog scrim and highlights.
+    shadow-sm: "#0005"
+    shadow: "#0006"
+    scrim: "#0008"
+    shadow-lg: "#0009"
+    selection: "#c6db9d44"
+    highlight: "#ffffff0d"
+    primary-tint: "#36462a66"
+  identity-tint:
+    # The soft gradient wash at the top of a persona card, by card colour.
+    default: "#26302266"
+    blue: "#27303966"
+    stone: "#32322b66"
+    rose: "#372b3366"
+    amber: "#38302466"
   identity:
     # Persona identity colours: avatar rings, names, chips and card edges only.
     sage: "#b6c99d"
@@ -88,6 +132,8 @@ rounded:
   md: 7px
   lg: 9px
   xl: 12px
+  xs: 3px
+  2xl: 14px
 motion:
   fast:
     duration: 180ms
@@ -141,6 +187,11 @@ components:
   skeleton:
     backgroundColor: "{colors.surface.secondary}"
     rounded: "{rounded.md}"
+  alert-danger:
+    backgroundColor: "{colors.fill.danger}"
+    textColor: "{colors.text.danger}"
+    borderColor: "{colors.border.danger}"
+    rounded: "{rounded.md}"
 ---
 
 # Persona Studio design
@@ -164,12 +215,34 @@ Persona Studio is a quiet, reading-first workspace for talking with grounded AI 
   - `on-primary` is the text colour for primary buttons. It's dark on purpose and is never used on the surfaces.
 - **One primary accent:** `primary` (pale lime) is the only colour for primary actions, focus rings (`border.focus`), selected states and sliders, on every page.
 - **Identity colours are not accents:** a persona's colour (`identity.*`) marks that persona only, on its avatar ring, name, chip in a room and card edge. It never recolours buttons, focus rings, sliders or body text. When a persona colour is close to the primary, its identity marks also get a 1px `border.default` outline.
-- **Danger:** `danger` is for destructive actions and invalid fields.
+- **Text shades:** `light`, `soft`, `sage`, `quiet` and `subtle` are the sage supporting shades, from brightest to dimmest. `accent` is lime-tinted emphasis and `warning` is amber notices. They're for the reading surfaces (`background` and `card`), where each reaches 4.5:1; on other fills, use `default` or `muted`.
+- **Fills, not surfaces:** `fill.*` colours chips, hover and selected states. The olive fills (`olive-deep` to `olive-strong`) carry the studio's green tint on cards, panels and selected rows. Body text isn't guaranteed 4.5:1 on a fill, so pair a fill with a component that's checked, such as `alert-danger` on `fill.danger`.
+- **Borders:** `default` and `subtle` are neutral; `olive`, `strong`, `accent` and `accent-muted` are tinted borders for cards and selected states; `warm` and `danger` are for notices and errors.
+- **Overlays:** shadows (`shadow-sm` to `shadow-lg`), the dialog `scrim`, text `selection`, the portrait `highlight` and `primary-tint`. `identity-tint.*` is the soft wash at the top of a persona card.
+- **Danger:** `danger` is for destructive actions and invalid fields; `fill.danger`, `border.danger` and `text.danger` make the error box.
+- **Keep the tint:** when replacing a background with a token, keep its tint. An olive fill swapped for a grey is visible over a large area even when the colours are close.
 - **Contrast:** body text tokens need 4.5:1 on every surface. `on-primary` needs 4.5:1 on `primary`. A component's text needs 4.5:1 on its background (3:1 for large text). The focus ring needs 3:1 on every surface. `pnpm design:check` enforces all of these.
 
 ### Exceptions
 
-One-off colours kept on purpose are listed here as ``- `#value` — reason``, and the check allows only these. None are listed yet: the audit (spec 015, US2) decides them.
+One-off colours kept on purpose, listed as ``- `#value` — reason``. The check allows only these in `app/globals.css`. Each is a decoration or a single use that no token role fits; the audit (spec 015, US2) chose them.
+
+- `#b0c891` — the status dot's lime fill, brighter than the primary so it reads at 8px
+- `#b9cba2` — the studio note's button text, a lighter sage on the note's own tint
+- `#51584c` — the breadcrumb separator glyph, decorative and hidden from assistive technology
+- `#dae3cd` — the selected library tab's text; spec 015 US5 revisits the tabs
+- `#34412b55` — the evolution badge's lime wash
+- `#c7acbc` — the rose evolution badge's text, an identity tint
+- `#55434e` — the rose evolution badge's border, an identity tint
+- `#48303f44` — the rose evolution badge's wash, an identity tint
+- `#989f90` — the Notion icon's outline, matching Notion's mark
+- `#10130e1c` — the faint shade behind persona card footers
+- `#191d1655` — the dashed "create a persona" row's faint wash
+- `#c6d5b1` — the "create a persona" row's emphasised text
+- `#a6b68f` — the room symbol glyph
+- `#1a1e17` — the room card's background, and the gap ring between overlapping avatars that matches it
+- `#a4b590` — the room mode pill's sage fill
+- `#7b8e67` — the timeline dot's olive fill
 
 ## Typography
 

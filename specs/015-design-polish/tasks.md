@@ -142,7 +142,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Write `tests/unit/design-audit.test.ts`, failing first. Using a fixture CSS and TSX, the scan finds:
+- [x] T021 [P] [US2] Write `tests/unit/design-audit.test.ts`, failing first. Using a fixture CSS and TSX, the scan finds:
   - hex and `rgb()` colours, `border-radius` and `transition` values, skipping `#123` issue references in comments;
   - the class (`equal`, `close`, `far`) of each, with its nearest token by OKLab.
 
@@ -150,22 +150,32 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] Implement `scripts/design-audit.ts` so that T021 passes. It writes `specs/015-design-polish/audit.md`.
-- [ ] T023 [US2] Run `pnpm design:audit`.
+- [x] T022 [US2] Implement `scripts/design-audit.ts` so that T021 passes. It writes `specs/015-design-polish/audit.md`.
+- [x] T023 [US2] Run `pnpm design:audit`.
   - **Hand-added rows:** add every item from #192, #193 and #194 to `audit.md`, with its file and fix (US3, US4 or US5) and class `review`.
   - **Text helpers:** also add every hand-made plural ("1 sources"-style) and every raw ISO timestamp rendered to users, with its file.
-- [ ] T024 [US2] Tokenise `app/globals.css`:
+- [x] T024 [US2] Tokenise `app/globals.css`:
   - replace `equal` colours with their `var(--…)` tokens;
   - merge `close` colours into their tokens;
   - for `far` colours, either add a token to DESIGN.md (a new role, documented) or list it under `### Exceptions` with a reason of at most 120 characters.
 
   Do the same for radii (onto `--radius-*`) and transitions (onto `--motion-*`). Regenerate the tokens.
 
-- [ ] T025 [US2] Re-run T014 and compare with the T002 screenshots. Only the merged `close` colours may differ, and imperceptibly; record any visible change in `audit.md`.
-- [ ] T026 [US2] Mark the tokenised rows `fixed (PR#)` in `audit.md`. Confirm the hex values left in `globals.css` number 20 or fewer, all exceptions (SC-002).
-- [ ] T027 [US2] Turn on the `hardcoded` rule in `scripts/design-check.ts`. Confirm that adding `color: #123456` to `globals.css` fails the check (quickstart P7), then revert.
+- [x] T025 [US2] Re-run T014 and compare with the T002 screenshots. Only the merged `close` colours may differ, and imperceptibly; record any visible change in `audit.md`.
+- [x] T026 [US2] Mark the tokenised rows `fixed (PR#)` in `audit.md`. Confirm the hex values left in `globals.css` number 20 or fewer, all exceptions (SC-002).
+- [x] T027 [US2] Turn on the `hardcoded` rule in `scripts/design-check.ts`. Confirm that adding `color: #123456` to `globals.css` fails the check (quickstart P7), then revert.
 
 **Checkpoint**: PR2. The stylesheet is on the tokens, and the audit lists the remaining US3–US5 work.
+
+**PR2 notes (2026-11-25):**
+
+- **Tokenised:** 211 of 228 values. 17 uses of 16 colours are documented exceptions, within the target of 20 or fewer.
+- **New tokens:** text shades, fills (including the olive fills), borders, overlays, identity tints, two radii and the `alert-danger` component.
+- **Tint rule:** a background merges only when it keeps its tint (research R6). It was added after the first pass greyed the chat composer.
+- **Visual change:** about 94% of changed pixels move by less than 4 of 255. The rest are antialiased edges where a radius moved by 1px (`audit.md`).
+- **Contrast:** the check now covers the other text shades on the reading surfaces.
+- **Accessibility:** the breadcrumb separator is `aria-hidden`. `text.subtle` was lightened to `#848f79` after the axe gate caught the composer footer at 4.33:1.
+- **Review items:** R01–R30 in `audit.md`, including three hand-made plurals, raw ISO dates in the memory panel, six separate date formatters, and much 8–10px text (R30).
 
 ---
 

@@ -34,6 +34,21 @@ export function deltaE(x: string, y: string, background?: string): number {
   return Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
 }
 
+/**
+ * The difference in chroma (how tinted a colour is). OKLab distance alone lets a
+ * slightly olive dark fill merge into a neutral grey; on a large area that loss of
+ * tint is visible, so a "close" merge must also keep the chroma (015 PR2).
+ */
+export function chromaDelta(x: string, y: string, background?: string): number {
+  if (x.toLowerCase() === y.toLowerCase()) return 0;
+  const p = toOklab(x, background);
+  const q = toOklab(y, background);
+  return Math.abs(Math.hypot(p.a, p.b) - Math.hypot(q.a, q.b));
+}
+
+/** The most chroma a "close" merge may change. */
+export const CHROMA_TOLERANCE = 0.006;
+
 export const EQUAL_BELOW = 0.005;
 export const CLOSE_BELOW = 0.03;
 

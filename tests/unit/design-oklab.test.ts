@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyDistance, deltaE } from "@/lib/design/oklab";
+import { chromaDelta, classifyDistance, deltaE } from "@/lib/design/oklab";
 
 /** 015 T005 (research R6): perceptual distance for the audit. */
 describe("oklab", () => {
@@ -9,6 +9,12 @@ describe("oklab", () => {
       deltaE("#c6db9d", "#131515"),
       10,
     );
+  });
+
+  it("measures the difference in tint (chroma)", () => {
+    expect(chromaDelta("#30332e", "#30332e")).toBe(0);
+    // An olive-tinted dark fill against a neutral grey surface.
+    expect(chromaDelta("#242c1d", "#282b27")).toBeGreaterThan(0.015);
   });
 
   it("sorts distances into equal, close and far", () => {
