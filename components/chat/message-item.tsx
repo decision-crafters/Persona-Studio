@@ -69,7 +69,7 @@ export function MessageItem({
     }
     setArtifactId(result.data.artifactId);
   }
-  const { createdAt, status, grounded, usage } = message.metadata;
+  const { createdAt, status, grounded, usage, model } = message.metadata;
   const usageText = formatUsage(usage);
   // Once each: a resumed or replayed turn must not show one source as two chips.
   const citations = uniqueCitations(message.parts);
@@ -366,14 +366,27 @@ export function MessageItem({
                 : "Not grounded in this persona’s knowledge"}
           </small>
         )}
-        {!human && !streaming && usageText && (
-          <small
-            className="text-muted-foreground tabular-nums"
-            data-testid="message-usage"
-            title="Tokens the model reported for this reply"
-          >
-            {usageText}
-          </small>
+        {/* 015 US4 (#193): the model id and token counts are details, not reply text. */}
+        {!human && !streaming && (model || usageText) && (
+          <details className="reply-details">
+            <summary>Details</summary>
+            <dl>
+              {model && (
+                <>
+                  <dt>Model</dt>
+                  <dd>{model}</dd>
+                </>
+              )}
+              {usageText && (
+                <>
+                  <dt>Tokens</dt>
+                  <dd className="tabular-nums" data-testid="message-usage">
+                    {usageText}
+                  </dd>
+                </>
+              )}
+            </dl>
+          </details>
         )}
         {!human && !streaming && status === "complete" && (
           <div className="flex flex-wrap items-center gap-1">

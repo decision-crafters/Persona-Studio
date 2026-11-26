@@ -95,7 +95,7 @@ test("benchmark models in Settings, compare, revisit and make one the default", 
   // US3: make a passing model the default; a model that failed a core check warns first.
   await passRow.getByRole("button", { name: /Make default/ }).click();
   await expect(
-    section.getByText("Default model is now mock:bench-pass."),
+    section.getByText("Default model is now Bench Pass."),
   ).toBeVisible();
   await noCiteRow.getByRole("button", { name: /Make default/ }).click();
   const warn = page.getByRole("dialog", {

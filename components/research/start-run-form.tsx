@@ -1,4 +1,5 @@
 "use client";
+import { toolDisplayName } from "@/lib/tool-name";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -156,7 +157,7 @@ export function StartRunForm({
       >
         {tools.map((t) => (
           <option key={t.toolId} value={t.toolId}>
-            {t.toolName} · {t.sourceName}
+            {toolDisplayName(t.toolName)} · {t.sourceName}
             {t.webSearch ? " (web search)" : ""}
           </option>
         ))}
@@ -222,14 +223,14 @@ export function StartRunForm({
             <option value="">None</option>
             {finders.finders.map((f) => (
               <option key={f.toolId} value={f.toolId}>
-                {f.toolName} · {f.sourceName}
+                {toolDisplayName(f.toolName)} · {f.sourceName}
               </option>
             ))}
           </select>
           <p id={`${id}-finder-note`} className="text-sm text-foreground">
             Called once at the start. Only the pages it suggests are used, and{" "}
-            {personaName} still reads and checks each one. It spends the
-            service&apos;s credits.
+            {personaName} still reads and checks each one. It uses the
+            tool&apos;s own allowance.
           </p>
           {finder && statusOptions.length > 0 && (
             <>
@@ -247,7 +248,7 @@ export function StartRunForm({
                 <option value="">None</option>
                 {statusOptions.map((t) => (
                   <option key={t.toolId} value={t.toolId}>
-                    {t.toolName}
+                    {toolDisplayName(t.toolName)}
                   </option>
                 ))}
               </select>
@@ -283,13 +284,13 @@ export function StartRunForm({
             <option value="">None</option>
             {readers.map((r) => (
               <option key={r.toolId} value={r.toolId}>
-                {r.toolName} · {r.sourceName}
+                {toolDisplayName(r.toolName)} · {r.sourceName}
               </option>
             ))}
           </select>
           <p id={`${id}-reader-note`} className="text-sm text-foreground">
             Used only for pages the built-in reader can&apos;t read. Each use
-            counts as a page and spends the service&apos;s credits.
+            counts as a page and uses the tool&apos;s own allowance.
           </p>
           {reader?.needsGrant && (
             <div className="flex items-start gap-2">

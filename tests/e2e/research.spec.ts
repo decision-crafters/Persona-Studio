@@ -66,7 +66,7 @@ test("research: connect hint, consent, and a run from start to finish", async ({
     .fill("When was the lamp at Cape Wren relit?");
   await form
     .getByLabel("Search tool")
-    .selectOption({ label: "web_search · Fake search (web search)" });
+    .selectOption({ label: "Web search · Fake search (web search)" });
   const consent = form.getByLabel(
     "Allow up to 5 calls to web_search in this run. It doesn't change the tool's saved setting.",
   );
@@ -186,10 +186,10 @@ test("research: connect hint, consent, and a run from start to finish", async ({
     .fill("When was the lamp at Cape Wren relit?");
   await form2
     .getByLabel("Search tool")
-    .selectOption({ label: "web_search · Fake search (web search)" });
+    .selectOption({ label: "Web search · Fake search (web search)" });
   await form2
     .getByLabel("Source finder (optional)")
-    .selectOption({ label: "deep_research · Fake search" });
+    .selectOption({ label: "Deep research · Fake search" });
   await form2
     .getByLabel(
       "Allow up to 5 calls to web_search in this run. It doesn't change the tool's saved setting.",

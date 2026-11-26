@@ -11,14 +11,14 @@
 
 ## US4: names and details
 
-| Where                             | Before                                                       | After                                                                     |
-| --------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Chat footer and transcript kicker | `Live · ollama:deepseek-v4.1-flash`, uppercased in one place | `Live · DeepSeek V4.1 Flash`, the same casing in both                     |
-| Model picker                      | upstream ids                                                 | display names; the id in a tooltip and in the reply details               |
-| Under each reply                  | "1,234 in · 20 out tokens"                                   | nothing; a **Details** disclosure holds the model id and the token counts |
-| Settings                          | env-var names in the definitions and empty states            | plain wording; env-var names in a closed "Details for self-hosting"       |
-| Research form                     | tool slugs; "spends the service's credits"                   | the tool's display name; "uses the tool's own allowance"                  |
-| Knowledge sources and citations   | possibly a storage or hash-like filename                     | the original file name, for new uploads                                   |
+| Where                             | Before                                                       | After                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Chat footer and transcript kicker | `Live · ollama:deepseek-v4.1-flash`, uppercased in one place | Footer: `Live · DeepSeek V4.1 Flash`. Kicker: the mode only (`A NEW PERSPECTIVE · LIVE`), so the model is named once (PR4) |
+| Model picker                      | upstream ids                                                 | display names; the id in a tooltip and in the reply details                                                                |
+| Under each reply                  | "1,234 in · 20 out tokens"                                   | nothing; a **Details** disclosure holds the model id and the token counts                                                  |
+| Settings                          | env-var names in the definitions and empty states            | plain wording; env-var names in a closed "Details for self-hosting"                                                        |
+| Research form                     | tool slugs; "spends the service's credits"                   | the tool's display name; "uses the tool's own allowance"                                                                   |
+| Knowledge sources and citations   | possibly a storage or hash-like filename                     | the original file name, for new uploads                                                                                    |
 
 ## US5: the #194 bundle
 

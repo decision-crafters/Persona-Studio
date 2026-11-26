@@ -41,14 +41,15 @@ export function Transcript({
   onCitation,
   onContext,
   onDecide,
-  modeLabel,
+  mode,
 }: {
   data: PersonaData;
   chat: ChatController;
   onDecide: (toolCallId: string, decision: ToolDecision) => void;
   onCitation: (citation: CitationPartData, messageId: string) => void;
   onContext: () => void;
-  modeLabel: string;
+  /** Live or demo data; the model's name is shown once, in the composer footer. */
+  mode: string;
 }) {
   const titles = data.knowledge
     .filter((s) => s.status === "ready")
@@ -70,7 +71,7 @@ export function Transcript({
         <MessageScrollerViewport>
           <MessageScrollerContent className="transcript">
             <div className="chat-date">
-              A NEW PERSPECTIVE · {modeLabel.toUpperCase()}
+              A NEW PERSPECTIVE · {mode.toUpperCase()}
             </div>
             {!chat.messages.length ? (
               <section className="empty-state">

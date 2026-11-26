@@ -128,7 +128,7 @@ export function SettingsPanel() {
         {settings && (
           <dl className="settings-status">
             <div className="tool-setting">
-              <dt>Ollama Cloud (OLLAMA_API_KEY)</dt>
+              <dt>Ollama Cloud</dt>
               <dd>
                 <Badge variant="outline">
                   {STATUS[settings.providers.ollama]}
@@ -144,7 +144,7 @@ export function SettingsPanel() {
               </dd>
             </div>
             <div className="tool-setting">
-              <dt>OpenAI-compatible endpoint (OPENAI_COMPATIBLE_BASE_URL)</dt>
+              <dt>OpenAI-compatible endpoint</dt>
               <dd>
                 <Badge variant="outline">
                   {STATUS[settings.providers.openaiCompatible]}
@@ -173,10 +173,31 @@ export function SettingsPanel() {
         )}
         {settings?.chatProvider === "missing" && (
           <p role="alert" className="text-destructive">
-            No chat model provider is set. Add OLLAMA_API_KEY, connect the
-            Vercel AI Gateway, or set OPENAI_COMPATIBLE_BASE_URL, then redeploy.
+            No chat model provider is set. Add an Ollama Cloud key, connect the
+            Vercel AI Gateway, or set an OpenAI-compatible endpoint, then
+            redeploy.
           </p>
         )}
+        {/* 015 US4 (#193): environment-variable names only for whoever deploys. */}
+        <details className="self-hosting-details">
+          <summary>Details for self-hosting</summary>
+          <dl>
+            <dt>Ollama Cloud</dt>
+            <dd>
+              <code>OLLAMA_API_KEY</code>
+            </dd>
+            <dt>Vercel AI Gateway</dt>
+            <dd>
+              <code>AI_GATEWAY_API_KEY</code>, or the project&rsquo;s OIDC token
+              on Vercel
+            </dd>
+            <dt>OpenAI-compatible endpoint</dt>
+            <dd>
+              <code>OPENAI_COMPATIBLE_BASE_URL</code> and{" "}
+              <code>OPENAI_COMPATIBLE_API_KEY</code>
+            </dd>
+          </dl>
+        </details>
       </section>
 
       <section className="editor-surface" aria-labelledby={`${id}-model`}>

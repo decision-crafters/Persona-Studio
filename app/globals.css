@@ -2334,3 +2334,31 @@
 .run-banner a {
   text-decoration: underline;
 }
+
+/* 015 US4 (#193): a reply's Details (model id and token counts) and Settings'
+   self-hosting details (environment-variable names). */
+.reply-details,
+.self-hosting-details {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption-size);
+}
+.reply-details > summary,
+.self-hosting-details > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.reply-details > summary:focus-visible,
+.self-hosting-details > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.reply-details > dl,
+.self-hosting-details > dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2xs) var(--space-sm);
+  margin-top: var(--space-2xs);
+}
+.reply-details dd {
+  overflow-wrap: anywhere;
+}
