@@ -40,6 +40,7 @@ export async function main(
     tokensCss,
     globalsCss: read(FILES.globals) ?? "",
     hardcoded: HARDCODED_RULE,
+    tokensTs: read(FILES.tokenValues) ?? undefined,
   });
   for (const i of issues) log(i.text);
   log(

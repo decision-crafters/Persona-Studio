@@ -101,21 +101,27 @@ export default function PersonaStudio({
               yourself.
             </p>
           </div>
-          <div className="heading-actions">
-            {features.rooms && (
-              <Link
-                className={buttonVariants({ variant: "outline" })}
-                href="/rooms"
-              >
-                <Users data-icon="inline-start" />
-                New room
+          {/* 015 US3 (#192): one primary action. Quick create and Rooms say what they do. */}
+          <div className="heading-actions-wrap">
+            <div className="heading-actions">
+              {features.rooms && (
+                <Link
+                  className={buttonVariants({ variant: "outline" })}
+                  href="/rooms"
+                >
+                  <Users data-icon="inline-start" />
+                  Rooms
+                </Link>
+              )}
+              <QuickCreateDialog describedBy="quick-create-hint" />
+              <Link className={buttonVariants()} href="/personas/new">
+                <Plus data-icon="inline-start" />
+                New persona
               </Link>
-            )}
-            <QuickCreateDialog />
-            <Link className={buttonVariants()} href="/personas/new">
-              <Plus data-icon="inline-start" />
-              New persona
-            </Link>
+            </div>
+            <p id="quick-create-hint" className="heading-hint">
+              Quick create starts a persona from just a name.
+            </p>
           </div>
         </div>
       </section>

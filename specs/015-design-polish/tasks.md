@@ -187,26 +187,37 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 3
 
-- [ ] T028 [P] [US3] Write `tests/unit/persona-context.test.ts`, failing first. `personaStyle()` returns only `--persona-accent` and `--persona-accent-text` (the readable text colour for the accent, chosen by contrast), and never `--primary` or `--ring`. For every `PRESET_ACCENTS` colour and for arbitrary ones (`#ffffff`, `#000000`, `#808080`, `#ff00ff`), `--persona-accent-text` is at least 4.5:1 on `--persona-accent` (analyze U2).
-- [ ] T029 [P] [US3] Write `tests/e2e/design-accent.spec.ts`, failing first. Create a persona with accent `#c0a3b0`. In the library, editor and chat, Save, Send, New conversation and the slider (`accent-color`) all compute to the primary token, and so does the focus ring of a focused button. The avatar ring and the conversation header's name compute to `#c0a3b0`. The library header has exactly one primary button, named "New persona". Run axe at desktop and 360 px.
+- [x] T028 [P] [US3] Write `tests/unit/persona-context.test.ts`, failing first. `personaStyle()` returns only `--persona-accent` and `--persona-accent-text` (the readable text colour for the accent, chosen by contrast), and never `--primary` or `--ring`. For every `PRESET_ACCENTS` colour and for arbitrary ones (`#ffffff`, `#000000`, `#808080`, `#ff00ff`), `--persona-accent-text` is at least 4.5:1 on `--persona-accent` (analyze U2).
+- [x] T029 [P] [US3] Write `tests/e2e/design-accent.spec.ts`, failing first. Create a persona with accent `#c0a3b0`. In the library, editor and chat, Save, Send, New conversation and the slider (`accent-color`) all compute to the primary token, and so does the focus ring of a focused button. The avatar ring and the conversation header's name compute to `#c0a3b0`. The library header has exactly one primary button, named "New persona". Run axe at desktop and 360 px.
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Change `personaStyle()` in `lib/persona-context.ts` to set only `--persona-accent` and `--persona-accent-text`. Add a 1 px `--border` outline on identity marks when the accent is within OKLab ΔE 0.05 of the primary (R7).
-- [ ] T031 [US3] Go through the 11 `personaStyle()` call sites (`components/studio-editor.tsx`, `persona-context-panel.tsx`, `persona-studio.tsx`, `chat/chat-page.tsx`, `chat/tool-call-card.tsx` ×2, `chat/memory-proposal-card.tsx`, `chat/schedule-proposal-card.tsx`, `artifacts/artifact-proposal-card.tsx`, `drive/drive-proposal-card.tsx`) and the CSS they rely on.
+- [x] T030 [US3] Change `personaStyle()` in `lib/persona-context.ts` to set only `--persona-accent` and `--persona-accent-text`. Add a 1 px `--border` outline on identity marks when the accent is within OKLab ΔE 0.05 of the primary (R7).
+- [x] T031 [US3] Go through the 11 `personaStyle()` call sites (`components/studio-editor.tsx`, `persona-context-panel.tsx`, `persona-studio.tsx`, `chat/chat-page.tsx`, `chat/tool-call-card.tsx` ×2, `chat/memory-proposal-card.tsx`, `chat/schedule-proposal-card.tsx`, `artifacts/artifact-proposal-card.tsx`, `drive/drive-proposal-card.tsx`) and the CSS they rely on.
   - **Identity marks** (avatar ring, header name, room chip, card edge) use `var(--persona-accent)`.
   - **Everything else** uses the primary.
   - Update the matching `audit.md` rows.
-- [ ] T032 [US3] Rework the library header in `components/persona-studio.tsx`:
+- [x] T032 [US3] Rework the library header in `components/persona-studio.tsx`:
   - **New persona:** the only primary button;
   - **Quick create:** `variant="outline"`, labelled "Quick create", with the visible description "Describe a persona in a sentence and we'll draft it." Match the dialog title in `components/library/quick-create-dialog.tsx`;
   - **Rooms:** "New room" becomes an outline link named "Rooms".
 
   The sidebar trigger in `components/studio-sidebar.tsx` keeps an accessible name that contains "Quick create".
 
-- [ ] T033 [US3] Give each of DESIGN.md's identity hues a documented role (FR-003). Remove `--sage`, `--blue`, `--rose` and `--amber` from any non-identity use found by the audit, then drop those aliases from the generator once unused. Run T028, T029 and `design:check`.
+- [x] T033 [US3] Give each of DESIGN.md's identity hues a documented role (FR-003). Remove `--sage`, `--blue`, `--rose` and `--amber` from any non-identity use found by the audit, then drop those aliases from the generator once unused. Run T028, T029 and `design:check`.
 
 **Checkpoint**: PR3. One accent, one creation path. 016 (the landing demo) can resume after this.
+
+**PR3 notes (2026-11-26):**
+
+- **`personaStyle()`** sets only `--persona-accent` and `--persona-accent-text`. The readable text colour is chosen by contrast; the tests check 4.5:1 or better on every preset and on white, black, mid-grey and magenta.
+- **Identity marks:** the avatar's initials use that text colour, and an avatar whose colour is close to the primary gets a thin neutral ring.
+- **Focus outlines:** the citation chip and reply image outlines use `--ring`, not the persona's colour.
+- **`lib/design/token-values.ts`:** `design:tokens` also generates this typed map of the same values for code. The `generated` rule keeps it in sync, so no hex values are copied into code.
+- **Aliases:** the `--sage`, `--blue`, `--rose` and `--amber` aliases are retired; the card name colours use `--identity-*`.
+- **Library header:** "New persona" is the only primary button, "New room" is renamed "Rooms" (it opens the list), and Quick create is described by visible text linked with `aria-describedby`: "Quick create starts a persona from just a name."
+- **A correction:** research R8's description ("Describe a persona in a sentence…") was wrong; Quick create takes only a name.
+- **The audit** now also scans `lib/**/*.tsx`, which is where `Portrait` lives.
 
 ---
 

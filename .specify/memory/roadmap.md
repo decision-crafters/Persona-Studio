@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.11 → 1.32.12
+Bump rationale: PATCH. Wording: 015's notes record PR3 (one accent, one creation path).
+
+Specs affected: 015 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.11 (2026-11-25). Before that:
 Version change: 1.32.10 → 1.32.11
 Bump rationale: PATCH. Wording: 015's notes record PR2 (the audit and tokenising).
 
@@ -2567,6 +2574,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   - a background merges only when it keeps its tint;
   - the hardcoded-colour check is on in CI.
 
+  **PR3 (T028–T033):**
+  - persona colour is identity only (no more `--primary` or `--ring` override), with readable avatar initials;
+  - `lib/design/token-values.ts` is generated alongside the CSS;
+  - one primary New persona button; Rooms is a link; Quick create is described;
+  - 016 can resume.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
@@ -2847,4 +2860,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.11 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.12 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26

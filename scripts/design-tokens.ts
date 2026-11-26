@@ -1,16 +1,17 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   DesignError,
   loadDesign,
   renderTokensCss,
+  renderTokenValuesTs,
   resolveTokens,
 } from "../lib/design/tokens";
 
 /**
- * pnpm design:tokens (015 contracts/commands.md): writes app/design-tokens.css from the
- * tokens in DESIGN.md. Exit 0 when written, 1 when DESIGN.md is invalid.
+ * pnpm design:tokens (015 contracts/commands.md): writes app/design-tokens.css and
+ * lib/design/token-values.ts from the tokens in DESIGN.md. Exit 0 when written, 1 when DESIGN.md is invalid.
  */
 export type Deps = { root: string; log: (line: string) => void };
 
@@ -37,7 +38,14 @@ export async function main(
     return 1;
   }
   writeFileSync(join(root, "app/design-tokens.css"), renderTokensCss(design));
-  log("Wrote app/design-tokens.css from DESIGN.md.");
+  mkdirSync(join(root, "lib/design"), { recursive: true });
+  writeFileSync(
+    join(root, "lib/design/token-values.ts"),
+    renderTokenValuesTs(design),
+  );
+  log(
+    "Wrote app/design-tokens.css and lib/design/token-values.ts from DESIGN.md.",
+  );
   return 0;
 }
 

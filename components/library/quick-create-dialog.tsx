@@ -23,9 +23,12 @@ import { createPersona } from "@/lib/server/actions/personas";
 export function QuickCreateDialog({
   trigger = "button",
   onCreated,
+  describedBy,
 }: {
   trigger?: "button" | "icon";
   onCreated?: () => void;
+  /** 015 US3: the id of visible text saying what Quick create does. */
+  describedBy?: string;
 }) {
   const id = useId();
   const router = useRouter();
@@ -58,7 +61,12 @@ export function QuickCreateDialog({
           <Plus size={14} />
         </button>
       ) : (
-        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-describedby={describedBy}
+          onClick={() => setOpen(true)}
+        >
           <Plus data-icon="inline-start" />
           Quick create
         </Button>

@@ -220,9 +220,6 @@ const COLOR_NAMES: Record<string, string> = {
   "colors.danger": "--destructive",
 };
 
-/** Old names kept as aliases until the audit removes their uses (015 T033). */
-const IDENTITY_ALIASES = new Set(["sage", "blue", "rose", "amber"]);
-
 const TYPE_PROPS: Record<string, string> = {
   fontFamily: "family",
   fontSize: "size",
@@ -243,10 +240,9 @@ export function variableNames(path: string): string[] {
   switch (group) {
     case "colors": {
       if (COLOR_NAMES[path]) return [COLOR_NAMES[path]];
+      // The old --sage, --blue, --rose and --amber aliases were retired in 015 PR3.
       if (rest[0] === "identity" && rest.length === 2)
-        return IDENTITY_ALIASES.has(rest[1])
-          ? [`--identity-${rest[1]}`, `--${rest[1]}`]
-          : [`--identity-${rest[1]}`];
+        return [`--identity-${rest[1]}`];
       return [`--${rest.join("-")}`];
     }
     // `--radius-*` is Tailwind's theme name; @theme inline maps it to these.
@@ -284,4 +280,17 @@ export function renderTokensCss(design: Design): string {
     .map(([name, value]) => `  ${name}: ${value};`)
     .join("\n");
   return `${GENERATED_HEADER}\n:root {\n${body}\n}\n`;
+}
+
+/**
+ * The same values as a typed module, for code that needs a token's value (015 PR3: the
+ * readable text colour on a persona colour). Generated with the CSS and checked with it.
+ */
+export function renderTokenValuesTs(design: Design): string {
+  const quote = (v: string) =>
+    v.includes('"') && !v.includes("'") ? `'${v}'` : JSON.stringify(v);
+  const body = toCssVariables(design)
+    .map(([name, value]) => `  ${JSON.stringify(name)}: ${quote(value)},`)
+    .join("\n");
+  return `${GENERATED_HEADER.replace("/*", "//").replace(/ \*\/$/, "")}\nexport const TOKEN_VALUES = {\n${body}\n} as const;\n`;
 }
