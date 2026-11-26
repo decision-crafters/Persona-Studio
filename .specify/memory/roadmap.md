@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.4 → 1.32.5
+Bump rationale: PATCH. Wording: 016's notes record the five clarify answers
+(2026-11-25). No status change (016 stays specced).
+
+Specs affected: 016 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.4 (2026-11-26). Before that:
 Version change: 1.32.3 → 1.32.4
 Bump rationale: PATCH. A status change: 017 in-progress → implemented (all 36 tasks,
 PR1–PR4 merged), with its debrief (2026-11-26). Also removes a stray text fragment from
@@ -2501,7 +2509,11 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Notes:** Specced 2026-11-25 from GitHub #188 part 2. Part 1, the hero screenshot,
   shipped in #219. Defaults to confirm in `/speckit-clarify`: the demo tool server
   (Microsoft Learn MCP, with DeepWiki as a backup), the room segment using the shipped
-  feature, and Deploy hidden until the repository is public.
+  feature, and Deploy hidden until the repository is public. **Clarified 2026-11-25**
+  (owner, 5 questions): the tool server is Microsoft Learn MCP, with no backup; limits are
+  20 messages and 5 lookups per visitor an hour, and 500 messages and 100 lookups in total
+  a day (env-configurable); visitors are keyed by a daily-salted IP hash (no raw IP, no
+  cookie); a Settings switch, off by default; the sandbox lives on its own page, `/try`.
 
 ### 017 — Model benchmarks [status: implemented]
 
@@ -2744,4 +2756,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26

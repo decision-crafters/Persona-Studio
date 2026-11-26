@@ -15,6 +15,16 @@ The public landing page now shows a screenshot of a cited answer (#219). A visit
 
 Rooms (002) and room runs (003) have shipped since the roadmap described the video's "coming soon: group rooms" segment, so that segment can now show the real feature.
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Which public, read-only tool server does the sandbox's docs-guide persona use? → A: Microsoft Learn's MCP server (read-only docs search and fetch, no account). The persona is a guide to Microsoft documentation. No backup server: if it is unavailable, the lookup fails gracefully.
+- Q: What limits does the sandbox have? → A: per visitor, 20 messages and 5 tool lookups an hour; for the whole sandbox, 500 messages and 100 tool lookups a day. Past the per-visitor limit: "try again later"; past the total: "the demo is busy, try again later". The owner can change each limit with an environment variable.
+- Q: How does the sandbox recognise a visitor for the per-visitor limits? → A: a hash of the visitor's IP address with a secret salt that changes each day. The raw IP is never stored, and no cookie is needed.
+- Q: How does the owner switch the sandbox on and off, and what is the default? → A: a switch in Settings, stored in the database and effective immediately. It is off by default, so a new deployment exposes no public surface until the owner turns it on.
+- Q: Where does the sandbox open? → A: on its own public page, `/try`, linked from the landing page's Try it entry. When the sandbox is off, `/try` shows a short "the demo isn't available" page with a link back.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - See the product work in under a minute (Priority: P1)
@@ -98,15 +108,15 @@ After the demo, a visitor who wants their own studio sees a **Deploy with Vercel
 
 **Sandbox**
 
-- **FR-005**: A signed-out visitor MUST be able to open a "Try it" sandbox from the landing page without creating an account or giving any personal data.
+- **FR-005**: A signed-out visitor MUST be able to open the Try it sandbox on its own public page, `/try`, from the landing page's Try it entry, without creating an account or giving any personal data. When the sandbox is off, `/try` MUST show a short "the demo isn't available" page with a link back, and no chat.
 - **FR-006**: The sandbox MUST offer exactly one preloaded synthetic persona (a docs guide), with its own synthetic documents and three or four suggested questions.
 - **FR-007**: The sandbox persona MUST answer with citations that open the highlighted source passage, and MUST say when its sources don't cover a question (constitution III).
 - **FR-008**: The sandbox MUST use the mock model only (Q15: no token cost). Using a real model is out of scope until the owner decides otherwise.
-- **FR-009**: The sandbox persona's only tool MUST be a read-only lookup on one allow-listed public demo server. It MUST run only after the visitor approves its card (constitution IV). The sandbox MUST NOT have write tools, other servers, memory writes, schedules, rooms or uploads.
+- **FR-009**: The sandbox persona's only tool MUST be a read-only documentation lookup on Microsoft Learn's public MCP server, the one allow-listed demo server. It MUST run only after the visitor approves its card (constitution IV). The sandbox MUST NOT have write tools, other servers, memory writes, schedules, rooms or uploads.
 - **FR-010**: The sandbox MUST NOT read, write or reveal any owner data: personas, knowledge, memory, tool credentials, conversations or settings. It MUST hold no secrets.
 - **FR-011**: Nothing a visitor does in the sandbox MUST be kept after the visit. No conversation, message or preference is stored server-side beyond what rate limiting needs.
-- **FR-012**: Sandbox use MUST be rate-limited per visitor and in total per period, using the existing rate-limit mechanism (009). Past a limit, visitors MUST see a plain "try again later" message.
-- **FR-013**: The sandbox MUST be switchable off by the owner without a code change. When off, the landing page hides the Try it entry, and requests to the sandbox are refused.
+- **FR-012**: Sandbox use MUST be rate-limited, using the existing rate-limit mechanism (009): per visitor, 20 messages and 5 tool lookups an hour; in total, 500 messages and 100 tool lookups a day. Each limit MUST be changeable by an environment variable. Past a per-visitor limit, visitors MUST see a plain "try again later" message; past a total limit, "the demo is busy, try again later".
+- **FR-013**: The owner MUST be able to switch the sandbox on and off from Settings, without a code change or redeploy; the change MUST take effect on the next request. The sandbox MUST be off by default on a new deployment. When off, the landing page hides the Try it entry, and requests to the sandbox are refused.
 - **FR-014**: Messages to the sandbox MUST respect the same size limits and the same injection defences as studio chat.
 - **FR-015**: The sandbox MUST meet the accessibility rules of the rest of the app (constitution VIII): keyboard operable, no serious or critical axe violations, usable at 360 px.
 
@@ -122,8 +132,8 @@ After the demo, a visitor who wants their own studio sees a **Deploy with Vercel
 
 - **Demo persona**: a fixed, synthetic docs-guide persona with its documents, suggested questions and one read-only tool. It ships with the app and isn't editable from the sandbox.
 - **Sandbox visit**: one visitor's conversation, held only for that visit and never stored.
-- **Demo allowance**: the rate-limit counters per visitor and in total. These are the only things the sandbox records.
-- **Demo setting**: the owner's on/off switch for the sandbox.
+- **Demo allowance**: the rate-limit counters per visitor (keyed by a daily-salted IP hash, never the raw IP) and in total. These are the only things the sandbox records.
+- **Demo setting**: the owner's on/off switch for the sandbox, in Settings, stored in the database, off by default.
 
 ## Success Criteria _(mandatory)_
 
@@ -133,17 +143,17 @@ After the demo, a visitor who wants their own studio sees a **Deploy with Vercel
 - **SC-002**: 100% of sandbox answers to the suggested questions carry a citation that opens the right passage, and 100% of out-of-scope questions get an honest "not covered" reply.
 - **SC-003**: No sandbox request can read or change owner data. This is shown by tests covering every sandbox entry point.
 - **SC-004**: The sandbox costs nothing in model tokens: it uses the mock model only.
-- **SC-005**: Past the per-visitor limit, 100% of further messages are refused with the "try again later" message until the period resets.
+- **SC-005**: Past the per-visitor limit (20 messages or 5 lookups an hour) or the total limit (500 messages or 100 lookups a day), 100% of further requests are refused with the matching message until the period resets.
 - **SC-006**: The landing page and sandbox have zero serious or critical accessibility violations at desktop and 360 px.
 - **SC-007**: The video can be regenerated from the repository with one command, and shows only synthetic content.
 
 ## Assumptions
 
 - **Mock model:** the sandbox uses the mock model (Q15 default). Its replies are scripted from the demo persona's documents, which is honest for a demo as long as it is labelled as such.
-- **Demo tool server:** the roadmap recommends Microsoft Learn's public MCP server (read-only, no account), with DeepWiki as a backup. Both endpoints and their terms are rechecked when building. The persona is a docs guide that fits the chosen server.
+- **Demo tool server:** Microsoft Learn's public MCP server (read-only, no account; clarified 2026-11-25). Its endpoint and terms are rechecked when building. There is no backup server.
 - **Rooms in the video:** the room segment uses the shipped rooms feature (002 and 003) with three synthetic personas, recorded against the mock model, so it no longer needs a "coming soon" label. A live sandbox room is out of scope for this spec.
 - **Deploy:** the Deploy call to action waits for the public repository (R12 release path). Until then it is hidden.
-- **Rate limits:** they reuse the 009 rate-limit store, keyed by an anonymous per-visitor value that holds no personal data.
+- **Rate limits:** they reuse the 009 rate-limit store. The per-visitor key is a hash of the IP address with a secret salt that changes daily (clarified 2026-11-25): the raw IP is never stored or logged, keys can't be linked across days, and no cookie is set. Visitors sharing an IP (an office, a mobile carrier) share a limit; the total limit is unaffected.
 - **Tool server host:** the production deployment may call the one demo tool server. It is added to the outbound allow-list for the sandbox only.
 
 ## Out of Scope
