@@ -119,6 +119,25 @@ describe("checkDesign", () => {
       );
       expect(issue?.message).toMatch(/4\.5:1/);
     });
+    it("checks other text shades on the reading surfaces (background and card)", () => {
+      const lines = designMd().split("\n");
+      const at = lines.findIndex((l) => l.includes('muted: "#92958e"'));
+      const ok = [...lines];
+      ok.splice(at + 1, 0, '    subtle: "#7e8875"');
+      // 4.94:1 on the background, 4.57:1 on the card; secondary isn't checked.
+      expect(rules(input({ designMd: ok.join("\n") }))).not.toContain(
+        "contrast",
+      );
+      const dim = [...lines];
+      dim.splice(at + 1, 0, '    subtle: "#626c51"');
+      const out = checkDesign(input({ designMd: dim.join("\n") }));
+      expect(
+        out.some(
+          (x) =>
+            x.rule === "contrast" && /colors\.text\.subtle/.test(x.message),
+        ),
+      ).toBe(true);
+    });
     it("fails when on-primary is unreadable on the primary", () => {
       const md = swap('on-primary: "#222b18"', 'on-primary: "#b0c48a"');
       expect(rules(input({ designMd: md }))).toContain("contrast");

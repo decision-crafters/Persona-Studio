@@ -51,7 +51,9 @@ export function StudioTopbar({
         <Link href="/studio" className="breadcrumb-muted">
           {viewer.workspace}
         </Link>
-        <span className="breadcrumb-slash">/</span>
+        <span className="breadcrumb-slash" aria-hidden="true">
+          /
+        </span>
         <span>{title}</span>
       </div>
       <div className="topbar-right">

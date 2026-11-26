@@ -236,7 +236,8 @@ const MOTION_PROPS: Record<string, string> = {
   delay: "delay",
 };
 
-function variableNames(path: string): string[] {
+/** The CSS variables a token path generates (empty for components and metadata). */
+export function variableNames(path: string): string[] {
   const parts = path.split(".");
   const [group, ...rest] = parts;
   switch (group) {

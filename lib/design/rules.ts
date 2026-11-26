@@ -158,6 +158,13 @@ function checkContrast(
     4.5,
     "colors.text.on-primary",
   );
+  // Other text shades (light, soft, subtle, …) are for the reading surfaces only.
+  for (const fg of group(design, "colors.text")) {
+    const role = fg.slice("colors.text.".length);
+    if (["default", "muted", "danger", "on-primary"].includes(role)) continue;
+    for (const bg of ["colors.surface.background", "colors.surface.card"])
+      if (values.has(bg)) pair(fg, bg, 4.5, fg);
+  }
   for (const bg of surfaces)
     pair("colors.border.focus", bg, 3, "colors.border.focus");
 

@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.10 → 1.32.11
+Bump rationale: PATCH. Wording: 015's notes record PR2 (the audit and tokenising).
+
+Specs affected: 015 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.10 (2026-11-25). Before that:
 Version change: 1.32.9 → 1.32.10
 Bump rationale: PATCH. A status change: 015 specced → in-progress (PR1, T001–T020).
 
@@ -2553,6 +2560,13 @@ owner approves another proposal (R15 still has no number), in approval order.
   - `pnpm design:check` runs in CI;
   - before-and-after screenshots of four pages are pixel-identical.
 
+  **PR2 (T021–T027):**
+  - `pnpm design:audit` and `audit.md`, with review items R01–R30;
+  - 211 of 228 hardcoded values tokenised; 16 colours documented as exceptions;
+  - new text, fill, border, overlay and identity-tint tokens;
+  - a background merges only when it keeps its tint;
+  - the hardcoded-colour check is on in CI.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
@@ -2833,4 +2847,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.10 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.11 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26

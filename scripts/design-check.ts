@@ -6,12 +6,12 @@ import { checkDesign, FILES } from "../lib/design/rules";
 /**
  * pnpm design:check (015 FR-007, FR-008; contracts/commands.md), run in CI. Checks
  * DESIGN.md (sections, syntax, references, contrast), that app/design-tokens.css is
- * up to date, and app/globals.css (no redefined tokens; no hardcoded colours once
- * HARDCODED_RULE is on). Offline. Exit 0 when every rule passes, 1 otherwise.
+ * up to date, and app/globals.css (no redefined tokens; no hardcoded colours outside
+ * DESIGN.md's documented exceptions). Offline. Exit 0 when every rule passes, 1 otherwise.
  */
 
-/** 015 T027 turns this on once the stylesheet is on the tokens (PR2). */
-export const HARDCODED_RULE = false;
+/** On since 015 PR2 (T027): the stylesheet is on the tokens. */
+export const HARDCODED_RULE = true;
 
 export type Deps = { root: string; log: (line: string) => void };
 
