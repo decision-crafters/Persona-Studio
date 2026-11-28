@@ -163,6 +163,24 @@ sent as `null`, stopping at an approval, an outcome draft, and a memory proposal
   later, see [Model benchmarks](docs/deploy.md#model-benchmarks) for a ready-made, manual-only
   workflow.
 
+## Design
+
+[`DESIGN.md`](DESIGN.md) is the design reference, in the
+[design.md](https://github.com/google-labs-code/design.md) format. Its front matter holds the
+tokens: colours, type, spacing, corner radii, motion and components. The prose explains how
+to use them: voice, layout, the persona colour (identity marks only) and the do's and don'ts.
+
+- **Tokens are generated.** `pnpm design:tokens` writes `app/design-tokens.css` and
+  `lib/design/token-values.ts` from `DESIGN.md`. Change a token in `DESIGN.md`, never in the
+  generated files.
+- **The check runs in CI.** `pnpm design:check` fails on a missing or out-of-order section,
+  a reference that doesn't resolve, text below 4.5:1 contrast for its role, generated files
+  that differ from `DESIGN.md`, a colour literal in `app/globals.css` that isn't a token or a
+  documented exception, and a generated variable redefined by hand. Each problem is reported
+  as `file:line rule — message`.
+- **The audit.** `pnpm design:audit` lists every hardcoded value in the stylesheet and
+  components, with the nearest token, in `specs/015-design-polish/audit.md`.
+
 ## Coming soon
 
 - **Book writing** (spec 008): chapters drafted from research or a story bible, every change
