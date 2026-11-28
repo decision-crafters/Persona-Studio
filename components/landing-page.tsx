@@ -9,12 +9,16 @@ import {
   Server,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { deployUrl, publicRepoUrl } from "@/lib/repo-url";
+import { LandingVideo } from "./landing-video";
 
 /**
- * #187: the public repository's address. The repository is private until the R12 release
- * (roadmap Q10), so there is no GitHub link and no open-source claim until this is set.
+ * #187, 016 FR-016: the public repository's address, from NEXT_PUBLIC_REPO_URL. The
+ * repository is private until the R12 release (roadmap Q10), so there is no GitHub link,
+ * no open-source claim and no Deploy button until it is set to a GitHub repository.
  */
-const repoUrl: string | null = null;
+const repoUrl = publicRepoUrl(process.env.NEXT_PUBLIC_REPO_URL);
+const deployHref = deployUrl(process.env.NEXT_PUBLIC_REPO_URL);
 const features = [
   {
     icon: BookOpen,
@@ -86,7 +90,7 @@ export function LandingHeader() {
   );
 }
 
-export function LandingHero() {
+export function LandingHero({ demo = false }: { demo?: boolean }) {
   return (
     <section
       aria-labelledby="hero-title"
@@ -119,6 +123,19 @@ export function LandingHero() {
           >
             Sign in <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </a>
+          {/* 016 FR-013: shown only while the owner has the public demo on. */}
+          {demo && (
+            <a
+              href="/try"
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "px-6",
+              })}
+            >
+              Try it
+            </a>
+          )}
           <a
             href="#how-title"
             className={buttonVariants({
@@ -234,6 +251,69 @@ export function LandingHowItWorks() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+const moments = [
+  "A persona answers with a numbered citation.",
+  "The cited passage opens, highlighted.",
+  "Asked something its sources don't cover, it says so.",
+  "A tool call waits on an approval card, then runs once approved.",
+  "A stated preference becomes a memory proposal, kept only if accepted.",
+  "A room of three personas answers in turns and drafts an outcome.",
+];
+
+/** 016 US1: the demo video, with a text description of its six moments. */
+export function LandingDemo() {
+  return (
+    <section
+      aria-labelledby="demo-title"
+      className="grid gap-8 border-t border-border py-16 sm:py-20 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+    >
+      <LandingVideo describedBy="demo-description" />
+      <div className="flex flex-col gap-4">
+        <p className="text-xs uppercase tracking-widest text-primary">
+          See it work
+        </p>
+        <h2 id="demo-title" className="text-3xl font-medium tracking-tight">
+          Half a minute in the studio
+        </h2>
+        <div id="demo-description" className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">
+            A silent recording of the studio. The personas, documents and notes
+            are examples, and the replies come from a test model. It shows, in
+            order:
+          </p>
+          <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
+            {moments.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** 016 US3, FR-016: shown only once the public repository's address is set. */
+export function LandingDeploy() {
+  if (!deployHref) return null;
+  return (
+    <section
+      aria-labelledby="deploy-title"
+      className="flex flex-col items-start gap-4 border-t border-border py-16"
+    >
+      <h2 id="deploy-title" className="text-2xl font-medium tracking-tight">
+        Run your own studio
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        You&apos;ll need a Vercel account and a model provider key.
+      </p>
+      <a href={deployHref} className={buttonVariants({ size: "lg" })}>
+        Deploy with Vercel{" "}
+        <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+      </a>
     </section>
   );
 }
