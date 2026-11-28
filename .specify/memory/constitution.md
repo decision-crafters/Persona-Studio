@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report (scratch material for human review; remove before committing)
+- Version change: 1.0.0 → 1.0.1 (2026-11-28)
+- Rationale: PATCH, wording only. Principle I names the downstream company generically ("the
+  downstream organization (R13)") instead of by name, for the public release (R12 pre-public
+  audit, release/pre-public-audit.md). No rule changes.
+- Modified principles: I (wording only)
+
+Previous: 1.0.0
 - Version change: (template, unversioned) → 1.0.0
 - Rationale: initial ratification; all principles and sections are new.
 - Modified principles: none (first version)
@@ -209,4 +216,4 @@ interruptions.
 - Compliance is reviewed in every plan's Constitution Check and in code review. Maintainers
   audit the open specs against this constitution at each minor release.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-10 | **Last Amended**: 2026-10-10
+**Version**: 1.0.1 | **Ratified**: 2026-10-10 | **Last Amended**: 2026-11-28

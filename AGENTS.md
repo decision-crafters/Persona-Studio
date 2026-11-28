@@ -1,6 +1,6 @@
 # Persona Studio: agent instructions
 
-Project principles: `.specify/memory/constitution.md` (v1.0.0). Specs live under `specs/`.
+Project principles: `.specify/memory/constitution.md` (v1.0.1). Specs live under `specs/`.
 
 Roadmap: `.specify/memory/roadmap.md` (spec ledger and stages, managed by the Spec Roadmap extension). To
 resume work, read the handoff packet first: `specs/001-grounded-persona-chat/handoff.md`
