@@ -343,7 +343,7 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 - [x] T058 [P] Document `DESIGN.md`, `pnpm design:tokens`, `design:check` and `design:audit` in `README.md` (a "Design" section) and `AGENTS.md` (the Commands table, plus the rule "change tokens in DESIGN.md, never in design-tokens.css").
 - [x] T059 [P] Record quickstart P1–P14 results in `specs/015-design-polish/quickstart.md`, including the before-and-after screenshot comparison from T002.
 - [x] T060 Run the full CI set locally with `AI_PROVIDER=mock`: format, typecheck, lint, `design:check`, unit, integration, workflow, build and e2e. Check `spec status`.
-- [ ] T061 After the last PR merges and the owner confirms: record 015 as implemented on the roadmap (`/speckit-roadmap-write`), run `/speckit-roadmap-debrief`, close #192–#196 with links to their PRs, and lift the hold on 016.
+- [x] T061 After the last PR merges and the owner confirms: record 015 as implemented on the roadmap (`/speckit-roadmap-write`), run `/speckit-roadmap-debrief`, close #192–#196 with links to their PRs, and lift the hold on 016.
 
 ---
 

@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.13 → 1.32.14
+Bump rationale: PATCH. A status change: 015 in-progress → implemented (PR5 #247, PR6
+#248); 016's hold is lifted.
+
+Specs affected: 015 (status, Notes), 016 (Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.13 (2026-11-26). Before that:
 Version change: 1.32.12 → 1.32.13
 Bump rationale: PATCH. Wording: 015's notes record PR4 (friendly names, details views).
 
@@ -2515,7 +2523,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### Design
 
-### 015 — Design polish [status: in-progress]
+### 015 — Design polish [status: implemented]
 
 - **Description:** Fix what the 2026-11-22 design review found on the public pages and
   in the studio, against one written design reference.
@@ -2594,6 +2602,22 @@ owner approves another proposal (R15 still has no number), in approval order.
   - readable tool names in the research form (consent text unchanged, Q14);
   - uploads already keep their original names.
 
+  **PR5 (T042–T057, #247), the #194 bundle:**
+  - shared date helpers and the existing plural helper replace the hand-made ones;
+  - breadcrumbs for Artifacts and research;
+  - editor tabs switch without a server round trip, and Soul is reachable at 360px;
+  - one name per owner message, the right empty states, and current help text;
+  - the workspace block is a label, and persona rows are one line;
+  - Research's Delete column and a disabled-Start hint (wording only, Q14);
+  - Artifacts filters apply on change, and the room composer explains Send and Discuss;
+  - new-persona hints with a neutral avatar, skeletons, and one tagline.
+
+  Audit R10–R29 are fixed. R30, the 8–10px text, is a follow-up.
+
+  **PR6 (T058–T060, #248):** README and AGENTS.md document the design commands, the quickstart records P1–P14, and the full CI set ran locally.
+
+  **Implemented 2026-11-28** (owner merged #248; T061). PRs #240–#248 closed #192–#196.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: specced]
@@ -2631,7 +2655,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   model, since the test mock is barred from production (009 P8); FR-008 is reworded to
   match. Threat rows DM1–DM8. PR slices PR1–PR4. **On hold 2026-11-25 (owner):** tasks and
   build wait until the 015 design fixes land (at least US3), so the demo shows the
-  polished interface.
+  polished interface. **Hold lifted 2026-11-28 (owner):** 015 is implemented, so tasks
+  (`/speckit-tasks`) come next.
 
 ### 017 — Model benchmarks [status: implemented]
 
@@ -2874,4 +2899,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.13 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-26
+**Version**: 1.32.14 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
