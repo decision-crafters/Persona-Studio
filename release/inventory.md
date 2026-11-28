@@ -53,28 +53,28 @@ critical** (3 moderate remain):
 
 Authors (name and email domain; full addresses are in the commits themselves):
 
-- Tosin Akinosho (gmail.com): 511 commits
-- tosin2013 (GitHub noreply): 51 commits
+- Tosin Akinosho (GitHub noreply): 515 commits
+- tosin2013 (GitHub noreply): 50 commits
 - Cursor Agent (cursor.com): 7 commits
 - v0 (vercel.com): 4 commits
 - vercel[bot] (GitHub noreply): 3 commits
-- the downstream organization (example.com): 3 commits
 
 Commits whose changes contain a `*.vercel.app` deployment address: 5
-(aa4a742, 3455f9d, 50138b8, 2358638, 1800897). The current tree no longer contains one.
+(6a1c4a8, 3a4bc0f, bc558a6, 60ac14e, 05eb877). The current tree no longer contains one.
 
 Commit subjects use plain prefixes such as `CI:` and `R4:`. A few commits carry
 `Co-authored-by` trailers, already with GitHub noreply addresses.
 
-**Decided (owner, 2026-11-28):** this repository stays private as the archive (its PR refs
-keep the original commits reachable). The public repository gets this history rewritten:
-the owner's personal and work addresses become their GitHub noreply address, and the
-deployment address and internal message and agent ids are replaced. Threat-model row L2
-closes once the rewritten history scans clean (`release/pre-public-audit.md`).
+**History rewritten (owner, 2026-11-28):** this public repository was created from a
+rewritten history. The owner's personal and work addresses are their GitHub noreply
+address; the deployment address became `example.vercel.app` (so the commits above hold
+only that placeholder); internal message and agent ids, the company name and a v0 chat id
+were replaced. The original repository stays private as the archive, because its PR refs
+keep the old commits. Threat-model row L2 is closed (`release/pre-public-audit.md`).
 
 ## Files
 
-1081 tracked files. Anything not listed with a reason is ordinary source, published.
+1083 tracked files. Anything not listed with a reason is ordinary source, published.
 
 | Path                                                                                                               | Disposition | Reason                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
@@ -629,6 +629,7 @@ closes once the rewritten history scans clean (`release/pre-public-audit.md`).
 | `public/placeholder.jpg`                                                                                           | publish     |                                                                                              |
 | `public/placeholder.svg`                                                                                           | publish     |                                                                                              |
 | `release/inventory.md`                                                                                             | publish     |                                                                                              |
+| `release/pre-public-audit.md`                                                                                      | publish     |                                                                                              |
 | `scripts/benchmark-models.ts`                                                                                      | publish     |                                                                                              |
 | `scripts/design-audit.ts`                                                                                          | publish     |                                                                                              |
 | `scripts/design-check.ts`                                                                                          | publish     |                                                                                              |
@@ -840,6 +841,7 @@ closes once the rewritten history scans clean (`release/pre-public-audit.md`).
 | `specs/016-landing-demo/plan.md`                                                                                   | publish     |                                                                                              |
 | `specs/016-landing-demo/quickstart.md`                                                                             | publish     |                                                                                              |
 | `specs/016-landing-demo/research.md`                                                                               | publish     |                                                                                              |
+| `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md`                                                     | publish     | agent-workflow docs; owner decision 2026-11-07 to publish; checked for private data          |
 | `specs/016-landing-demo/spec.md`                                                                                   | publish     |                                                                                              |
 | `specs/016-landing-demo/tasks.md`                                                                                  | publish     |                                                                                              |
 | `specs/017-model-benchmarks/checklists/requirements.md`                                                            | publish     |                                                                                              |

@@ -1,6 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.17 → 1.33.0
+Bump rationale: MINOR. A decision change: Q10's mechanics are revised (owner, 2026-11-28).
+The public repository is a new repository built from the rewritten history; the original
+is renamed `Persona-Studio-Legacy` and stays private. R12's progress records the audit, the
+rewrite and the passing release gate. No spec status change.
+
+Changes this revision:
+  - Q10: revised 2026-11-28 (new repository; why: GitHub PR refs keep old commits).
+  - R12: progress 2026-11-28 (steps 1–5 done; the visibility change remains).
+
+Specs affected: R12 (Progress), Q10
+Open questions added/resolved: none
+
+Previous revisions: 1.32.17 (2026-11-28). Before that:
 Version change: 1.32.16 → 1.32.17
 Bump rationale: PATCH. A status change: 016 in-progress → implemented (PR2 #259, PR3 #260,
 PR4 #261). 016's scope wording is corrected (scripted demo model; its own counters table),
@@ -1540,6 +1554,12 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ### R12 — Open-source release readiness
 
+- **Progress (2026-11-28, owner):** steps (1)–(5) are done.
+  - **Audit:** `release/pre-public-audit.md` covers all refs, PR heads and GitHub text. No real secrets were found; internal ids, the company name and a v0 chat id were removed from the current files (#272).
+  - **History:** rewritten with the owner's go, then published as a new repository (Q10 revised 2026-11-28). Author emails are GitHub noreply addresses.
+  - **Release gate:** threat row L2 is closed, and `threat-model:status --release` passes (129 rows, 0 open).
+
+  Remaining: (6) the repository goes public (owner), then `NEXT_PUBLIC_REPO_URL` turns on the landing page's GitHub links and Deploy button (016).
 - **Progress (2026-11-25, owner):** the release path is started (Q10 revised). Order:
   (1) the Next.js security upgrade, 16.4.3 → 16.4.6 (#216, owner-approved install);
   (2) the remaining development-only audit findings (1 critical, 10 high on 2026-11-25;
@@ -2819,7 +2839,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   deferral is lifted; the owner chose to start the path to the public release now (R12,
   progress 2026-11-25). The mechanics above still apply: the history rewrite is last, it
   needs the owner's explicit go for the force-push, and the owner makes the visibility
-  change.
+  change. **Revised 2026-11-28 (owner):** a new public repository instead of a force-push.
+  GitHub keeps every PR's original commits under read-only `refs/pull/*` refs, so this
+  repository's old history would stay reachable after an in-place rewrite. The original
+  repository was renamed `Persona-Studio-Legacy` and stays private, with its issues, PRs
+  and comments. A new `decision-crafters/Persona-Studio` received only the rewritten
+  `main` (gates 1 and 2, the owner's go). The owner makes the visibility change (gate 3).
 - ~~**Q11** — Private fork host and sync model (fork vs. separate repo vs. configuration-only
   overlay), and how generic fixes flow back upstream. **Recommended, awaiting owner:** a
   Bitbucket fork, one-way sync from upstream, generic fixes sent as upstream PRs.~~
@@ -2963,4 +2988,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.17 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.33.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
