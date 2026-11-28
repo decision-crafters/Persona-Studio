@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/format";
 import { useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Check, Pencil, Trash2, X } from "lucide-react";
@@ -41,8 +42,6 @@ export function useMemories(personaId: string, enabled = true) {
   }, [personaId, enabled]);
   return { memory, error, reload };
 }
-
-const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
 
 function Origin({ m, personaId }: { m: MemoryItem; personaId: string }) {
   if (!m.originText) return <span>Origin message no longer available</span>;
@@ -161,7 +160,7 @@ export function MemoryPanel({
                 <span className="memory-text">{m.text}</span>
                 <small className="text-muted-foreground">
                   <Origin m={m} personaId={personaId} /> · accepted{" "}
-                  <time dateTime={m.decidedAt}>{day(m.decidedAt)}</time>
+                  <time dateTime={m.decidedAt}>{formatDate(m.decidedAt)}</time>
                 </small>
                 <span className="flex gap-2">
                   <Button
@@ -204,7 +203,7 @@ export function MemoryPanel({
             <span className="memory-text">{m.text}</span>
             <small className="text-muted-foreground">
               <Origin m={m} personaId={personaId} /> · proposed{" "}
-              <time dateTime={m.createdAt}>{day(m.createdAt)}</time>
+              <time dateTime={m.createdAt}>{formatDate(m.createdAt)}</time>
             </small>
             <span className="flex gap-2">
               <Button

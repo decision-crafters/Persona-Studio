@@ -15,6 +15,7 @@ import {
 import { deleteResearchRun } from "@/lib/server/actions/research";
 import type { ResearchRunSummary } from "@/lib/server/runs/research/history";
 import { plural } from "@/lib/plural";
+import { LocalTime } from "@/components/local-time";
 
 /**
  * A persona's research runs, newest first (007 US3, T049): question, date, status and
@@ -30,7 +31,6 @@ const STATUS: Record<ResearchRunSummary["status"], string> = {
 };
 
 // The same text on the server and in the browser (no time-zone hydration mismatch).
-const when = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 
 export function ResearchList({
   personaId,
@@ -53,22 +53,29 @@ export function ResearchList({
       {runs.length ? (
         <ul className="flex flex-col gap-3" aria-label="Research runs">
           {runs.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/personas/${personaId}/research/${r.id}`}
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                {r.question}
-              </Link>
-              <Badge
-                variant={r.status === "failed" ? "destructive" : "secondary"}
-              >
-                {STATUS[r.status]}
-              </Badge>
-              <span className="text-sm text-foreground">
-                {when(r.createdAt)} · {plural(r.sourceCount, "source")}
-              </span>
-              {r.status !== "queued" && r.status !== "running" && (
+            // 015 US5 (#194, R17): Delete sits in its own column, lined up row to row.
+            <li
+              key={r.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Link
+                  href={`/personas/${personaId}/research/${r.id}`}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  {r.question}
+                </Link>
+                <Badge
+                  variant={r.status === "failed" ? "destructive" : "secondary"}
+                >
+                  {STATUS[r.status]}
+                </Badge>
+                <span className="text-sm text-foreground">
+                  <LocalTime iso={r.createdAt} withDate /> ·{" "}
+                  {plural(r.sourceCount, "source")}
+                </span>
+              </div>
+              {r.status !== "queued" && r.status !== "running" ? (
                 <Button
                   type="button"
                   size="sm"
@@ -79,6 +86,8 @@ export function ResearchList({
                 >
                   Delete
                 </Button>
+              ) : (
+                <span />
               )}
             </li>
           ))}

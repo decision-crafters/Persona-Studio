@@ -5,7 +5,6 @@ import {
   Aperture,
   ArrowUpRight,
   CalendarClock,
-  ChevronDown,
   Files,
   HelpCircle,
   LayoutGrid,
@@ -89,20 +88,17 @@ export function StudioSidebar({
           <span className="brand-dot">.</span>
         </span>
       </Link>
-      <button
-        className="workspace"
-        onClick={() => {
-          onNavigate();
-          onDialog("workspace");
-        }}
-      >
-        <span className="workspace-icon">S</span>
+      {/* 015 US5 (#194, R22): a label, not a switcher; there is one workspace, and
+          Account details (beside your name below) is the single way into it. */}
+      <div className="workspace">
+        <span className="workspace-icon" aria-hidden="true">
+          S
+        </span>
         <span>
           {viewer.workspace}
           <small>Personal workspace</small>
         </span>
-        <ChevronDown size={14} />
-      </button>
+      </div>
       <div className="nav-section-label">WORKSPACE</div>
       <nav>
         {[
@@ -182,7 +178,9 @@ export function StudioSidebar({
             )}
           >
             <Portrait persona={p} size={27} />
-            <span>{p.name}</span>
+            <span className="persona-nav-name" title={p.name}>
+              {p.name}
+            </span>
             {SAMPLE_PERSONA_IDS.has(p.id) && (
               <small
                 className="sample-tag"

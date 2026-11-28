@@ -93,12 +93,12 @@ export function StudioEditorRoute({ personaId }: { personaId?: string }) {
         tab={tab}
         uploadMode={data.uploadMode}
         onTab={(next) => {
-          const params = new URLSearchParams(search.toString());
+          // 015 US5 (#194, R12): the native history API updates `useSearchParams` at
+          // once. router.push made a server round trip per click, so quick switches
+          // overlapped and the selected tab lagged behind the one clicked.
+          const params = new URLSearchParams(window.location.search);
           params.set("tab", next);
-          router.push(
-            `${personaId ? `/personas/${personaId}/edit` : "/personas/new"}?${params}`,
-            { scroll: false },
-          );
+          window.history.pushState(null, "", `?${params}`);
         }}
         onCancel={() => router.push("/studio")}
         onSave={(updated) => void save(updated)}

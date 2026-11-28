@@ -76,6 +76,10 @@ test("turn rooms on, create a room with two personas", async ({
   // A round: both members reply, each under its own name (002 US1, V1).
   const roomUrl = page.url();
   const composer = page.getByRole("form", { name: "Message the room" });
+  // 015 US5 (#194, R19): the composer explains Send and Discuss.
+  await expect(
+    composer.getByRole("button", { name: "Discuss" }),
+  ).toHaveAccessibleDescription(/Discuss asks the personas to respond/);
   await composer.getByLabel("Message").fill("When was the lamp relit?");
   await composer.getByRole("button", { name: "Send" }).click();
   const transcript = page.getByRole("region", { name: "Room conversation" });

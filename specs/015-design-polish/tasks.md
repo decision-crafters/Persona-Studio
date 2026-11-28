@@ -284,8 +284,8 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Tests for User Story 5
 
-- [ ] T042 [P] [US5] Write `tests/unit/format.test.ts`, failing first. `plural(1, "source")` gives "1 source" and `plural(2, "source")` gives "2 sources", including irregular forms passed in. `formatDate` and `formatDateTime` follow `components/local-time.tsx`'s conventions and never output raw ISO.
-- [ ] T043 [P] [US5] Write `tests/e2e/polish.spec.ts`, failing first. It checks:
+- [x] T042 [P] [US5] Write `tests/unit/format.test.ts`, failing first. `plural(1, "source")` gives "1 source" and `plural(2, "source")` gives "2 sources", including irregular forms passed in. `formatDate` and `formatDateTime` follow `components/local-time.tsx`'s conventions and never output raw ISO.
+- [x] T043 [P] [US5] Write `tests/e2e/polish.spec.ts`, failing first. It checks:
   - the breadcrumb reads "Artifacts" on `/artifacts` and names research pages;
   - one name per owner message;
   - after five tab switches in the editor, exactly one tab has the selected style;
@@ -306,20 +306,33 @@ The app is a single Next.js project at the repository root. Shared code goes in 
 
 ### Implementation for User Story 5
 
-- [ ] T044 [US5] Implement `lib/format.ts` so that T042 passes. Replace the hand-made plurals and raw timestamps listed in `audit.md`.
-- [ ] T045 [P] [US5] Add breadcrumbs for `/artifacts` and the research routes in `components/studio-topbar.tsx`.
-- [ ] T046 [P] [US5] Drop the duplicate bold name on owner messages in `components/chat/message-item.tsx`.
-- [ ] T047 [P] [US5] Fix the line-variant underline in `components/ui/tabs.tsx` so that only `data-active` draws it. Check it in `components/studio-editor.tsx`.
-- [ ] T048 [P] [US5] In `components/persona-studio.tsx`, separate the empty-state copy: no search results versus "No personas have updates".
-- [ ] T049 [P] [US5] Skip `changes` entries equal to the origin label in `components/persona-portability.tsx`.
-- [ ] T050 [P] [US5] Update the help text in `components/studio-shell.tsx`, and make the workspace control a single Account details entry in `components/studio-sidebar.tsx`.
-- [ ] T051 [P] [US5] Give sidebar persona rows a fixed height and a one-line ellipsis with `title` (`.persona-nav` in `app/globals.css`, on the tokens).
-- [ ] T052 [P] [US5] Put Research's Delete button in a fixed action column in `components/research/research-list.tsx`, and add the disabled hint in `components/research/start-run-form.tsx`.
-- [ ] T053 [P] [US5] Make Artifacts filters apply immediately and remove "Apply filters" in `components/artifacts/artifacts-list.tsx`, matching `components/runs-inbox.tsx`.
-- [ ] T054 [P] [US5] Add help text for Send and Discuss in `components/rooms/room-view.tsx`, and make the "View [persona] context" control's label clear in `components/chat/message-item.tsx`.
-- [ ] T055 [P] [US5] Add placeholders and hints to the new-persona form and a neutral placeholder avatar in `components/studio-editor.tsx` and `lib/personas.tsx`.
-- [ ] T056 [US5] Add a `Skeleton` component from the `skeleton` token in `components/ui/skeleton.tsx`. Use it in `app/(studio)/layout.tsx` and `components/persona-redirect.tsx`.
-- [ ] T057 [US5] Use one tagline (DESIGN.md Voice) in `app/layout.tsx` and `app/page.tsx`, and fix the lone-word wrap of the landing feature titles in `components/landing-page.tsx`. Confirm T043 passes, and mark the #194 rows in `audit.md` as fixed.
+- [x] T044 [US5] Implement `lib/format.ts` so that T042 passes. Replace the hand-made plurals and raw timestamps listed in `audit.md`.
+- [x] T045 [P] [US5] Add breadcrumbs for `/artifacts` and the research routes in `components/studio-topbar.tsx`.
+- [x] T046 [P] [US5] Drop the duplicate bold name on owner messages in `components/chat/message-item.tsx`.
+- [x] T047 [P] [US5] Fix the line-variant underline in `components/ui/tabs.tsx` so that only `data-active` draws it. Check it in `components/studio-editor.tsx`.
+- [x] T048 [P] [US5] In `components/persona-studio.tsx`, separate the empty-state copy: no search results versus "No personas have updates".
+- [x] T049 [P] [US5] Skip `changes` entries equal to the origin label in `components/persona-portability.tsx`.
+- [x] T050 [P] [US5] Update the help text in `components/studio-shell.tsx`, and make the workspace control a single Account details entry in `components/studio-sidebar.tsx`.
+- [x] T051 [P] [US5] Give sidebar persona rows a fixed height and a one-line ellipsis with `title` (`.persona-nav` in `app/globals.css`, on the tokens).
+- [x] T052 [P] [US5] Put Research's Delete button in a fixed action column in `components/research/research-list.tsx`, and add the disabled hint in `components/research/start-run-form.tsx`.
+- [x] T053 [P] [US5] Make Artifacts filters apply immediately and remove "Apply filters" in `components/artifacts/artifacts-list.tsx`, matching `components/runs-inbox.tsx`.
+- [x] T054 [P] [US5] Add help text for Send and Discuss in `components/rooms/room-view.tsx`, and make the "View [persona] context" control's label clear in `components/chat/message-item.tsx`.
+- [x] T055 [P] [US5] Add placeholders and hints to the new-persona form and a neutral placeholder avatar in `components/studio-editor.tsx` and `lib/personas.tsx`.
+- [x] T056 [US5] Add a `Skeleton` component from the `skeleton` token in `components/ui/skeleton.tsx`. Use it in `app/(studio)/layout.tsx` and `components/persona-redirect.tsx`.
+- [x] T057 [US5] Use one tagline (DESIGN.md Voice) in `app/layout.tsx` and `app/page.tsx`, and fix the lone-word wrap of the landing feature titles in `components/landing-page.tsx`. Confirm T043 passes, and mark the #194 rows in `audit.md` as fixed.
+
+**PR5 notes (2026-11-26):**
+
+- **Text helpers (T042, T044):** `lib/plural.ts` already existed from #191, so `lib/format.ts` re-exports it rather than adding a second plural rule. `formatDate` and `formatDateTime` replace the five copies of the runs date formatter and the memory panel's raw ISO dates. Two lists that are also rendered on the server (Artifacts, Past research) use `LocalTime` instead, which avoids a hydration mismatch. Research's list used to show "2026-11-25 14:05 UTC".
+- **Breadcrumbs (T045):** `topbarTitle()` is unit-tested (`tests/unit/topbar-title.test.ts`): "Artifacts", "Artifacts / Artifact", "<persona> / Research" and "<persona> / Research / Research run".
+- **Editor tabs (T047):** the tab line was already drawn only for `data-active`. The real cause was that each switch called `router.push`, a server round trip, so quick switches overlapped and the selected tab lagged behind the clicked one. Tabs now use `window.history.pushState`, which Next.js syncs with `useSearchParams`; Back still works. The e2e test also found that at 360px the centred tab list overflowed on both sides, so the Soul tab was off-screen and couldn't be scrolled to. The list now starts at the left on small screens.
+- **Owner messages (T046):** "You" appears once, in the header. The avatar shows the owner's initials, hidden from assistive technology.
+- **Workspace control (T050):** the sidebar's workspace block is now a label, not a button with a chevron. Account details, beside the owner's name, is the single entry.
+- **New persona (T055):** in create mode the server picks the portrait and colour (US5-1), and the editor never saved the one it showed. So the form now shows a neutral placeholder (`Portrait neutral`) and says a portrait is chosen on save.
+- **Start research hint (T052):** only wording. The button's enabling conditions and the consent text are unchanged (Q14).
+- **T043 coverage:** `tests/e2e/polish.spec.ts` covers the library, the editor, chat, help and account, at desktop and 360px, with axe. Three checks sit in the specs that already reach those pages: research (the Delete column and the disabled hint), rooms (Send and Discuss help) and artifacts-browse (no Apply button).
+- **Long persona names (R16):** with a long persona name in the e2e data, the Runs inbox scrolled sideways at 360px. Its persona filter grew to fit the longest option. Its label is now capped at the row's width, and selects have `max-width: 100%`.
+- **R30 (small text):** reviewed and left as is. Raising the 8–10px rules to the `micro` token is a follow-up, because it changes layouts across the studio.
 
 **Checkpoint**: PR5. The #194 bundle is done.
 

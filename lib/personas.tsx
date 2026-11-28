@@ -7,9 +7,15 @@ export function Portrait({
   persona,
   size = 48,
   decorative = false,
+  neutral = false,
 }: {
   persona: Pick<Persona, "name" | "avatar" | "accent">;
   size?: number;
+  /**
+   * 015 US5 (#194, R20): a placeholder before a portrait is chosen (the new-persona
+   * form): initials on a neutral fill, with no preset and no persona colour.
+   */
+  neutral?: boolean;
   /**
    * Inside a link or button that already names its action, the portrait adds no
    * information and its label would clash with the control's name (WCAG 2.5.3).
@@ -17,11 +23,13 @@ export function Portrait({
   decorative?: boolean;
 }) {
   const position =
-    persona.avatar.kind === "preset"
+    !neutral && persona.avatar.kind === "preset"
       ? presetPositions[persona.avatar.index]
       : undefined;
   const image =
-    persona.avatar.kind === "image" ? persona.avatar.blobPath : undefined;
+    !neutral && persona.avatar.kind === "image"
+      ? persona.avatar.blobPath
+      : undefined;
   return (
     <span
       {...(decorative
@@ -36,9 +44,11 @@ export function Portrait({
         height: size,
         // The persona's colour is its identity mark (015 FR-010). Close to the primary
         // lime, a thin neutral ring keeps it distinct from primary buttons (R7).
-        outline: `2px solid ${persona.accent}`,
+        outline: neutral
+          ? "1px dashed var(--border-strong)"
+          : `2px solid ${persona.accent}`,
         outlineOffset: 2,
-        ...(nearPrimary(persona.accent)
+        ...(!neutral && nearPrimary(persona.accent)
           ? { boxShadow: "0 0 0 1px var(--border)" }
           : {}),
         backgroundPosition: position,
@@ -50,8 +60,12 @@ export function Portrait({
           : !position
             ? {
                 backgroundImage: "none",
-                backgroundColor: persona.accent,
-                color: accentText(persona.accent),
+                backgroundColor: neutral
+                  ? "var(--fill-raised)"
+                  : persona.accent,
+                color: neutral
+                  ? "var(--text-light)"
+                  : accentText(persona.accent),
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",

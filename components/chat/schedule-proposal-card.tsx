@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/format";
 import { useId, useState } from "react";
 import { CalendarClock, Check, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,12 +42,7 @@ function show(key: string, value: unknown, all: Settings): string {
   }
   if (key === "mode")
     return value === "goal" ? "Repeat until a goal is met" : "Repeating";
-  if (key === "endsAt")
-    return new Date(String(value)).toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+  if (key === "endsAt") return formatDate(String(value));
   return String(value);
 }
 

@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { StudioProvider } from "@/components/studio-provider";
 import { StudioShell } from "@/components/studio-shell";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getDeploymentOwnerId } from "@/lib/server/auth";
 import { getOwner } from "@/lib/server/require-owner";
 import { loadStudioData } from "@/lib/server/studio-data";
@@ -19,7 +20,20 @@ export default async function StudioLayout({
   const initialData = await loadStudioData(owner);
   return (
     <StudioProvider initialData={initialData}>
-      <Suspense fallback={<main className="empty-state">Loading studio…</main>}>
+      <Suspense
+        fallback={
+          <main
+            className="loading-skeleton"
+            role="status"
+            aria-label="Loading studio"
+          >
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </main>
+        }
+      >
         <StudioShell>{children}</StudioShell>
       </Suspense>
     </StudioProvider>

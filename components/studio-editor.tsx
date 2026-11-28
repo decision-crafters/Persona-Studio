@@ -13,7 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
@@ -219,28 +224,38 @@ export function PersonaEditor({
           <TabsContent value="soul">
             <div className="editor-surface">
               <div className="editor-avatar">
-                <button
-                  type="button"
-                  aria-label="Change persona avatar"
-                  title="Choose next portrait"
-                  onClick={() =>
-                    change({
-                      avatar: {
-                        kind: "preset",
-                        index:
-                          persona.avatar.kind === "preset" &&
-                          persona.avatar.index < 5
-                            ? persona.avatar.index + 1
-                            : 0,
-                      },
-                    })
-                  }
-                >
-                  <Portrait persona={persona} size={72} decorative />
-                </button>
+                {createMode ? (
+                  // 015 US5 (#194, R20): the server picks the portrait and colour when
+                  // the persona is created (US5-1), so show a neutral placeholder.
+                  <Portrait persona={persona} size={72} neutral />
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Change persona avatar"
+                    title="Choose next portrait"
+                    onClick={() =>
+                      change({
+                        avatar: {
+                          kind: "preset",
+                          index:
+                            persona.avatar.kind === "preset" &&
+                            persona.avatar.index < 5
+                              ? persona.avatar.index + 1
+                              : 0,
+                        },
+                      })
+                    }
+                  >
+                    <Portrait persona={persona} size={72} decorative />
+                  </button>
+                )}
                 <div>
                   <h3>Every persona starts with a point of view.</h3>
-                  <p>Give yours a name, a voice, and something to stand for.</p>
+                  <p>
+                    Give yours a name, a voice, and something to stand for.
+                    {createMode &&
+                      " A portrait and colour are chosen when you save; you can change the portrait afterwards."}
+                  </p>
                 </div>
               </div>
               <FieldGroup>
@@ -262,7 +277,12 @@ export function PersonaEditor({
                       id="persona-role"
                       value={persona.identity}
                       onChange={(e) => change({ identity: e.target.value })}
+                      placeholder="e.g. A patient guide to slow thinking"
+                      aria-describedby="persona-role-hint"
                     />
+                    <FieldDescription id="persona-role-hint">
+                      Shown under the name in the library and in chat.
+                    </FieldDescription>
                   </Field>
                 </div>
                 <Field>
@@ -274,7 +294,13 @@ export function PersonaEditor({
                     rows={4}
                     value={persona.backstory}
                     onChange={(e) => change({ backstory: e.target.value })}
+                    placeholder="Where this persona comes from and what it cares about."
+                    aria-describedby="backstory-hint"
                   />
+                  <FieldDescription id="backstory-hint">
+                    A few sentences in your own words. The persona speaks from
+                    this.
+                  </FieldDescription>
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="values">Core values</FieldLabel>
@@ -284,7 +310,12 @@ export function PersonaEditor({
                     onChange={(e) =>
                       change({ values: e.target.value.split(",") })
                     }
+                    placeholder="e.g. honesty, curiosity, care"
+                    aria-describedby="values-hint"
                   />
+                  <FieldDescription id="values-hint">
+                    Separate values with commas.
+                  </FieldDescription>
                 </Field>
                 <div className="form-columns">
                   {(["warmth", "directness"] as const).map((key) => (
@@ -319,7 +350,12 @@ export function PersonaEditor({
                     id="guide"
                     value={persona.voiceGuide}
                     onChange={(e) => change({ voiceGuide: e.target.value })}
+                    placeholder="e.g. Asks one question at a time. Short answers, no jargon."
+                    aria-describedby="guide-hint"
                   />
+                  <FieldDescription id="guide-hint">
+                    How the persona should talk and behave in conversation.
+                  </FieldDescription>
                 </Field>
                 {(data.live || createMode) && (
                   <Field>

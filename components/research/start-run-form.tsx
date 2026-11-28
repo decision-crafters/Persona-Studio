@@ -93,6 +93,24 @@ export function StartRunForm({
     (!reader?.needsGrant || readerGrant) &&
     (!finderNeedsGrant || finderGrant) &&
     !busy;
+  // 015 US5 (#194, R23): a disabled Start says what's missing. Wording only; the
+  // conditions above are unchanged.
+  const q = question.trim().length;
+  const missing = busy
+    ? null
+    : q < 3
+      ? "Write a question of at least 3 characters."
+      : q > 500
+        ? "Shorten the question to 500 characters or fewer."
+        : !tool
+          ? "Choose a search tool."
+          : tool.needsGrant && !grant
+            ? "Tick the box to allow the search tool for this run."
+            : reader?.needsGrant && !readerGrant
+              ? "Tick the box to allow the fallback reader for this run."
+              : finderNeedsGrant && !finderGrant
+                ? "Tick the box to allow the source finder for this run."
+                : null;
 
   return (
     <form
@@ -322,9 +340,21 @@ export function StartRunForm({
       )}
       {error && <p role="alert">{error}</p>}
       <div>
-        <Button type="submit" disabled={!canStart}>
+        <Button
+          type="submit"
+          disabled={!canStart}
+          aria-describedby={missing ? `${id}-missing` : undefined}
+        >
           {busy ? "Starting…" : "Start research"}
         </Button>
+        {missing && (
+          <p
+            id={`${id}-missing`}
+            className="mt-2 text-sm text-muted-foreground"
+          >
+            {missing}
+          </p>
+        )}
       </div>
     </form>
   );

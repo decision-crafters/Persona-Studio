@@ -23,6 +23,7 @@ import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
 import { useState } from "react";
+import { useOptionalStudio } from "@/components/studio-provider";
 import Link from "next/link";
 import { Files, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ export function MessageItem({
   canSaveToArtifacts?: boolean;
 }) {
   const human = message.role === "user";
+  const initials = useOptionalStudio()?.data.viewer.initials ?? "";
   const [savingToDrive, setSavingToDrive] = useState(false);
   const [artifactId, setArtifactId] = useState<string | null>(null);
   const [savingArtifact, setSavingArtifact] = useState(false);
@@ -107,10 +109,15 @@ export function MessageItem({
     <MessageRoot className={human ? "human-message" : "persona-message"}>
       <span className="chat-avatar">
         {human ? (
-          <span className="profile-avatar">You</span>
+          // 015 US5 (#194, R11): "You" is shown once, in the header below.
+          <span className="profile-avatar" aria-hidden="true">
+            {initials}
+          </span>
         ) : (
+          // R19: say what opens; the portrait alone doesn't.
           <button
-            aria-label={`View ${persona.name} context`}
+            aria-label={`Open ${persona.name}'s context: soul, sources and memory`}
+            title={`${persona.name}'s context`}
             onClick={onContext}
           >
             <Portrait persona={persona} size={34} decorative />
@@ -121,7 +128,8 @@ export function MessageItem({
         <div className="message-name">
           {human ? "You" : persona.name}
           <span>
-            {human ? "You" : persona.identity} · <LocalTime iso={createdAt} />
+            {human ? null : <>{persona.identity} · </>}
+            <LocalTime iso={createdAt} />
           </span>
         </div>
         {message.parts.map((part) =>

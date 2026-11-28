@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/format";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play, Square } from "lucide-react";
@@ -166,13 +167,7 @@ export function RunPanel({
                 <>
                   , by{" "}
                   <time dateTime={run.approvalDeadline}>
-                    {new Date(run.approvalDeadline).toLocaleString(undefined, {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {formatDateTime(run.approvalDeadline)}
                   </time>
                   . After that the run ends and the tool isn&apos;t used
                 </>

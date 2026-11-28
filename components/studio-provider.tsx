@@ -215,6 +215,11 @@ export function StudioProvider({
     </StudioContext.Provider>
   );
 }
+/** The studio store when inside the provider, else null (static renders, tests). */
+export function useOptionalStudio() {
+  return useContext(StudioContext);
+}
+
 export function useStudio() {
   const store = useContext(StudioContext);
   if (!store) throw new Error("StudioProvider is required");

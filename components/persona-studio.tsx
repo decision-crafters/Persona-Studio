@@ -31,7 +31,7 @@ export function ToolIcons({ sources }: { sources: ToolSource[] }) {
     <div className="tool-icons">
       {sources.map((source) => (
         <span
-          title={`${source.name} · ${source.tools.length} tools`}
+          title={`${source.name} · ${plural(source.tools.length, "tool")}`}
           key={source.id}
         >
           {source.name === "Notion" ? (
@@ -239,8 +239,21 @@ export default function PersonaStudio({
       {!visible.length && (
         <div className="empty-state">
           <Search />
-          <h3>No personas found</h3>
-          <p>Try a different name or clear your search.</p>
+          {/* 015 US5 (#194, R13): the updates filter isn't a search. */}
+          {filter === "updates" && !query ? (
+            <>
+              <h3>No personas have updates</h3>
+              <p>
+                Suggested soul changes appear here when a persona has some to
+                review.
+              </p>
+            </>
+          ) : (
+            <>
+              <h3>No personas found</h3>
+              <p>Try a different name or clear your search.</p>
+            </>
+          )}
           <Button
             variant="outline"
             onClick={() => {

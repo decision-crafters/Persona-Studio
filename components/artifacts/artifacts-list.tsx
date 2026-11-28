@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalTime } from "@/components/local-time";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,13 +46,6 @@ const TYPE_LABEL: Record<ArtifactType, string> = {
   book_chapter: "Book chapter",
 };
 
-function formatWhen(iso: string) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(iso));
-}
-
 export function ArtifactsList({
   artifacts,
   personas,
@@ -94,7 +88,21 @@ export function ArtifactsList({
       <p role="status" aria-live="polite" className="sr-only">
         {status}
       </p>
-      <form action="/artifacts" className="flex flex-wrap items-end gap-3">
+      {/* 015 US5 (#194, R18): filters apply on change, as in the Runs inbox. */}
+      <form
+        action="/artifacts"
+        className="flex flex-wrap items-end gap-3"
+        onChange={(event) => {
+          const params = new URLSearchParams();
+          new FormData(event.currentTarget).forEach((value, key) => {
+            if (typeof value === "string" && value) params.set(key, value);
+          });
+          const query = params.toString();
+          router.replace(query ? `/artifacts?${query}` : "/artifacts", {
+            scroll: false,
+          });
+        }}
+      >
         <Field>
           <FieldLabel htmlFor="artifact-persona-filter">Persona</FieldLabel>
           <select
@@ -126,9 +134,6 @@ export function ArtifactsList({
             ))}
           </select>
         </Field>
-        <Button type="submit" variant="outline">
-          Apply filters
-        </Button>
       </form>
       {artifacts.length === 0 ? (
         <div className="rounded-xl border p-6">
@@ -180,9 +185,7 @@ export function ArtifactsList({
                   <td className="py-3 pr-3">{TYPE_LABEL[artifact.type]}</td>
                   <td className="py-3 pr-3">v{artifact.currentVersion}</td>
                   <td className="py-3">
-                    <time dateTime={artifact.updatedAt}>
-                      {formatWhen(artifact.updatedAt)}
-                    </time>
+                    <LocalTime iso={artifact.updatedAt} withDate />
                   </td>
                 </tr>
               );

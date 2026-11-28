@@ -66,10 +66,8 @@ test("approve, decline and a tool error", async ({ page }, testInfo) => {
   await ask(page, 'What does the note titled "Harbor schedule" say?');
   await expect(card(page)).toBeVisible({ timeout: 20_000 });
   // The question's time doesn't move when the card is approved (010 live check).
-  const askedAt = page
-    .locator("span", { hasText: /^You ·/ })
-    .last()
-    .locator("time");
+  // 015 US5: the owner's name is shown once; the time sits beside it.
+  const askedAt = page.locator(".human-message .message-name time").last();
   const before = await askedAt.getAttribute("datetime");
   await card(page).getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText(/Approved by you .* completed/)).toBeVisible({

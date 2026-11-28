@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStudio } from "./studio-provider";
 import { MissingStudioItem } from "./studio-placeholder";
+import { Skeleton } from "./ui/skeleton";
 import { startConversation } from "@/lib/start-conversation";
 export function PersonaRedirect({ personaId }: { personaId: string }) {
   const store = useStudio();
@@ -21,11 +22,23 @@ export function PersonaRedirect({ personaId }: { personaId: string }) {
       .catch((e: Error) => setError(e.message));
   }, [entry, personaId, store, router]);
   if (!entry) return <MissingStudioItem />;
+  if (error)
+    return (
+      <main className="empty-state" role="alert">
+        Could not open a conversation: {error}
+      </main>
+    );
+  // 015 US5 (#194, R21): a skeleton in the shape of a conversation.
   return (
-    <main className="empty-state" role="status">
-      {error
-        ? `Could not open a conversation: ${error}`
-        : "Opening conversation…"}
+    <main
+      className="loading-skeleton"
+      role="status"
+      aria-label="Opening conversation"
+    >
+      <Skeleton className="h-10 w-64" />
+      <Skeleton className="h-16 w-3/4" />
+      <Skeleton className="ml-auto h-12 w-1/2" />
+      <Skeleton className="h-20 w-3/4" />
     </main>
   );
 }
