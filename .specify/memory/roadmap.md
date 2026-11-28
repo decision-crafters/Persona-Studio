@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.16 → 1.32.17
+Bump rationale: PATCH. A status change: 016 in-progress → implemented (PR2 #259, PR3 #260,
+PR4 #261). 016's scope wording is corrected (scripted demo model; its own counters table),
+with the old wording struck through, not removed.
+
+Specs affected: 016 (status, Scope (in), Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.16 (2026-11-28). Before that:
 Version change: 1.32.15 → 1.32.16
 Bump rationale: PATCH. A status change: 017 implemented → verified (quickstart B1 live
 on the deployed studio; the owner decided the deployed-site pass counts).
@@ -2635,7 +2644,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 - **Spec dir:** specs/015-design-polish/
 
-### 016 — Landing demo [status: in-progress]
+### 016 — Landing demo [status: implemented]
 
 - **Description:** R12's landing demo: a short looping product video, a no-signup "Try
   it" sandbox with one synthetic persona, and a Deploy with Vercel call to action once the
@@ -2647,9 +2656,11 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Scope (in):** a 30–45 s silent looping video, regenerated from the repository on the
   mock model, ending with a room of three synthetic personas (rooms shipped in 002 and
   003); a sandbox with one docs-guide persona, suggested questions, citations, one
-  read-only public tool behind approval cards, the mock model only (Q15), nothing kept
-  after a visit, 009 rate limits per visitor and in total, and an owner switch to turn it
-  off; a Deploy call to action shown only when the public repository address is set; 009
+  read-only public tool behind approval cards, ~~the mock model only (Q15)~~ a scripted
+  demo model with no provider and no token cost (Q15; the test mock is barred from
+  production, 009 P8; research R1), nothing kept after a visit, ~~009 rate limits~~ rate
+  limits on 009's fixed-window logic with their own counters table, per visitor and in
+  total, and an owner switch to turn it off; a Deploy call to action shown only when the public repository address is set; 009
   threat rows for the sandbox.
 - **Scope (out):** a real model in the sandbox (Q15); visitor accounts; more than one
   demo persona; uploads, memory, schedules or rooms in the sandbox; the release itself.
@@ -2683,6 +2694,20 @@ owner approves another proposal (R15 still has no number), in approval order.
   - the visitor key, the limits and `demo_rate_counters` (migration 0023);
   - the switch and `/api/demo/chat`;
   - off by default.
+
+  **PR2 (T021, T023–T031, #259):** `/try`, the Settings switch, and the approved Microsoft
+  Learn lookup. Signed 10-minute approval tokens; `microsoft_docs_search` only, on
+  `learn.microsoft.com` only; the result format was checked live.
+  **PR3 (T032–T041, #260):** `pnpm demo:record` and the committed video (33.7 s, 2.5 MB,
+  six moments, example data only), the landing page's "See it work" section, the Try it
+  button while the demo is on, and Deploy with Vercel once `NEXT_PUBLIC_REPO_URL` is set.
+  **PR4 (T042–T047, #261):** threat rows DM1–DM8, closed with removal checks (the DM7
+  check found a gap in a test, which was fixed); the production guard removed; docs and
+  the quickstart record (D1–D15 pass).
+
+  **Implemented 2026-11-28** (owner confirmed after #261; T048). Debrief:
+  `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
+  the owner turns it on in production.
 
 ### 017 — Model benchmarks [status: verified]
 
@@ -2938,4 +2963,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.16 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.32.17 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
