@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.14 → 1.32.15
+Bump rationale: PATCH. A status change: 016 specced → in-progress (tasks #250, PR1).
+
+Specs affected: 016 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.14 (2026-11-28). Before that:
 Version change: 1.32.13 → 1.32.14
 Bump rationale: PATCH. A status change: 015 in-progress → implemented (PR5 #247, PR6
 #248); 016's hold is lifted.
@@ -2620,7 +2627,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 - **Spec dir:** specs/015-design-polish/
 
-### 016 — Landing demo [status: specced]
+### 016 — Landing demo [status: in-progress]
 
 - **Description:** R12's landing demo: a short looping product video, a no-signup "Try
   it" sandbox with one synthetic persona, and a Deploy with Vercel call to action once the
@@ -2656,7 +2663,18 @@ owner approves another proposal (R15 still has no number), in approval order.
   match. Threat rows DM1–DM8. PR slices PR1–PR4. **On hold 2026-11-25 (owner):** tasks and
   build wait until the 015 design fixes land (at least US3), so the demo shows the
   polished interface. **Hold lifted 2026-11-28 (owner):** 015 is implemented, so tasks
-  (`/speckit-tasks`) come next.
+  (`/speckit-tasks`) come next. **Tasks 2026-11-28 (#250):** 48 tasks (T001–T048), tests
+  first, in PR1–PR4. `/speckit-analyze` found 11 issues (2 high), all fixed before
+  building. The two high ones:
+  - the video now walks the spec's six moments;
+  - `setDemoEnabled` refuses to turn the demo on in Vercel production until threat rows
+    DM1–DM8 close in PR4 (FR-017).
+
+  **In progress 2026-11-28:** PR1 (T001–T020, T022), the sandbox server:
+  - content, search and the scripted demo model (a plain function, no provider);
+  - the visitor key, the limits and `demo_rate_counters` (migration 0023);
+  - the switch and `/api/demo/chat`;
+  - off by default.
 
 ### 017 — Model benchmarks [status: implemented]
 
@@ -2899,4 +2917,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.14 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.32.15 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28

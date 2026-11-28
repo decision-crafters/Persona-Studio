@@ -123,6 +123,25 @@ export function rateLimitFor(
 export type RateResult =
   { ok: true } | { ok: false; retryAfterSeconds: number };
 
+/**
+ * The fixed window `now` falls in, and the seconds until it ends. Shared by the owner
+ * limits here and the demo sandbox's limits (016 R7), so both count windows the same way.
+ * Day windows start at 00:00 UTC.
+ */
+export function fixedWindow(
+  now: Date,
+  windowMs: number,
+): { start: Date; retryAfterSeconds: number } {
+  const start = Math.floor(now.getTime() / windowMs) * windowMs;
+  return {
+    start: new Date(start),
+    retryAfterSeconds: Math.max(
+      1,
+      Math.ceil((start + windowMs - now.getTime()) / 1000),
+    ),
+  };
+}
+
 export async function consumeRateLimit(
   db: Db,
   ownerId: string,
@@ -133,11 +152,9 @@ export async function consumeRateLimit(
   const limit = opts.limit ?? conf.limit;
   const windowMs = opts.windowMs ?? conf.windowMs;
   const now = opts.now ?? new Date();
-  const start = Math.floor(now.getTime() / windowMs) * windowMs;
-  const retryAfterSeconds = Math.max(
-    1,
-    Math.ceil((start + windowMs - now.getTime()) / 1000),
-  );
+  const window = fixedWindow(now, windowMs);
+  const start = window.start.getTime();
+  const { retryAfterSeconds } = window;
   if (limit <= 0) return { ok: false, retryAfterSeconds };
 
   const rows = await db

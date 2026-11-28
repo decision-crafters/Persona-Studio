@@ -25,7 +25,7 @@ import { logError } from "./log";
  * values (FR-025). The default model is the owner's choice when set, otherwise the
  * deployment's (`OLLAMA_MODEL`); a persona's own choice wins over both.
  */
-export type Features = { rooms: boolean; evolution: boolean };
+export type Features = { rooms: boolean; evolution: boolean; demo?: boolean };
 
 // Moved to ./model-choice (007): workflow steps need them without this module's imports.
 export { resolveChatModelId, workspaceRow } from "./model-choice";
@@ -316,6 +316,39 @@ export async function setRoomsEnabled(
       set: { features, updatedAt: new Date() },
     });
   return ok({ rooms: features.rooms });
+}
+
+/**
+ * 016 FR-013: the public demo on or off. Off by default; it never touches the other switches.
+ * Until the threat rows DM1–DM8 close (016 PR4, T044), it can't be turned on in Vercel
+ * production (FR-017, analyze C1). Turning it off always works.
+ */
+export async function setDemoEnabled(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+  env: Record<string, string | undefined> = process.env,
+): Promise<ActionResult<{ demo: boolean }>> {
+  const parsed = z.object({ enabled: z.boolean() }).strict().safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose on or off");
+  if (parsed.data.enabled && env.VERCEL_ENV === "production")
+    return fail(
+      "forbidden",
+      "The public demo can't be turned on in production until its security review is complete.",
+    );
+  const current = (await workspaceRow(db, ownerId))?.features ?? {
+    rooms: false,
+    evolution: false,
+  };
+  const features = { ...current, demo: parsed.data.enabled };
+  await db
+    .insert(workspaceSettings)
+    .values({ ownerId, features })
+    .onConflictDoUpdate({
+      target: workspaceSettings.ownerId,
+      set: { features, updatedAt: new Date() },
+    });
+  return ok({ demo: parsed.data.enabled });
 }
 
 /** One short request to the model; counts against the reply rate limit (009 U4). */

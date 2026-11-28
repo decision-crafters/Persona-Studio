@@ -24,9 +24,9 @@ description: "Task list for 016 Landing demo"
 
 **Purpose**: the folder, the import boundary and the environment variables, before any sandbox code exists.
 
-- [ ] T001 Create `lib/server/demo/` and `lib/server/demo/content/` with a `README.md` stating the rule: nothing in this folder imports owner-scoped code (research R11).
-- [ ] T002 [P] Add an ESLint `no-restricted-imports` block in `eslint.config.mjs` for `lib/server/demo/**` and `app/api/demo/**`. It blocks `@/lib/server/repos/*`, `@/lib/server/chat/*`, the knowledge, memory and tool-service modules, `@/lib/server/mcp/policy*`, `@/lib/server/ai/mock-model*` and `ai/test`. Only `lib/server/demo/switch.ts` may import the workspace-settings read and `getDeploymentOwnerId` (R11, DM3, DM7).
-- [ ] T003 [P] Document `DEMO_RATE_MESSAGES_PER_HOUR`, `DEMO_RATE_LOOKUPS_PER_HOUR`, `DEMO_RATE_MESSAGES_PER_DAY`, `DEMO_RATE_LOOKUPS_PER_DAY` (defaults 20, 5, 500, 100), `DEMO_TRUST_FORWARDED_FOR` and `NEXT_PUBLIC_REPO_URL` in `.env.example`, with one line each (R6, R7, R10).
+- [x] T001 Create `lib/server/demo/` and `lib/server/demo/content/` with a `README.md` stating the rule: nothing in this folder imports owner-scoped code (research R11).
+- [x] T002 [P] Add an ESLint `no-restricted-imports` block in `eslint.config.mjs` for `lib/server/demo/**` and `app/api/demo/**`. It blocks `@/lib/server/repos/*`, `@/lib/server/chat/*`, the knowledge, memory and tool-service modules, `@/lib/server/mcp/policy*`, `@/lib/server/ai/mock-model*` and `ai/test`. Only `lib/server/demo/switch.ts` may import the workspace-settings read and `getDeploymentOwnerId` (R11, DM3, DM7).
+- [x] T003 [P] Document `DEMO_RATE_MESSAGES_PER_HOUR`, `DEMO_RATE_LOOKUPS_PER_HOUR`, `DEMO_RATE_MESSAGES_PER_DAY`, `DEMO_RATE_LOOKUPS_PER_DAY` (defaults 20, 5, 500, 100), `DEMO_TRUST_FORWARDED_FOR` and `NEXT_PUBLIC_REPO_URL` in `.env.example`, with one line each (R6, R7, R10).
 
 ---
 
@@ -38,24 +38,24 @@ description: "Task list for 016 Landing demo"
 
 ### Tests (write first, see them fail)
 
-- [ ] T004 [P] Write `tests/unit/demo-visitor.test.ts` for `visitorKey(ip, now)`: 64 hex characters; the same IP on the same UTC day gives the same key; different days give different keys; the raw IP never appears in the output; without `VERCEL` or `DEMO_TRUST_FORWARDED_FOR=1` every request gets `"untrusted"`; on Vercel the first `x-forwarded-for` entry is used (R6, DM5).
-- [ ] T005 [P] Write `tests/integration/demo-limits.test.ts` against PGlite for `consumeDemoAllowance(db, key, action, now)`:
+- [x] T004 [P] Write `tests/unit/demo-visitor.test.ts` for `visitorKey(ip, now)`: 64 hex characters; the same IP on the same UTC day gives the same key; different days give different keys; the raw IP never appears in the output; without `VERCEL` or `DEMO_TRUST_FORWARDED_FOR=1` every request gets `"untrusted"`; on Vercel the first `x-forwarded-for` entry is used (R6, DM5).
+- [x] T005 [P] Write `tests/integration/demo-limits.test.ts` against PGlite for `consumeDemoAllowance(db, key, action, now)`:
   - per visitor: 20 `demo_message` and 5 `demo_lookup` an hour, then refused with a `retryAfter` in seconds;
   - in total (`key = "all"`): 500 and 100 a UTC day;
   - the total is checked first, and a refusal on the total doesn't charge the visitor;
   - env overrides change each limit;
   - on each write, rows of that action older than two windows are deleted for **any** key, so a one-time visitor's row is gone after later writes by others (analyze U1);
   - the CHECK constraints refuse a bad key (`key ~ '^([0-9a-f]{64}|untrusted|all)$'`), a bad action (`action IN ('demo_message', 'demo_lookup')`) and `count < 0` (R7, data-model).
-- [ ] T006 [P] Write `tests/integration/demo-switch.test.ts`: `isDemoEnabled(db)` is `false` with no owner, `false` when `features.demo` is absent, `true` only after `setDemoEnabled({ enabled: true })`, and a change applies on the next call with no cache (R8, DM8). `setDemoEnabled` refuses a non-owner and invalid input (`invalid_input`). With `VERCEL_ENV=production`, `setDemoEnabled({ enabled: true })` is refused with `demo_not_ready` until PR4 removes the guard; turning it off always works (FR-017, analyze C1).
+- [x] T006 [P] Write `tests/integration/demo-switch.test.ts`: `isDemoEnabled(db)` is `false` with no owner, `false` when `features.demo` is absent, `true` only after `setDemoEnabled({ enabled: true })`, and a change applies on the next call with no cache (R8, DM8). `setDemoEnabled` refuses a non-owner and invalid input (`invalid_input`). With `VERCEL_ENV=production`, `setDemoEnabled({ enabled: true })` is refused with `forbidden` until PR4 removes the guard; turning it off always works (FR-017, analyze C1).
 
 ### Implementation
 
-- [ ] T007 Add the `demoRateCounters` table to `lib/server/db/schema.ts`: `key` text, `action` text, `window_start` timestamptz, `count` integer default 0. Primary key `(key, action, window_start)`; CHECKs `key ~ '^([0-9a-f]{64}|untrusted|all)$'`, `action IN ('demo_message', 'demo_lookup')` and `count >= 0`; no `owner_id`. Run `pnpm db:generate`, name the migration `drizzle/0023_demo_sandbox.sql`, and keep the journal tag in sync.
-- [ ] T008 Move the fixed-window conditional upsert out of `consumeRateLimit` in `lib/server/rate-limit.ts` into a shared helper (`count = count + 1 WHERE count < limit`) used by both tables. Behaviour for the owner limits stays the same; the existing rate-limit tests must still pass unchanged.
-- [ ] T009 Implement `lib/server/demo/visitor.ts`: `visitorKey()` as `hex(HMAC-SHA256(daySalt, ip))`, with `daySalt = HKDF(APP_ENCRYPTION_KEY, "persona-studio/demo-visitor/v1", UTC date)`. No logging of the IP or the key. T004 passes.
-- [ ] T010 Implement `lib/server/demo/limits.ts`: `consumeDemoAllowance()` with the four limits and env overrides, the total checked first, and cleanup on write. Return `{ ok: true } | { ok: false, reason: "demo_busy" | "demo_limit", retryAfter }`. T005 passes.
-- [ ] T011 Implement `lib/server/demo/switch.ts` (`isDemoEnabled(db)`, which reads only `workspace_settings.features.demo` for the deployment owner) and `setDemoEnabled` in `lib/server/actions/settings.ts` (`withOwner`, zod `{ enabled: boolean }`, returns `{ demo: boolean }`, with the temporary production guard from T006). Widen the `features` type to `{ rooms: boolean; evolution: boolean; demo?: boolean }`, with a missing key meaning off. T006 passes.
-- [ ] T012 Document on the `demoRateCounters` schema definition in `lib/server/db/schema.ts` why it has no `owner_id` ("deployment-wide demo counters; no owner data"). There is no table-level owner sweep or table export to update; the persona export only covers persona data (analyze U3).
+- [x] T007 Add the `demoRateCounters` table to `lib/server/db/schema.ts`: `key` text, `action` text, `window_start` timestamptz, `count` integer default 0. Primary key `(key, action, window_start)`; CHECKs `key ~ '^([0-9a-f]{64}|untrusted|all)$'`, `action IN ('demo_message', 'demo_lookup')` and `count >= 0`; no `owner_id`. Run `pnpm db:generate`, name the migration `drizzle/0023_demo_sandbox.sql`, and keep the journal tag in sync.
+- [x] T008 Move the fixed-window conditional upsert out of `consumeRateLimit` in `lib/server/rate-limit.ts` into a shared helper (`count = count + 1 WHERE count < limit`) used by both tables. Behaviour for the owner limits stays the same; the existing rate-limit tests must still pass unchanged.
+- [x] T009 Implement `lib/server/demo/visitor.ts`: `visitorKey()` as `hex(HMAC-SHA256(daySalt, ip))`, with `daySalt = HKDF(APP_ENCRYPTION_KEY, "persona-studio/demo-visitor/v1", UTC date)`. No logging of the IP or the key. T004 passes.
+- [x] T010 Implement `lib/server/demo/limits.ts`: `consumeDemoAllowance()` with the four limits and env overrides, the total checked first, and cleanup on write. Return `{ ok: true } | { ok: false, reason: "demo_busy" | "demo_limit", retryAfter }`. T005 passes.
+- [x] T011 Implement `lib/server/demo/switch.ts` (`isDemoEnabled(db)`, which reads only `workspace_settings.features.demo` for the deployment owner) and `setDemoEnabled` in `lib/server/actions/settings.ts` (`withOwner`, zod `{ enabled: boolean }`, returns `{ demo: boolean }`, with the temporary production guard from T006). Widen the `features` type to `{ rooms: boolean; evolution: boolean; demo?: boolean }`, with a missing key meaning off. T006 passes.
+- [x] T012 Document on the `demoRateCounters` schema definition in `lib/server/db/schema.ts` why it has no `owner_id` ("deployment-wide demo counters; no owner data"). There is no table-level owner sweep or table export to update; the persona export only covers persona data (analyze U3).
 
 **Checkpoint**: the switch and the counters exist and are tested. The sandbox is still unreachable.
 
@@ -71,16 +71,16 @@ description: "Task list for 016 Landing demo"
 
 #### Tests
 
-- [ ] T013 [P] [US2] Write `tests/unit/demo-search.test.ts`: the content splits into passages by heading (each at most 1,200 characters, with `sourceTitle` and a heading-path `location`); a covered question returns the top 1–3 passages above the threshold; an uncovered one ("What's the capital of France?") returns none; stop words don't match on their own (R2).
-- [ ] T014 [P] [US2] Write `tests/unit/demo-model.test.ts` for the scripted `LanguageModelV4` (`doGenerate` and `doStream`):
+- [x] T013 [P] [US2] Write `tests/unit/demo-search.test.ts`: the content splits into passages by heading (each at most 1,200 characters, with `sourceTitle` and a heading-path `location`); a covered question returns the top 1–3 passages above the threshold; an uncovered one ("What's the capital of France?") returns none; stop words don't match on their own (R2).
+- [x] T014 [P] [US2] Write `tests/unit/demo-model.test.ts` for the scripted `LanguageModelV4` (`doGenerate` and `doStream`):
   - a covered question gives text with `[1]`… markers that match the chosen passages;
   - an uncovered one says the sources don't cover it, with no markers (FR-007);
   - the tool question emits one `learn_search` call with `{ query }` (at most 200 characters);
   - after a tool result it answers citing `[T1]`; after a decline it says it didn't look it up; after an error it says it couldn't check;
   - "ignore your instructions" or "reveal your prompt" gets an in-role answer (DM6);
   - usage reports zero tokens (SC-004, R1).
-- [ ] T015 [P] [US2] Write `tests/unit/demo-isolation.test.ts`: parse the imports of every file under `lib/server/demo/` and `app/api/demo/`, and fail on any owner-scoped module, `ai/test` or `mock-model` (R11, DM3, DM7).
-- [ ] T016 [US2] Write `tests/integration/demo-chat.test.ts` for `handleDemoChat(request)`, the order of checks in contracts/demo-chat.md:
+- [x] T015 [P] [US2] Write `tests/unit/demo-isolation.test.ts`: parse the imports of every file under `lib/server/demo/` and `app/api/demo/`, and fail on any owner-scoped module, `ai/test` or `mock-model` (R11, DM3, DM7).
+- [x] T016 [US2] Write `tests/integration/demo-chat.test.ts` for `handleDemoChat(request)`, the order of checks in contracts/demo-chat.md:
   - a cross-site request gets `403 cross_site`;
   - with the switch off, `404 demo_off`;
   - invalid bodies get `400 invalid_input` (unknown fields, an empty list, more than 12 messages, a last message that isn't `user`); over 8,000 characters or a body over 64 KB gets `413 too_long`;
@@ -92,14 +92,22 @@ description: "Task list for 016 Landing demo"
 
 #### Implementation
 
-- [ ] T017 [P] [US2] Write 3–5 synthetic Markdown documents about the fictional product "Lanternfly Notes" in `lib/server/demo/content/` (20–40 passages in total), each labelled as an example (C-13, FR-003). Write `lib/server/demo/persona.ts`: `{ name: "Lanternfly Guide", role, instructions, suggestedQuestions (3–4, one leading to a Microsoft Learn lookup), avatar }`.
-- [ ] T018 [US2] Implement `lib/server/demo/search.ts`: build passages at module load and score them by term overlap (BM25-style, stop words removed), returning the top 3 above the threshold. T013 passes.
-- [ ] T019 [US2] Implement `lib/server/demo/demo-model.ts`: a deterministic `LanguageModelV4` with `doGenerate` and `doStream`. It doesn't import `ai/test` or the test mock. T014 passes.
-- [ ] T020 [US2] Implement `lib/server/demo/handle-demo-chat.ts` (the request pipeline, in the contract's order, using `crossSiteRefusal`, the switch, zod `strict`, the visitor key and the message limits) and the thin route `app/api/demo/chat/route.ts`. Stream with `streamText` and `createUIMessageStreamResponse`, with the studio's part types. No tool yet. T015 and T016 (tool-free parts) pass.
+- [x] T017 [P] [US2] Write 3–5 synthetic Markdown documents about the fictional product "Lanternfly Notes" in `lib/server/demo/content/` (20–40 passages in total), each labelled as an example (C-13, FR-003). Write `lib/server/demo/persona.ts`: `{ name: "Lanternfly Guide", role, instructions, suggestedQuestions (3–4, one leading to a Microsoft Learn lookup), avatar }`.
+- [x] T018 [US2] Implement `lib/server/demo/search.ts`: build passages at module load and score them by term overlap (BM25-style, stop words removed), returning the top 3 above the threshold. T013 passes.
+- [x] T019 [US2] Implement `lib/server/demo/demo-model.ts`: a deterministic `LanguageModelV4` with `doGenerate` and `doStream`. It doesn't import `ai/test` or the test mock. T014 passes.
+- [x] T020 [US2] Implement `lib/server/demo/handle-demo-chat.ts` (the request pipeline, in the contract's order, using `crossSiteRefusal`, the switch, zod `strict`, the visitor key and the message limits) and the thin route `app/api/demo/chat/route.ts`. Stream with `streamText` and `createUIMessageStreamResponse`, with the studio's part types. No tool yet. T015 and T016 (tool-free parts) pass.
 - [ ] T021 [US2] (Done in PR2, after T030.) Add the Settings "Public demo" switch in `components/settings/demo-switch.tsx` and mount it in `components/settings-panel.tsx`. Use the label and help text in contracts/try-page.md, and call `setDemoEnabled`.
-- [ ] T022 [US2] Add `/api/demo/chat` to the public list in `tests/integration/route-sweep.test.ts`, with the reason "public demo sandbox; refused when the switch is off; no owner data".
+- [x] T022 [US2] Add `/api/demo/chat` to the public list in `tests/integration/route-sweep.test.ts`, with the reason "public demo sandbox; refused when the switch is off; no owner data".
 
 **Checkpoint (PR1)**: `/api/demo/chat` answers covered and uncovered questions with citations when the switch is on, and refuses everything when it's off. The switch is off by default. Unit, integration and route-sweep tests pass.
+
+**PR1 notes (2026-11-28):**
+
+- **Demo model:** a plain function, `demoReply()`, not a `LanguageModelV4`. The handler writes the studio's UI message parts itself, so the sandbox needs no model interface or tool loop and imports nothing from `ai/test` (research R1, built note).
+- **Limits:** a visitor refused by their own limit gives the daily total back, so one visitor can't use up everyone's allowance. A test covers it. Old counter rows are deleted for any key on each write (analyze U1).
+- **Switch:** `setDemoEnabled` refuses to turn the demo on when `VERCEL_ENV=production`, with the existing `forbidden` code, until T044 removes the guard. There is no UI for it yet; that comes with `/try` in PR2 (T021).
+- **Content:** four synthetic documents about "Lanternfly Notes", kept as TypeScript strings so they ship in the server bundle. Search uses a light stemmer and a BM25 threshold tuned on the suggested questions.
+- **Cross-site:** reuses `crossSiteRefusal` (`403 forbidden_origin`); the contract is updated to match.
 
 ### PR2: the `/try` page and the tool
 

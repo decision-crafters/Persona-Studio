@@ -8,6 +8,7 @@ Decisions for [plan.md](./plan.md). Each entry gives the decision, why, and the 
   - It picks passages with the demo search (R2) and answers with their markers, or says its sources don't cover the question.
   - On the tool question, it emits one `learn_search` tool call. After a tool result, it answers from it with marker `[T1]`; after a decline or an error, it says it couldn't check.
   - It calls no provider and costs no tokens.
+- **Built (PR1, 2026-11-28):** the demo model is a plain deterministic function, `demoReply()`, not a `LanguageModelV4`. The sandbox writes the studio's UI message parts itself (`createUIMessageStream`), so it needs no model interface or tool loop, and it imports nothing from `ai` or `ai/test`. Same behaviour, fewer moving parts.
 - **Why:** the spec's FR-008 and SC-004 say "the mock model only", meaning no token cost (Q15). But the test mock (`lib/server/ai/mock-model.ts`) uses `ai/test`. It is refused on Vercel production and kept out of production code paths (009 FR-027, threat row P8). The sandbox has to run in production, so it needs its own scripted model with the same zero-cost property. It doesn't widen what P8 protects: the demo model is only ever used by the sandbox, never by `getChatModel`.
 - **Spec impact:** FR-008 and SC-004 now read "a scripted demo model (no model provider, no token cost)". The test mock stays test-only. The page labels the replies as scripted, synthetic demo content.
 - **Alternatives:**
