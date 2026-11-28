@@ -221,7 +221,7 @@ description: "Task list for 016 Landing demo"
 - [x] T045 [P] Document the public demo in `README.md` (what it is, off by default, the limits, the env variables) and in `docs/deploy.md` (`DEMO_TRUST_FORWARDED_FOR`, `NEXT_PUBLIC_REPO_URL`, `pnpm demo:record`), and add `demo:record` to the AGENTS.md command table.
 - [x] T046 [P] Record quickstart D1–D15 results in `specs/016-landing-demo/quickstart.md`.
 - [x] T047 Run the full CI set locally with `AI_PROVIDER=mock` (format, typecheck, lint, `design:check`, unit, integration, workflow, build, e2e), plus `pnpm threat-model:status`. Check `spec status`.
-- [ ] T048 After the last PR merges and the owner confirms: record 016 as implemented (`/speckit-roadmap-write`) and run `/speckit-roadmap-debrief`. Turning the demo on in production stays the owner's decision (FR-013, FR-017).
+- [x] T048 After the last PR merges and the owner confirms: record 016 as implemented (`/speckit-roadmap-write`) and run `/speckit-roadmap-debrief`. Turning the demo on in production stays the owner's decision (FR-013, FR-017).
 
 ---
 
