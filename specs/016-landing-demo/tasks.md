@@ -10,7 +10,7 @@ description: "Task list for 016 Landing demo"
 
 **Organization**: tasks are grouped by user story. Phases follow the plan's PR slices (PR1–PR4) rather than the stories' numbering. US2 (the sandbox) goes first because it carries the risk and the threat rows, and US1 and US3 share the landing page in PR3.
 
-**Status (2026-11-28):** the hold is lifted now that 015 is implemented (roadmap 1.32.14).
+**Status (2026-11-28):** the hold is lifted now that 015 is implemented (roadmap 1.32.14). `/speckit-analyze` found 11 issues (2 high, 6 medium, 3 low); they are fixed in these tasks and in the spec, plan, research, data model, contracts and quickstart.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -44,9 +44,9 @@ description: "Task list for 016 Landing demo"
   - in total (`key = "all"`): 500 and 100 a UTC day;
   - the total is checked first, and a refusal on the total doesn't charge the visitor;
   - env overrides change each limit;
-  - rows older than two windows of the same key and action are deleted on write;
+  - on each write, rows of that action older than two windows are deleted for **any** key, so a one-time visitor's row is gone after later writes by others (analyze U1);
   - the CHECK constraints refuse a bad key (`key ~ '^([0-9a-f]{64}|untrusted|all)$'`), a bad action (`action IN ('demo_message', 'demo_lookup')`) and `count < 0` (R7, data-model).
-- [ ] T006 [P] Write `tests/integration/demo-switch.test.ts`: `isDemoEnabled(db)` is `false` with no owner, `false` when `features.demo` is absent, `true` only after `setDemoEnabled({ enabled: true })`, and a change applies on the next call with no cache (R8, DM8). `setDemoEnabled` refuses a non-owner and invalid input (`invalid_input`).
+- [ ] T006 [P] Write `tests/integration/demo-switch.test.ts`: `isDemoEnabled(db)` is `false` with no owner, `false` when `features.demo` is absent, `true` only after `setDemoEnabled({ enabled: true })`, and a change applies on the next call with no cache (R8, DM8). `setDemoEnabled` refuses a non-owner and invalid input (`invalid_input`). With `VERCEL_ENV=production`, `setDemoEnabled({ enabled: true })` is refused with `demo_not_ready` until PR4 removes the guard; turning it off always works (FR-017, analyze C1).
 
 ### Implementation
 
@@ -54,8 +54,8 @@ description: "Task list for 016 Landing demo"
 - [ ] T008 Move the fixed-window conditional upsert out of `consumeRateLimit` in `lib/server/rate-limit.ts` into a shared helper (`count = count + 1 WHERE count < limit`) used by both tables. Behaviour for the owner limits stays the same; the existing rate-limit tests must still pass unchanged.
 - [ ] T009 Implement `lib/server/demo/visitor.ts`: `visitorKey()` as `hex(HMAC-SHA256(daySalt, ip))`, with `daySalt = HKDF(APP_ENCRYPTION_KEY, "persona-studio/demo-visitor/v1", UTC date)`. No logging of the IP or the key. T004 passes.
 - [ ] T010 Implement `lib/server/demo/limits.ts`: `consumeDemoAllowance()` with the four limits and env overrides, the total checked first, and cleanup on write. Return `{ ok: true } | { ok: false, reason: "demo_busy" | "demo_limit", retryAfter }`. T005 passes.
-- [ ] T011 Implement `lib/server/demo/switch.ts` (`isDemoEnabled(db)`, which reads only `workspace_settings.features.demo` for the deployment owner) and `setDemoEnabled` in `lib/server/actions/settings.ts` (`withOwner`, zod `{ enabled: boolean }`, returns `{ demo: boolean }`). Widen the `features` type to `{ rooms: boolean; evolution: boolean; demo?: boolean }`, with a missing key meaning off. T006 passes.
-- [ ] T012 Add `demo_rate_counters` to the export exclusions and to the owner-scoped sweep's allow-list in `tests/integration/route-sweep.test.ts` (or its table list), with the reason "deployment-wide demo counters; no owner data" (data-model).
+- [ ] T011 Implement `lib/server/demo/switch.ts` (`isDemoEnabled(db)`, which reads only `workspace_settings.features.demo` for the deployment owner) and `setDemoEnabled` in `lib/server/actions/settings.ts` (`withOwner`, zod `{ enabled: boolean }`, returns `{ demo: boolean }`, with the temporary production guard from T006). Widen the `features` type to `{ rooms: boolean; evolution: boolean; demo?: boolean }`, with a missing key meaning off. T006 passes.
+- [ ] T012 Document on the `demoRateCounters` schema definition in `lib/server/db/schema.ts` why it has no `owner_id` ("deployment-wide demo counters; no owner data"). There is no table-level owner sweep or table export to update; the persona export only covers persona data (analyze U3).
 
 **Checkpoint**: the switch and the counters exist and are tested. The sandbox is still unreachable.
 
@@ -96,7 +96,7 @@ description: "Task list for 016 Landing demo"
 - [ ] T018 [US2] Implement `lib/server/demo/search.ts`: build passages at module load and score them by term overlap (BM25-style, stop words removed), returning the top 3 above the threshold. T013 passes.
 - [ ] T019 [US2] Implement `lib/server/demo/demo-model.ts`: a deterministic `LanguageModelV4` with `doGenerate` and `doStream`. It doesn't import `ai/test` or the test mock. T014 passes.
 - [ ] T020 [US2] Implement `lib/server/demo/handle-demo-chat.ts` (the request pipeline, in the contract's order, using `crossSiteRefusal`, the switch, zod `strict`, the visitor key and the message limits) and the thin route `app/api/demo/chat/route.ts`. Stream with `streamText` and `createUIMessageStreamResponse`, with the studio's part types. No tool yet. T015 and T016 (tool-free parts) pass.
-- [ ] T021 [US2] Add the Settings "Public demo" switch in `components/settings/demo-switch.tsx` and mount it in `components/settings-panel.tsx`. Use the label and help text in contracts/try-page.md, and call `setDemoEnabled`.
+- [ ] T021 [US2] (Done in PR2, after T030.) Add the Settings "Public demo" switch in `components/settings/demo-switch.tsx` and mount it in `components/settings-panel.tsx`. Use the label and help text in contracts/try-page.md, and call `setDemoEnabled`.
 - [ ] T022 [US2] Add `/api/demo/chat` to the public list in `tests/integration/route-sweep.test.ts`, with the reason "public demo sandbox; refused when the switch is off; no owner data".
 
 **Checkpoint (PR1)**: `/api/demo/chat` answers covered and uncovered questions with citations when the switch is on, and refuses everything when it's off. The switch is off by default. Unit, integration and route-sweep tests pass.
@@ -109,19 +109,20 @@ description: "Task list for 016 Landing demo"
 - [ ] T024 [P] [US2] Write `tests/unit/demo-learn-tool.test.ts`: the tool connects only to `learn.microsoft.com` through `guardedToolFetch`, and any other host is refused before connecting. Only `microsoft_docs_search` is offered, as `learn_search`, with `query` at most 200 characters. The 10 s timeout gives an error result and there's no retry. The result is cut to the top 3 items of at most 1,000 characters each. The test URL override is refused on Vercel production (R5, DM2).
 - [ ] T025 [US2] Extend `tests/integration/demo-chat.test.ts` with approvals, against the fake MCP server through the override:
   - the tool question returns `tool-learn_search` with `state: "approval-requested"`, the query and a token;
-  - an approved token charges the lookup limits, runs one call, and streams `output-available` and text citing `[T1]` with a `data-citation` (`kind: "tool_result"`);
+  - answering a card charges no message limit (analyze A1); an approved token charges the lookup limits, runs one call, and streams `output-available` and text citing `[T1]` with a `data-citation` (`kind: "tool_result"`);
   - a declined one streams `output-denied`, and the fake server receives no call (D6);
   - a stopped server streams `output-error` and the "couldn't check" text (D7);
-  - a forged, altered or other-visitor token gets `400 approval_invalid` and nothing runs (D12);
+  - a forged or altered token gets `400 approval_invalid` and nothing runs; so does another visitor's token when IPs are known (`VERCEL=1` or `DEMO_TRUST_FORWARDED_FOR=1`) (D12, analyze U2);
   - past the lookup limits, `429` with nothing run.
 - [ ] T026 [US2] Write `tests/e2e/try-sandbox.spec.ts` at desktop and 360 px:
   - **Off:** `/try` shows "The demo isn't available right now" and a link home, with no chat, and the landing page has no Try it button (D1).
   - **On (turn on in Settings):**
     - the Demo label, the "Nothing you type is kept" line and 3–4 starters;
-    - a starter gives a cited answer whose chip opens the passage highlighted (a dialog at 360 px) (D3);
+    - a starter gives a cited answer whose chip opens the passage highlighted (a dialog at 360 px) (D3); from `goto("/")` through Try it and a starter to the first citation chip takes under 30 s (SC-001, analyze G1);
     - "What's the capital of France?" gives the not-covered reply (D4);
     - the tool question shows the card "Search Microsoft Learn" with the query; approve gives a `[T1]` answer, and decline gives the didn't-look-it-up reply (D5, D6);
-    - a reload empties the conversation (D8).
+    - a reload empties the conversation (D8);
+    - signed in as the owner, `/try` shows no studio data or owner-only controls (spec edge case, analyze G2).
   - **Accessibility:** keyboard only, and axe on `/try` (on and off) with no serious or critical violations (D13).
   - Turn the switch back off at the end, so later specs see the default.
 
@@ -152,7 +153,7 @@ description: "Task list for 016 Landing demo"
 
 #### Implementation
 
-- [ ] T034 [US1] Write `playwright.demo.config.ts` and `scripts/record-demo.ts`. Start the app on a free port with `AI_PROVIDER=mock`, a fresh temporary PGlite and `DEMO_RECORDING=1`. Walk the six moments with fixed pauses (30–45 s), write `demo.webm` and `poster.png` (a screenshot of the cited answer), stop the app and delete the database. Exit 1 when a step fails, the video is over 45 s or the file is over 4 MB. Add `"demo:record"` to `package.json` (contracts/video.md).
+- [ ] T034 [US1] Write `playwright.demo.config.ts` and `scripts/record-demo.ts`. Start the app on a free port with `AI_PROVIDER=mock`, a fresh temporary PGlite and `DEMO_RECORDING=1`. Walk the six moments of spec US1 scenario 3 in order (a cited answer, the highlighted passage, "my sources don't cover this", an approved tool card, a memory proposal, a room ending in a draft outcome) with fixed pauses (30–45 s), write `demo.webm` and `poster.png` (a screenshot of the cited answer), stop the app and delete the database. Exit 1 when a step fails, the video is over 45 s or the file is over 4 MB. Add `"demo:record"` to `package.json` (contracts/video.md).
 - [ ] T035 [US1] Add the `DEMO_RECORDING=1` seed (a synthetic owner, three personas with documents, and a room), refused unless the database is new and empty. Put it in `scripts/record-demo-seed.ts`, not in app code. All names, documents and URLs are synthetic and labelled as examples (FR-003).
 - [ ] T036 [US1] Run `pnpm demo:record` and commit `public/demo/demo.webm` and `public/demo/poster.png`. Check by eye that only synthetic content appears. T032 passes.
 - [ ] T037 [US1] Add the "See it work" section to `components/landing-page.tsx` (a client component for the video: playback from script only when `matchMedia("(prefers-reduced-motion: reduce)")` is false, a visible play/pause button, and `#demo-description` with the six moments). T033 passes.
@@ -172,7 +173,7 @@ description: "Task list for 016 Landing demo"
 - [ ] T038 [P] [US3] Write `tests/unit/repo-url.test.ts` for `deployUrl(value)`: a valid `https://github.com/<owner>/<repo>` gives `https://vercel.com/new/clone?repository-url=<encoded url>`; an empty, non-HTTPS, non-GitHub or path-extended value gives `null` (R10).
 - [ ] T039 [US3] Extend `tests/e2e/landing-demo.spec.ts`: by default (unset), no link to `github.com` or `vercel.com/new` is on `/` (#215). The configured case is covered by T038, because the e2e build has one fixed environment.
 - [ ] T040 [US3] Implement `deployUrl()` in `lib/repo-url.ts`, replacing the constant `repoUrl = null` in `components/landing-page.tsx`. Add the Deploy section with the line "You'll need a Vercel account and a model provider key." T038 and T039 pass.
-- [ ] T041 [US3] Show the hero's **Try it** button only when the switch is on. The landing page reads `isDemoEnabled` (it becomes dynamic, R10), and `try-sandbox.spec.ts` (T026) checks both states.
+- [ ] T041 [US2] Show the hero's **Try it** button only when the switch is on. The landing page reads `isDemoEnabled` (it becomes dynamic, R10), and `try-sandbox.spec.ts` (T026) checks both states.
 
 **Checkpoint (PR3)**: the landing page has the video, the conditional Try it entry and the conditional Deploy section.
 
@@ -182,10 +183,11 @@ description: "Task list for 016 Landing demo"
 
 - [ ] T042 Add threat rows DM1–DM8 to the 009 threat model (`specs/009-security-hardening/threat-model.md`), each with its control and test as in research R12. Update the row count in `tests/unit/threat-model-status.test.ts`.
 - [ ] T043 Do a removal check for each DM row: disable the control, see its test fail, restore the file byte for byte (checksum), and log it in `specs/009-security-hardening/reviews/removal-checks.md` (AGENTS.md).
-- [ ] T044 [P] Document the public demo in `README.md` (what it is, off by default, the limits, the env variables) and in `docs/deploy.md` (`DEMO_TRUST_FORWARDED_FOR`, `NEXT_PUBLIC_REPO_URL`, `pnpm demo:record`), and add `demo:record` to the AGENTS.md command table.
-- [ ] T045 [P] Record quickstart D1–D15 results in `specs/016-landing-demo/quickstart.md`.
-- [ ] T046 Run the full CI set locally with `AI_PROVIDER=mock` (format, typecheck, lint, `design:check`, unit, integration, workflow, build, e2e), plus `pnpm threat-model:status`. Check `spec status`.
-- [ ] T047 After the last PR merges and the owner confirms: record 016 as implemented (`/speckit-roadmap-write`) and run `/speckit-roadmap-debrief`. Turning the demo on in production stays the owner's decision (FR-013, FR-017).
+- [ ] T044 Once DM1–DM8 are closed, remove the production guard from `setDemoEnabled` (T006, T011) and update `tests/integration/demo-switch.test.ts` to match (FR-017, analyze C1).
+- [ ] T045 [P] Document the public demo in `README.md` (what it is, off by default, the limits, the env variables) and in `docs/deploy.md` (`DEMO_TRUST_FORWARDED_FOR`, `NEXT_PUBLIC_REPO_URL`, `pnpm demo:record`), and add `demo:record` to the AGENTS.md command table.
+- [ ] T046 [P] Record quickstart D1–D15 results in `specs/016-landing-demo/quickstart.md`.
+- [ ] T047 Run the full CI set locally with `AI_PROVIDER=mock` (format, typecheck, lint, `design:check`, unit, integration, workflow, build, e2e), plus `pnpm threat-model:status`. Check `spec status`.
+- [ ] T048 After the last PR merges and the owner confirms: record 016 as implemented (`/speckit-roadmap-write`) and run `/speckit-roadmap-debrief`. Turning the demo on in production stays the owner's decision (FR-013, FR-017).
 
 ---
 
@@ -194,7 +196,7 @@ description: "Task list for 016 Landing demo"
 - **Setup (T001–T003)** → **Foundational (T004–T012)** → user stories.
 - **US2 PR1 (T013–T022)** → **US2 PR2 (T023–T031)**: the tool and page build on the pipeline.
 - **US1 (T032–T037)** and **US3 (T038–T041)** need only the foundational phase, apart from T041 (the switch, T011) and the shared `components/landing-page.tsx`. Run T037, then T040, then T041 in order.
-- **Polish (T042–T047)** after all stories. The threat rows close before the switch is turned on in production (FR-017).
+- **Polish (T042–T048)** after all stories. The threat rows close before the switch is turned on in production (FR-017).
 
 ### Within each story
 
@@ -207,7 +209,7 @@ Tests first, and see them fail. Then content and pure modules (search, model, to
 - **US2 PR1:** T013, T014, T015 and T017 together.
 - **US2 PR2:** T023 and T024 together, then T027 and T028 together.
 - **PR3:** T032, T033 and T038 together.
-- **Polish:** T044 and T045.
+- **Polish:** T045 and T046.
 
 ### Parallel example: US2 PR1
 

@@ -25,7 +25,7 @@ This is a public route: no session, no owner. Same-origin only; cross-site reque
 2. **The switch.** When off: `404 demo_off` ("The demo isn't available right now.").
 3. **The body.** Shape and size: `400 invalid_input` or `413 too_long`.
 4. **The visitor key** (R6).
-5. **The message limits:**
+5. **The message limits** (skipped for a request that only answers an approval card: an approval answer is not a new message; analyze A1):
    - the total `demo_message` limit: `429 demo_busy` ("The demo is busy. Try again later."), with `Retry-After`;
    - then the visitor's limit: `429 demo_limit` ("You've reached the demo's limit. Try again in N min."), with `Retry-After`.
 6. **If `approval` is present:** verify the token (signature, expiry, visitor, matching arguments). If it fails: `400 approval_invalid`, and nothing runs. If approved, charge the lookup limits (`429 demo_busy` or `demo_limit`, as above), then call `learn_search`.

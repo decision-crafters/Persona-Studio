@@ -147,10 +147,10 @@ tests/e2e/try-sandbox.spec.ts, landing-demo.spec.ts
 
 **PR slices:**
 
-- **PR1:** the sandbox server (US2 core). Content, search, the demo model, the limits, the visitor key, the switch (server and Settings), `/api/demo/chat` without the tool, and the migration. Off by default.
-- **PR2:** the `/try` page, the tool with its approval token, the proxy change, and the e2e tests.
+- **PR1:** the sandbox server (US2 core). Content, search, the demo model, the limits, the visitor key, the switch (server side and the `setDemoEnabled` action, which refuses to turn the demo on in Vercel production until PR4), `/api/demo/chat` without the tool, and the migration. Off by default.
+- **PR2:** the `/try` page, the tool with its approval token, the Settings switch UI, the proxy change, and the e2e tests.
 - **PR3:** the video script and assets, the landing video section, the Try it entry, and the Deploy CTA (US1, US3).
-- **PR4:** threat rows DM1–DM8 with removal checks, the docs, and the quickstart record.
+- **PR4:** threat rows DM1–DM8 with removal checks; then the production guard on `setDemoEnabled` is removed, so the sandbox can be turned on in production only once its threat record is closed (FR-017; analyze C1); the docs, and the quickstart record.
 
 ## Complexity Tracking
 
