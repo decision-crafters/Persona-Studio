@@ -80,6 +80,10 @@
     background: var(--card);
     padding: 8px 10px;
     font-size: 12px;
+    /* 015 US5 (R16): a select is as wide as its longest option; a long persona name
+       pushed the Runs inbox wider than a 360px screen. */
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
   input[type="range"] {
     accent-color: var(--primary);
@@ -212,10 +216,22 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 11px;
+  /* 015 US5 (#194, R16): one line per persona; long names end in an ellipsis. */
+  height: 43px;
+  padding: 0 11px;
   color: var(--text-sage);
   font-size: 12px;
   border-radius: var(--rounded-sm);
+}
+.persona-nav > :first-child {
+  flex-shrink: 0;
+}
+.persona-nav .persona-nav-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .persona-nav .status-dot {
   margin-left: auto;
@@ -1928,6 +1944,9 @@
   .editor-page [data-slot="tabs-list"] {
     overflow-x: auto;
     max-width: 100%;
+    /* 015 US5 (R12): centred, the list overflowed on both sides and the first tab
+       (Soul) sat off-screen to the left, out of scroll reach, at 360px. */
+    justify-content: flex-start;
   }
 }
 @media (max-width: 640px) {
@@ -2361,4 +2380,25 @@
 }
 .reply-details dd {
   overflow-wrap: anywhere;
+}
+
+/* 015 US5 (#194, R21): skeletons, from the DESIGN.md `skeleton` component. */
+.skeleton {
+  background: var(--secondary);
+  border-radius: var(--rounded-md);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.loading-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px;
 }

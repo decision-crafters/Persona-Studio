@@ -72,8 +72,15 @@ test("research: connect hint, consent, and a run from start to finish", async ({
   );
   const startButton = form.getByRole("button", { name: "Start research" });
   await expect(startButton).toBeDisabled();
+  // 015 US5 (#194, R23): a disabled Start says what's missing.
+  await expect(startButton).toHaveAccessibleDescription(
+    "Tick the box to allow the search tool for this run.",
+  );
   await consent.check();
   await expect(startButton).toBeEnabled();
+  await expect(
+    form.getByText("Tick the box to allow the search tool for this run."),
+  ).toHaveCount(0);
   // The button fades in from its disabled style; check contrast once it has settled.
   await expect(startButton).toHaveCSS("opacity", "1");
   await noSeriousViolations(page, "research start form");
@@ -133,6 +140,14 @@ test("research: connect hint, consent, and a run from start to finish", async ({
     .filter({ hasText: "When was the lamp at Cape Wren relit?" });
   await expect(item).toHaveCount(1);
   await expect(item).toContainText("Complete");
+  // 015 US5 (#194, R17): Delete sits in the row's own last column, so the buttons line
+  // up whatever the question's length.
+  await expect(item).toHaveCSS("display", "grid");
+  expect(
+    await item.evaluate((li) =>
+      li.lastElementChild?.getAttribute("aria-label")?.startsWith("Delete:"),
+    ),
+  ).toBe(true);
   await noSeriousViolations(page, "research list");
   await item
     .getByRole("button", {

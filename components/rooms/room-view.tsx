@@ -477,14 +477,27 @@ export function RoomView({ room }: { room: RoomViewData }) {
           }}
         />
         {error && <p role="alert">{error}</p>}
+        {/* 015 US5 (#194, R19): what the two buttons do. */}
+        <p id={`${id}-actions-help`} className="text-sm text-muted-foreground">
+          {running
+            ? "Send adds your message for the run to consider."
+            : "Send asks your question; the selected personas answer, or everyone."}{" "}
+          Discuss asks the personas to respond to each other&apos;s replies,
+          without a new message from you.
+        </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!!round || busy || !text.trim()}>
+          <Button
+            type="submit"
+            disabled={!!round || busy || !text.trim()}
+            aria-describedby={`${id}-actions-help`}
+          >
             Send
           </Button>
           <Button
             type="button"
             variant="outline"
             disabled={locked || busy || !hasReplies}
+            aria-describedby={`${id}-actions-help`}
             onClick={() => void startRound("discuss")}
           >
             <MessageSquare aria-hidden /> Discuss

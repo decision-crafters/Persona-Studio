@@ -189,7 +189,7 @@ export function LandingFeatures() {
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            <h3 className="max-w-64 text-lg leading-snug font-medium">
+            <h3 className="text-lg leading-snug font-medium text-balance">
               {title}
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground">

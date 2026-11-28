@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/format";
 import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
@@ -19,15 +20,6 @@ import { useStudio } from "./studio-provider";
  * Every status is text with a fixed reason sentence, never colour alone.
  */
 type Group = "all" | "needs_you" | "problems" | "history";
-
-const localTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 export function RunsInbox() {
   const id = useId();
@@ -96,7 +88,7 @@ export function RunsInbox() {
           {" "}
           until{" "}
           <time dateTime={r.approvalDeadline}>
-            {localTime(r.approvalDeadline)}
+            {formatDateTime(r.approvalDeadline)}
           </time>
         </>
       )}
@@ -153,13 +145,13 @@ export function RunsInbox() {
         <b>{r.personaId ? name(r.personaId) : "Room"}</b> · {r.scheduleName} ·
         Run {r.runNumber} · {STATUS_LABEL[r.status]}
         {reason && <> · {reason}</>} ·{" "}
-        <time dateTime={r.scheduledFor}>{localTime(r.scheduledFor)}</time>
+        <time dateTime={r.scheduledFor}>{formatDateTime(r.scheduledFor)}</time>
         {r.status === "awaiting_approval" && r.approvalDeadline && (
           <>
             {" "}
             · Waiting for your approval until{" "}
             <time dateTime={r.approvalDeadline}>
-              {localTime(r.approvalDeadline)}
+              {formatDateTime(r.approvalDeadline)}
             </time>
           </>
         )}
@@ -196,7 +188,9 @@ export function RunsInbox() {
         </p>
       )}
       <div className="flex flex-wrap gap-4" role="group" aria-label="Filters">
-        <label htmlFor={`${id}-persona`}>
+        {/* 015 US5 (R16): a flex item grows to its select's longest option (a long
+            persona name); cap it at the row's width. */}
+        <label htmlFor={`${id}-persona`} className="max-w-full min-w-0">
           Persona{" "}
           <select
             id={`${id}-persona`}

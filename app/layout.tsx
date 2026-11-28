@@ -3,7 +3,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Persona Studio — Good company. Better thinking.",
+  // 015 US5 (#194, R24): one tagline, from DESIGN.md Voice.
+  title: "Persona Studio — Grounded conversations with AI personas",
   description:
     "A quiet space to think with AI personas grounded in knowledge. Explore different perspectives, shared conversations, and thoughtful evolution.",
   icons: {

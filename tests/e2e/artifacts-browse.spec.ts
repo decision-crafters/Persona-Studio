@@ -66,7 +66,10 @@ test("browse artifacts and keep a removed citation", async ({
   await page
     .locator("#artifact-type-filter")
     .selectOption({ label: "Markdown" });
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  // 015 US5: filters apply on change; there is no Apply button.
+  await expect(page.getByRole("button", { name: "Apply filters" })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole("link", { name: "Field notes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Scan" })).toHaveCount(0);
   await page.keyboard.press("Tab");

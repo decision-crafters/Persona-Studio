@@ -3,6 +3,39 @@ import Link from "next/link";
 import { Menu, Sparkles } from "lucide-react";
 import type { PersonaData, Room, StudioViewer } from "@/lib/types";
 import { useStudio } from "./studio-provider";
+/**
+ * The page name after the workspace in the top bar. 015 US5 (#194, R10): Artifacts and
+ * the research pages had no entry and fell through to "Not found".
+ */
+export function topbarTitle(
+  pathname: string,
+  personas: Record<string, PersonaData>,
+  rooms: Room[],
+): string {
+  const segments = pathname.split("/");
+  if (pathname === "/studio") return "Persona library";
+  if (pathname === "/personas/new") return "New persona";
+  const persona = segments[1] === "personas" && personas[segments[2]]?.persona;
+  if (persona) {
+    if (segments[3] === "edit") return `${persona.name} / Edit persona`;
+    if (segments[3] === "research")
+      return segments[4]
+        ? `${persona.name} / Research / Research run`
+        : `${persona.name} / Research`;
+    return persona.name;
+  }
+  if (segments[1] === "rooms")
+    return rooms.find((r) => r.id === segments[2])?.name ?? "Rooms";
+  if (segments[1] === "artifacts")
+    return segments[2] ? "Artifacts / Artifact" : "Artifacts";
+  const fixed: Record<string, string> = {
+    "/evolution": "Soul evolution",
+    "/settings": "Settings",
+    "/runs": "Runs",
+  };
+  return fixed[pathname] ?? "Not found";
+}
+
 export function StudioTopbar({
   viewer,
   pathname,
@@ -18,24 +51,7 @@ export function StudioTopbar({
   mobileOpen: boolean;
   onMenu: () => void;
 }) {
-  const segments = pathname.split("/");
-  const persona = personas[segments[2]]?.persona;
-  const title =
-    pathname === "/studio"
-      ? "Persona library"
-      : pathname === "/personas/new"
-        ? "New persona"
-        : persona
-          ? `${persona.name}${segments[3] === "edit" ? " / Edit persona" : ""}`
-          : pathname.startsWith("/rooms")
-            ? (rooms.find((r) => r.id === segments[2])?.name ?? "Rooms")
-            : pathname === "/evolution"
-              ? "Soul evolution"
-              : pathname === "/settings"
-                ? "Settings"
-                : pathname === "/runs"
-                  ? "Runs"
-                  : "Not found";
+  const title = topbarTitle(pathname, personas, rooms);
   return (
     <header className="topbar">
       <div className="flex items-center gap-3">

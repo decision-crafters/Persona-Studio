@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/format";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
@@ -19,15 +20,6 @@ import { reasonSentence, STATUS_LABEL } from "@/lib/schedules/reasons";
  * `refreshKey` changes when the chat settles, so a decision made here shows at once.
  */
 type View = { run: RunDTO; maxRuns: number | null; noteEditable: boolean };
-
-const localTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 export function RunBanner({
   conversationId,
@@ -92,7 +84,7 @@ export function RunBanner({
         <p>
           Waiting for your approval until{" "}
           <time dateTime={run.approvalDeadline}>
-            {localTime(run.approvalDeadline)}
+            {formatDateTime(run.approvalDeadline)}
           </time>
           . If nobody answers by then, nothing runs.
         </p>

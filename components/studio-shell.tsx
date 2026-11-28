@@ -114,10 +114,16 @@ export function StudioShell({ children }: { children: ReactNode }) {
           </DialogHeader>
           <p>
             {dialog === "help"
-              ? [
-                  "Choose a persona to start a conversation. Edit its Soul, Knowledge, Memory, Tools, and Boundaries to",
-                  "shape its perspective. Rooms and evolution are coming in a later phase.",
-                ].join(" ")
+              ? // 015 US5 (#194, R15): describes what's there now.
+                [
+                  "Choose a persona to start a conversation. Edit its Soul, Knowledge, Memory, Tools and Boundaries to shape its perspective.",
+                  data.features?.rooms
+                    ? "Rooms bring several personas into one discussion."
+                    : "",
+                  "Artifacts keeps the documents your personas write with you.",
+                ]
+                  .filter(Boolean)
+                  .join(" ")
               : dialog === "workspace"
                 ? `${data.viewer.name} · ${data.viewer.plan}. Your personas, knowledge and conversations are saved to your account.`
                 : "A quiet space for different perspectives, grounded in knowledge."}

@@ -36,7 +36,7 @@ const STATUS: Record<ResearchRunView["status"], string> = {
 function stepText(s: ResearchStepView): string {
   switch (s.kind) {
     case "search":
-      return `Searched for "${s.query}" (${s.resultCount} results)`;
+      return `Searched for "${s.query}" (${plural(s.resultCount, "result")})`;
     case "read":
       return s.viaTool
         ? `Read ${s.title} (via ${s.viaTool})`

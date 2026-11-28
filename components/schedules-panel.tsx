@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime, plural } from "@/lib/format";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, Plus } from "lucide-react";
@@ -85,14 +86,6 @@ const zones = (): string[] => {
   }
 };
 const sentence = (s: string) => s[0].toUpperCase() + s.slice(1);
-const localTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 type Form = {
   id: string | null;
@@ -452,7 +445,7 @@ export function SchedulesPanel(
             <p>{sentence(describeCadence(s.cadence, s.timeZone))}</p>
             <p>
               {s.enabled && s.nextRunAt
-                ? `Next run: about ${localTime(s.nextRunAt)}`
+                ? `Next run: about ${formatDateTime(s.nextRunAt)}`
                 : "No next run"}
             </p>
             {s.roomRunLimits && (
@@ -464,8 +457,11 @@ export function SchedulesPanel(
             )}
             {s.mode === "goal" && (
               <p>
-                Goal: {s.goalText} · {s.runsCount} of {s.maxRuns} runs
-                {s.endsAt ? ` · ends ${localTime(s.endsAt)}` : ""}
+                Goal: {s.goalText} ·{" "}
+                {s.maxRuns === null
+                  ? `${plural(s.runsCount, "run")} so far`
+                  : `${s.runsCount} of ${plural(s.maxRuns, "run")}`}
+                {s.endsAt ? ` · ends ${formatDateTime(s.endsAt)}` : ""}
               </p>
             )}
             {s.webhook && (
@@ -584,7 +580,7 @@ export function SchedulesPanel(
                     <li key={r.id}>
                       Run {r.runNumber} · {STATUS_LABEL[r.status]} ·{" "}
                       <time dateTime={r.scheduledFor}>
-                        {localTime(r.scheduledFor)}
+                        {formatDateTime(r.scheduledFor)}
                       </time>
                       {reasonSentence(r.reason, r.reasonDetail) && (
                         <> · {reasonSentence(r.reason, r.reasonDetail)}</>

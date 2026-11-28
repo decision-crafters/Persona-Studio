@@ -299,13 +299,19 @@ export function VersionsList({ personaId }: { personaId: string }) {
       {!versions && !error && <p>Loading…</p>}
       {versions && (
         <ol aria-label="Saved versions" className="version-list">
-          {versions.map((v) => (
-            <li key={v.version}>
-              <b>Version {v.version}</b> ·{" "}
-              <LocalTime iso={v.createdAt} withDate /> · {ORIGIN[v.origin]}
-              <small> · {v.changes.join(", ")}</small>
-            </li>
-          ))}
+          {versions.map((v) => {
+            // 015 US5 (#194, R14): a first version's change list is just "Created".
+            const changes = v.changes.filter(
+              (c) => c.toLowerCase() !== ORIGIN[v.origin].toLowerCase(),
+            );
+            return (
+              <li key={v.version}>
+                <b>Version {v.version}</b> ·{" "}
+                <LocalTime iso={v.createdAt} withDate /> · {ORIGIN[v.origin]}
+                {changes.length > 0 && <small> · {changes.join(", ")}</small>}
+              </li>
+            );
+          })}
         </ol>
       )}
     </div>
