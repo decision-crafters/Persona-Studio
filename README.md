@@ -293,6 +293,10 @@ Never commit real values.
 Next.js 16, the AI SDK, Ollama and OpenAI-compatible endpoints, Neon Postgres with Drizzle
 (PGlite locally), Better Auth (single owner), Vercel Blob, Vitest and Playwright.
 
+## Project history
+
+This repository starts from a cleaned copy of the private development history, so issue and pull request references written before the public release (for example `#246` in older commit messages, specs or the roadmap) point to that private history, not to this repository's issues.
+
 ## Contributing and security
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how changes are specced, reviewed and merged.

@@ -92,4 +92,16 @@ The exact lists for `git filter-repo` are kept outside the repository, so they d
 
 ## After the rewrite
 
-Expected before the owner's go (gate 1): gitleaks, TruffleHog and the pattern scan on the rewritten history report only the "Keep" rows above. Its tree matches `main` apart from the replacements. Install, typecheck, unit tests and the build pass. This section is completed with those results.
+**Rewritten 2026-11-28** from `main` at `14ecf82` (after #270, #271 and #272), with `git filter-repo` and the owner's go (gate 1). The result is `main` at `6d89518`: 579 commits, one branch, no tags.
+
+| Check                                                           | Result                                                                                                               |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Tree                                                            | Identical to `14ecf82` (tree `595de046`): only history changed, so that commit's passing CI covers the files         |
+| Leftovers in every file version, commit message and author line | none: no Relay or agent ids, deployment address, company name or domain, v0 chat id, or personal or work address     |
+| Authors and committers                                          | the owner's GitHub noreply address, and public service identities (GitHub web merges, Cursor Agent, v0, vercel[bot]) |
+| gitleaks                                                        | 11, the same synthetic test canaries as above                                                                        |
+| TruffleHog                                                      | 3 unverified, the same known false positives (excluded in CI)                                                        |
+| Pattern scan                                                    | only the "Keep" rows above, and this report's own descriptions                                                       |
+| `threat-model:status --release`                                 | 129 rows, 127 closed, 2 accepted, 0 open, 0 deferred                                                                 |
+
+**Publishing (gate 2):** the original repository was renamed `Persona-Studio-Legacy` and stays private, with its issues, PRs and comments. The rewritten `main` alone was pushed to a new `decision-crafters/Persona-Studio`. Gate 3 makes that repository public.
