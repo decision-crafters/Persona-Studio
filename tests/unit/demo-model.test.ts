@@ -117,6 +117,7 @@ describe("demoReply", () => {
 
   it("doesn't import a model provider or the test mock", () => {
     const src = readFileSync("lib/server/demo/demo-model.ts", "utf8");
-    expect(src).not.toMatch(/from "ai\/test"|mock-model|@ai-sdk\/|from "ai"/);
+    // Any import of the module, including a bare side-effect import (removal check DM7).
+    expect(src).not.toMatch(/["']ai\/test["']|mock-model|@ai-sdk\/|["']ai["']/);
   });
 });

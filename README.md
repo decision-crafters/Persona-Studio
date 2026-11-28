@@ -163,6 +163,27 @@ sent as `null`, stopping at an approval, an outcome draft, and a memory proposal
   later, see [Model benchmarks](docs/deploy.md#model-benchmarks) for a ready-made, manual-only
   workflow.
 
+## Public demo
+
+A public **Try it** page, `/try`, lets visitors chat with one synthetic docs-guide persona
+without signing up. It's **off** until you turn it on in **Settings → Public demo**.
+
+- **Nothing of yours is reachable.** The demo uses scripted replies over its own example
+  documents: no model provider, no token cost, and none of your personas, knowledge, memory
+  or tools.
+- **One approved lookup.** Questions about Microsoft products can search
+  [Microsoft Learn](https://learn.microsoft.com), only after the visitor approves the card.
+- **Nothing kept.** The conversation stays in the visitor's browser. The server stores only
+  rate-limit counters, keyed by a daily-salted hash of the address.
+- **Limits.** Per visitor, 20 messages and 5 lookups an hour; in total, 500 messages and 100
+  lookups a day. Change them with `DEMO_RATE_MESSAGES_PER_HOUR`,
+  `DEMO_RATE_LOOKUPS_PER_HOUR`, `DEMO_RATE_MESSAGES_PER_DAY` and `DEMO_RATE_LOOKUPS_PER_DAY`.
+- **On the landing page.** A Try it button appears while the demo is on. A short demo
+  video, regenerated with `pnpm demo:record`, shows the studio. A **Deploy with Vercel**
+  button appears once `NEXT_PUBLIC_REPO_URL` is set to the public repository.
+
+See [Public demo](docs/deploy.md#public-demo) for self-hosting notes.
+
 ## Design
 
 [`DESIGN.md`](DESIGN.md) is the design reference, in the
@@ -185,7 +206,6 @@ to use them: voice, layout, the persona colour (identity marks only) and the do'
 
 - **Book writing** (spec 008): chapters drafted from research or a story bible, every change
   approved.
-- **Artifacts** (spec 011, backlog): one place for the files personas produce.
 
 See the [roadmap](.specify/memory/roadmap.md) for the full plan.
 
@@ -263,6 +283,8 @@ All variables are listed with comments in [.env.example](.env.example). The main
 | `WORKFLOW_TARGET_WORLD`                                                             | optional                | Self-hosting: `@workflow/world-postgres` keeps durable run state in your Postgres ([details](docs/deploy.md#durable-runs-research))                             |
 | `WORKFLOW_FLOW_ROUTE_PROTECTED`                                                     | self-hosting            | Set to `1` once `/.well-known/workflow/v1/flow` is blocked from outside; research runs are refused until then ([details](docs/deploy.md#durable-runs-research)) |
 | `CRON_SECRET`                                                                       | optional                | Lets the scheduler start scheduled persona runs (spec 012)                                                                                                      |
+| `DEMO_RATE_*`, `DEMO_TRUST_FORWARDED_FOR`                                           | optional                | The public demo's limits, and (off Vercel) whether to trust `X-Forwarded-For` ([details](docs/deploy.md#public-demo))                                           |
+| `NEXT_PUBLIC_REPO_URL`                                                              | optional                | The public repository (`https://github.com/<owner>/<repo>`): shows GitHub links and Deploy with Vercel                                                          |
 
 Never commit real values.
 

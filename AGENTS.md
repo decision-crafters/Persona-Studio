@@ -24,6 +24,7 @@ Use pnpm 12.3.4 (`npx -y pnpm@12.3.4 <script>` if the global pnpm is older).
 | Key rotation    | `pnpm secrets:rotate` (new key in `APP_ENCRYPTION_KEY`, old in `APP_ENCRYPTION_KEY_PREVIOUS`)                                                     |
 | Release checks  | `pnpm licence:check`, `pnpm release:inventory`                                                                                                    |
 | Design tokens   | `pnpm design:tokens` (regenerate from `DESIGN.md`), `pnpm design:check` (CI), `pnpm design:audit`                                                 |
+| Demo video      | `pnpm demo:record` (016; set `E2E_PORT` to a free port; mock model, synthetic data)                                                               |
 
 ## Stack
 
