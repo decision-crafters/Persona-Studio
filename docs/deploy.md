@@ -252,7 +252,7 @@ permissions:
 
 jobs:
   benchmark:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       # The owner's Ollama Cloud key, from a repository secret. Never printed.
