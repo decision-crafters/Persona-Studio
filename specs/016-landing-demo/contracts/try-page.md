@@ -13,7 +13,7 @@
 - **Starters:** 3–4 suggested questions as buttons. One leads to the tool.
 - **Transcript:** the studio's message rendering. Citation chips open a side panel (a dialog at 360 px) with the passage highlighted.
 - **Tool card:** names the tool ("Search Microsoft Learn") and its query, with Approve and Decline buttons.
-- **Composer:** a text box with an 8,000-character limit and a visible count near the limit.
+- **Composer:** a text box with an 8,000-character limit and a visible count from 7,000 characters.
 - **Limit and busy messages:** inline, with `role="status"`.
 
 **Accessibility:** keyboard operable, focus moves to new replies politely (`aria-live="polite"`), no serious or critical axe violations, and usable at 360 px.

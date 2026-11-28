@@ -13,7 +13,7 @@ The sandbox stores almost nothing. There is one new table, one new settings key,
 
 - **Primary key:** `(key, action, window_start)`.
 - **No `owner_id`:** the counters belong to the deployment, not to an owner's data. They are left out of exports and of the owner-scoped sweep, with a documented reason.
-- **Writes:** one conditional upsert per check, `count = count + 1 WHERE count < limit` (R7). Rows older than two windows of the same key and action are deleted at write time.
+- **Writes:** one conditional upsert per check, `count = count + 1 WHERE count < limit` (R7). On each write, rows of that action whose window started more than two windows ago are deleted, for any key, so a visitor who never returns doesn't leave a row behind (analyze U1).
 - **Retention:** at most two days for `all`, and at most two hours for visitor keys. Visitor keys can't be linked across days because the salt changes daily.
 
 ## workspace_settings.features.demo (new key)

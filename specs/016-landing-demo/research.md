@@ -44,6 +44,7 @@ Decisions for [plan.md](./plan.md). Each entry gives the decision, why, and the 
   - The signing key is derived from `APP_ENCRYPTION_KEY` with HKDF and the label `persona-studio/demo-approval/v1`, so there is no new secret.
   - The client sends the token back with `approved: true` or `false`. The server checks the signature, the expiry, the visitor, and that the arguments match before running anything.
   - A replayed token runs the lookup again, but every run counts against the lookup limits. The tool is read-only.
+  - The visitor binding only holds when visitor IPs are known (on Vercel, or with `DEMO_TRUST_FORWARDED_FOR=1`). Otherwise every visitor shares the key `untrusted`, so a token works for any visitor; the signature, arguments and expiry checks still apply (analyze U2).
 - **Why:** constitution IV needs the visitor's decision before the call runs. FR-011 rules out storing a pending call.
 - **Alternatives:**
   - _Store pending calls:_ stores visitor data. Rejected.
@@ -82,8 +83,8 @@ Decisions for [plan.md](./plan.md). Each entry gives the decision, why, and the 
   | `all`       | `demo_lookup`  | 1 day (UTC) | 100           | `DEMO_RATE_LOOKUPS_PER_DAY`   |
   - The total is checked first. When it's used up, the reply is "The demo is busy. Try again later." without charging the visitor.
   - When the visitor's limit is used up, the reply is "You've reached the demo's limit. Try again in N min."
-  - A lookup is charged when it is approved, before the call.
-  - Rows older than two windows are cleaned up as they're written.
+  - A lookup is charged when it is approved, before the call. Answering an approval card is not a new message: it charges the lookup limits only, and only when approved (analyze A1). A decline charges nothing.
+  - On each write, rows of that action older than two windows are deleted for any key (analyze U1).
 
 - **Why `rate_limit_counters` isn't reused:** it's keyed by `owner_id` (a foreign key to the owner). Demo counters belong to no owner, and keeping them apart keeps the owner-scoped table and its sweep unchanged.
 
