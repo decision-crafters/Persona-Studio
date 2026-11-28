@@ -165,15 +165,15 @@ description: "Task list for 016 Landing demo"
 
 #### Tests
 
-- [ ] T032 [P] [US1] Write `tests/unit/demo-video-assets.test.ts`: `public/demo/demo.webm` exists and is at most 4 MB, and `public/demo/poster.png` exists (R13).
-- [ ] T033 [P] [US1] Write `tests/e2e/landing-demo.spec.ts` (video part): the "See it work" section has a `<video muted loop playsinline>` with the poster and `aria-describedby` pointing at a description of the six moments. The play/pause button has an accessible name and toggles. With `reducedMotion: "reduce"` the video is paused on load. Run axe at desktop and 360 px.
+- [x] T032 [P] [US1] Write `tests/unit/demo-video-assets.test.ts`: `public/demo/demo.webm` exists and is at most 4 MB, and `public/demo/poster.png` exists (R13).
+- [x] T033 [P] [US1] Write `tests/e2e/landing-demo.spec.ts` (video part): the "See it work" section has a `<video muted loop playsinline>` with the poster and `aria-describedby` pointing at a description of the six moments. The play/pause button has an accessible name and toggles. With `reducedMotion: "reduce"` the video is paused on load. Run axe at desktop and 360 px.
 
 #### Implementation
 
-- [ ] T034 [US1] Write `playwright.demo.config.ts` and `scripts/record-demo.ts`. Start the app on a free port with `AI_PROVIDER=mock`, a fresh temporary PGlite and `DEMO_RECORDING=1`. Walk the six moments of spec US1 scenario 3 in order (a cited answer, the highlighted passage, "my sources don't cover this", an approved tool card, a memory proposal, a room ending in a draft outcome) with fixed pauses (30–45 s), write `demo.webm` and `poster.png` (a screenshot of the cited answer), stop the app and delete the database. Exit 1 when a step fails, the video is over 45 s or the file is over 4 MB. Add `"demo:record"` to `package.json` (contracts/video.md).
-- [ ] T035 [US1] Add the `DEMO_RECORDING=1` seed (a synthetic owner, three personas with documents, and a room), refused unless the database is new and empty. Put it in `scripts/record-demo-seed.ts`, not in app code. All names, documents and URLs are synthetic and labelled as examples (FR-003).
-- [ ] T036 [US1] Run `pnpm demo:record` and commit `public/demo/demo.webm` and `public/demo/poster.png`. Check by eye that only synthetic content appears. T032 passes.
-- [ ] T037 [US1] Add the "See it work" section to `components/landing-page.tsx` (a client component for the video: playback from script only when `matchMedia("(prefers-reduced-motion: reduce)")` is false, a visible play/pause button, and `#demo-description` with the six moments). T033 passes.
+- [x] T034 [US1] Write `playwright.demo.config.ts` and `scripts/record-demo.ts`. Start the app on a free port with `AI_PROVIDER=mock`, a fresh temporary PGlite and `DEMO_RECORDING=1`. Walk the six moments of spec US1 scenario 3 in order (a cited answer, the highlighted passage, "my sources don't cover this", an approved tool card, a memory proposal, a room ending in a draft outcome) with fixed pauses (30–45 s), write `demo.webm` and `poster.png` (a screenshot of the cited answer), stop the app and delete the database. Exit 1 when a step fails, the video is over 45 s or the file is over 4 MB. Add `"demo:record"` to `package.json` (contracts/video.md).
+- [x] T035 [US1] Add the `DEMO_RECORDING=1` seed (a synthetic owner, three personas with documents, and a room), refused unless the database is new and empty. Put it in `scripts/record-demo-seed.ts`, not in app code. All names, documents and URLs are synthetic and labelled as examples (FR-003).
+- [x] T036 [US1] Run `pnpm demo:record` and commit `public/demo/demo.webm` and `public/demo/poster.png`. Check by eye that only synthetic content appears. T032 passes.
+- [x] T037 [US1] Add the "See it work" section to `components/landing-page.tsx` (a client component for the video: playback from script only when `matchMedia("(prefers-reduced-motion: reduce)")` is false, a visible play/pause button, and `#demo-description` with the six moments). T033 passes.
 
 **Checkpoint**: the video plays on `/`, and can be regenerated with one command.
 
@@ -187,12 +187,29 @@ description: "Task list for 016 Landing demo"
 
 ### PR3 (with US1)
 
-- [ ] T038 [P] [US3] Write `tests/unit/repo-url.test.ts` for `deployUrl(value)`: a valid `https://github.com/<owner>/<repo>` gives `https://vercel.com/new/clone?repository-url=<encoded url>`; an empty, non-HTTPS, non-GitHub or path-extended value gives `null` (R10).
-- [ ] T039 [US3] Extend `tests/e2e/landing-demo.spec.ts`: by default (unset), no link to `github.com` or `vercel.com/new` is on `/` (#215). The configured case is covered by T038, because the e2e build has one fixed environment.
-- [ ] T040 [US3] Implement `deployUrl()` in `lib/repo-url.ts`, replacing the constant `repoUrl = null` in `components/landing-page.tsx`. Add the Deploy section with the line "You'll need a Vercel account and a model provider key." T038 and T039 pass.
-- [ ] T041 [US2] Show the hero's **Try it** button only when the switch is on. The landing page reads `isDemoEnabled` (it becomes dynamic, R10), and `try-sandbox.spec.ts` (T026) checks both states.
+- [x] T038 [P] [US3] Write `tests/unit/repo-url.test.ts` for `deployUrl(value)`: a valid `https://github.com/<owner>/<repo>` gives `https://vercel.com/new/clone?repository-url=<encoded url>`; an empty, non-HTTPS, non-GitHub or path-extended value gives `null` (R10).
+- [x] T039 [US3] Extend `tests/e2e/landing-demo.spec.ts`: by default (unset), no link to `github.com` or `vercel.com/new` is on `/` (#215). The configured case is covered by T038, because the e2e build has one fixed environment.
+- [x] T040 [US3] Implement `deployUrl()` in `lib/repo-url.ts`, replacing the constant `repoUrl = null` in `components/landing-page.tsx`. Add the Deploy section with the line "You'll need a Vercel account and a model provider key." T038 and T039 pass.
+- [x] T041 [US2] Show the hero's **Try it** button only when the switch is on. The landing page reads `isDemoEnabled` (it becomes dynamic, R10), and `try-sandbox.spec.ts` (T026) checks both states.
 
 **Checkpoint (PR3)**: the landing page has the video, the conditional Try it entry and the conditional Deploy section.
+
+**PR3 notes (2026-11-28):**
+
+- **Recording:** `pnpm demo:record` runs `playwright.demo.config.ts`, with the same servers as e2e (mock model, fake MCP), freshly started. It has two projects:
+  - **`setup`** (`tests/demo/setup.spec.ts`), off camera: three example personas with an example document, a note tool behind approval named "Harbor notes", and a finished one-round room run.
+  - **`record`** (`tests/demo/record.spec.ts`): films only the six moments.
+    This replaces T035's database seed (`DEMO_RECORDING=1`): no app code is needed, and the data is created the way an owner would create it.
+- **Example document:** `tests/demo/fixtures/gull-point-lighthouse.txt` opens with its answer, because the mock model quotes the first sentence of the cited passage. The e2e fixture opens with its "SYNTHETIC TEST FIXTURE" label. The demo document's own label is at the end.
+- **The recorded video:**
+  - 33.7 s and 2.5 MB;
+  - VP8 WebM at 1280×720, with its poster;
+  - checked frame by frame for synthetic content only.
+  - The room outcome's per-persona lines read "The shared view.", which is the mock model's placeholder.
+- **Landing page:**
+  - It is now dynamic, so it can read the demo switch. If the database isn't reachable it treats the demo as off, so the page always loads.
+  - `NEXT_PUBLIC_REPO_URL` (validated by `lib/repo-url.ts`) replaces the `repoUrl = null` constant, and also turns on the existing GitHub links (#187).
+- **SC-001:** measured from `/` through Try it to the first citation, in `landing-demo.spec.ts`.
 
 ---
 

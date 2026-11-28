@@ -30,7 +30,8 @@
     "benchmark:models": "tsx --conditions=react-server scripts/benchmark-models.ts",
     "format": "prettier --write app components lib tests specs \"*.{ts,mjs,json,md}\"",
     "format:check": "prettier --check app components lib tests specs \"*.{ts,mjs,json,md}\"",
-    "screenshots": "playwright test -c playwright.screenshots.config.ts"
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
+    "demo:record": "tsx scripts/record-demo.ts"
   },
   "dependencies": {
     "@ai-sdk/mcp": "2.0.90",
