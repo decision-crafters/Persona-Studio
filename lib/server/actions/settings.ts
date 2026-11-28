@@ -26,3 +26,9 @@ export async function setRoomsEnabled(input: { enabled: boolean }) {
     svc.setRoomsEnabled(await getDb(), o.ownerId, input),
   );
 }
+/** 016 FR-013: the public demo on or off (off by default). */
+export async function setDemoEnabled(input: { enabled: boolean }) {
+  return withOwner(async (o) =>
+    svc.setDemoEnabled(await getDb(), o.ownerId, input),
+  );
+}

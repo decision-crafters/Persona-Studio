@@ -282,7 +282,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
    */
   defaultChatModel: text("default_chat_model"),
   features: jsonb("features")
-    .$type<{ rooms: boolean; evolution: boolean }>()
+    // 016: `demo` (the public Try it sandbox) is absent until first set, which means off.
+    .$type<{ rooms: boolean; evolution: boolean; demo?: boolean }>()
     .notNull()
     .default({ rooms: false, evolution: false }),
   updatedAt: updatedAt(),
@@ -859,6 +860,35 @@ export const rateLimitCounters = pgTable(
       sql`${t.action} in ('chat_reply', 'tool_execution', 'source_ingest', 'oauth_sign_in', 'scheduled_run', 'schedule_proposal', 'webhook_test', 'drive_check', 'research_run', 'artifact_upload', 'benchmark_run')`,
     ),
     check("rate_limit_counters_count", sql`${t.count} >= 0`),
+  ],
+);
+
+/**
+ * The public demo sandbox's rate-limit counters (016 FR-012, research R7, data-model).
+ *
+ * No `owner_id`: these belong to the deployment, not to any owner's data, so they are
+ * outside the owner-scoped tables and the persona export (analyze U3). `key` is a
+ * daily-salted visitor hash (never an IP), `untrusted`, or `all` for the sandbox totals.
+ */
+export const demoRateCounters = pgTable(
+  "demo_rate_counters",
+  {
+    key: text("key").notNull(),
+    action: text("action").notNull(),
+    windowStart: ts("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.key, t.action, t.windowStart] }),
+    check(
+      "demo_rate_counters_key",
+      sql`${t.key} ~ '^([0-9a-f]{64}|untrusted|all)$'`,
+    ),
+    check(
+      "demo_rate_counters_action",
+      sql`${t.action} in ('demo_message', 'demo_lookup')`,
+    ),
+    check("demo_rate_counters_count", sql`${t.count} >= 0`),
   ],
 );
 

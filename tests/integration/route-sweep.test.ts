@@ -43,6 +43,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
     "queue consumer; payload fetched from the queue service (queue-forgery.test.ts)",
   "/app/api/schedules/tick/route.ts":
     "machine-to-machine bearer (CRON_SECRET); schedules-tick.test.ts",
+  "/app/api/demo/chat/route.ts":
+    "016 public demo sandbox: refused unless the owner turns it on, synthetic content only, no owner data (demo-chat.test.ts)",
 };
 
 /**

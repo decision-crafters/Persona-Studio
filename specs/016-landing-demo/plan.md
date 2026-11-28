@@ -120,7 +120,7 @@ lib/server/demo/                 # the sandbox: imports nothing owner-scoped (R1
 ├── content/                     # synthetic docs-guide documents (Markdown) and persona
 ├── persona.ts                   # name, instructions, suggested questions
 ├── search.ts                    # in-memory passage search over content/
-├── demo-model.ts                # scripted LanguageModelV4 (production-safe, R1)
+├── demo-model.ts                # scripted replies, a plain function (production-safe, R1)
 ├── learn-tool.ts                # microsoft_docs_search via guardedToolFetch (R5)
 ├── approval-token.ts            # HMAC-signed approval tokens (R4)
 ├── visitor.ts                   # daily-salted IP hash (R6)

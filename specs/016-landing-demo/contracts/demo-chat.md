@@ -21,7 +21,7 @@ This is a public route: no session, no owner. Same-origin only; cross-site reque
 
 ## Order of checks
 
-1. **Same origin.** If not: `403 cross_site`.
+1. **Same origin.** If not: `403 forbidden_origin`, from the existing `crossSiteRefusal`.
 2. **The switch.** When off: `404 demo_off` ("The demo isn't available right now.").
 3. **The body.** Shape and size: `400 invalid_input` or `413 too_long`.
 4. **The visitor key** (R6).
