@@ -12,8 +12,7 @@ concurrency:
 
 jobs:
   check:
-    # Blacksmith runner (GitHub App on the decision-crafters org); fresh VM per job.
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       AI_PROVIDER: mock

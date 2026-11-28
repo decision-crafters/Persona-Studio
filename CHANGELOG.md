@@ -34,6 +34,7 @@ Planned as v0.1.0, the first release (roadmap stages R0–R6, R11 and R12). Draf
 
 ### Changed
 
+- CI moved back to GitHub-hosted runners (`ubuntu-latest`).
 - CI moved to a self-hosted runner (#12), then to Blacksmith runners (#16); Neon preview branches are deleted when a PR
   closes (#26).
 - An approved tool call on a source that can't connect is marked failed (#37).
