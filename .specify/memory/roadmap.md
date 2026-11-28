@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.32.15 → 1.32.16
+Bump rationale: PATCH. A status change: 017 implemented → verified (quickstart B1 live
+on the deployed studio; the owner decided the deployed-site pass counts).
+
+Specs affected: 017 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.32.15 (2026-11-28). Before that:
 Version change: 1.32.14 → 1.32.15
 Bump rationale: PATCH. A status change: 016 specced → in-progress (tasks #250, PR1).
 
@@ -2676,7 +2684,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   - the switch and `/api/demo/chat`;
   - off by default.
 
-### 017 — Model benchmarks [status: implemented]
+### 017 — Model benchmarks [status: verified]
 
 - **Description:** an on-demand benchmark of models on Persona Studio's own tasks, as a
   studio page and as a command, so the default and persona models are chosen on evidence.
@@ -2716,8 +2724,21 @@ owner approves another proposal (R15 still has no number), in approval order.
   manual GitHub Action is documented in `docs/deploy.md` but not added (owner,
   2026-11-26). Live runs on Ollama Cloud (2026-11-25): deepseek-v4.1-flash,
   mimo-v2.6-flash, glm-5.3-flash and kimi-k3.1-pro 8/8; gpt-oss:120b and muse-spark-open
-  7/8. Left before verified: one real model run from Settings → Models (quickstart B1
-  live). Debrief: `specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-26.md`.
+  7/8. ~~Left before verified: one real model run from Settings → Models (quickstart B1
+  live).~~ Debrief: `specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-26.md`.
+  **Verified 2026-11-28 (owner):** verify-readiness consistent (36/36 tasks; 001 and 009
+  satisfied; no error diagnostics). Quickstart B1 live passed 8/8, suite version 1, no
+  errors, on the deployed studio with DeepSeek V4.1 Flash at about 10:50 AM ET
+  (America/New_York), run by the CMO agent. The local `pnpm dev` / PGlite path was not
+  exercised, and B2 and B3 were not formally run. The owner decided that the
+  deployed-site pass counts as verification (28 Nov 2026, 12:44 PM ET). Open
+  non-blocking follow-ups: [#262](https://github.com/decision-crafters/Persona-Studio/issues/262)
+  (Run starts without confirming the call estimate) and
+  [#263](https://github.com/decision-crafters/Persona-Studio/issues/263)
+  (quickstart and docs say Settings → Models; the UI section is Model benchmarks).
+  **Follow-up debrief 2026-11-28**
+  ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
+  ready to record verified; F1 resolved; no must-address findings.
 
 ## Open Questions
 
@@ -2917,4 +2938,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.32.15 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.32.16 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
