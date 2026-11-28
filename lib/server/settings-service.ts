@@ -320,22 +320,15 @@ export async function setRoomsEnabled(
 
 /**
  * 016 FR-013: the public demo on or off. Off by default; it never touches the other switches.
- * Until the threat rows DM1–DM8 close (016 PR4, T044), it can't be turned on in Vercel
- * production (FR-017, analyze C1). Turning it off always works.
+ * The threat rows DM1–DM8 are closed (FR-017), so the owner can turn it on in production.
  */
 export async function setDemoEnabled(
   db: Db,
   ownerId: string,
   input: unknown,
-  env: Record<string, string | undefined> = process.env,
 ): Promise<ActionResult<{ demo: boolean }>> {
   const parsed = z.object({ enabled: z.boolean() }).strict().safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Choose on or off");
-  if (parsed.data.enabled && env.VERCEL_ENV === "production")
-    return fail(
-      "forbidden",
-      "The public demo can't be turned on in production until its security review is complete.",
-    );
   const current = (await workspaceRow(db, ownerId))?.features ?? {
     rooms: false,
     evolution: false,

@@ -289,6 +289,32 @@ jobs:
           if-no-files-found: ignore
 ```
 
+## Public demo
+
+The no-signup **Try it** sandbox (`/try`, spec 016) is off until the owner turns it on in
+**Settings → Public demo**. It answers with scripted replies over synthetic documents and
+reads none of the owner's data. Its one tool searches Microsoft Learn
+(`https://learn.microsoft.com/api/mcp`, no account) after the visitor approves.
+
+- **Visitors and limits.** Each visitor is counted by a hash of their address with a salt
+  that changes daily; the address itself is never stored. On Vercel the address comes from
+  `X-Forwarded-For`, which the platform sets. When self-hosting, set
+  `DEMO_TRUST_FORWARDED_FOR=1` only behind a proxy that sets that header itself. Without
+  it, every visitor shares one limit, so the per-visitor limit acts as a second total.
+- **Limits** (environment variables, defaults in brackets): `DEMO_RATE_MESSAGES_PER_HOUR`
+  (20) and `DEMO_RATE_LOOKUPS_PER_HOUR` (5) per visitor; `DEMO_RATE_MESSAGES_PER_DAY` (500)
+  and `DEMO_RATE_LOOKUPS_PER_DAY` (100) in total. Counters live in `demo_rate_counters` and
+  are cleaned up as they're written.
+- **Outbound requests.** The deployment calls `learn.microsoft.com` for approved lookups
+  only, through the same outbound guards as tool sources.
+- **The landing page.** It shows a **Try it** button while the demo is on. Set
+  `NEXT_PUBLIC_REPO_URL=https://github.com/<owner>/<repo>` once the repository is public to
+  show the GitHub links and a **Deploy with Vercel** button; any other value is ignored.
+- **The demo video.** `pnpm demo:record` regenerates `public/demo/demo.webm` and
+  `poster.png` from the repository: it starts the app on the mock model with fresh example
+  data, records the six moments, and fails if the video is outside 30–45 s or over 4 MB.
+  Run it on a free port, for example `E2E_PORT=3197 pnpm demo:record`.
+
 ## Replacing the encryption key
 
 `APP_ENCRYPTION_KEY` encrypts stored tool-source credentials. If it may have leaked, replace

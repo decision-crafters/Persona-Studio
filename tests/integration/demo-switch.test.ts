@@ -8,7 +8,6 @@ import { seedUser } from "./helpers";
 /**
  * 016 T006 (FR-013, research R8, threat row DM8): the owner's switch for the public demo.
  * Off by default, read on every request (no cache), and kept apart from the other switches.
- * Until the threat rows close (PR4), it can't be turned on in Vercel production (FR-017).
  */
 afterEach(() => vi.unstubAllEnvs());
 
@@ -54,17 +53,15 @@ describe("the demo switch", () => {
     expect(r).toMatchObject({ ok: false, error: { code: "invalid_input" } });
   });
 
-  it("can't be turned on in Vercel production until the threat rows close, but can be turned off", async () => {
+  it("can be turned on in Vercel production once the threat rows are closed (FR-017)", async () => {
     const db = await getDb();
     const [{ ownerId }] = await db.select().from(deployment);
     vi.stubEnv("VERCEL_ENV", "production");
-    const r = await setDemoEnabled(db, ownerId!, { enabled: true });
-    expect(r).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await isDemoEnabled(db)).toBe(false);
-    expect(
-      await setDemoEnabled(db, ownerId!, { enabled: false }),
-    ).toMatchObject({
+    expect(await setDemoEnabled(db, ownerId!, { enabled: true })).toEqual({
       ok: true,
+      data: { demo: true },
     });
+    expect(await isDemoEnabled(db)).toBe(true);
+    await setDemoEnabled(db, ownerId!, { enabled: false });
   });
 });

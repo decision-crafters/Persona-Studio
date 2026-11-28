@@ -215,12 +215,12 @@ description: "Task list for 016 Landing demo"
 
 ## Phase 6: Polish & Cross-Cutting Concerns (PR4)
 
-- [ ] T042 Add threat rows DM1–DM8 to the 009 threat model (`specs/009-security-hardening/threat-model.md`), each with its control and test as in research R12. Update the row count in `tests/unit/threat-model-status.test.ts`.
-- [ ] T043 Do a removal check for each DM row: disable the control, see its test fail, restore the file byte for byte (checksum), and log it in `specs/009-security-hardening/reviews/removal-checks.md` (AGENTS.md).
-- [ ] T044 Once DM1–DM8 are closed, remove the production guard from `setDemoEnabled` (T006, T011) and update `tests/integration/demo-switch.test.ts` to match (FR-017, analyze C1).
-- [ ] T045 [P] Document the public demo in `README.md` (what it is, off by default, the limits, the env variables) and in `docs/deploy.md` (`DEMO_TRUST_FORWARDED_FOR`, `NEXT_PUBLIC_REPO_URL`, `pnpm demo:record`), and add `demo:record` to the AGENTS.md command table.
-- [ ] T046 [P] Record quickstart D1–D15 results in `specs/016-landing-demo/quickstart.md`.
-- [ ] T047 Run the full CI set locally with `AI_PROVIDER=mock` (format, typecheck, lint, `design:check`, unit, integration, workflow, build, e2e), plus `pnpm threat-model:status`. Check `spec status`.
+- [x] T042 Add threat rows DM1–DM8 to the 009 threat model (`specs/009-security-hardening/threat-model.md`), each with its control and test as in research R12. Update the row count in `tests/unit/threat-model-status.test.ts`.
+- [x] T043 Do a removal check for each DM row: disable the control, see its test fail, restore the file byte for byte (checksum), and log it in `specs/009-security-hardening/reviews/removal-checks.md` (AGENTS.md).
+- [x] T044 Once DM1–DM8 are closed, remove the production guard from `setDemoEnabled` (T006, T011) and update `tests/integration/demo-switch.test.ts` to match (FR-017, analyze C1).
+- [x] T045 [P] Document the public demo in `README.md` (what it is, off by default, the limits, the env variables) and in `docs/deploy.md` (`DEMO_TRUST_FORWARDED_FOR`, `NEXT_PUBLIC_REPO_URL`, `pnpm demo:record`), and add `demo:record` to the AGENTS.md command table.
+- [x] T046 [P] Record quickstart D1–D15 results in `specs/016-landing-demo/quickstart.md`.
+- [x] T047 Run the full CI set locally with `AI_PROVIDER=mock` (format, typecheck, lint, `design:check`, unit, integration, workflow, build, e2e), plus `pnpm threat-model:status`. Check `spec status`.
 - [ ] T048 After the last PR merges and the owner confirms: record 016 as implemented (`/speckit-roadmap-write`) and run `/speckit-roadmap-debrief`. Turning the demo on in production stays the owner's decision (FR-013, FR-017).
 
 ---
