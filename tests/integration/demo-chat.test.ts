@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/lib/server/db/client";
 import { deployment, demoRateCounters } from "@/lib/server/db/schema";
 import { handleDemoChat } from "@/lib/server/demo/handle-demo-chat";
 import { setDemoEnabled } from "@/lib/server/settings-service";
+import { signApproval } from "@/lib/server/demo/approval-token";
+import { visitorKey } from "@/lib/server/demo/visitor";
+import { startFakeMcpServer } from "../fake-mcp/server";
 import { seedCitedConversation } from "./helpers";
 
 /**
@@ -290,5 +293,177 @@ describe("POST /api/demo/chat", () => {
       "capital of France",
     ])
       expect(all).not.toContain(s);
+  });
+});
+
+// --- PR2: the approved Microsoft Learn lookup (T025; R4, R5; DM2, DM4; D5, D6, D7, D12) ---
+
+describe("the Microsoft Learn lookup", () => {
+  const TOOL_Q = "How do I create a storage account in Azure?";
+  let learn: Awaited<ReturnType<typeof startFakeMcpServer>>;
+  let down: Awaited<ReturnType<typeof startFakeMcpServer>>;
+  let lenv: Record<string, string | undefined>;
+  beforeAll(async () => {
+    learn = await startFakeMcpServer({ learn: {} });
+    down = await startFakeMcpServer({ learn: { error: "Search is down." } });
+    lenv = { ...env, DEMO_LEARN_URL: learn.url };
+  });
+  afterAll(async () => {
+    await Promise.all([learn.close(), down.close()]);
+  });
+  const answer = (token: string, approved: boolean) => ({
+    ...ask(TOOL_Q),
+    approval: { token, approved },
+  });
+  const searches = () =>
+    learn.calls.filter((c) => c.name === "microsoft_docs_search");
+
+  it("asks for approval with a token before any lookup", async () => {
+    const cs = await chunks(
+      await handleDemoChat(req(ask(TOOL_Q), asVisitor(20)), { db, env: lenv }),
+    );
+    expect(textOf(cs)).toMatch(/Microsoft Learn/);
+    expect(cs.find((c) => c.type === "tool-input-available")).toMatchObject({
+      toolName: "learn_search",
+      input: { query: TOOL_Q },
+    });
+    const approval = cs.find((c) => c.type === "tool-approval-request");
+    expect(typeof approval?.approvalId).toBe("string");
+    expect(searches()).toEqual([]);
+  });
+
+  async function tokenFor(n: number) {
+    const cs = await chunks(
+      await handleDemoChat(req(ask(TOOL_Q), asVisitor(n)), { db, env: lenv }),
+    );
+    return String(
+      cs.find((c) => c.type === "tool-approval-request")!.approvalId,
+    );
+  }
+
+  it("runs one search when approved, and answers citing [T1]", async () => {
+    const token = await tokenFor(21);
+    const cs = await chunks(
+      await handleDemoChat(req(answer(token, true), asVisitor(21)), {
+        db,
+        env: lenv,
+      }),
+    );
+    expect(searches()).toEqual([
+      { name: "microsoft_docs_search", arguments: { query: TOOL_Q } },
+    ]);
+    expect(cs.some((c) => c.type === "tool-output-available")).toBe(true);
+    expect(textOf(cs)).toContain("[T1]");
+    expect(cs.find((c) => c.type === "data-citation")?.data).toMatchObject({
+      n: "T1",
+      kind: "tool_result",
+    });
+    expect(learn.calls.some((c) => c.name === "microsoft_docs_fetch")).toBe(
+      false,
+    );
+  });
+
+  it("runs nothing when declined", async () => {
+    learn.calls.length = 0;
+    const token = await tokenFor(22);
+    const cs = await chunks(
+      await handleDemoChat(req(answer(token, false), asVisitor(22)), {
+        db,
+        env: lenv,
+      }),
+    );
+    expect(learn.calls).toEqual([]);
+    expect(cs.some((c) => c.type === "tool-output-denied")).toBe(true);
+    expect(textOf(cs)).toMatch(/didn't look it up/);
+  });
+
+  it("says it couldn't check when the server fails", async () => {
+    const token = await tokenFor(23);
+    const cs = await chunks(
+      await handleDemoChat(req(answer(token, true), asVisitor(23)), {
+        db,
+        env: { ...env, DEMO_LEARN_URL: down.url },
+      }),
+    );
+    expect(cs.some((c) => c.type === "tool-output-error")).toBe(true);
+    expect(textOf(cs)).toMatch(/couldn't check/);
+  });
+
+  it("answering a card charges the lookup limit only, never a message (analyze A1)", async () => {
+    const token = await tokenFor(24);
+    const tight = { ...lenv, DEMO_RATE_MESSAGES_PER_HOUR: "0" };
+    const res = await handleDemoChat(req(answer(token, true), asVisitor(24)), {
+      db,
+      env: tight,
+    });
+    expect(res.status).toBe(200);
+    // Past the lookup limit, nothing runs.
+    learn.calls.length = 0;
+    const limited = await handleDemoChat(
+      req(answer(token, true), asVisitor(24)),
+      {
+        db,
+        env: { ...lenv, DEMO_RATE_LOOKUPS_PER_HOUR: "1" },
+      },
+    );
+    expect(limited.status).toBe(429);
+    expect((await limited.json()).error.code).toBe("demo_limit");
+    expect(learn.calls).toEqual([]);
+  });
+
+  it("refuses a forged, altered or expired token, and runs nothing", async () => {
+    learn.calls.length = 0;
+    const token = await tokenFor(25);
+    const [body, sig] = token.split(".");
+    const altered = `${Buffer.from(
+      JSON.stringify({
+        ...JSON.parse(Buffer.from(body, "base64url").toString()),
+        q: "something else",
+      }),
+    ).toString("base64url")}.${sig}`;
+    const expired = signApproval({
+      query: TOOL_Q,
+      visitor: visitorKey(new Headers(asVisitor(25)), {
+        env,
+        now: new Date(Date.now() - 20 * 60_000),
+      }),
+      now: new Date(Date.now() - 20 * 60_000),
+      env,
+    });
+    for (const t of ["forged.token", altered, expired]) {
+      const res = await handleDemoChat(req(answer(t, true), asVisitor(25)), {
+        db,
+        env: lenv,
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.code).toBe("approval_invalid");
+    }
+    expect(learn.calls).toEqual([]);
+  });
+
+  it("refuses another visitor's token when addresses are known (analyze U2)", async () => {
+    learn.calls.length = 0;
+    const token = await tokenFor(26);
+    const res = await handleDemoChat(req(answer(token, true), asVisitor(27)), {
+      db,
+      env: lenv,
+    });
+    expect(res.status).toBe(400);
+    expect(learn.calls).toEqual([]);
+  });
+
+  it("refuses an approval for a different question than the token's", async () => {
+    const token = await tokenFor(28);
+    const res = await handleDemoChat(
+      req(
+        {
+          ...ask("How do I install Windows Server?"),
+          approval: { token, approved: true },
+        },
+        asVisitor(28),
+      ),
+      { db, env: lenv },
+    );
+    expect(res.status).toBe(400);
   });
 });

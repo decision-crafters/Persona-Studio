@@ -22,6 +22,8 @@ describe("proxy matcher", () => {
       "/favicon.ico",
       "/.well-known/workflow/v1/flow",
       "/.well-known/workflow/v1/step",
+      // 016 R9: the public demo sandbox.
+      "/try",
     ])
       expect(matches(p)).toBe(false);
   });

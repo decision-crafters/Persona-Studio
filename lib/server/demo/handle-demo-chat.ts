@@ -3,7 +3,13 @@ import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import { crossSiteRefusal } from "../request-origin";
-import { demoReply, type DemoReply } from "./demo-model";
+import {
+  MAX_TOKEN_LENGTH,
+  signApproval,
+  verifyApproval,
+} from "./approval-token";
+import { demoReply, type DemoReply, type ToolOutcome } from "./demo-model";
+import { LearnError, searchLearn } from "./learn-tool";
 import { consumeDemoAllowance, demoLimitMessage } from "./limits";
 import { isDemoEnabled } from "./switch";
 import { visitorKey } from "./visitor";
@@ -30,8 +36,21 @@ const message = z
   })
   .strict();
 const body = z
-  .object({ messages: z.array(message).min(1).max(MAX_MESSAGES) })
+  .object({
+    messages: z.array(message).min(1).max(MAX_MESSAGES),
+    /** The visitor's answer to a pending approval card (R4). */
+    approval: z
+      .object({
+        token: z.string().min(1).max(MAX_TOKEN_LENGTH),
+        approved: z.boolean(),
+      })
+      .strict()
+      .optional(),
+  })
   .strict();
+
+const TOOL_CALL_ID = "demo-learn";
+const TOOL_NAME = "learn_search";
 
 function refuse(
   status: number,
@@ -80,6 +99,46 @@ export async function handleDemoChat(
     );
 
   const visitor = visitorKey(request.headers, { env, now });
+
+  // An answer to an approval card is not a new message: it charges the lookup limits
+  // only, and only when approved (analyze A1).
+  const approval = parsed.data.approval;
+  if (approval) {
+    const verified = verifyApproval(approval.token, { visitor, now, env });
+    if (!verified.ok || verified.query !== lookupQuery(last.text))
+      return refuse(
+        400,
+        "approval_invalid",
+        "That approval isn't valid any more. Ask again.",
+      );
+    let outcome: ToolOutcome;
+    if (!approval.approved)
+      outcome = { status: "declined", query: verified.query };
+    else {
+      const lookup = await consumeDemoAllowance(db, visitor, "demo_lookup", {
+        now,
+        env,
+      });
+      if (!lookup.ok)
+        return refuse(429, lookup.reason, demoLimitMessage(lookup), {
+          "retry-after": String(lookup.retryAfter),
+        });
+      try {
+        outcome = {
+          status: "approved",
+          query: verified.query,
+          results: await searchLearn(verified.query, { env }),
+        };
+      } catch (e) {
+        if (!(e instanceof LearnError)) throw e;
+        outcome = { status: "error", query: verified.query };
+      }
+    }
+    return streamReply(demoReply({ question: last.text, tool: outcome }), {
+      outcome,
+    });
+  }
+
   const allowance = await consumeDemoAllowance(db, visitor, "demo_message", {
     now,
     env,
@@ -90,18 +149,76 @@ export async function handleDemoChat(
     });
 
   // Earlier messages are only context; the scripted model answers the last question.
-  return streamReply(demoReply({ question: last.text }));
+  const reply = demoReply({ question: last.text });
+  return streamReply(reply, {
+    approvalToken: reply.toolCall
+      ? signApproval({ query: reply.toolCall.query, visitor, now, env })
+      : undefined,
+  });
 }
 
-/** Writes a reply as the studio's UI message parts (text, then one part per citation). */
-export function streamReply(reply: DemoReply): Response {
+/** The query a lookup runs, from the question (the same cap as the demo model). */
+function lookupQuery(question: string) {
+  return question.trim().slice(0, 200);
+}
+
+/**
+ * Writes a reply as the studio's UI message parts: the lookup's outcome (when answering a
+ * card), the text, the approval request (when the reply asks to look something up), and
+ * one part per citation.
+ */
+export function streamReply(
+  reply: DemoReply,
+  {
+    approvalToken,
+    outcome,
+  }: { approvalToken?: string; outcome?: ToolOutcome } = {},
+): Response {
   const stream = createUIMessageStream({
     execute: ({ writer }) => {
       const id = `demo-${randomUUID()}`;
       writer.write({ type: "start", messageId: id });
+      if (outcome) {
+        writer.write({
+          type: "tool-input-available",
+          toolCallId: TOOL_CALL_ID,
+          toolName: TOOL_NAME,
+          input: { query: outcome.query },
+        });
+        if (outcome.status === "declined")
+          writer.write({
+            type: "tool-output-denied",
+            toolCallId: TOOL_CALL_ID,
+          });
+        else if (outcome.status === "error")
+          writer.write({
+            type: "tool-output-error",
+            toolCallId: TOOL_CALL_ID,
+            errorText: "Microsoft Learn couldn't be reached.",
+          });
+        else
+          writer.write({
+            type: "tool-output-available",
+            toolCallId: TOOL_CALL_ID,
+            output: { results: outcome.results },
+          });
+      }
       writer.write({ type: "text-start", id: `${id}-text` });
       writer.write({ type: "text-delta", id: `${id}-text`, delta: reply.text });
       writer.write({ type: "text-end", id: `${id}-text` });
+      if (reply.toolCall && approvalToken) {
+        writer.write({
+          type: "tool-input-available",
+          toolCallId: TOOL_CALL_ID,
+          toolName: TOOL_NAME,
+          input: { query: reply.toolCall.query },
+        });
+        writer.write({
+          type: "tool-approval-request",
+          approvalId: approvalToken,
+          toolCallId: TOOL_CALL_ID,
+        });
+      }
       for (const c of reply.citations)
         writer.write({
           type: "data-citation",

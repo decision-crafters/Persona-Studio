@@ -57,7 +57,71 @@ export type FakeMcpOptions = {
   drive?: FakeDriveOptions;
   /** 007: add research tools (web_search, deep_research, agent_start/status, scrape). */
   research?: FakeResearchOptions;
+  /** 016: serve Microsoft Learn's search and fetch tools instead of the notes tools. */
+  learn?: FakeLearnOptions;
 };
+
+/**
+ * 016 (research R5): Microsoft Learn's MCP server, in the shape it answered with on
+ * 2026-11-28: `{ results: [{ title, content, contentUrl }] }`, as text and as structured
+ * content. `microsoft_docs_fetch` is served too, so tests can show it's never called.
+ */
+export type FakeLearnOptions = {
+  results?: { title: string; content: string; contentUrl: string }[];
+  /** Answer search with this tool error (`isError: true`). */
+  error?: string;
+};
+
+const DEFAULT_LEARN_RESULTS = [
+  {
+    title: "Create a storage account (example result)",
+    content:
+      "# Create a storage account\nUse the Azure portal, Azure CLI or PowerShell to create a storage account. Choose a name, a region and a redundancy option, then select Review + create. ![Screenshot](https://learn.microsoft.com/media/example.png)",
+    contentUrl:
+      "https://learn.microsoft.com/azure/storage/common/storage-account-create",
+  },
+  {
+    title: "Storage account overview (example result)",
+    content: "A storage account holds your Azure Storage data objects.",
+    contentUrl:
+      "https://learn.microsoft.com/azure/storage/common/storage-account-overview",
+  },
+];
+
+function learnToolList() {
+  const q = (name: string) => ({
+    type: "object",
+    properties: { [name]: { type: "string" } },
+    required: [name],
+  });
+  return [
+    {
+      name: "microsoft_docs_search",
+      description: "Search official Microsoft documentation.",
+      inputSchema: q("query"),
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: "microsoft_docs_fetch",
+      description: "Fetch a Microsoft documentation page as Markdown.",
+      inputSchema: q("url"),
+      annotations: { readOnlyHint: true },
+    },
+  ];
+}
+
+function learnCall(l: FakeLearnOptions, name: string) {
+  if (name === "microsoft_docs_fetch")
+    return { content: [{ type: "text", text: "# A fetched page" }] };
+  if (name !== "microsoft_docs_search") return undefined;
+  if (l.error)
+    return { content: [{ type: "text", text: l.error }], isError: true };
+  const body = { results: l.results ?? DEFAULT_LEARN_RESULTS };
+  return {
+    content: [{ type: "text", text: JSON.stringify(body) }],
+    structuredContent: body,
+  };
+}
 
 /**
  * 007 T020: research tools over fixture pages. `web_search` is annotated read-only unless
@@ -281,6 +345,7 @@ function researchCall(
 
 function toolList(options: FakeMcpOptions) {
   if (options.drive) return driveToolList();
+  if (options.learn) return learnToolList();
   return [
     ...(options.research ? researchToolList(options.research) : []),
     {
@@ -369,6 +434,10 @@ export function createFakeMcp(options: FakeMcpOptions = {}): FakeMcp {
         }
         if (options.research) {
           const out = researchCall(options.research, name, args);
+          if (out !== undefined) return out;
+        }
+        if (options.learn) {
+          const out = learnCall(options.learn, name);
           if (out !== undefined) return out;
         }
         if (name === "lookup_note") {
@@ -878,6 +947,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         : {}),
       // 006: FAKE_MCP_DRIVE=1 serves a fake Google Drive with synthetic files.
       ...(process.env.FAKE_MCP_DRIVE === "1" ? { drive: {} } : {}),
+      // 016: FAKE_MCP_LEARN=1 stands in for Microsoft Learn's MCP server (the demo tool).
+      ...(process.env.FAKE_MCP_LEARN === "1" ? { learn: {} } : {}),
       // 007: FAKE_MCP_RESEARCH=1 adds research tools over the synthetic fixture pages.
       ...(process.env.FAKE_MCP_RESEARCH === "1"
         ? {

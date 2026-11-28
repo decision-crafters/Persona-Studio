@@ -16,6 +16,9 @@ process.env.E2E_FAKE_DRIVE_PORT = String(fakeDrivePort);
 // 007: a fake search server with research tools (its own port, so tool specs are unchanged).
 const fakeResearchPort = Number(process.env.E2E_FAKE_RESEARCH_PORT ?? 4114);
 process.env.E2E_FAKE_RESEARCH_PORT = String(fakeResearchPort);
+// 016: Microsoft Learn's MCP server for the demo sandbox (its own port; no auth, as the real one).
+const fakeLearnPort = Number(process.env.E2E_FAKE_LEARN_PORT ?? 4115);
+process.env.E2E_FAKE_LEARN_PORT = String(fakeLearnPort);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -87,6 +90,13 @@ export default defineConfig({
       },
     },
     {
+      command: `pnpm mcp:fake ${fakeLearnPort}`,
+      port: fakeLearnPort,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      env: { FAKE_MCP_LEARN: "1" },
+    },
+    {
       command: `rm -rf .pglite-e2e .blob-e2e && pnpm build && pnpm start -p ${port}`,
       port,
       timeout: 240_000,
@@ -117,6 +127,11 @@ export default defineConfig({
         RATE_LIMIT_CHAT_PER_10_MIN: "300",
         // 017: the benchmark spec runs a few benchmarks as the shared owner (retries too).
         RATE_LIMIT_BENCHMARK_RUNS_PER_HOUR: "50",
+        // 016: the demo sandbox's tool points at the fake Microsoft Learn server, and
+        // every e2e visitor shares one key (no forwarded address), so allow a few more.
+        DEMO_LEARN_URL: `http://127.0.0.1:${fakeLearnPort}/mcp`,
+        DEMO_RATE_MESSAGES_PER_HOUR: "200",
+        DEMO_RATE_LOOKUPS_PER_HOUR: "50",
         // e2e-only key (32 zero-ish bytes); CI sets its own test key.
         APP_ENCRYPTION_KEY:
           process.env.APP_ENCRYPTION_KEY ??
