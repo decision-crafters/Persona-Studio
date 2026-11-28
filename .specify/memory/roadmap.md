@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.33.0 → 1.34.0
+Bump rationale: MINOR. A new spec entry (018, one-click deploy, specced), carrying R12's
+001 T115 and SC-011.
+
+Specs affected: 018 (new); R12 (T115, SC-011 carried by 018)
+Open questions added/resolved: none
+
+Previous revisions: 1.33.0 (2026-11-28). Before that:
 Version change: 1.32.17 → 1.33.0
 Bump rationale: MINOR. A decision change: Q10's mechanics are revised (owner, 2026-11-28).
 The public repository is a new repository built from the rewritten history; the original
@@ -2729,6 +2737,27 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+### 018 — One-click deploy [status: specced]
+
+- **Description:** the Deploy with Vercel button creates the database and file store and
+  asks for the few values only the deployer has, so a new self-hoster goes from the
+  public repository to a first cited answer in one flow (R12: 001 T115 and SC-011).
+- **Outcome:** a visitor clicks Deploy, Vercel creates a Neon database and a private Blob
+  store, asks for the model key, two app secrets and the owner's email, and the deployed
+  studio gives a first cited answer within 15 minutes, measured once and recorded.
+- **Scope (in):** the button URL (`stores`, `env`, `envDescription`, `envLink`) from one
+  helper shared with the landing page; the README and deploy-guide sections (what's
+  created, the four values, the commands for the secrets, the Pro plan); the timed deploy
+  record (SC-011).
+- **Scope (out):** making the repository public (R12 gate 3); Hobby plan support (Q1,
+  2026-11-28); the Vercel templates gallery; changing how secrets are generated.
+- **Depends on:** 001.
+- **Governed by:** C-02, C-13; constitution II (minimum secrets) and V.
+- **Spec dir:** specs/018-one-click-deploy/
+- **Notes:** Specced and planned 2026-11-28 from the owner's question about the Deploy
+  button (no separate Neon account). Q1 (Hobby): state that Pro is required. PR1
+  (button, tests, docs) before going public; PR2 (timed deploy, record) after.
+
 ### 017 — Model benchmarks [status: verified]
 
 - **Description:** an on-demand benchmark of models on Persona Studio's own tasks, as a
@@ -2988,4 +3017,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.33.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.34.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28

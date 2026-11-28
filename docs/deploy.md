@@ -9,6 +9,52 @@
 - `vercel.json` sets `"framework": "nextjs"`, so a project created with `vercel project add` or the CLI builds as Next.js (a project left on the "Other" preset serves 404s).
 - Secrets to add: `OLLAMA_API_KEY` (or the alias `OLLAMA_CLOUD_API_KEY`), `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`. On Vercel the AI Gateway (embeddings) authenticates with `VERCEL_OIDC_TOKEN`; elsewhere set `AI_GATEWAY_API_KEY` or `EMBEDDING_MODEL=none`.
 
+## Deploy with the button
+
+The README's **Deploy with Vercel** button (spec 018) sets up a new studio in one flow. It
+works once the repository is public.
+
+**Requires a Vercel Pro plan.** The knowledge-ingestion queue consumer runs for up to 800
+seconds (`app/api/queues/knowledge-ingest/route.ts`), beyond the Hobby plan's limit. On
+Hobby, scheduled runs can also start up to about 15 minutes late (see Scheduled runs).
+
+**What it creates** inside your Vercel account:
+
+- a **Neon Postgres** database (Vercel Marketplace), which adds `DATABASE_URL` and
+  `DATABASE_URL_UNPOOLED`. You don't need a separate Neon account. The first build applies
+  the database schema;
+- a **private Blob store** for uploaded knowledge files.
+
+**What it asks for** (the four values only you have; none is prefilled):
+
+| Variable             | What it is                                                                                      | How to get it                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `OLLAMA_API_KEY`     | Your model provider key (Ollama Cloud, the default)                                             | Create one in your Ollama account at [ollama.com/settings/keys](https://ollama.com/settings/keys) |
+| `BETTER_AUTH_SECRET` | Signs owner sessions                                                                            | `openssl rand -base64 32`                                                                         |
+| `APP_ENCRYPTION_KEY` | Encrypts stored tool-source credentials (32 bytes, base64)                                      | `openssl rand -base64 32`                                                                         |
+| `OWNER_EMAIL`        | The only address allowed to finish first-run setup, so nobody else can claim a public URL first | Your email                                                                                        |
+
+Keep the two secrets somewhere safe. Changing `APP_ENCRYPTION_KEY` later needs
+`pnpm secrets:rotate` (see Replacing the encryption key).
+
+**After the first deploy:**
+
+1. Open the deployment and complete first-run setup with the owner email.
+2. Create a persona, upload a document in its Knowledge tab, and ask about it. The answer
+   cites the document.
+
+**If an upload says "File uploads aren't set up: BLOB_WEBHOOK_PUBLIC_KEY is missing":** the
+Blob store didn't connect its webhook key. Open the project's **Storage** tab, open the Blob store, and connect it to the project
+again (all environments), then redeploy. This adds `BLOB_STORE_ID` and
+`BLOB_WEBHOOK_PUBLIC_KEY`.
+
+Everything else (other model providers, embeddings, scheduled runs, tool sign-in apps, the
+public demo) is optional and described below.
+
+**Importing without the button:** import the repository from the Vercel dashboard, add Neon
+from the Marketplace, create a private Blob store from the Storage tab, and set the four
+variables above yourself.
+
 ## Knowledge ingestion
 
 Ingestion runs **inline** by default: `registerUploadedSource`/`addUrlSource` schedule `ingestSource()` with Next `after()` inside the action's request. Inline mode caps PDFs at `INLINE_MAX_PAGES`.
