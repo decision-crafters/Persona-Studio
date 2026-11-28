@@ -2402,3 +2402,13 @@
   margin: 0 auto;
   padding: 40px 24px;
 }
+
+/* 016: the demo sandbox's highlighted passage (same look as the studio's source panel). */
+.demo-passage mark {
+  display: block;
+  padding: 14px;
+  color: var(--foreground);
+  background: var(--fill-olive);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--rounded-sm);
+}

@@ -96,7 +96,7 @@ description: "Task list for 016 Landing demo"
 - [x] T018 [US2] Implement `lib/server/demo/search.ts`: build passages at module load and score them by term overlap (BM25-style, stop words removed), returning the top 3 above the threshold. T013 passes.
 - [x] T019 [US2] Implement `lib/server/demo/demo-model.ts`: a deterministic `LanguageModelV4` with `doGenerate` and `doStream`. It doesn't import `ai/test` or the test mock. T014 passes.
 - [x] T020 [US2] Implement `lib/server/demo/handle-demo-chat.ts` (the request pipeline, in the contract's order, using `crossSiteRefusal`, the switch, zod `strict`, the visitor key and the message limits) and the thin route `app/api/demo/chat/route.ts`. Stream with `streamText` and `createUIMessageStreamResponse`, with the studio's part types. No tool yet. T015 and T016 (tool-free parts) pass.
-- [ ] T021 [US2] (Done in PR2, after T030.) Add the Settings "Public demo" switch in `components/settings/demo-switch.tsx` and mount it in `components/settings-panel.tsx`. Use the label and help text in contracts/try-page.md, and call `setDemoEnabled`.
+- [x] T021 [US2] (Done in PR2, after T030.) Add the Settings "Public demo" switch in `components/settings/demo-switch.tsx` and mount it in `components/settings-panel.tsx`. Use the label and help text in contracts/try-page.md, and call `setDemoEnabled`.
 - [x] T022 [US2] Add `/api/demo/chat` to the public list in `tests/integration/route-sweep.test.ts`, with the reason "public demo sandbox; refused when the switch is off; no owner data".
 
 **Checkpoint (PR1)**: `/api/demo/chat` answers covered and uncovered questions with citations when the switch is on, and refuses everything when it's off. The switch is off by default. Unit, integration and route-sweep tests pass.
@@ -113,16 +113,16 @@ description: "Task list for 016 Landing demo"
 
 #### Tests
 
-- [ ] T023 [P] [US2] Write `tests/unit/demo-approval-token.test.ts`: sign and verify `{ tool, argsHash, visitorKey, exp }`, with the key from HKDF(`APP_ENCRYPTION_KEY`, `persona-studio/demo-approval/v1`). Reject: an expired token (10 minutes), a changed query, another visitor's key, a bad signature, a token over 2,000 characters, and a different tool name (R4, DM4).
-- [ ] T024 [P] [US2] Write `tests/unit/demo-learn-tool.test.ts`: the tool connects only to `learn.microsoft.com` through `guardedToolFetch`, and any other host is refused before connecting. Only `microsoft_docs_search` is offered, as `learn_search`, with `query` at most 200 characters. The 10 s timeout gives an error result and there's no retry. The result is cut to the top 3 items of at most 1,000 characters each. The test URL override is refused on Vercel production (R5, DM2).
-- [ ] T025 [US2] Extend `tests/integration/demo-chat.test.ts` with approvals, against the fake MCP server through the override:
+- [x] T023 [P] [US2] Write `tests/unit/demo-approval-token.test.ts`: sign and verify `{ tool, argsHash, visitorKey, exp }`, with the key from HKDF(`APP_ENCRYPTION_KEY`, `persona-studio/demo-approval/v1`). Reject: an expired token (10 minutes), a changed query, another visitor's key, a bad signature, a token over 2,000 characters, and a different tool name (R4, DM4).
+- [x] T024 [P] [US2] Write `tests/integration/demo-learn-tool.test.ts` (integration: the MCP client is server-only): the tool connects only to `learn.microsoft.com` through `guardedToolFetch`, and any other host is refused before connecting. Only `microsoft_docs_search` is offered, as `learn_search`, with `query` at most 200 characters. The 10 s timeout gives an error result and there's no retry. The result is cut to the top 3 items of at most 1,000 characters each. The test URL override is refused on Vercel production (R5, DM2).
+- [x] T025 [US2] Extend `tests/integration/demo-chat.test.ts` with approvals, against the fake MCP server through the override:
   - the tool question returns `tool-learn_search` with `state: "approval-requested"`, the query and a token;
   - answering a card charges no message limit (analyze A1); an approved token charges the lookup limits, runs one call, and streams `output-available` and text citing `[T1]` with a `data-citation` (`kind: "tool_result"`);
   - a declined one streams `output-denied`, and the fake server receives no call (D6);
   - a stopped server streams `output-error` and the "couldn't check" text (D7);
   - a forged or altered token gets `400 approval_invalid` and nothing runs; so does another visitor's token when IPs are known (`VERCEL=1` or `DEMO_TRUST_FORWARDED_FOR=1`) (D12, analyze U2);
   - past the lookup limits, `429` with nothing run.
-- [ ] T026 [US2] Write `tests/e2e/try-sandbox.spec.ts` at desktop and 360 px:
+- [x] T026 [US2] Write `tests/e2e/try-sandbox.spec.ts` at desktop and 360 px:
   - **Off:** `/try` shows "The demo isn't available right now" and a link home, with no chat, and the landing page has no Try it button (D1).
   - **On (turn on in Settings):**
     - the Demo label, the "Nothing you type is kept" line and 3–4 starters;
@@ -136,13 +136,22 @@ description: "Task list for 016 Landing demo"
 
 #### Implementation
 
-- [ ] T027 [P] [US2] Implement `lib/server/demo/approval-token.ts`. T023 passes.
-- [ ] T028 [P] [US2] Implement `lib/server/demo/learn-tool.ts`, with the endpoint `https://learn.microsoft.com/api/mcp` rechecked against the server's public repository when building, the one-host demo allow-list and the test-only URL override (refused on Vercel production). T024 passes.
-- [ ] T029 [US2] Wire the tool into `handle-demo-chat.ts`: the approval request with the token; on `approval`, verify, charge the lookup limits, then call. Treat the tool output as untrusted data (DM6). T025 passes.
-- [ ] T030 [US2] Build `app/try/page.tsx` (a server page that reads `isDemoEnabled` and renders the off page or the sandbox) and `components/demo/` (a header with persona, Demo label and back link; starters; transcript reusing `components/chat/message-item.tsx` and `components/chat/tool-call-card.tsx`; a citation panel that reads the passage from the part with no `getCitation`; a composer with an 8,000-character limit and a count near the limit; limit and busy messages with `role="status"`). The conversation is held in memory only, never in storage (R3).
-- [ ] T031 [US2] Add `try` to the excluded paths in `proxy.ts`, and add `/try` to the public list in `tests/integration/route-sweep.test.ts` with its reason. T026 passes.
+- [x] T027 [P] [US2] Implement `lib/server/demo/approval-token.ts`. T023 passes.
+- [x] T028 [P] [US2] Implement `lib/server/demo/learn-tool.ts`, with the endpoint `https://learn.microsoft.com/api/mcp` rechecked against the server's public repository when building, the one-host demo allow-list and the test-only URL override (refused on Vercel production). T024 passes.
+- [x] T029 [US2] Wire the tool into `handle-demo-chat.ts`: the approval request with the token; on `approval`, verify, charge the lookup limits, then call. Treat the tool output as untrusted data (DM6). T025 passes.
+- [x] T030 [US2] Build `app/try/page.tsx` (a server page that reads `isDemoEnabled` and renders the off page or the sandbox) and `components/demo/` (a header with persona, Demo label and back link; starters; transcript reusing `components/chat/message-item.tsx` and `components/chat/tool-call-card.tsx`; a citation panel that reads the passage from the part with no `getCitation`; a composer with an 8,000-character limit and a count near the limit; limit and busy messages with `role="status"`). The conversation is held in memory only, never in storage (R3).
+- [x] T031 [US2] Add `try` to the excluded paths in `proxy.ts`, and add `/try` to the public list in `tests/integration/route-sweep.test.ts` with its reason. T026 passes.
 
 **Checkpoint (PR2)**: the sandbox works end to end, off by default. The quickstart's D1–D13 are covered by tests.
+
+**PR2 notes (2026-11-28):**
+
+- **Microsoft Learn, checked live:** the endpoint answers `microsoft_docs_search` with `{ results: [{ title, content (Markdown), contentUrl }] }`, as text and as structured content. It returned 10 results, one over 20 KB. The tool keeps the top 3 whose URL is https on learn.microsoft.com, strips Markdown, and cuts each to 1,000 characters. One live search through `guardedToolFetch` worked. The fake MCP server now serves the same shape (`learn` option, `FAKE_MCP_LEARN=1`, e2e port 4115).
+- **Token:** it carries the query itself, signed, rather than only a hash, because the server needs the query back to run it. The visitor key appears only as a hash. The answer's question must match the token's query.
+- **Learn tool test:** in `tests/integration/` rather than `tests/unit/`, because the MCP client imports `server-only`.
+- **`/try` UI:** a small sandbox component (`components/demo/try-sandbox.tsx`) instead of the studio's `MessageItem`, which imports owner-only actions (save to Artifacts, Drive). It reuses the sanitising `ReplyMarkdown` and the citation-chip styles. Citations open in a dialog at every width.
+- **Proxy:** `try` is excluded like `setup` and `sign-in`, and the matcher unit test covers `/try`.
+- **SC-001 timing:** measured from opening `/try` for now; PR3 adds the landing page's Try it entry and extends it (T041).
 
 ---
 

@@ -1,4 +1,5 @@
 "use client";
+import { DemoSwitch } from "./settings/demo-switch";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -303,6 +304,14 @@ export function SettingsPanel() {
           <span id={`${id}-rooms-switch`}>Rooms</span>
         </span>
       </section>
+
+      {/* 016: Settings → Public demo (off by default). */}
+      {settings && (
+        <DemoSwitch
+          enabled={settings.features.demo === true}
+          disabled={busy !== null}
+        />
+      )}
 
       <section className="editor-surface" aria-labelledby={`${id}-account`}>
         <h3 id={`${id}-account`}>Account</h3>
