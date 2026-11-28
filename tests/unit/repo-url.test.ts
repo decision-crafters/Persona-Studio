@@ -39,12 +39,70 @@ describe("publicRepoUrl", () => {
   });
 });
 
+/**
+ * 018 T002 (FR-001–FR-003, FR-007; contracts/deploy-button.md): the one-click deploy. The
+ * button creates a Neon database and a private Blob store, asks for the four values only the
+ * deployer has, and carries no value for any of them.
+ */
 describe("deployUrl", () => {
-  it("links to Vercel's clone flow for the repository", () => {
-    expect(deployUrl("https://github.com/example/persona-studio")).toBe(
-      "https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fexample%2Fpersona-studio",
+  const url = deployUrl("https://github.com/example/persona-studio")!;
+  const params = () => [...new URL(url).searchParams.entries()];
+  const param = (k: string) => new URL(url).searchParams.get(k);
+
+  it("opens Vercel's clone flow", () => {
+    expect(url.startsWith("https://vercel.com/new/clone?")).toBe(true);
+  });
+
+  it("has exactly the contract's parameters, in order", () => {
+    expect(params().map(([k]) => k)).toEqual([
+      "repository-url",
+      "project-name",
+      "repository-name",
+      "stores",
+      "env",
+      "envDescription",
+      "envLink",
+    ]);
+    expect(param("repository-url")).toBe(
+      "https://github.com/example/persona-studio",
+    );
+    expect(param("project-name")).toBe("persona-studio");
+    expect(param("repository-name")).toBe("persona-studio");
+  });
+
+  it("creates a Neon database and a private Blob store", () => {
+    expect(JSON.parse(param("stores")!)).toEqual([
+      {
+        type: "integration",
+        integrationSlug: "neon",
+        productSlug: "neon",
+        protocol: "storage",
+      },
+      { type: "blob", access: "private" },
+    ]);
+  });
+
+  it("asks for the four values, with a description and a link to the guide", () => {
+    expect(param("env")).toBe(
+      "OLLAMA_API_KEY,BETTER_AUTH_SECRET,APP_ENCRYPTION_KEY,OWNER_EMAIL",
+    );
+    expect(param("envDescription")).toBe(
+      "Your Ollama Cloud API key, two random app secrets (one command each) and the owner's email. Every other setting is optional.",
+    );
+    expect(param("envLink")).toBe(
+      "https://github.com/example/persona-studio/blob/main/docs/deploy.md#deploy-with-the-button",
     );
   });
+
+  it("has no character that would end a Markdown link early", () => {
+    expect(url).not.toMatch(/[()'!\s]/);
+  });
+
+  it("prefills nothing (FR-007)", () => {
+    expect(param("envDefaults")).toBeNull();
+    expect(url).not.toMatch(/=sk-|Bearer|password|secret=/i);
+  });
+
   it("is null without a valid repository address", () => {
     expect(deployUrl(undefined)).toBeNull();
     expect(deployUrl("https://example.com/repo")).toBeNull();

@@ -253,15 +253,27 @@ For production on Vercel (Neon Postgres, private Blob store, queues), follow
 
 ### Deploy with Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio&project-name=persona-studio&repository-name=persona-studio&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=OLLAMA_API_KEY%2CBETTER_AUTH_SECRET%2CAPP_ENCRYPTION_KEY%2COWNER_EMAIL&envDescription=Your%20Ollama%20Cloud%20API%20key%2C%20two%20random%20app%20secrets%20%28one%20command%20each%29%20and%20the%20owner%27s%20email.%20Every%20other%20setting%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio%2Fblob%2Fmain%2Fdocs%2Fdeploy.md%23deploy-with-the-button)
 
-> This button works once the repository is public. Until then, import the repo from your
+One click clones the repository into your Git account and, inside Vercel:
+
+- creates a **Neon Postgres** database and a **private Blob store** for the project. You
+  don't need a separate Neon account;
+- asks for four values: your **Ollama Cloud API key**, two random app secrets
+  (`BETTER_AUTH_SECRET` and `APP_ENCRYPTION_KEY`, one `openssl` command each) and the
+  **owner's email**, the only address allowed to finish first-run setup.
+
+Requires a Vercel **Pro plan**. See [Deploy with the button](docs/deploy.md#deploy-with-the-button)
+for the commands, what each value protects, and what to do after the first deploy.
+
+> The button works once the repository is public. Until then, import the repo from your
 > Vercel dashboard.
 
-Create the Blob store from the project's **Storage** tab (Create Database → Blob →
-Private) so it connects `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`. A store made with
-`vercel blob create-store` may connect only a read-write token, and uploads then stop with
-a setup message until the webhook key is present.
+**Importing without the button:** add Neon from the Marketplace, and create the Blob store
+from the project's **Storage** tab (Create Database → Blob → Private) so it connects
+`BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`. A store made with
+`vercel blob create-store` may connect only a read-write token, and uploads then stop with a
+setup message until the webhook key is present.
 
 ## Environment variables
 
