@@ -106,6 +106,12 @@ export type PersonaMessageMetadata = {
   /** 002: the room round a message belongs to, and a reply's turn in it. */
   roomRoundId?: string;
   roomTurn?: "open" | "reply" | "close";
+  /**
+   * #18: set only on an ungrounded reply to a question, with no passages, tool results or
+   * proposals. True when it says the persona's sources don't cover it; false when it
+   * answered anyway, which the page marks as not from the persona's sources.
+   */
+  refusal?: boolean;
 };
 
 /** Descriptor attached to approval requests (AI SDK `approvalDescriptor`). */
@@ -245,4 +251,5 @@ export const metadataSchema = z.object({
   /** 002: the room round a message belongs to, and a reply's turn in it. */
   roomRoundId: z.string().optional(),
   roomTurn: z.enum(["open", "reply", "close"]).optional(),
+  refusal: z.boolean().optional(),
 });
