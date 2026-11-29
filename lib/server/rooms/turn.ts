@@ -6,7 +6,7 @@ import {
   metadataSchema,
   type PersonaUIMessage,
 } from "@/lib/chat/types";
-import { listMessages } from "../repos/conversations";
+import { listMessages, upsertMessage } from "../repos/conversations";
 import { getPersona, listPersonas } from "../repos/personas";
 import {
   claimSlot,
@@ -102,12 +102,12 @@ export async function runRoomTurn(
   const slots = slotMessages(round, rows);
   const own = slots[k];
 
-  // The model and the reply allowance, before the slot is claimed or anything written.
+  // The model and the reply allowance, before the slot is claimed or the model called.
   const resolved = await resolveTurnModel(deps, persona);
-  if (!resolved.ok) return resolved;
 
   let resumingMessage: PersonaUIMessage | undefined;
   if (input.approvals) {
+    if (!resolved.ok) return resolved;
     if (!own)
       return turnError(409, "conflict", "Nothing is waiting for approval");
     const limited = await chargeReply(db, ownerId, "chat_reply");
@@ -152,11 +152,28 @@ export async function runRoomTurn(
       })
     )
       return turnError(409, "not_your_turn", "Wait for the earlier speakers");
-    const limited = await chargeReply(db, ownerId, "chat_reply");
-    if (limited) return limited;
+    const refused = !resolved.ok
+      ? resolved
+      : await chargeReply(db, ownerId, "chat_reply");
+    if (refused) {
+      // Nothing retries a refused turn, so in an owner's round it ends the slot as
+      // failed; otherwise the round could never complete and the room stays locked
+      // until Stop (#15). A run handles its own refusals.
+      if (!opts.runTurn)
+        await endRefusedSlot(deps, {
+          roundId: round.id,
+          roomId: room.id,
+          conversationId: conversation.id,
+          slot: k,
+          personaId: persona.id,
+          turn: input.turn,
+        });
+      return refused;
+    }
     if (!(await claimSlot(db, ownerId, round.id, String(k))))
       return turnError(409, "turn_already_taken", "This turn has started");
   }
+  if (!resolved.ok) return resolved;
 
   // The member's view of the room, built from stored messages only.
   const members =
@@ -216,4 +233,42 @@ export async function runRoomTurn(
     completeRoundIfDone(db, ownerId, room.id, round.id),
   );
   return { ...result, done };
+}
+
+/**
+ * Claims a slot whose turn was refused before it started (the reply limit, or no model)
+ * and saves an empty failed reply for it, then completes the round if that was the last
+ * turn. The reply has no text, so no member reads the refusal as the speaker's words;
+ * the page shows the reason from the refused request, and "Response failed." on reload.
+ */
+async function endRefusedSlot(
+  deps: ChatDeps,
+  input: {
+    roundId: string;
+    roomId: string;
+    conversationId: string;
+    slot: number;
+    personaId: string;
+    turn: "open" | "reply" | "close";
+  },
+) {
+  const { db, ownerId } = deps;
+  if (!(await claimSlot(db, ownerId, input.roundId, String(input.slot))))
+    return;
+  await upsertMessage(db, ownerId, input.conversationId, {
+    id: generateId(),
+    role: "assistant",
+    parts: [{ type: "text", text: "" }],
+    metadata: {
+      grounded: false,
+      invalidMarkers: [],
+      model: "",
+      status: "failed",
+      createdAt: new Date().toISOString(),
+      roomRoundId: input.roundId,
+      roomTurn: input.turn,
+    },
+    authorPersonaId: input.personaId,
+  });
+  await completeRoundIfDone(db, ownerId, input.roomId, input.roundId);
 }
