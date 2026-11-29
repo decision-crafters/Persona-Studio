@@ -3,7 +3,7 @@
 - **Slug**: room-round-stays-running
 - **Fixed**: 2026-11-29
 - **Assessment**: ./assessment.md
-- **Status**: partial. The server half (PR A) is applied. The client half (PR B: the page follows the server's lock) is a separate PR, as the owner chose on 2026-11-29.
+- **Status**: applied. The server half shipped in PR A (#21, merged 2026-11-29); the client half is PR B (below).
 
 ## Summary
 
@@ -78,3 +78,39 @@ if (refused) {
 - Rounds already stuck on a deployment are freed by Stop. This fix doesn't heal them.
 - `/api/chat` has the same `maxDuration` cut-off risk for direct chat (nothing saved if killed at 60 s). It's out of scope here; consider the same `timeoutMs` there.
 - Optional: a distinct `timed_out` status, if the owner wants to tell a timeout from a Stop.
+
+## PR B: the page follows the server's lock
+
+Before, once every turn had ended on the page, the page cleared its own lock and refreshed. It followed the server's round only when the round's id changed. So while the server still held the round, Send looked enabled (and got 409 `round_running`), Stop was hidden, Draft outcome was refused (#16), and a reload made the page try the turns again.
+
+### Changes
+
+| File                                 | Change   | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lib/chat/room-round-lock.ts`        | added    | `finishingStep()`: `release` only when page data that arrived after the turns ended shows a different server round (none, or another); otherwise `wait`, and `stuck` after `FINISH_STUCK_MS` (90 s), which still doesn't unlock                                                                                                                                                                                                                                                                                                                                                                        |
+| `components/rooms/room-view.tsx`     | modified | when every slot has ended, the room enters "finishing":<br>• `round` stays set, so Send, Discuss, Draft outcome, the @-buttons and Start a run stay disabled, and Stop stays visible;<br>• the page refreshes, then again every 2 s;<br>• a new `room` prop object marks fresh data;<br>• on release, it follows the server's round, so a round started in another tab is picked up;<br>• the status reads "Finishing the round…" (visible), then "This round hasn't closed yet. Stop it to carry on.";<br>• a `round_running` refusal on Send also refreshes, so the page picks up the server's round |
+| `tests/unit/room-round-lock.test.ts` | added    | 5 cases: waits for fresh data; releases when closed or moved on; waits while held; stuck after the limit; stale data never unlocks                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+The state is derived while rendering (the pattern the page already uses to follow the server), and the effect only runs the timer and the refresh (lint `react-hooks/set-state-in-effect`). The poll count stands in for time, so rendering never reads the clock.
+
+### Local verification
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check`: pass.
+- `pnpm test:unit`: 100 files, 677 tests pass.
+- `E2E_PORT=3210 pnpm exec playwright test tests/e2e/rooms.spec.ts tests/e2e/room-runs.spec.ts --project desktop`: 5 pass. That covers the ten-round room journey: every round's release now goes through "finishing", plus Discuss, in turn, the facilitator, outcomes, keyboard-only approvals and room runs.
+- Not covered by an automated test: the page itself while the server keeps holding the round (a component test would need a DOM environment, which the unit project doesn't have). The decision logic is unit-tested; the deployed check in `/speckit-bug-test` should watch the status line.
+
+### Deviations
+
+- No separate per-slot progress cue ("2 of 4 finished"). The slots already show each member's state; the new status line covers the "still finishing" state the issue asks for.
+- The `round_running` message keeps the existing alert and kept text. The page now also picks up the server's round, which shows Stop.
+
+### Effect on #16 (draft-outcome-silent-revert)
+
+Draft outcome is enabled only when `!locked`, and the room now stays locked until the server has released the round. So the suspected 409 path can no longer be reached from the page. The rest of #16's remediation is not done here:
+
+- showing the returned draft at once;
+- styling the error;
+- specific messages.
+
+Verify #16 with `/speckit-bug-test` before closing it.

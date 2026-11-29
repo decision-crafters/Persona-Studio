@@ -17,6 +17,7 @@ import { useStudio } from "@/components/studio-provider";
 import { toViewMessage } from "@/lib/chat/to-view";
 import { toolCallsFromMessages } from "@/lib/chat/tool-view";
 import { useRoomTurn } from "@/lib/chat/use-room-turn";
+import { FINISH_POLL_MS, finishingStep } from "@/lib/chat/room-round-lock";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
 import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
@@ -147,14 +148,42 @@ export function RoomView({ room }: { room: RoomViewData }) {
   const sequential =
     !!round && (round.kind === "discuss" || round.style === "in_turn");
   const done = !!round && finished.length > 0 && finished.every(Boolean);
-  const doneRef = useRef(false);
-  useEffect(() => {
-    if (!done || doneRef.current) return;
-    doneRef.current = true;
-    setRound(null);
+  // #15: every turn has ended here, but the server closes the round a moment later. The
+  // room stays locked ("Finishing the round…", Stop available) until fresh page data
+  // shows the round closed; `room` is new on every refresh, so it marks fresh data.
+  const [finishing, setFinishing] = useState<{
+    roundId: string;
+    room: RoomViewData;
+    polls: number;
+  } | null>(null);
+  if (done && round && finishing?.roundId !== round.id)
+    setFinishing({ roundId: round.id, room, polls: 0 });
+  const step = finishing
+    ? finishingStep({
+        finishingRoundId: finishing.roundId,
+        serverRoundId,
+        fresh: room !== finishing.room,
+        elapsedMs: finishing.polls * FINISH_POLL_MS,
+      })
+    : null;
+  if (step === "release") {
+    // The server's round is now none, or another one (started elsewhere): follow it.
+    setRound(room.activeRound);
     setStates({});
-    router.refresh();
-  }, [done, router]);
+    setFinishing(null);
+  }
+  const stuck = step === "stuck";
+  useEffect(() => {
+    if (!finishing) return;
+    const t = setTimeout(
+      () => {
+        setFinishing((f) => f && { ...f, room, polls: f.polls + 1 });
+        router.refresh();
+      },
+      finishing.polls === 0 ? 0 : FINISH_POLL_MS,
+    );
+    return () => clearTimeout(t);
+  }, [finishing, room, router]);
 
   async function post(path: string, body: unknown) {
     const res = await fetch(`/api/rooms/${room.id}${path}`, {
@@ -163,7 +192,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
       body: JSON.stringify(body),
     });
     const json = (await res.json().catch(() => ({}))) as {
-      error?: { message?: string };
+      error?: { code?: string; message?: string };
     } & Partial<ActiveRound & { roundId: string }>;
     return { ok: res.ok, json };
   }
@@ -181,9 +210,13 @@ export function RoomView({ room }: { room: RoomViewData }) {
             }
           : { kind };
       const r = await post("/rounds", body);
-      if (!r.ok) return setError(r.json.error?.message ?? "Couldn't start.");
-      doneRef.current = false;
+      if (!r.ok) {
+        // The server still holds a round the page doesn't show: pick it up (#15).
+        if (r.json.error?.code === "round_running") router.refresh();
+        return setError(r.json.error?.message ?? "Couldn't start.");
+      }
       setStates({});
+      setFinishing(null);
       setRound({
         id: r.json.roundId!,
         style: r.json.style!,
@@ -208,6 +241,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
     if (!r.ok) return setError(r.json.error?.message ?? "Couldn't stop.");
     setRound(null);
     setStates({});
+    setFinishing(null);
     router.refresh();
   }
 
@@ -513,8 +547,17 @@ export function RoomView({ room }: { room: RoomViewData }) {
             </Button>
           )}
         </div>
-        <p role="status" className="sr-only">
-          {round ? "A round is running." : ""}
+        <p
+          role="status"
+          className={finishing ? "text-sm text-muted-foreground" : "sr-only"}
+        >
+          {stuck
+            ? "This round hasn't closed yet. Stop it to carry on."
+            : finishing
+              ? "Finishing the round…"
+              : round
+                ? "A round is running."
+                : ""}
         </p>
       </form>
 
