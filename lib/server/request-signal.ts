@@ -13,8 +13,17 @@
  */
 const holders = new WeakMap<AbortSignal, Request>();
 
-export function requestSignal(request: Request): AbortSignal {
-  const signal = request.signal;
+export function requestSignal(
+  request: Request,
+  opts: { timeoutMs?: number } = {},
+): AbortSignal {
+  // With a time limit (#15): also abort shortly before the platform ends the function,
+  // so the reply is saved as stopped instead of being cut off with nothing saved. The
+  // combined signal only weakly follows its sources, so the request is held against it.
+  const signal =
+    opts.timeoutMs === undefined
+      ? request.signal
+      : AbortSignal.any([request.signal, AbortSignal.timeout(opts.timeoutMs)]);
   holders.set(signal, request);
   return signal;
 }
