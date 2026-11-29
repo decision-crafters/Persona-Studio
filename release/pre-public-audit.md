@@ -104,4 +104,6 @@ The exact lists for `git filter-repo` are kept outside the repository, so they d
 | Pattern scan                                                    | only the "Keep" rows above, and this report's own descriptions                                                       |
 | `threat-model:status --release`                                 | 129 rows, 127 closed, 2 accepted, 0 open, 0 deferred                                                                 |
 
+**Owner decision, 2026-11-28 (after the rewrite):** the owner's personal address may appear on new commits. The two merge commits GitHub made for #1 and #2 in this repository carry it (GitHub's web merge uses the account's commit email), and so may later commits. The rewritten history before them is unchanged. Internal ids, the deployment address and the company name are still clean.
+
 **Publishing (gate 2):** the original repository was renamed `Persona-Studio-Legacy` and stays private, with its issues, PRs and comments. The rewritten `main` alone was pushed to a new `decision-crafters/Persona-Studio`. Gate 3 makes that repository public.
