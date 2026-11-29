@@ -21,9 +21,9 @@ describe("preference statements vs. the grounding refusal", () => {
   const text = buildInstructions({ persona, passages: [] });
   const rules = /<rules>([\s\S]*?)<\/rules>/.exec(text)![1];
 
-  it("limits the refusal to requests for information", () => {
+  it("limits the refusal to requests (information, advice, a recommendation or an opinion)", () => {
     expect(rules).toMatch(
-      /If the user asks for information and the passages do not cover it/,
+      /If the user asks for information, advice, a recommendation or an opinion and the passages do not cover it/,
     );
     expect(rules).toMatch(/Do not answer it from general knowledge/);
   });

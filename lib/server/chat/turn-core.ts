@@ -1,5 +1,6 @@
 import "server-only";
-import { logError } from "../log";
+import { logError, logWarn } from "../log";
+import { asksSomething, saysNotCovered } from "../ai/refusal";
 import { settleRunForConversation } from "../schedules/settle";
 import { scheduledRunContext } from "../schedules/context";
 import { createRunNotesTool } from "../ai/run-notes-tool";
@@ -376,6 +377,29 @@ export async function runPersonaTurn(
           ],
           status: aborted ? "stopped" : failed ? "failed" : "complete",
         };
+        // #18: a reply to a question with nothing from the persona's knowledge must say
+        // so. The prompt asks for that; this records whether it did, so the page can mark
+        // an answer given anyway. Proposals (a preference, a schedule) aren't refusal cases.
+        if (
+          finalMeta.status === "complete" &&
+          !finalMeta.grounded &&
+          answer.trim() &&
+          retrieval.passages.length === 0 &&
+          chatTools.executed.length === 0 &&
+          memory.proposals.size === 0 &&
+          scheduleProposals.proposals.size === 0 &&
+          driveProposals.proposals.size === 0 &&
+          artifactProposals.proposals.size === 0 &&
+          asksSomething(question)
+        ) {
+          finalMeta.refusal = saysNotCovered(answer);
+          if (!finalMeta.refusal)
+            logWarn(
+              "chat.ungrounded_answer",
+              "a reply answered without support from the persona's knowledge",
+              { conversationId: conversation.id, personaId: persona.id },
+            );
+        }
         const usageMeta = toUsageMetadata(usage);
         if (usageMeta) finalMeta.usage = usageMeta;
         if (built.citations.length) {

@@ -1,4 +1,5 @@
 "use client";
+import { showsUncoveredNotice } from "@/lib/chat/grounding";
 import {
   Message as MessageRoot,
   MessageContent,
@@ -298,6 +299,14 @@ export function MessageItem({
             (lastText === -1 || (streaming && lastText < blocks.length - 1));
           return (
             <>
+              {!human &&
+                !streaming &&
+                showsUncoveredNotice(message.metadata) && (
+                  <p className="source-banner" role="note">
+                    This persona&rsquo;s knowledge doesn&rsquo;t cover this. The
+                    reply below isn&rsquo;t from its sources.
+                  </p>
+                )}
               {blocks.map((b, idx) => {
                 if (b.kind === "text")
                   return bubble(

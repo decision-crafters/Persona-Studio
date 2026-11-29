@@ -78,7 +78,7 @@ describe("refusal rule", () => {
       passages: [],
     });
     expect(text).toMatch(
-      /asks for information and the passages do not cover it, say .* your sources do not cover it/,
+      /asks for information, advice, a recommendation or an opinion and the passages do not cover it, say .* your sources do not cover it/,
     );
     expect(text).toMatch(/Do not answer it from general knowledge/);
     expect(text).not.toMatch(/general thoughts/);
