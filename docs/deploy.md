@@ -34,6 +34,18 @@ Hobby, scheduled runs can also start up to about 15 minutes late (see Scheduled 
 | `APP_ENCRYPTION_KEY` | Encrypts stored tool-source credentials (32 bytes, base64)                                      | `openssl rand -base64 32`                                                                         |
 | `OWNER_EMAIL`        | The only address allowed to finish first-run setup, so nobody else can claim a public URL first | Your email                                                                                        |
 
+**Making the two secrets.** You create them yourself: each is 32 random bytes, written in
+base64. Run one of these twice, once for `BETTER_AUTH_SECRET` and once for
+`APP_ENCRYPTION_KEY`; the two must differ.
+
+- **macOS or Linux (Terminal):** `openssl rand -base64 32`
+- **Windows (PowerShell):**
+  `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
+- **Anywhere with Node.js:**
+  `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+
+Each prints one line of about 44 characters ending in `=`. Paste it into the field as it is.
+
 Keep the two secrets somewhere safe. Changing `APP_ENCRYPTION_KEY` later needs
 `pnpm secrets:rotate` (see Replacing the encryption key).
 

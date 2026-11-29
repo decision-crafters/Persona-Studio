@@ -11,15 +11,19 @@ const README = readFileSync("README.md", "utf8");
 const GUIDE = readFileSync("docs/deploy.md", "utf8");
 const REPO = "https://github.com/decision-crafters/Persona-Studio";
 
-function readmeButton(): string | undefined {
-  return /\[!\[Deploy with Vercel\]\(https:\/\/vercel\.com\/button\)\]\(([^)\s]+)\)/.exec(
-    README,
-  )?.[1];
+function readmeButtons(): string[] {
+  return [
+    ...README.matchAll(
+      /\[!\[Deploy with Vercel\]\(https:\/\/vercel\.com\/button\)\]\(([^)\s]+)\)/g,
+    ),
+  ].map((m) => m[1]);
 }
 
 describe("the README's Deploy button", () => {
-  it("is the one-click link from deployUrl()", () => {
-    expect(readmeButton()).toBe(deployUrl(REPO));
+  it("is the one-click link from deployUrl(), everywhere it appears", () => {
+    const buttons = readmeButtons();
+    expect(buttons.length).toBeGreaterThanOrEqual(1);
+    for (const b of buttons) expect(b).toBe(deployUrl(REPO));
   });
 
   it("holds no value for any requested key (FR-007)", () => {

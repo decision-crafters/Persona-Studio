@@ -4,9 +4,14 @@ Persona Studio lets you build AI personas that answer from their own knowledge, 
 passages they used, and ask before they do anything. You own the deployment: one owner,
 your database, your model provider.
 
-> **Status: pre-release.** The repository is private and under active development toward a
-> first release (v0.1.0). It is MIT-licensed, but it has not been published as open source
-> yet. Expect breaking changes.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio&project-name=persona-studio&repository-name=persona-studio&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=OLLAMA_API_KEY%2CBETTER_AUTH_SECRET%2CAPP_ENCRYPTION_KEY%2COWNER_EMAIL&envDescription=Your%20Ollama%20Cloud%20API%20key%2C%20two%20random%20app%20secrets%20%28one%20command%20each%29%20and%20the%20owner%27s%20email.%20Every%20other%20setting%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fdecision-crafters%2FPersona-Studio%2Fblob%2Fmain%2Fdocs%2Fdeploy.md%23deploy-with-the-button)
+
+One click deploys your own studio on Vercel: it creates the database and file storage and
+asks for your model key, two app secrets and your email (Vercel Pro plan required). See
+[Deploy with Vercel](#deploy-with-vercel).
+
+> **Status: pre-release.** Persona Studio is MIT-licensed open source under active
+> development toward a first release (v0.1.0). Expect breaking changes.
 
 ## What it does today
 
@@ -35,8 +40,14 @@ your database, your model provider.
 - **Rooms.** Put 2–5 personas in one room and hear each answer from its own knowledge,
   then draft an outcome you accept or hold. Off by default; turn it on in Settings. See
   [Rooms](#rooms).
+- **Research runs.** Ask a persona to research a question: it searches, reads pages and
+  writes a brief where every claim cites a checked quote. See [Research runs](#research-runs).
+- **Artifacts.** One place for the files and notes your personas produce: upload files, write
+  notes, save a reply or a research brief, and approve a persona's proposed file before it's
+  kept, with versions and sources.
 - **Model choice.** Ollama (Cloud or self-hosted) by default, or any OpenAI-compatible chat
-  endpoint, chosen in Settings.
+  endpoint, chosen in Settings. [Model benchmarks](#model-benchmarks) compare models on the
+  studio's own tasks before you pick a default.
 - **Security hardening.** Outbound requests pinned to checked addresses, encrypted secrets
   with key rotation, rate limits, redacted logs. See [SECURITY.md](SECURITY.md).
 
@@ -265,9 +276,6 @@ One click clones the repository into your Git account and, inside Vercel:
 
 Requires a Vercel **Pro plan**. See [Deploy with the button](docs/deploy.md#deploy-with-the-button)
 for the commands, what each value protects, and what to do after the first deploy.
-
-> The button works once the repository is public. Until then, import the repo from your
-> Vercel dashboard.
 
 **Importing without the button:** add Neon from the Marketplace, and create the Blob store
 from the project's **Storage** tab (Create Database → Blob → Private) so it connects
