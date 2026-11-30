@@ -13,6 +13,7 @@ import {
   verification,
   workspaceSettings,
 } from "./db/schema";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/password-rules";
 import { authBaseUrl } from "./mcp/oauth/app-origin";
 
 /** The single owner of this deployment, or null before first-run setup (FR-029). */
@@ -44,6 +45,21 @@ export async function claimOwnership(db: Db, userId: string): Promise<boolean> {
   return true;
 }
 
+/**
+ * The auth library's own password endpoints, all off (019 AC9): a password changes only
+ * through lib/server/account/password.ts, which is atomic and always ends other sessions.
+ * - change-password lets the caller keep other sessions;
+ * - request-password-reset and reset-password leave older links valid and aren't atomic;
+ * - set-password and verify-password aren't used, and verify would allow guessing.
+ */
+const DISABLED_AUTH_PATHS = [
+  "/change-password",
+  "/request-password-reset",
+  "/reset-password",
+  "/set-password",
+  "/verify-password",
+];
+
 function buildAuth(
   db: Db,
   env: Record<string, string | undefined> = process.env,
@@ -66,9 +82,11 @@ function buildAuth(
         "/sign-in/email": { window: 300, max: 10 },
       },
     },
+    disabledPaths: DISABLED_AUTH_PATHS,
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 10,
+      minPasswordLength: PASSWORD_MIN,
+      maxPasswordLength: PASSWORD_MAX,
       autoSignIn: true,
     },
     databaseHooks: {

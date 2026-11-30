@@ -19,6 +19,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
   vector,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -889,6 +890,53 @@ export const demoRateCounters = pgTable(
       sql`${t.action} in ('demo_message', 'demo_lookup')`,
     ),
     check("demo_rate_counters_count", sql`${t.count} >= 0`),
+  ],
+);
+
+/**
+ * The one usable password reset link (019 FR-004, data-model). A single row, so issuing a
+ * link replaces the last. Holds hashes only: of the token, and of the password hash when
+ * the link was issued, so any later password change makes the link useless.
+ */
+export const passwordReset = pgTable(
+  "password_reset",
+  {
+    id: text("id").primaryKey().default("singleton"),
+    ownerId: ownerId(),
+    tokenHash: text("token_hash").notNull().unique(),
+    passwordFingerprint: text("password_fingerprint").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("password_reset_singleton", sql`${t.id} = 'singleton'`),
+    check("password_reset_token_hash", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/**
+ * What the account recovery limits count (019 FR-009, data-model). No message content and
+ * no addresses: `client_key` is a hash or `untrusted`. Rows are deleted after 24 hours.
+ * No `owner_id`: requests come from visitors, before anyone is signed in.
+ */
+export const accountEvents = pgTable(
+  "account_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").notNull(),
+    clientKey: text("client_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("account_events_kind_created_idx").on(t.kind, t.createdAt),
+    check(
+      "account_events_kind",
+      sql`${t.kind} in ('reset_request', 'reset_failure', 'reset_email', 'test_email', 'change_attempt')`,
+    ),
+    check(
+      "account_events_client_key",
+      sql`${t.clientKey} ~ '^([0-9a-f]{64}|untrusted)$'`,
+    ),
   ],
 );
 

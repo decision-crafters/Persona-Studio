@@ -1,3 +1,5 @@
+import { passwordRuleError } from "./password-rules";
+
 /**
  * #189: the sign-in and setup forms check their own fields, with messages in the site's
  * style, instead of the browser's "Please fill out this field." pop-ups.
@@ -17,7 +19,7 @@ export function validateAuthInput(input: {
   else if (!EMAIL.test(email))
     errors.email = "Enter an email address like name@example.com.";
   if (!input.password) errors.password = "Enter your password.";
-  else if (input.mode === "setup" && input.password.length < 10)
-    errors.password = "Use at least 10 characters.";
+  else if (input.mode === "setup")
+    errors.password = passwordRuleError(input.password) ?? undefined;
   return errors;
 }

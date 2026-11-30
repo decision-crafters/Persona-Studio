@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.35.0 → 1.35.1
+Bump rationale: PATCH. A status change: 019 specced → in-progress (PR1, T001–T014). 019's
+notes record https only and the build order (brief 2026-11-29, F1 and F2).
+
+Specs affected: 019 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.35.0 (2026-11-29). Before that:
 Version change: 1.34.0 → 1.35.0
 Bump rationale: MINOR. A new spec entry (019, owner account recovery, specced). It takes
 password-reset email out of R15 as a separate, narrow need; R15 is otherwise unchanged.
@@ -2748,7 +2756,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
-### 019 — Owner account recovery [status: specced]
+### 019 — Owner account recovery [status: in-progress]
 
 - **Description:** an owner who forgot their password resets it from the website by email
   (Resend), changes it in Settings, or, without email, uses a documented command.
@@ -2765,7 +2773,8 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Spec dir:** specs/019-owner-account-recovery/
 - **Notes:** Specced 2026-11-29 after the owner was locked out of a deployed studio. The
   owner chose Resend. Planned 2026-11-29 (PR1–PR6, threat
-  rows AC1–AC10), 60 tasks. The owner's recorded review is required
+  rows AC1–AC10), 60 tasks. https only, with no
+  localhost exception; build order PR1, PR5, PR2, PR3, PR4, PR6 (owner). The owner's recorded review is required
   before release (FR-023).
 
 ### 018 — One-click deploy [status: specced]
@@ -3048,4 +3057,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.35.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-29
+**Version**: 1.35.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-29
