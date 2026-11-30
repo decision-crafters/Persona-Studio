@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.34.0 → 1.35.0
+Bump rationale: MINOR. A new spec entry (019, owner account recovery, specced). It takes
+password-reset email out of R15 as a separate, narrow need; R15 is otherwise unchanged.
+
+Specs affected: 019 (new); R15 (pointer to 019)
+Open questions added/resolved: none (Q16 and Q17 stay open)
+
+Previous revisions: 1.34.0 (2026-11-28). Before that:
 Version change: 1.33.0 → 1.34.0
 Bump rationale: MINOR. A new spec entry (018, one-click deploy, specced), carrying R12's
 001 T115 and SC-011.
@@ -1727,6 +1735,9 @@ owner approves another proposal (R15 still has no number), in approval order.
   when this stage is approved.
 - **Boundary:** generic only. Private workflows that use notifications are configured in
   the private copy (R13), not here (C-13).
+- **Related, 2026-11-29 (owner):** password-reset email is specified separately in 019
+  (Resend; fixed messages to the stored owner address only, never reachable from a model
+  or tool). It authorizes no other sending: R15 stays proposed, and Q16 and Q17 stay open.
 
 ### R9 — Research runs
 
@@ -2737,6 +2748,26 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+### 019 — Owner account recovery [status: specced]
+
+- **Description:** an owner who forgot their password resets it from the website by email
+  (Resend), changes it in Settings, or, without email, uses a documented command.
+- **Outcome:** with email set up, a locked-out owner is signed in again within 5 minutes
+  with no database access; deployments without email work as before and have a documented
+  way back in.
+- **Scope (in):** "Forgot password?" reset by email; optional Resend setup with a test
+  message; change password; a password-changed notice; a recovery command; the recovery
+  guide; threat rows with removal checks.
+- **Scope (out):** any other email (R15, Q16); other providers; recovery codes; two-factor
+  sign-in; changing the owner's email address; other users (005).
+- **Depends on:** 001, 009.
+- **Governed by:** C-06, C-13; constitution II, V, VIII and IX.
+- **Spec dir:** specs/019-owner-account-recovery/
+- **Notes:** Specced 2026-11-29 after the owner was locked out of a deployed studio. The
+  owner chose Resend. Planned 2026-11-29 (PR1–PR6, threat
+  rows AC1–AC10), 60 tasks. The owner's recorded review is required
+  before release (FR-023).
+
 ### 018 — One-click deploy [status: specced]
 
 - **Description:** the Deploy with Vercel button creates the database and file store and
@@ -3017,4 +3048,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.34.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-28
+**Version**: 1.35.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-29
