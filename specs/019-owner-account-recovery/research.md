@@ -44,17 +44,17 @@ Code facts were read from this repo and its installed packages on 2026-11-29. Re
 
 **Rationale**: `consumeRateLimit` uses fixed windows, so 3 an hour allows 6 in a few minutes; its keys also require an owner and an allowed action, and its limits can be raised by environment variables. FR-009's limits are constants.
 
-| Kind             | Limit                                            |
-| ---------------- | ------------------------------------------------ |
-| `reset_request`  | 5 per hour per client; 200 per hour in total     |
-| `reset_failure`  | 20 per hour per client (failed submissions only) |
-| `reset_email`    | 3 per hour and 10 per day                        |
-| `test_email`     | 3 per hour                                       |
-| `change_attempt` | 5 per 15 minutes                                 |
+| Kind             | Limit                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| `reset_request`  | 5 per hour per client; 200 per hour in total                             |
+| `reset_failure`  | 20 per hour per client; 1000 per hour in total (failed submissions only) |
+| `reset_email`    | 3 per hour and 10 per day                                                |
+| `test_email`     | 3 per hour                                                               |
+| `change_attempt` | 5 per 15 minutes                                                         |
 
 A valid token is never refused by the failure limit, so nobody can block the owner's own link. Over the total request limit, the response is still 202 and nothing happens.
 
-The client address follows `lib/server/demo/visitor.ts`: trusted on Vercel, or elsewhere only with an opt-in; otherwise all clients share one bucket. It is stored as an HMAC. Sign-in limits are separate and unchanged.
+The client address follows `lib/server/demo/visitor.ts`: trusted on Vercel, or elsewhere only with `ACCOUNT_TRUST_FORWARDED_FOR=1`; otherwise all clients share one bucket. It is stored as an HMAC. Sign-in limits are separate and unchanged.
 
 ## R6 Sending through the guard
 

@@ -1,4 +1,5 @@
 import { createHmac, hkdfSync } from "node:crypto";
+import { clientAddress } from "../client-address";
 import { encryptionKey } from "../crypto";
 
 /**
@@ -14,13 +15,6 @@ import { encryptionKey } from "../crypto";
 type Env = Record<string, string | undefined>;
 
 export const UNTRUSTED = "untrusted";
-
-function clientIp(headers: Headers, env: Env): string | null {
-  const trusted = env.VERCEL === "1" || env.DEMO_TRUST_FORWARDED_FOR === "1";
-  if (!trusted) return null;
-  const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return first ? first : null;
-}
 
 function daySalt(env: Env, now: Date): Buffer {
   const date = now.toISOString().slice(0, 10);
@@ -39,7 +33,7 @@ export function visitorKey(
   headers: Headers,
   { env = process.env, now = new Date() }: { env?: Env; now?: Date } = {},
 ): string {
-  const ip = clientIp(headers, env);
+  const ip = clientAddress(headers, env, "DEMO_TRUST_FORWARDED_FOR");
   if (!ip) return UNTRUSTED;
   return createHmac("sha256", daySalt(env, now)).update(ip).digest("hex");
 }

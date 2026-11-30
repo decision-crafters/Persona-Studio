@@ -49,10 +49,11 @@ The only variables are the link and the site address, both from configuration.
 
 ## Environment (all optional)
 
-| Name                 | Meaning                                                                     |
-| -------------------- | --------------------------------------------------------------------------- |
-| `RESEND_API_KEY`     | Turns email on. Set by the Resend integration                               |
-| `ACCOUNT_EMAIL_FROM` | Sender on a verified domain. Default: Resend's shared sender (testing only) |
+| Name                          | Meaning                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`              | Turns email on. Set by the Resend integration                                   |
+| `ACCOUNT_EMAIL_FROM`          | Sender on a verified domain. Default: Resend's shared sender (testing only)     |
+| `ACCOUNT_TRUST_FORWARDED_FOR` | `1` trusts `X-Forwarded-For` off Vercel, for a host behind a proxy that sets it |
 
 ## `pnpm owner:reset-password`
 

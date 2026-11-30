@@ -31,7 +31,7 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 ## Phase 1: Setup
 
 - [x] T001 Record the owner's answers on the four residual risks, the 30-minute expiry and the limits in `specs/019-owner-account-recovery/spec.md` (Clarifications). Stop if a risk is rejected.
-- [ ] T002 Run the full CI command set from `AGENTS.md` on `main` and record the baseline counts in the PR1 description; run `/speckit-roadmap-brief` and save its report under `specs/019-owner-account-recovery/roadmap-reviews/`.
+- [x] T002 Run the full CI command set from `AGENTS.md` on `main` and record the baseline counts in the PR1 description; run `/speckit-roadmap-brief` and save its report under `specs/019-owner-account-recovery/roadmap-reviews/`.
 
 ---
 
@@ -39,21 +39,21 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ### Tests first
 
-- [ ] T003 [P] Unit tests in `tests/unit/password-rules.test.ts`: 9 refused, 10 and 128 accepted, 129 refused, and the same limits as Better Auth's configuration in `lib/server/auth.ts` (FR-019).
-- [ ] T004 [P] Integration tests in `tests/integration/account-schema.test.ts`: a second `password_reset` row and an unknown `account_events.kind` are refused by the database; deleting the user cascades to `password_reset`.
-- [ ] T005 [P] Integration tests in `tests/integration/account-password.test.ts`: the writer changes only the owner's `credential` row; ends all sessions, or all but a given one; rolls back password and sessions together when a step throws; refuses when the stored hash changed after it was verified; never touches a non-owner's account.
-- [ ] T006 [P] Integration tests in `tests/integration/account-limits.test.ts` with an injected clock: every limit in research R5; rolling, not fixed (3 at 0:59 blocks at 1:01); 20 concurrent takes allow exactly the limit; refused events add no row; rows over 24 hours old are pruned; kinds are independent of each other and of sign-in (SC-004, FR-009).
-- [ ] T007 [P] Unit tests in `tests/unit/account-client-key.test.ts`: `x-forwarded-for` trusted on Vercel or with the opt-in only, one shared bucket otherwise, and the raw address never in the key.
-- [ ] T008 [P] Integration tests in `tests/integration/auth-disabled-paths.test.ts`: the five endpoints in the contract's "Built-in endpoints" answer 404 over HTTP with and without a session; `GET /api/auth/reset-password/x` gives no usable token; sign-in, sign-up refusal, sign-out and get-session still work (AC9).
+- [x] T003 [P] Unit tests in `tests/unit/password-rules.test.ts`: 9 refused, 10 and 128 accepted, 129 refused, and the same limits as Better Auth's configuration in `lib/server/auth.ts` (FR-019).
+- [x] T004 [P] Integration tests in `tests/integration/account-schema.test.ts`: a second `password_reset` row and an unknown `account_events.kind` are refused by the database; deleting the user cascades to `password_reset`.
+- [x] T005 [P] Integration tests in `tests/integration/account-password.test.ts`: the writer changes only the owner's `credential` row; ends all sessions, or all but a given one; rolls back password and sessions together when a step throws; refuses when the stored hash changed after it was verified; never touches a non-owner's account.
+- [x] T006 [P] Integration tests in `tests/integration/account-limits.test.ts` with an injected clock: every limit in research R5; rolling, not fixed (3 at 0:59 blocks at 1:01); 20 concurrent takes allow exactly the limit; refused events add no row; rows over 24 hours old are pruned; kinds are independent of each other and of sign-in (SC-004, FR-009).
+- [x] T007 [P] Unit tests in `tests/unit/account-client-key.test.ts`: `x-forwarded-for` trusted on Vercel or with the opt-in only, one shared bucket otherwise, and the raw address never in the key.
+- [x] T008 [P] Integration tests in `tests/integration/auth-disabled-paths.test.ts`: the five endpoints in the contract's "Built-in endpoints" answer 404 over HTTP with and without a session; `GET /api/auth/reset-password/x` gives no usable token; sign-in, sign-up refusal, sign-out and get-session still work (AC9).
 
 ### Implementation
 
-- [ ] T009 Add both tables to `lib/server/db/schema.ts` exactly as in data-model.md: `password_reset` (`id` check `= 'singleton'`; `owner_id` "references `user.id`, cascade on delete; not null"; `token_hash` "SHA-256 hex of the token; unique; not null"; `password_fingerprint` not null; `expires_at`, `created_at` not null) and `account_events` (`kind` check in `reset_request`, `reset_failure`, `reset_email`, `test_email`, `change_attempt`; `client_key` nullable; index on `(kind, created_at)`). Run `pnpm db:generate`, name the file `drizzle/0024_owner_account_recovery.sql` (or the next free number) and keep the journal tag in sync.
-- [ ] T010 [P] Implement `lib/password-rules.ts` (10–128) and use it from `lib/auth-validation.ts` and `lib/server/auth.ts` (`minPasswordLength`, `maxPasswordLength`). Sign-in must not start enforcing the rules.
-- [ ] T011 [P] Implement `lib/server/account/client-key.ts` by extracting the address rule shared with `lib/server/demo/visitor.ts`; the demo's behaviour, variable name and tests don't change.
-- [ ] T012 Implement `lib/server/account/limits.ts` (research R5): rolling counts under a transaction-scoped advisory lock per kind, constants not environment variables (depends on T009).
-- [ ] T013 Implement `lib/server/account/password.ts` (research R10): hash before the transaction, lock the credential row, re-check the hash, update by id, delete sessions (depends on T009).
-- [ ] T014 Add `disabledPaths` to `lib/server/auth.ts` with a comment saying why each path is off.
+- [x] T009 Add both tables to `lib/server/db/schema.ts` exactly as in data-model.md: `password_reset` (`id` check `= 'singleton'`; `owner_id` "references `user.id`, cascade on delete; not null"; `token_hash` "SHA-256 hex of the token; unique; not null"; `password_fingerprint` not null; `expires_at`, `created_at` not null) and `account_events` (`kind` check in `reset_request`, `reset_failure`, `reset_email`, `test_email`, `change_attempt`; `client_key` nullable; index on `(kind, created_at)`). Run `pnpm db:generate`, name the file `drizzle/0024_owner_account_recovery.sql` (or the next free number) and keep the journal tag in sync.
+- [x] T010 [P] Implement `lib/password-rules.ts` (10–128) and use it from `lib/auth-validation.ts` and `lib/server/auth.ts` (`minPasswordLength`, `maxPasswordLength`). Sign-in must not start enforcing the rules.
+- [x] T011 [P] Implement `lib/server/account/client-key.ts` by extracting the address rule shared with `lib/server/demo/visitor.ts`; the demo's behaviour, variable name and tests don't change.
+- [x] T012 Implement `lib/server/account/limits.ts` (research R5): rolling counts under a transaction-scoped advisory lock per kind, constants not environment variables (depends on T009).
+- [x] T013 Implement `lib/server/account/password.ts` (research R10): hash before the transaction, lock the credential row, re-check the hash, update by id, delete sessions (depends on T009).
+- [x] T014 Add `disabledPaths` to `lib/server/auth.ts` with a comment saying why each path is off.
 
 **Checkpoint**: PR1. No visible change. CI green.
 

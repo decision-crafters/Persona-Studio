@@ -44,6 +44,8 @@ The send allowance and attempt counts. No message content or addresses.
 
 Index on `(kind, created_at)`. Limits are in [research.md](./research.md) R5. A message slot is taken before sending and isn't returned if sending fails, so failures can't be used to exceed the limit.
 
+The database also checks that `token_hash` is 64 hex characters and that `client_key` is a hash or `untrusted`, so neither a token nor an address can be stored by mistake.
+
 ## Existing tables used
 
 - `account`: `password` of the owner's `credential` row, written only by `password.ts` after setup.
