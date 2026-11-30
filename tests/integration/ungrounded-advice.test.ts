@@ -72,6 +72,28 @@ describe("ungrounded advice is flagged (#18)", () => {
     expect(meta).toMatchObject({ grounded: false, refusal: false });
   });
 
+  // The two errors found by the production check of 2026-11-29 (test.md).
+  it.each([
+    [
+      "a refusal worded another way",
+      "I'm sorry — nothing in my sources covers whether a neighbourhood cafe should add a second espresso machine, so I can't give you a recommendation on it.",
+      true,
+    ],
+    [
+      "advice after admitting the gap",
+      "My sources don't cover this, but I'd buy it: a second machine cuts queues.",
+      false,
+    ],
+  ])("classifies %s", async (_, reply, refusal) => {
+    const meta = await chatOnce(
+      ownerId,
+      personaId,
+      QUESTION,
+      createMockChatModel(reply),
+    );
+    expect(meta).toMatchObject({ grounded: false, refusal });
+  });
+
   it("records a refusal as one", async () => {
     const meta = await chatOnce(ownerId, personaId, QUESTION);
     expect(meta).toMatchObject({ grounded: false, refusal: true });
