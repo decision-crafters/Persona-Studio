@@ -17,6 +17,7 @@ import {
   type ScheduleRow,
   endGoal,
   goalExhausted,
+  withScheduleRunLock,
 } from "../repos/schedules";
 import { resolveDue, startOfLocalDay } from "./cadence";
 import { now as clockNow } from "./clock";
@@ -176,26 +177,37 @@ async function claimDue(
     if (row) summary.skipped++;
   }
   if (due.run) {
-    const occurrence = due.run.toISOString();
-    let reason: "previous_active" | "daily_limit" | "room_busy" | null = null;
-    if (await activeRunFor(db, ownerId, s.id)) reason = "previous_active";
-    else if (roomBusy) reason = "room_busy";
-    else if (
-      s.maxRunsPerDay !== null &&
-      (await countRunsSince(
-        db,
-        ownerId,
-        s.id,
-        startOfLocalDay(due.run, s.timeZone),
-      )) >= s.maxRunsPerDay
-    )
-      reason = "daily_limit";
-    const row = await claimOccurrence(db, ownerId, {
-      ...base,
-      occurrence,
-      scheduledFor: due.run,
-      ...(reason ? { status: "skipped" as const, reason } : {}),
-    });
+    const runAt = due.run;
+    const occurrence = runAt.toISOString();
+    // #43: checked and claimed under the run lock Run now takes too.
+    const { row, reason } = await withScheduleRunLock(
+      db,
+      ownerId,
+      s.id,
+      async (tx) => {
+        let reason: "previous_active" | "daily_limit" | "room_busy" | null =
+          null;
+        if (await activeRunFor(tx, ownerId, s.id)) reason = "previous_active";
+        else if (roomBusy) reason = "room_busy";
+        else if (
+          s.maxRunsPerDay !== null &&
+          (await countRunsSince(
+            tx,
+            ownerId,
+            s.id,
+            startOfLocalDay(runAt, s.timeZone),
+          )) >= s.maxRunsPerDay
+        )
+          reason = "daily_limit";
+        const row = await claimOccurrence(tx, ownerId, {
+          ...base,
+          occurrence,
+          scheduledFor: runAt,
+          ...(reason ? { status: "skipped" as const, reason } : {}),
+        });
+        return { row, reason };
+      },
+    );
     if (row && reason) summary.skipped++;
     if (row && !reason) {
       // Charged only once the time is ours, so a racing tick can't spend it twice.

@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/client";
+import { READ_COMMITTED } from "../account/isolation";
 import {
   personaSchedules,
   scheduledRuns,
@@ -540,6 +541,26 @@ export async function updateNextNote(
     )
     .returning();
   return rows[0] ?? "conflict";
+}
+
+/**
+ * Runs `fn` in a transaction holding the schedule's run lock (#43): Run now and the tick
+ * check for an active run and the daily limit, then claim, while holding it, so two starts
+ * at once can't both pass the checks. READ COMMITTED, so the checks after the wait see the
+ * run the other start claimed (account/isolation.ts).
+ */
+export async function withScheduleRunLock<T>(
+  db: Db,
+  ownerId: string,
+  scheduleId: string,
+  fn: (tx: Db) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`schedule_run:${ownerId}:${scheduleId}`}))`,
+    );
+    return fn(tx as unknown as Db);
+  }, READ_COMMITTED);
 }
 
 /** The schedule's run that still holds it, if any (FR-013). */

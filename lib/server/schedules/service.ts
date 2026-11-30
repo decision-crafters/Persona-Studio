@@ -34,6 +34,7 @@ import {
   setPreapprovals,
   updateNextNote,
   updateScheduleRow,
+  withScheduleRunLock,
   type RunRow,
   type ScheduleRow,
 } from "../repos/schedules";
@@ -623,34 +624,50 @@ export async function runScheduleNow(
       "limit_exceeded",
       "This goal has finished. Re-enable it to run it again.",
     );
-  if (await activeRunFor(db, ownerId, schedule.id))
-    return fail("conflict", "This schedule already has a run going");
   const now = (opts.now ?? clockNow)();
-  if (
-    schedule.maxRunsPerDay !== null &&
-    (await countRunsSince(
-      db,
-      ownerId,
-      schedule.id,
-      startOfLocalDay(now, schedule.timeZone),
-    )) >= schedule.maxRunsPerDay
-  )
-    return fail("limit_exceeded", "This schedule's daily limit was reached");
-  const limited = await consumeRateLimit(db, ownerId, "scheduled_run");
-  if (!limited.ok)
-    return fail(
-      "rate_limited",
-      rateLimitMessage("scheduled_run", limited.retryAfterSeconds),
-    );
-  const run = await claimOccurrence(db, ownerId, {
-    scheduleId: schedule.id,
-    scheduleName: schedule.name,
-    personaId: schedule.personaId,
-    roomId: schedule.roomId,
-    occurrence: `manual:${randomUUID()}`,
-    scheduledFor: now,
-  });
-  if (!run) return fail("conflict", "This schedule already has a run going");
+  // #43: checked and claimed under the schedule's run lock, so presses at once can't
+  // all pass the checks.
+  const claimed = await withScheduleRunLock(
+    db,
+    ownerId,
+    schedule.id,
+    async (tx): Promise<ActionResult<RunRow>> => {
+      if (await activeRunFor(tx, ownerId, schedule.id))
+        return fail("conflict", "This schedule already has a run going");
+      if (
+        schedule.maxRunsPerDay !== null &&
+        (await countRunsSince(
+          tx,
+          ownerId,
+          schedule.id,
+          startOfLocalDay(now, schedule.timeZone),
+        )) >= schedule.maxRunsPerDay
+      )
+        return fail(
+          "limit_exceeded",
+          "This schedule's daily limit was reached",
+        );
+      const limited = await consumeRateLimit(tx, ownerId, "scheduled_run");
+      if (!limited.ok)
+        return fail(
+          "rate_limited",
+          rateLimitMessage("scheduled_run", limited.retryAfterSeconds),
+        );
+      const run = await claimOccurrence(tx, ownerId, {
+        scheduleId: schedule.id,
+        scheduleName: schedule.name,
+        personaId: schedule.personaId,
+        roomId: schedule.roomId,
+        occurrence: `manual:${randomUUID()}`,
+        scheduledFor: now,
+      });
+      if (!run)
+        return fail("conflict", "This schedule already has a run going");
+      return ok(run);
+    },
+  );
+  if (!claimed.ok) return claimed;
+  const run = claimed.data;
   const dispatch =
     opts.dispatch ?? (await import("../queue")).enqueueScheduledRun;
   await dispatch(run.id);
