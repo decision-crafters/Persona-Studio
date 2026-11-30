@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, lt, or, sql } from "drizzle-orm";
+import { READ_COMMITTED } from "../account/isolation";
 import type { Db } from "../db/client";
 import {
   artifactCitations,
@@ -254,7 +255,18 @@ export async function getArtifact(
   return { artifact, version, citations };
 }
 
-/** Inserts an artifact and its immutable v1. Skill-run columns stay NULL. */
+/** Thrown by `insertArtifact` when the persona already has `maxPerPersona` artifacts. */
+export class ArtifactLimitReached extends Error {
+  constructor() {
+    super("The persona is at its artifact limit");
+  }
+}
+
+/**
+ * Inserts an artifact and its immutable v1. Skill-run columns stay NULL. With
+ * `maxPerPersona`, refuses (ArtifactLimitReached)
+ * when the persona already has that many, counted under a per-persona lock (#41).
+ */
 export async function insertArtifact(
   db: Db,
   ownerId: string,
@@ -268,10 +280,28 @@ export async function insertArtifact(
     originRef?: string | null;
     version: NewArtifactVersion;
   },
+  opts: { maxPerPersona?: number } = {},
 ): Promise<{ artifact: ArtifactRow; version: ArtifactVersionRow } | null> {
-  return db.transaction(async (tx) => {
+  const insert = async (tx: unknown) => {
     const q = tx as unknown as Db;
     if (!(await personaOwned(q, ownerId, input.personaId))) return null;
+    if (opts.maxPerPersona !== undefined) {
+      // #41: the count and the insert happen under one per-persona lock, so creates made
+      // at once can't all pass the count. READ COMMITTED: see account/isolation.ts.
+      await q.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`artifact_cap:${ownerId}:${input.personaId}`}))`,
+      );
+      const [row] = await q
+        .select({ n: count() })
+        .from(artifacts)
+        .where(
+          and(
+            eq(artifacts.ownerId, ownerId),
+            eq(artifacts.personaId, input.personaId),
+          ),
+        );
+      if ((row?.n ?? 0) >= opts.maxPerPersona) throw new ArtifactLimitReached();
+    }
     if (input.runId) {
       const [run] = await q
         .select({ id: runs.id })
@@ -298,7 +328,10 @@ export async function insertArtifact(
       .returning();
     const version = await insertVersion(q, ownerId, id, 1, input.version);
     return { artifact, version };
-  });
+  };
+  return opts.maxPerPersona === undefined
+    ? db.transaction(insert)
+    : db.transaction(insert, READ_COMMITTED);
 }
 
 /** Appends v(N+1) and bumps `current_version`. Prior versions stay unchanged. */
