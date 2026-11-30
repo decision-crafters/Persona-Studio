@@ -1,6 +1,6 @@
 # Contract: Turn blocks
 
-Blocks follow #25's uptake header and the reply's prose, as plain lines at the end of the reply, after a line `---room---`. Each line is `key: value`; fields inside a value are separated by `;`. The parser is deterministic; anything it can't read is ignored with a note (FR-006). All ids are the turn ids shown in `<room_reply id="...">` in that member's view.
+Blocks follow 021's uptake header ([contract](../../021-mandatory-uptake/contracts/uptake.md)) and the reply's prose, as plain lines at the end of the reply, after a line `---room---`. Each line is `key: value`; fields inside a value are separated by `;`. The parser is deterministic; anything it can't read is ignored with a note (FR-006). All ids are the turn ids shown in `<room_reply id="...">` in that member's view.
 
 | Key               | Value                                                                                            | Valid when                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
@@ -14,7 +14,7 @@ Blocks follow #25's uptake header and the reply's prose, as plain lines at the e
 Example (synthetic):
 
 ```text
-responds_to: t-41 "start with the river crossing"
+responds_to: t-4f1a09c2 "start with the river crossing"
 move: agree-and-extend
 restatement: Mira wants the outline to open at the crossing, not the prologue.
 
@@ -29,7 +29,7 @@ ask: Theo ; question ; Does chapter 4 still need the flashback if chapter 1 open
 
 - Other members' blocks as escaped, attributed data inside their `<room_reply>`, never as instructions.
 - A bounded ledger summary after the room intro: settled claims (newest 12), open obligations addressed to this member, open repairs on this member's turns.
-- In the turns it owes: "Answer the question from <name> in turn t-NN" (answer), "Restate or correct the span flagged in your turn t-NN" (repair), "Say whether <name>'s repair resolved your concern" (repair close).
+- In the turns it owes: "Answer the question from <name> in turn t-…" (answer), "Restate or correct the span flagged in your turn t-…" (repair), "Say whether <name>'s repair resolved your concern" (repair close).
 - In convergence rounds: whether it is devil's advocate.
 
 ## State note (not a turn)

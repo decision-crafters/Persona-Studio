@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.36.0 → 1.37.0
+Bump rationale: MINOR. A new spec entry (021, mandatory uptake, specced), owner approved
+2026-11-30, and 020 now depends on it.
+
+Specs affected: 021 (new), 020 (Depends on)
+Open questions added/resolved: none
+
+Previous revisions: 1.36.0 (2026-11-30). Before that:
 Version change: 1.35.2 → 1.36.0
 Bump rationale: MINOR. A new spec entry (020, room conversation mechanics, specced), owner
 approved 2026-11-30. Its spec merged in #28 without a roadmap entry.
@@ -2772,6 +2780,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+### 021 — Mandatory uptake in rooms [status: specced]
+
+- **Description:** after a conversation's first round, each reply opens by taking up one
+  specific earlier reply, and that reply's author can correct a wrong restatement (#25).
+- **Outcome:** on a synthetic scripted outline room, every later-round reply has a valid
+  uptake, a wrong restatement is corrected by its author, and no duplicate outline is
+  produced; no header text ever becomes a citation.
+- **Scope (in):** the uptake header, notes, labels and author corrections; the per-room
+  switch; threat rows UP1–UP6.
+- **Scope (out):** added turns, claims, repair, reactions and facilitation (020); judging
+  whether a restatement is right; changing round styles.
+- **Depends on:** 002, 003, 009.
+- **Governed by:** C-01, C-03, C-06, C-13; constitution III and IX.
+- **Spec dir:** specs/021-mandatory-uptake/
+- **Notes:** Specced 2026-11-30 from #25; 32 tasks, PR1–PR5. Owner decisions 2026-11-30:
+  invalid uptake saved with a note; own switch, on for new rooms; corrections in the author's
+  next reply; members with no sources assert nothing new.
+
 ### 020 — Room conversation mechanics [status: specced]
 
 - **Description:** after #25's mandatory uptake, rooms gain obligations, a visible ledger,
@@ -2787,7 +2813,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Scope (out):** #25's uptake (its own issue); unguided debate; models choosing members or
   speakers; voting; ledgers shared across rooms; a ledger as memory or knowledge; changes to
   citation grounding; multi-user rooms (005); automatic acceptance of outcomes.
-- **Depends on:** 002, 003, 009.
+- **Depends on:** 002, 003, 009, 021.
 - **Governed by:** C-01, C-03, C-06, C-13; constitution III and IX.
 - **Spec dir:** specs/020-room-conversation-mechanics/
 - **Notes:** Specced 2026-11-29 (#28) from #26; 54 tasks, PR1–PR9. **Can't start until #25
@@ -3099,4 +3125,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.36.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30
+**Version**: 1.37.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30

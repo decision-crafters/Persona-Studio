@@ -6,13 +6,13 @@ description: "Tasks for 020 room conversation mechanics"
 
 **Input**: Design documents from `specs/020-room-conversation-mechanics/` ([plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/turn-blocks.md](./contracts/turn-blocks.md), [quickstart.md](./quickstart.md))
 
-**Prerequisites**: #25 merged (FR-001); the owner's answers to FR-003, FR-010 and FR-040, recorded in the spec on 2026-11-29 (T001).
+**Prerequisites**: 021 (#25) merged (FR-001); the owner's answers to FR-003, FR-010 and FR-040, recorded in the spec on 2026-11-29 (T001).
 
 **Tests**: required (constitution IX, AGENTS.md "Tests first"). Each test task is written first and seen failing before its implementation.
 
 **Organization**: grouped by user story. PR slices follow [plan.md](./plan.md):
 
-- **PR0:** #25 (its own issue; not in this task list)
+- **PR0:** 021 (#25; not in this task list)
 - **PR1:** Phases 1–2
 - **PR2:** Phase 3 (US1)
 - **PR3:** Phase 4 (US2)
@@ -35,7 +35,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ## Phase 1: Setup
 
 - [x] T001 Record the owner's answers to FR-003, FR-010 and FR-040 in `specs/020-room-conversation-mechanics/spec.md` (Clarifications) and update the affected tasks. Done 2026-11-29: C, B, A; no amendment to 002 or 003 FR-005/FR-019 is needed.
-- [ ] T002 Confirm #25 is merged and its turn ids, uptake header and third-position correction are on `main`; run the full CI command set from `AGENTS.md` and record baseline counts in the PR1 description; run `/speckit-roadmap-brief` and save its report under `specs/020-room-conversation-mechanics/roadmap-reviews/`.
+- [ ] T002 Confirm 021 (#25) is merged and its turn ids, uptake header, correction and states are on `main`; run the full CI command set from `AGENTS.md` and record baseline counts in the PR1 description; run `/speckit-roadmap-brief` and save its report under `specs/020-room-conversation-mechanics/roadmap-reviews/`.
 
 ---
 
@@ -44,16 +44,16 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ### Tests first
 
 - [ ] T003 [P] Unit tests in `tests/unit/room-blocks.test.ts`: each key in the contract parsed; more than 3 claims, over-long values, unknown keys, ids the speaker couldn't see, spans not in the turn, and a missing `---room---` line all yield notes and no blocks; escaped and planted text stays inert (FR-005, FR-006, RC1, RC2).
-- [ ] T004 [P] Integration tests in `tests/integration/room-ledger-schema.test.ts`: state check constraints; one open obligation per member per round; events append-only; everything cascades with the room; a persona export contains none of it (FR-021 of 002).
+- [ ] T004 [P] Integration tests in `tests/integration/room-ledger-schema.test.ts`: state check constraints; one open obligation per member per round; events append-only; everything cascades with the room; a persona export contains none of it (FR-021 of 002); every table has a non-null `owner_id` and another owner reads nothing (C-03).
 - [ ] T005 [P] Unit test in `tests/unit/room-ledger-boundary.test.ts`, modelled on `tests/unit/mock-model-boundary.test.ts`: only `lib/server/rooms/ledger.ts` writes the ledger tables (FR-026, RC3).
-- [ ] T006 [P] Integration tests in `tests/integration/room-mechanics-off.test.ts`: with mechanics off, every round, turn, view and run behaves as before, and no ledger row is written; rooms that exist before the migration have mechanics off after it, and rooms created once the default is on (T032) have it on (FR-003, FR-004).
+- [ ] T006 [P] Integration tests in `tests/integration/room-mechanics-off.test.ts`: with mechanics off, every round, turn, view and run behaves as before, and no ledger row is written; rooms that exist before the migration have mechanics off after it, and rooms created once the default is on (T032) have it on (FR-003, FR-004) A room made after 021 has mechanics off after the migration; mechanics can't be on without uptake (D10).
 
 ### Implementation
 
 - [ ] T007 Add the columns and tables in data-model.md to `lib/server/db/schema.ts`; `pnpm db:generate`; name the file `drizzle/NNNN_room_conversation_mechanics.sql` with the next free number and keep the journal tag in sync.
 - [ ] T008 [P] Implement `lib/server/rooms/blocks.ts` (pure) per the contract.
 - [ ] T009 Implement `lib/server/rooms/ledger.ts` skeleton: idempotent per message id, called after a room turn's message is saved in `lib/server/rooms/turn.ts` when mechanics are on (depends on T007, T008).
-- [ ] T010 Add the mechanics, facilitation and backchannel settings to `components/rooms/room-settings.tsx` and the room actions; the migration leaves existing rooms off, and the new-room default stays off until T032 (plan D10).
+- [ ] T010 Add the mechanics, facilitation and backchannel settings to `components/rooms/room-settings.tsx` and the room actions, with the rule that mechanics need uptake; the migration leaves existing rooms off, and the new-room default stays off until T032 (plan D10).
 
 **Checkpoint**: PR1. No visible change with mechanics off. CI green.
 
@@ -69,13 +69,13 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 - [ ] T011 [P] [US1] Unit tests in `tests/unit/rooms-speakers.test.ts`: added slots run directly after their cause; planned and added slots form one sequence; the added-turn cap; independent round 1 unchanged (FR-002, FR-009–FR-011).
 - [ ] T012 [P] [US1] Integration tests in `tests/integration/room-obligations.test.ts`: valid ask creates an obligation and answer slot; self, non-member and second-open asks refused with notes; per-pair limit carries; answer without uptake lapses as unanswered at the cap; owner-named members win (FR-011, FR-012).
-- [ ] T013 [P] [US1] Integration tests in `tests/integration/rooms-round-close.test.ts` (extend): with mechanics on, every #15 path (refused, failed, stopped, member left) lapses owed obligations and releases the room; a round with an open obligation stays running until its answer finishes (FR-013, SC-002, RC5).
+- [ ] T013 [P] [US1] Integration tests in `tests/integration/rooms-round-close.test.ts` (extend): with mechanics on, every #15 path (refused, failed, stopped, member left) lapses owed obligations and releases the room; a round with an open obligation stays running until its answer finishes (FR-013, SC-002, RC5); an added turn that never starts lapses as `not_started` after two minutes and the room unlocks on the next read and the next start; nothing that waits for the owner holds a round (F5).
 
 ### Implementation
 
 - [ ] T014 [US1] Extend `lib/server/rooms/speakers.ts` (`slotReady`) and `lib/server/rooms/rounds.ts` for `added_slots` and the new turn kinds (D2; FR-010 B).
 - [ ] T015 [US1] In `lib/server/rooms/ledger.ts`, create obligations from `ask` blocks and append answer slots in one transaction; mark answered when the answer turn's uptake targets the asking turn.
-- [ ] T016 [US1] In `lib/server/rooms/rounds.ts`, require non-open obligations in `completeRoundIfDone`, and lapse owed obligations in every slot-ending path, including `endRefusedSlot` in `turn.ts` and `stopRound` (D3).
+- [ ] T016 [US1] In `lib/server/rooms/rounds.ts`, require non-open obligations in `completeRoundIfDone`, and lapse owed obligations in every slot-ending path, including `endRefusedSlot` in `turn.ts` and `stopRound` (D3) Add `settleRound` for turns that never start.
 - [ ] T017 [US1] In `lib/server/rooms/history-view.ts`, add the owed-turn instruction for answer slots and open obligations addressed to the speaker.
 - [ ] T018 [US1] In `components/rooms/room-view.tsx`, render ask blocks as labels and obligation status on the asking turn.
 
@@ -91,16 +91,16 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 ### Tests first
 
-- [ ] T019 [P] [US2] Unit tests in `tests/unit/room-claim-rules.test.ts`: every FR-015 transition and every refused one; silence never advances; load-bearing needs use; author correction blocks settled (FR-015–FR-017, SC-003).
+- [ ] T019 [P] [US2] Unit tests in `tests/unit/room-claim-rules.test.ts`: every FR-015 transition and every refused one; silence never advances; load-bearing needs use; author correction blocks settled (FR-015–FR-017, SC-003); an unconfirmed restatement (author failed, stopped or with no further reply) never settles; grounding is fixed and never inherited (FR-014).
 - [ ] T020 [P] [US2] Integration tests in `tests/integration/room-ledger.test.ts`: claims recorded with turn and author; events carry evidence; reload restores states.
-- [ ] T021 [P] [US2] Integration tests in `tests/integration/rooms-outcomes.test.ts` (extend): conclusions cite only settled claims; disputed claims appear verbatim with authors; proposed listed as unaddressed; a disputed load-bearing claim forces HOLD (FR-036). Also: a lone member's conceded position still shows, marked conceded, with its reason.
+- [ ] T021 [P] [US2] Integration tests in `tests/integration/rooms-outcomes.test.ts` (extend): conclusions cite only settled claims; disputed claims appear verbatim with authors; proposed listed as unaddressed; a disputed load-bearing claim forces HOLD (FR-036). Also: a lone member's conceded position still shows, marked conceded, with its reason. A settled claim from a turn with no citations appears under "Agreed, with no source" and in no conclusion, and a room where no member has sources produces no conclusions (FR-036, constitution III).
 - [ ] T022 [P] [US2] Integration test in `tests/integration/rooms-grounding.test.ts` (extend): with mechanics on and a settled peer claim, the member still cites only its own sources (FR-018, RC7).
 
 ### Implementation
 
 - [ ] T023 [US2] Implement `lib/server/rooms/claim-rules.ts` (pure) and wire it into `ledger.ts`.
 - [ ] T024 [US2] Add the bounded settled-claims summary to `history-view.ts` (FR-020).
-- [ ] T025 [US2] Change `lib/server/rooms/outcomes.ts` and `outcome-rules.ts` for settled-only conclusions, a dissent section and the HOLD rule.
+- [ ] T025 [US2] Change `lib/server/rooms/outcomes.ts` and `outcome-rules.ts` for settled-only conclusions, a dissent section and the HOLD rule, and the "Agreed, with no source" section.
 - [ ] T026 [US2] Add `components/rooms/ledger-panel.tsx`: claims by state, evidence turns, open obligations and repairs; "Settled" wording; announced and keyboard-operable (FR-019).
 
 **Checkpoint**: PR3.
@@ -116,14 +116,14 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ### Tests first
 
 - [ ] T027 [P] [US3] Unit tests in `tests/unit/room-heard-from.test.ts`: members whose cited sources nobody else cited; members with no turn; nudge clears on citing one of those sources or a first turn; deleted personas excluded; no model call (FR-028).
-- [ ] T028 [P] [US3] Unit tests in `tests/unit/room-phases.test.ts`: devil's advocate rotation from round 2, excluding the facilitator, no repeat before everyone has held it, two-member rooms (FR-031).
+- [ ] T028 [P] [US3] Unit tests in `tests/unit/room-phases.test.ts`: devil's advocate rotation from round 2, excluding the facilitator, no repeat before everyone has held it, two-member rooms (FR-031). Members that haven't cited their own sources in the sequence are never chosen; none eligible records "no challenge possible".
 - [ ] T029 [P] [US3] Integration tests in `tests/integration/room-hear-everyone.test.ts`: the nudge reaches only that member's next view and shows in the room; the devil's advocate is named on the round and its view asks for a challenge; no challenge records "no challenge raised"; works with facilitation `function`, `persona` and `layered` (SC-010).
 
 ### Implementation
 
 - [ ] T030 [US3] Implement `lib/server/rooms/heard-from.ts` (pure, from stored citations and turns), add the nudge to `history-view.ts`, and show "not yet heard from" in `components/rooms/room-view.tsx`.
 - [ ] T031 [US3] Implement devil's-advocate rotation in `lib/server/rooms/phases.ts` (rotation only; phases come with US6), store it on `room_rounds.devils_advocate` at round start, and add its instruction to `history-view.ts`.
-- [ ] T032 [US3] Switch the new-room default to on (FR-003, plan D10), now that every P1 story has landed.
+- [ ] T032 Switch the new-room default to on (FR-003, plan D10), now that every P1 story has landed.
 
 **Checkpoint**: PR4. MVP complete.
 
@@ -133,7 +133,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 **Independent Test**: spec US4 (quickstart V5).
 
-- [ ] T033 [P] [US4] Integration tests in `tests/integration/room-repair.test.ts`: repair block opens a repair, claim in repair, repair slot then close slot; resolved restores state; two still-broken cycles leave it in repair and unaddressed; owner flag with owner closing; repair turns can't add new claims (FR-021–FR-023).
+- [ ] T033 [P] [US4] Integration tests in `tests/integration/room-repair.test.ts`: repair block opens a repair, claim in repair, repair slot then close slot; resolved restores state; two still-broken cycles leave it in repair and unaddressed; owner flag with owner closing; repair turns can't add new claims (FR-021–FR-023). A round completes with an owner repair left open, which stays `awaiting_owner`.
 - [ ] T034 [P] [US4] Unit test in `tests/unit/room-claim-rules.test.ts` (extend): self-correction counted positive (FR-024).
 - [ ] T035 [US4] Implement repairs in `ledger.ts`, the repair and close slots, and their owed-turn instructions.
 - [ ] T036 [US4] Add the owner's "flag this span" control to `room-view.tsx`, keyboard-operable.
@@ -193,7 +193,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ## Dependencies & Execution Order
 
 ```text
-#25 ─▶ T001–T002 ─▶ Phase 2 (PR1) ─┬─▶ US1 (PR2) ─┬─▶ US3 (PR4) ─┬─▶ US4 (PR5) ─┐
+021 ─▶ T001–T002 ─▶ Phase 2 (PR1) ─┬─▶ US1 (PR2) ─┬─▶ US3 (PR4) ─┬─▶ US4 (PR5) ─┐
                                    └─▶ US2 (PR3) ─┘              └─▶ US5 (PR6) ─▶ US6 (PR7) ─▶ Phase 10 (PR9)
                                                                                   US4 ─▶ US7 (PR8)
 ```
@@ -214,7 +214,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 ## Implementation Strategy
 
-1. **MVP**: #25, then Phases 1–5 (PR1–PR4): questions get answered, outcomes use only settled claims, quiet members are asked for what only they hold, and someone pushes back each round.
+1. **MVP**: 021, then Phases 1–5 (PR1–PR4): questions get answered, outcomes use only settled claims, quiet members are asked for what only they hold, and someone pushes back each round.
 2. **Guardrails**: PR5–PR7 add repair, facilitation modes and the adaptive stop.
 3. **Optional**: PR8, backchannel, off by default.
 4. Each PR is small, has green CI and is merged by the owner. Stop at each checkpoint.

@@ -1,14 +1,16 @@
 # Data Model: Room conversation mechanics
 
-One migration (the next free number, named `room_conversation_mechanics`) adds four tables and three columns. All rows belong to the owner and cascade with their room (002 FR-021). None is exported with a persona, and none holds secrets.
+One migration (the next free number, named `room_conversation_mechanics`) adds six tables, three columns on `rooms` and three on `room_rounds`. Every row carries `owner_id` (C-03) and cascades with its room (002 FR-021). None is exported with a persona, and none holds secrets.
 
 ## `rooms` (new columns)
 
-| Column         | Type    | Rules                                                                                                                   |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `mechanics`    | boolean | not null, default false, so existing rooms stay off; room creation sets true once the new-room default is on (plan D10) |
-| `facilitation` | text    | check in `function`, `persona`, `layered`; null means the FR-025 default                                                |
-| `backchannel`  | boolean | not null, default false                                                                                                 |
+| Column         | Type    | Rules                                                                                                                                      |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mechanics`    | boolean | not null, default false, so existing rooms stay off; room creation sets true once the new-room default is on (plan D10). Requires `uptake` |
+| `facilitation` | text    | check in `function`, `persona`, `layered`; null means the FR-025 default                                                                   |
+| `backchannel`  | boolean | not null, default false                                                                                                                    |
+
+`rooms.uptake` is added by 021.
 
 ## `room_rounds` (changed use)
 
@@ -26,6 +28,7 @@ One migration (the next free number, named `room_conversation_mechanics`) adds f
 | `author_id`    | text        | persona id; null after the persona is deleted                           |
 | `text`         | text        | at most 280 characters                                                  |
 | `load_bearing` | boolean     | not null                                                                |
+| `grounded`     | boolean     | not null; fixed when recorded (FR-014)                                  |
 | `state`        | text        | check in `proposed`, `acknowledged`, `settled`, `disputed`, `in_repair` |
 | `created_at`   | timestamptz | not null                                                                |
 
@@ -34,6 +37,7 @@ One migration (the next free number, named `room_conversation_mechanics`) adds f
 | Column             | Type        | Rules                                                        |
 | ------------------ | ----------- | ------------------------------------------------------------ |
 | `id`               | text        | primary key                                                  |
+| `owner_id`         | text        | not null; the claim's owner                                  |
 | `claim_id`         | text        | references `room_claims.id`, cascade                         |
 | `from_state`       | text        | not null                                                     |
 | `to_state`         | text        | not null                                                     |
@@ -56,40 +60,40 @@ any ──repair opened──▶ in_repair ──resolved──▶ previous stat
 
 ## `room_obligations`
 
-| Column                            | Type | Rules                                                                |
-| --------------------------------- | ---- | -------------------------------------------------------------------- |
-| `id`                              | text | primary key                                                          |
-| `room_id`, `round_id`, `owner_id` | text | as above                                                             |
-| `from_message`                    | text | the asking turn                                                      |
-| `to_persona`                      | text | a member at creation                                                 |
-| `kind`                            | text | `question` or `challenge`                                            |
-| `text`                            | text | at most 500 characters                                               |
-| `status`                          | text | `open`, `answered`, `lapsed`, `carried`                              |
-| `lapse_reason`                    | text | `failed`, `refused`, `left`, `stopped`, `unanswered`; null otherwise |
-| `answer_message`                  | text | null until answered                                                  |
+| Column                            | Type | Rules                                                                               |
+| --------------------------------- | ---- | ----------------------------------------------------------------------------------- |
+| `id`                              | text | primary key                                                                         |
+| `room_id`, `round_id`, `owner_id` | text | as above                                                                            |
+| `from_message`                    | text | the asking turn                                                                     |
+| `to_persona`                      | text | a member at creation                                                                |
+| `kind`                            | text | `question` or `challenge`                                                           |
+| `text`                            | text | at most 500 characters                                                              |
+| `status`                          | text | `open`, `answered`, `lapsed`, `carried`                                             |
+| `lapse_reason`                    | text | `failed`, `refused`, `left`, `stopped`, `unanswered`, `not_started`; null otherwise |
+| `answer_message`                  | text | null until answered                                                                 |
 
 Unique open obligation per (`round_id`, `to_persona`).
 
 ## `room_repairs`
 
-| Column                            | Type    | Rules                                                 |
-| --------------------------------- | ------- | ----------------------------------------------------- |
-| `id`                              | text    | primary key                                           |
-| `room_id`, `round_id`, `owner_id` | text    | as above                                              |
-| `target_message`                  | text    | the repaired turn                                     |
-| `span`                            | text    | exact quote from it, at most 300 characters           |
-| `type`                            | text    | `unclear`, `ambiguous`, `misheard`, `wrong_reference` |
-| `initiator`                       | text    | persona id, or `owner`                                |
-| `claim_id`                        | text    | the claim whose turn and span match, if any           |
-| `cycles`                          | integer | 0–2                                                   |
-| `status`                          | text    | `open`, `resolved`, `still_broken`                    |
+| Column                            | Type    | Rules                                                                                               |
+| --------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `id`                              | text    | primary key                                                                                         |
+| `room_id`, `round_id`, `owner_id` | text    | as above                                                                                            |
+| `target_message`                  | text    | the repaired turn                                                                                   |
+| `span`                            | text    | exact quote from it, at most 300 characters                                                         |
+| `type`                            | text    | `unclear`, `ambiguous`, `misheard`, `wrong_reference`                                               |
+| `initiator`                       | text    | persona id, or `owner`                                                                              |
+| `claim_id`                        | text    | the claim whose turn and span match, if any                                                         |
+| `cycles`                          | integer | 0–2                                                                                                 |
+| `status`                          | text    | `open`, `awaiting_owner`, `resolved`, `still_broken`; `awaiting_owner` never holds a round (FR-022) |
 
 ## `room_reactions` (US7 only)
 
-(`claim_id`, `persona_id`) unique; `signal` in `ack_follow`, `agree`, `doubt`, `disagree`, `lost`; `round_id`; `created_at`.
+`owner_id` not null; (`claim_id`, `persona_id`) unique; `signal` in `ack_follow`, `agree`, `doubt`, `disagree`, `lost`; `round_id`; `created_at`.
 
 ## `room_overrides`
 
-Chair or owner overrides (FR-030): `id`, `round_id`, `actor`, `action`, `target`, `reason`, `created_at`. Never updated or deleted except with the room.
+Chair or owner overrides (FR-030): `id`, `owner_id` (not null), `round_id`, `actor`, `action`, `target`, `reason`, `created_at`. Never updated or deleted except with the room.
 
 State notes are not stored as messages: they are rebuilt from the tables above, so they can't drift from the ledger.
