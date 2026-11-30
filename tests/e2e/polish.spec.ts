@@ -9,11 +9,23 @@ import { createPersona, signIn } from "./helpers";
  * which already reach those pages.
  */
 async function axe(page: Page, where: string) {
-  const r = await new AxeBuilder({ page }).analyze();
-  const bad = r.violations
-    .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
-    .map((v) => ({ where, id: v.id, nodes: v.nodes.map((n) => n.html) }));
-  expect(bad, JSON.stringify(bad, null, 2)).toEqual([]);
+  // A finished reply calls router.refresh(), which can briefly clear the page's <title>
+  // while axe runs (document-title; 1 run in 16 on main, 2026-11-30). As in
+  // schedules.spec.ts: scan again until clean. A violation that lasts 10 s still fails.
+  await expect
+    .poll(
+      async () => {
+        const r = await new AxeBuilder({ page }).analyze();
+        return r.violations
+          .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+          .map((v) => ({ where, id: v.id, nodes: v.nodes.map((n) => n.html) }));
+      },
+      {
+        timeout: 10_000,
+        message: `serious or critical axe violations (${where})`,
+      },
+    )
+    .toEqual([]);
 }
 
 const TAGLINE = "Persona Studio — Grounded conversations with AI personas";
