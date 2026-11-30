@@ -19,6 +19,7 @@ import { IngestError } from "../ingestion/types";
 import { drainPendingFileDeletions } from "../persona-delete";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import {
+  ArtifactLimitReached,
   appendArtifactVersion,
   collectArtifactBlobPaths,
   getArtifact,
@@ -106,6 +107,12 @@ async function capRefusal(
     return fail("limit_exceeded", tooManyArtifactsMessage());
   return null;
 }
+
+/**
+ * #41: capRefusal is the early check, before any file is stored. The insert counts again
+ * under a per-persona lock, so creates made at once can't all pass the cap.
+ */
+const withinCap = () => ({ maxPerPersona: maxArtifactsPerPersona() });
 
 function toVersionDTO(
   row: ArtifactVersionRow,
@@ -529,22 +536,34 @@ export async function createArtifactFromUpload(
     input.filename,
   );
   await store.put(blobPath, file.bytes, file.mime);
-  const created = await insertArtifact(db, ownerId, {
-    id: artifactId,
-    personaId: input.personaId,
-    type,
-    origin: "upload",
-    title,
-    version: {
-      origin: "owner_upload",
-      summary: input.summary ?? null,
-      filename: input.filename.slice(0, 200),
-      mimeType: file.mime,
-      blobPath,
-      byteSize: file.bytes.byteLength,
-      sha256: hash,
-    },
-  });
+  let created: Awaited<ReturnType<typeof insertArtifact>>;
+  try {
+    created = await insertArtifact(
+      db,
+      ownerId,
+      {
+        id: artifactId,
+        personaId: input.personaId,
+        type,
+        origin: "upload",
+        title,
+        version: {
+          origin: "owner_upload",
+          summary: input.summary ?? null,
+          filename: input.filename.slice(0, 200),
+          mimeType: file.mime,
+          blobPath,
+          byteSize: file.bytes.byteLength,
+          sha256: hash,
+        },
+      },
+      withinCap(),
+    );
+  } catch (error) {
+    if (!(error instanceof ArtifactLimitReached)) throw error;
+    await store.del([input.blobPathname, blobPath]);
+    return fail("limit_exceeded", tooManyArtifactsMessage());
+  }
   await store.del([input.blobPathname]);
   if (!created) {
     await store.del([blobPath]);
@@ -646,22 +665,34 @@ export async function createOwnerMarkdown(
   const filename = "note.md";
   const blobPath = artifactVersionBlobPath(ownerId, artifactId, 1, filename);
   await getBlobStore().put(blobPath, bytes, "text/markdown");
-  const created = await insertArtifact(db, ownerId, {
-    id: artifactId,
-    personaId: input.personaId,
-    type: "markdown",
-    origin: "owner_edit" satisfies ArtifactOrigin,
-    title,
-    version: {
-      origin: "owner_edit",
-      filename,
-      mimeType: "text/markdown",
-      blobPath,
-      byteSize: bytes.byteLength,
-      sha256: sha256(bytes),
-      citations,
-    },
-  });
+  let created: Awaited<ReturnType<typeof insertArtifact>>;
+  try {
+    created = await insertArtifact(
+      db,
+      ownerId,
+      {
+        id: artifactId,
+        personaId: input.personaId,
+        type: "markdown",
+        origin: "owner_edit" satisfies ArtifactOrigin,
+        title,
+        version: {
+          origin: "owner_edit",
+          filename,
+          mimeType: "text/markdown",
+          blobPath,
+          byteSize: bytes.byteLength,
+          sha256: sha256(bytes),
+          citations,
+        },
+      },
+      withinCap(),
+    );
+  } catch (error) {
+    if (!(error instanceof ArtifactLimitReached)) throw error;
+    await getBlobStore().del([blobPath]);
+    return fail("limit_exceeded", tooManyArtifactsMessage());
+  }
   if (!created) {
     await getBlobStore().del([blobPath]);
     return fail("not_found", "Persona not found");
@@ -1176,25 +1207,30 @@ async function putTextArtifact(
   );
   await getBlobStore().put(blobPath, bytes, "text/markdown");
   try {
-    const created = await insertArtifact(db, ownerId, {
-      id: artifactId,
-      personaId: input.personaId,
-      type: input.type,
-      origin: input.origin,
-      title,
-      runId: input.runId,
-      originRef: input.originRef,
-      version: {
-        origin: input.versionOrigin,
-        summary: input.summary ?? null,
-        filename: input.filename,
-        mimeType: "text/markdown",
-        blobPath,
-        byteSize: bytes.byteLength,
-        sha256: sha256(bytes),
-        citations: input.citations,
+    const created = await insertArtifact(
+      db,
+      ownerId,
+      {
+        id: artifactId,
+        personaId: input.personaId,
+        type: input.type,
+        origin: input.origin,
+        title,
+        runId: input.runId,
+        originRef: input.originRef,
+        version: {
+          origin: input.versionOrigin,
+          summary: input.summary ?? null,
+          filename: input.filename,
+          mimeType: "text/markdown",
+          blobPath,
+          byteSize: bytes.byteLength,
+          sha256: sha256(bytes),
+          citations: input.citations,
+        },
       },
-    });
+      withinCap(),
+    );
     if (!created) {
       await getBlobStore().del([blobPath]);
       return fail("not_found", "That artifact isn't available.");
@@ -1202,6 +1238,8 @@ async function putTextArtifact(
     return ok({ artifactId: created.artifact.id, version: 1 });
   } catch (error) {
     await getBlobStore().del([blobPath]);
+    if (error instanceof ArtifactLimitReached)
+      return fail("limit_exceeded", tooManyArtifactsMessage());
     if (isUniqueViolation(error))
       return fail("conflict", "That artifact was already saved.");
     throw error;
