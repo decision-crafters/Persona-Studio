@@ -1,6 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.35.2 → 1.36.0
+Bump rationale: MINOR. A new spec entry (020, room conversation mechanics, specced), owner
+approved 2026-11-30. Its spec merged in #28 without a roadmap entry.
+
+Specs affected: 020 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.35.2 (2026-11-30). Before that:
+Version change: 1.35.1 → 1.35.2
+Bump rationale: PATCH. A status change from /speckit-spec-status-reconcile (owner approved,
+2026-11-30): 018 specced → in-progress. 10 of 15 tasks were already done (#2, 2026-11-28).
+
+Specs affected: 018 (status, Notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.35.1 (2026-11-29). Before that:
 Version change: 1.35.0 → 1.35.1
 Bump rationale: PATCH. A status change: 019 specced → in-progress (PR1, T001–T014). 019's
 notes record https only and the build order (brief 2026-11-29, F1 and F2).
@@ -2756,6 +2772,30 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+### 020 — Room conversation mechanics [status: specced]
+
+- **Description:** after #25's mandatory uptake, rooms gain obligations, a visible ledger,
+  nudges and a devil's advocate, a repair protocol, facilitation modes, phases with an
+  adaptive stop, and optional reactions (#26). Not an unguided debate mode.
+- **Outcome:** on a synthetic four-member outline scenario with scripted replies, the room
+  produces no duplicate deliverables, every conclusion in the outcome draft is settled, every
+  disputed claim is kept verbatim as dissent, and the run uses at most 1.5 times the tokens
+  of one without the mechanics.
+- **Scope (in):** US1–US3 (P1): answered questions, the ledger, hearing from everyone. US4–US6
+  (P2): repair, facilitation modes, phases and stopping. US7 (P3): reactions, off by default.
+  Threat rows RC1–RC8 with removal checks.
+- **Scope (out):** #25's uptake (its own issue); unguided debate; models choosing members or
+  speakers; voting; ledgers shared across rooms; a ledger as memory or knowledge; changes to
+  citation grounding; multi-user rooms (005); automatic acceptance of outcomes.
+- **Depends on:** 002, 003, 009.
+- **Governed by:** C-01, C-03, C-06, C-13; constitution III and IX.
+- **Spec dir:** specs/020-room-conversation-mechanics/
+- **Notes:** Specced 2026-11-29 (#28) from #26; 54 tasks, PR1–PR9. **Can't start until #25
+  ships** (FR-001); #25 is an open issue, not a spec, so it isn't in Depends on. Owner
+  decisions 2026-11-29: on for new rooms, existing rooms unchanged (FR-003); an address only
+  creates an obligation (FR-010); reactions from each member's own model (FR-040). Amends 002
+  FR-015.
+
 ### 019 — Owner account recovery [status: in-progress]
 
 - **Description:** an owner who forgot their password resets it from the website by email
@@ -2777,7 +2817,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   localhost exception; build order PR1, PR5, PR2, PR3, PR4, PR6 (owner). The owner's recorded review is required
   before release (FR-023).
 
-### 018 — One-click deploy [status: specced]
+### 018 — One-click deploy [status: in-progress]
 
 - **Description:** the Deploy with Vercel button creates the database and file store and
   asks for the few values only the deployer has, so a new self-hoster goes from the
@@ -2797,6 +2837,8 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Notes:** Specced and planned 2026-11-28 from the owner's question about the Deploy
   button (no separate Neon account). Q1 (Hobby): state that Pro is required. PR1
   (button, tests, docs) before going public; PR2 (timed deploy, record) after.
+  **In progress 2026-11-30:** PR1 (#2, T001–T010) merged 2026-11-28. T011–T015 (the timed
+  deploy and its record) remain.
 
 ### 017 — Model benchmarks [status: verified]
 
@@ -3057,4 +3099,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.35.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-29
+**Version**: 1.36.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30
