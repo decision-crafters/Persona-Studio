@@ -1,14 +1,46 @@
 "use server";
+import { after } from "next/server";
+import { changeOwnerPassword } from "../account/change";
 import { accountEmailStatus } from "../account/config";
-import { sendTest } from "../account/email";
+import { sendPasswordChanged, sendTest } from "../account/email";
 import { takeAccountEvent } from "../account/limits";
 import { getDb } from "../db/client";
-import { withOwner } from "../require-owner";
+import { logError } from "../log";
+import { getOwnerSession, withOwner } from "../require-owner";
 import { fail, ok } from "./result";
 
 /** Account Server Actions (019). Owner only. Report whether email is set up, never values. */
 export async function getAccountEmailStatus() {
   return withOwner(async () => ok(accountEmailStatus()));
+}
+
+/** Changes the password and ends every other session. The notice goes after the answer. */
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return withOwner(async (o) => {
+    const current = await getOwnerSession();
+    if (!current || current.owner.ownerId !== o.ownerId)
+      return fail("unauthorized", "Sign in as the owner to continue");
+    const db = await getDb();
+    const result = await changeOwnerPassword(
+      db,
+      o.ownerId,
+      current.sessionId,
+      input,
+    );
+    if (result.ok)
+      after(async () => {
+        try {
+          await sendPasswordChanged(db);
+        } catch (e) {
+          // The name only: a message can hold the values a query was given.
+          logError("account.notice", new Error((e as Error)?.name ?? "error"));
+        }
+      });
+    return result;
+  });
 }
 
 /** Sends the owner a test message. Takes no input: the recipient and text are fixed. */
