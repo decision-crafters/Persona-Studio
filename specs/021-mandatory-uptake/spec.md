@@ -42,6 +42,8 @@ The owner asked for these findings to be fixed. The fixes follow from the consti
 - Q (C1): How is a quoted mark kept from becoming a citation when the header isn't well formed? → A: members don't see each other's marks at all while uptake is on, so there is none to quote; marks on stray header lines are ignored as well.
 - Q (I1, U2): Which reply may correct, and what if it can't? → A: the first completed reply in which the restatement was shown. Nothing not shown, or whose correction couldn't be read, counts as uncorrected.
 - Q (U3): What does "from the next round" mean? → A: each round keeps the setting it started with.
+- Q: A member with no sources may ask a question, but the #18 banner says its reply isn't from its sources. → A (owner): hide the banner only for a recorded clarify, or a challenge whose whole reply is questions, and keep the small line. The risk: a claim phrased as a question loses the banner.
+- Q: Does the member who got it wrong see the correction? → A: yes, as the other members do. The first contract showed it only to the owner, so it couldn't affect the conversation.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -123,13 +125,14 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 - **FR-009**: For a member whose reply is ungrounded with no covering passages or tool results, only clarify, concede, and a challenge containing a question MUST be recorded as supported. #24's rule that it gives no recommendation of its own is unchanged.
 - **FR-010**: At each turn a member MUST be shown the uptakes of its replies in this sequence that no completed reply of its own has yet been shown, oldest first, at most three, and which were shown MUST be recorded on the reply. It MAY correct any of them in that reply, in the contract's format. Only the original author's correction, in that reply, counts.
 - **FR-011**: An uptake MUST be **unconfirmed** until the original author completes a reply in which it was shown. Then it is **corrected** if that reply has a valid correction for it, and otherwise **uncorrected**, except that it stays unconfirmed if that reply tried to correct it and couldn't be read, or tried to correct something that can't be matched to a shown uptake. It MUST NOT change after that. Silence, failure, a stop, not being shown, or the end of the sequence MUST leave it unconfirmed.
-- **FR-012**: Header and correction text MUST reach other members only as escaped, attributed data, and MUST NOT be able to call a tool, change anything lasting, choose a speaker, or start, extend or end a run (003 FR-019).
+- **FR-012**: Header and correction text MUST reach other members only as escaped, attributed data, and MUST NOT be able to call a tool, change anything lasting, choose a speaker, or start, extend or end a run (003 FR-019). Every other member, including the one who got it wrong, MUST be shown a correction in this sequence.
 - **FR-013**: The owner MUST see each uptake as a label with its move, the member it responds to and a link to that reply, its restatement, and its state. Labels and notes MUST be keyboard-operable, announced and pass the accessibility checks.
 - **FR-014**: The switch MUST be in the room's settings, with help saying that a valid header shows the form was followed, not that the member understood.
 - **FR-015**: No model call or turn is added. Header lengths are bounded (contract). The Discuss suggestion starts nothing by itself.
 - **FR-016**: Threat rows with removal checks MUST be closed for: quoted marks becoming citations, invented turns or quotes, planted text, a correction by someone else, uptake holding or ending a round, and behaviour changing with the switch off.
 - **FR-017**: Test rooms and replies MUST be synthetic (C-13).
 - **FR-018**: In a room with the switch on and Discuss available, after an owner's independent round completes with completed replies that have text from at least two members, the room MUST say that members answered separately and that Discuss has them respond to each other, beside the existing Discuss button. It MUST be announced once without moving focus, be shown again after a reload, and go when another round or run starts. It MUST NOT be shown after a discuss, in-turn or run round, or with the switch off.
+- **FR-019**: The #18 banner ("This persona's knowledge doesn't cover this…") MUST NOT be shown above a reply with a recorded, supported `clarify`, or a recorded, supported `challenge` every sentence of which is a question. The "Not grounded in this persona's knowledge" line MUST stay. Every other reply is as today.
 
 ### Key Entities
 

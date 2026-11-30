@@ -99,7 +99,10 @@ export type PersonaTurnInput = {
    */
   modelHistory?: PersonaUIMessage[];
   /** 002: stored on the reply (its room round and turn). */
-  extraMetadata?: Pick<PersonaMessageMetadata, "roomRoundId" | "roomTurn">;
+  extraMetadata?: Pick<
+    PersonaMessageMetadata,
+    "roomRoundId" | "roomTurn" | "restatementsShown"
+  >;
   /**
    * 021 D2: splits a header off the reply's text parts before citations, the refusal
    * check and saving. Only a room turn in a round with uptake on sets it.
@@ -111,6 +114,8 @@ export type PersonaTurnInput = {
     reply: { prose: string; hasSupport: boolean },
   ) => {
     uptake: PersonaMessageMetadata["uptake"] | null;
+    corrections: { messageId: string; text: string }[];
+    unread: string[] | "all";
     notes: UptakeNote[];
   };
   /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
@@ -475,6 +480,10 @@ export async function runPersonaTurn(
             });
             notes.push(...(checked?.notes ?? []));
             if (checked?.uptake) finalMeta.uptake = checked.uptake;
+            if (checked?.corrections.length)
+              finalMeta.corrections = checked.corrections;
+            if (checked?.unread.length)
+              finalMeta.correctionsUnread = checked.unread;
             if (all.some((t) => withoutStrayHeaders(t) !== t))
               notes.push("stray-header");
             if (split.repeated) notes.push("repeated-header");

@@ -34,7 +34,11 @@ import { buildRoomView, type RoomViewRow } from "./history-view";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
 import { createGoalMetTool } from "./runs/goal-tool";
-import { sequenceRoundIds, validateUptake } from "./uptake";
+import {
+  sequenceRoundIds,
+  validateCorrections,
+  validateUptake,
+} from "./uptake";
 
 /**
  * One speaker's turn in a room round (002 FR-005–FR-013; research R4, R5; threat rows
@@ -238,17 +242,34 @@ export async function runRoomTurn(
     originMessageId: round.ownerMessageId,
     signal: opts.signal,
     modelHistory: view.messages,
-    extraMetadata: { roomRoundId: round.id, roomTurn: input.turn },
+    extraMetadata: {
+      roomRoundId: round.id,
+      roomTurn: input.turn,
+      ...(view.shown.length ? { restatementsShown: view.shown } : {}),
+    },
     ...(round.uptake
       ? {
           splitHeader: splitHeaders,
-          checkUptake: (header, reply) =>
-            validateUptake(header, {
+          checkUptake: (header, reply) => {
+            const taken = validateUptake(header, {
               due: view.due,
               speakerId: persona.id,
               turns: view.turns,
               ...reply,
-            }),
+            });
+            const corrected = validateCorrections(header, {
+              speakerId: persona.id,
+              shown: view.shown,
+              uptakes: view.uptakes,
+              prose: reply.prose,
+            });
+            return {
+              ...taken,
+              corrections: corrected.corrections,
+              unread: corrected.unread,
+              notes: [...taken.notes, ...corrected.notes],
+            };
+          },
         }
       : {}),
     // 003: only the engine's facilitator closing turn is offered the goal-met signal.
