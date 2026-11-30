@@ -2,6 +2,8 @@ import type { PersonaUIMessage } from "@/lib/chat/types";
 import { stripMarkers } from "@/lib/chat/markers";
 import { attr, fence } from "../ai/instructions";
 import type { TurnKind } from "./speakers";
+import { MOVES, formatHeader } from "@/lib/chat/uptake-header";
+import { turnId, uptakeDue, type VisibleTurn } from "./uptake";
 
 /**
  * What one member's model sees in a room (002 research R4; FR-005a, FR-006; threat row
@@ -32,6 +34,23 @@ export type RoomViewRound = {
   uptake?: boolean;
 };
 
+/** 021 FR-004: asked last, so it is the freshest instruction. */
+const UPTAKE_REQUEST =
+  "Open your reply by taking up one reply above. Write these three lines exactly, then " +
+  "a blank line, then your reply:\n" +
+  'responds_to: <the id of that reply> "<words copied exactly from it>"\n' +
+  `move: <one of ${MOVES.join(", ")}>\n` +
+  "restatement: <that persona's point in your own words, on one line>\n" +
+  "Copy 3 to 300 characters; keep the restatement under 400. Take up a reply from this " +
+  "discussion, never your own. If your own passages don't cover the question, use only " +
+  "clarify, concede, or challenge by asking a question. A reply without these lines is " +
+  "still saved, with a note that it doesn't say which reply it responds to.";
+
+const pendingApproval = (parts: PersonaUIMessage["parts"]) =>
+  parts.some(
+    (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
+  );
+
 const DELETED = "A persona no longer in this room";
 
 const textOf = (parts: PersonaUIMessage["parts"]) =>
@@ -47,7 +66,15 @@ export function buildRoomView(input: {
   names: ReadonlyMap<string, string>;
   /** The member's own message in this round, when continuing it after approvals. */
   resumingMessageId?: string;
-}): { messages: PersonaUIMessage[]; question: string } {
+  /** 021: the rounds of this round's sequence. */
+  sequence?: ReadonlySet<string>;
+}): {
+  messages: PersonaUIMessage[];
+  question: string;
+  /** 021: whether this turn is asked for an uptake, and the replies one may name. */
+  due: boolean;
+  turns: VisibleTurn[];
+} {
   const { rows, speakerId, round, turn, names } = input;
   const nameOf = (id: string | null) => (id && names.get(id)) || DELETED;
   const others = input.memberIds
@@ -77,6 +104,18 @@ export function buildRoomView(input: {
   };
 
   let question = "";
+  const turns: VisibleTurn[] = [];
+  const see = (row: RoomViewRow, prose: string) => {
+    if (round.uptake)
+      turns.push({
+        messageId: row.id,
+        authorId: row.authorPersonaId,
+        prose,
+        inSequence: !!row.roomRoundId && !!input.sequence?.has(row.roomRoundId),
+        completed:
+          row.metadata?.status === "complete" && !pendingApproval(row.parts),
+      });
+  };
   for (const row of rows) {
     if (input.resumingMessageId && row.id === input.resumingMessageId) continue;
     if (row.role === "user") {
@@ -92,10 +131,18 @@ export function buildRoomView(input: {
       const t = textOf(row.parts);
       if (!t.trim()) continue;
       flush();
+      see(row, t);
+      // 021 D3: its own earlier header, which isn't in the saved text.
+      const own = round.uptake ? row.metadata?.uptake : undefined;
       messages.push({
         id: row.id,
         role: "assistant",
-        parts: [{ type: "text", text: t }],
+        parts: [
+          {
+            type: "text",
+            text: own ? `${stripMarkers(formatHeader(own))}\n\n${t}` : t,
+          },
+        ],
       });
       continue;
     }
@@ -112,11 +159,27 @@ export function buildRoomView(input: {
       ? stripMarkers(textOf(row.parts))
       : textOf(row.parts);
     if (!t.trim()) continue;
+    see(row, t);
+    const took = round.uptake ? row.metadata?.uptake : undefined;
     buffer.push(
-      `<room_reply from="${attr(nameOf(row.authorPersonaId))}">${fence(t)}</room_reply>`,
+      `<room_reply ${round.uptake ? `id="${turnId(row.id)}" ` : ""}` +
+        `from="${attr(nameOf(row.authorPersonaId))}"` +
+        (took
+          ? ` move="${attr(took.move)}" responds_to="${attr(took.turn)}"`
+          : "") +
+        `>${fence(t)}</room_reply>`,
     );
   }
 
+  const due = uptakeDue({
+    uptake: !!round.uptake,
+    kind: round.kind,
+    style: round.style,
+    turn,
+    visible: turns.filter(
+      (t) => t.authorId !== speakerId && t.inSequence && t.completed,
+    ).length,
+  });
   if (input.resumingMessageId) {
     const own = rows.find((r) => r.id === input.resumingMessageId);
     flush();
@@ -127,7 +190,7 @@ export function buildRoomView(input: {
         parts: own.parts,
         ...(own.metadata ? { metadata: own.metadata } : {}),
       });
-    return { messages, question };
+    return { messages, question, due, turns };
   }
 
   if (round.kind === "discuss")
@@ -138,6 +201,7 @@ export function buildRoomView(input: {
     buffer.push("(You open this round as the room's facilitator.)");
   else if (turn === "close")
     buffer.push("(You close this round as the room's facilitator.)");
+  if (due) buffer.push(UPTAKE_REQUEST);
   flush();
-  return { messages, question };
+  return { messages, question, due, turns };
 }

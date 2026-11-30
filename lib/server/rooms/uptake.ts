@@ -43,6 +43,11 @@ export const turnId = (messageId: string) =>
 /** Text as compared: no citation marks, single spaces, straight quotes. */
 const fold = (text: string) =>
   stripMarkers(text)
+    // A member sees others' replies escaped, and may quote them either way.
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/\s+/g, " ")
@@ -193,6 +198,47 @@ export function validateCorrections(
     all = true;
   }
   return { corrections, unread: all ? "all" : [...unread], notes: [...notes] };
+}
+
+/**
+ * FR-018: whether to suggest Discuss: the room's latest round is the owner's, independent
+ * and complete, and at least two members answered. It starts nothing by itself.
+ */
+export function suggestsDiscuss(input: {
+  uptake: boolean;
+  rounds: readonly {
+    id: string;
+    kind: "message" | "discuss";
+    style: "independent" | "in_turn";
+    status: "running" | "complete" | "stopped";
+    /** Set for a run's round, and kept when the run is deleted. */
+    runPosition: number | null;
+  }[];
+  replies: readonly {
+    roundId: string | null;
+    authorId: string | null;
+    completed: boolean;
+    hasText: boolean;
+  }[];
+}): boolean {
+  const last = input.rounds.at(-1);
+  if (
+    !input.uptake ||
+    !last ||
+    last.kind !== "message" ||
+    last.style !== "independent" ||
+    last.status !== "complete" ||
+    last.runPosition !== null
+  )
+    return false;
+  const authors = new Set(
+    input.replies
+      .filter(
+        (r) => r.roundId === last.id && r.authorId && r.completed && r.hasText,
+      )
+      .map((r) => r.authorId),
+  );
+  return authors.size >= 2;
 }
 
 /** A reply in a sequence, with what it recorded; in order. */

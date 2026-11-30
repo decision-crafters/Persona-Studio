@@ -62,6 +62,15 @@ export type SplitReply = {
   stray: boolean;
 };
 
+/** The header lines for a recorded uptake, as its author wrote them. */
+export const formatHeader = (u: {
+  turn: string;
+  quote: string;
+  move: string;
+  restatement: string;
+}) =>
+  `responds_to: ${u.turn} "${u.quote}"\nmove: ${u.move}\nrestatement: ${u.restatement}`;
+
 /** Adds one line to the header being read; false when the line isn't part of it. */
 function take(header: UptakeHeader, line: string): boolean {
   const responds = header.respondsTo ? null : RESPONDS_TO.exec(line);
@@ -167,4 +176,23 @@ export function splitHeaders(
     read = true;
   });
   return out;
+}
+
+/**
+ * A reply's parts as the page shows them while it streams (021 D3): the saved text has no
+ * header, but the streamed copy does.
+ */
+export function hideHeaders<P extends { type: string }>(
+  parts: readonly P[],
+  streaming: boolean,
+): P[] {
+  const text = (p: P) => (p as P & { text?: string }).text ?? "";
+  const bodies = splitHeaders(
+    parts.filter((p) => p.type === "text").map(text),
+    { cutOff: streaming },
+  ).parts;
+  let i = 0;
+  return parts.map((p) =>
+    p.type === "text" ? { ...p, text: bodies[i++] } : p,
+  );
 }

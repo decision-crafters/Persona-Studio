@@ -265,7 +265,10 @@ describe("uptake and grounding", () => {
       ]),
     );
     const saved = await savedReply(ctx, b.roundId, "Gardener");
-    expect(saved.meta.uptakeNotes).toEqual(["no-reply-text"]);
+    expect(saved.meta.uptakeNotes).toEqual([
+      "unknown-turn", // the header names no real reply
+      "no-reply-text",
+    ]);
   });
 
   it("a stray line is noted", async () => {
@@ -279,7 +282,10 @@ describe("uptake and grounding", () => {
     const { saved } = await reply([H]);
     expect(saved.texts).toEqual([""]);
     expect(saved.meta.status).toBe("complete");
-    expect(saved.meta.uptakeNotes).toEqual(["no-reply-text"]);
+    expect(saved.meta.uptakeNotes).toEqual([
+      "unknown-turn", // the header names no real reply
+      "no-reply-text",
+    ]);
   });
 
   it.each([
@@ -401,7 +407,9 @@ describe("uptake and grounding", () => {
       });
       if (midRound !== undefined) await setUptake(ctx, midRound);
       await chunksOfStream(await b.room.turn(b.roundId, ctx.personas.Gardener));
-      return b.prompts[0].match(/<room_reply from=.*?<\/room_reply>/g)!.at(-1)!;
+      return b.prompts[0]
+        .match(/<room_reply (?:id|from)=.*?<\/room_reply>/g)!
+        .at(-1)!;
     };
     const on = await see();
     expect(on).toContain("Relit in 1923");

@@ -15,6 +15,7 @@ import {
   getRoomRow,
   getRoundRow,
   listMembers,
+  listRoundRows,
 } from "../repos/rooms";
 import {
   runPersonaTurn,
@@ -33,6 +34,7 @@ import { buildRoomView, type RoomViewRow } from "./history-view";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
 import { createGoalMetTool } from "./runs/goal-tool";
+import { sequenceRoundIds, validateUptake } from "./uptake";
 
 /**
  * One speaker's turn in a room round (002 FR-005–FR-013; research R4, R5; threat rows
@@ -214,6 +216,14 @@ export async function runRoomTurn(
     memberIds: members.map((m) => m.personaId),
     names,
     ...(resumingMessage ? { resumingMessageId: resumingMessage.id } : {}),
+    ...(round.uptake
+      ? {
+          sequence: sequenceRoundIds(
+            await listRoundRows(db, ownerId, room.id),
+            round.id,
+          ),
+        }
+      : {}),
   });
 
   const result = await runPersonaTurn(deps, {
@@ -229,7 +239,18 @@ export async function runRoomTurn(
     signal: opts.signal,
     modelHistory: view.messages,
     extraMetadata: { roomRoundId: round.id, roomTurn: input.turn },
-    ...(round.uptake ? { splitHeader: splitHeaders } : {}),
+    ...(round.uptake
+      ? {
+          splitHeader: splitHeaders,
+          checkUptake: (header, reply) =>
+            validateUptake(header, {
+              due: view.due,
+              speakerId: persona.id,
+              turns: view.turns,
+              ...reply,
+            }),
+        }
+      : {}),
     // 003: only the engine's facilitator closing turn is offered the goal-met signal.
     ...(opts.runTurn && opts.goalTool && round.runId && input.turn === "close"
       ? { extraTools: createGoalMetTool() }

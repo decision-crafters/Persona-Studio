@@ -42,13 +42,13 @@ description: "Tasks for 021 mandatory uptake"
 
 **Independent Test**: V2, V3, V6, V9.
 
-- [ ] T014 [P] [US1] Extend `tests/unit/rooms-history-view.test.ts`: identical output with the switch off; ids, request and escaping with it on; nothing asked in an independent round or of an opening turn; asked in an in-turn round 1 from the first speaker who sees another's reply (FR-002–FR-004, UP3, UP6).
-- [ ] T015 [P] [US1] Integration tests in `tests/integration/room-uptake.test.ts`: valid and each invalid header; approval resume; deleted author; addressed members; a run's later rounds; unsupported moves (V6) (FR-005, FR-006, FR-009, UP2). Also a unit test, `tests/unit/room-discuss-suggestion.test.ts`, for every V16 case (FR-018, D9).
-- [ ] T016 [P] [US1] Extend `tests/integration/rooms-round-close.test.ts` and `room-run-steps.test.ts`: no header outcome holds, fails, ends or extends a round or run (SC-002, UP5).
-- [ ] T017 [US1] Add ids, the request and the switch to `lib/server/rooms/history-view.ts`.
-- [ ] T018 [US1] Validate uptakes against the room in `lib/server/rooms/turn.ts` (FR-005).
-- [ ] T019 [US1] Show labels, links, notes and the streaming header in `components/rooms/room-view.tsx` and `components/chat/message-item.tsx`. Add the Discuss suggestion (FR-018, D9) beside the existing button.
-- [ ] T020 [US1] e2e in `tests/e2e/rooms-uptake.spec.ts`: label, link, note, keyboard, axe, 360 px; the Discuss suggestion announced once, focus unmoved, gone after Discuss (FR-013, FR-014, FR-018).
+- [x] T014 [P] [US1] Extend `tests/unit/rooms-history-view.test.ts`: identical output with the switch off; ids, request and escaping with it on; nothing asked in an independent round or of an opening turn; asked in an in-turn round 1 from the first speaker who sees another's reply (FR-002–FR-004, UP3, UP6).
+- [x] T015 [P] [US1] Integration tests in `tests/integration/room-uptake.test.ts`: valid and each invalid header; approval resume; deleted author; addressed members; a run's later rounds; unsupported moves (V6) (FR-005, FR-006, FR-009, UP2). Also a unit test, `tests/unit/room-discuss-suggestion.test.ts`, for every V16 case (FR-018, D9).
+- [x] T016 [P] [US1] Extend `tests/integration/rooms-round-close.test.ts` and `room-run-steps.test.ts`: no header outcome holds, fails, ends or extends a round or run (SC-002, UP5).
+- [x] T017 [US1] Add ids, the request and the switch to `lib/server/rooms/history-view.ts`.
+- [x] T018 [US1] Validate uptakes against the room in `lib/server/rooms/turn.ts` (FR-005).
+- [x] T019 [US1] Show labels, links, notes and the streaming header in `components/rooms/room-view.tsx` and `components/chat/message-item.tsx`. Add the Discuss suggestion (FR-018, D9) beside the existing button.
+- [ ] T020 [US1] **After T024** (uptake can't be turned on before it): e2e in `tests/e2e/rooms-uptake.spec.ts`: label, link, note, keyboard, axe, 360 px; the Discuss suggestion announced once, focus unmoved, gone after Discuss (FR-013, FR-014, FR-018).
 
 **Checkpoint**: PR3.
 
@@ -59,7 +59,7 @@ description: "Tasks for 021 mandatory uptake"
 - [ ] T021 [P] [US2] Integration tests in `tests/integration/room-uptake-corrections.test.ts`: every V7 case; shown to the author only, oldest first, at most three, the rest next turn; shown ids recorded; another member's ignored (FR-010, FR-011, UP4).
 - [ ] T022 [US2] Show pending restatements in `lib/server/rooms/history-view.ts`, at most three, returning which were shown.
 - [ ] T023 [US2] Validate and store corrections in `lib/server/rooms/turn.ts`, with `restatementsShown` and `correctionsUnread`.
-- [ ] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014).
+- [ ] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014). **Before this: the owner's recorded review of #54** (owner decision 2026-11-30; it was merged without one).
 
 **Checkpoint**: PR4.
 

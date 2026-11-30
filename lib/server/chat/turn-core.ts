@@ -3,6 +3,7 @@ import {
   splitHeaders,
   withoutStrayHeaders,
   type SplitReply,
+  type UptakeHeader,
   type UptakeNote,
 } from "@/lib/chat/uptake-header";
 import { logError, logWarn } from "../log";
@@ -104,14 +105,27 @@ export type PersonaTurnInput = {
    * check and saving. Only a room turn in a round with uptake on sets it.
    */
   splitHeader?: typeof splitHeaders;
+  /** 021: checks the header once the reply is finished. Set with `splitHeader`. */
+  checkUptake?: (
+    header: UptakeHeader | null,
+    reply: { prose: string; hasSupport: boolean },
+  ) => {
+    uptake: PersonaMessageMetadata["uptake"] | null;
+    notes: UptakeNote[];
+  };
   /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
   extraTools?: ToolSet;
 };
 
-const UPTAKE_RAW_MAX = 2000;
+const UPTAKE_RAW_MAX = 4000;
 
 const textParts = (parts: PersonaUIMessage["parts"]) =>
   parts.flatMap((p) => (p.type === "text" ? [p.text] : []));
+
+const hasToolResult = (parts: PersonaUIMessage["parts"]) =>
+  parts.some(
+    (p) => p.type === "dynamic-tool" && p.state === "output-available",
+  );
 
 const headerWasRead = (m: PersonaMessageMetadata | undefined) =>
   !!(m?.uptake || m?.uptakeRaw);
@@ -445,6 +459,22 @@ export async function runPersonaTurn(
           // Notes wait for the reply to finish (FR-006).
           if (!waiting) {
             const notes: UptakeNote[] = [];
+            // The header may have come before an approval; it is checked now.
+            const header =
+              split.header ??
+              (finalMeta.uptakeRaw && input.splitHeader
+                ? input.splitHeader([finalMeta.uptakeRaw]).header
+                : null);
+            const checked = input.checkUptake?.(header, {
+              prose: all.join("\n\n"),
+              hasSupport:
+                finalMeta.grounded ||
+                retrieval.passages.length > 0 ||
+                chatTools.executed.length > 0 ||
+                (resuming && hasToolResult(history.at(-1)!.parts)),
+            });
+            notes.push(...(checked?.notes ?? []));
+            if (checked?.uptake) finalMeta.uptake = checked.uptake;
             if (all.some((t) => withoutStrayHeaders(t) !== t))
               notes.push("stray-header");
             if (split.repeated) notes.push("repeated-header");
@@ -537,6 +567,8 @@ export async function runPersonaTurn(
       ...(responseMessage.metadata ?? {}),
       ...(isAborted ? { status: "stopped" as const } : {}),
     };
+    // Merging keeps what an earlier pass saved; a recorded uptake replaces it.
+    if (metadata.uptake) delete metadata.uptakeRaw;
     const kept = responseMessage.parts.filter((p) => p.type !== "reasoning");
     // 021 D4: no header is saved as text, also from a stopped or failed reply. Parts
     // saved before an approval were split then.

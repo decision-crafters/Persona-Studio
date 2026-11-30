@@ -2382,6 +2382,29 @@
   overflow-wrap: anywhere;
 }
 
+/* 021: which reply a room reply takes up. */
+.uptake-label {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption-size);
+  overflow-wrap: anywhere;
+}
+/* Above a reply, in line with its text rather than its avatar. */
+:is(.room-message, .room-slot) > .uptake-label {
+  margin: var(--space-sm) 0 var(--space-2xs) 52px;
+}
+.uptake-label a {
+  color: inherit;
+  text-decoration: underline;
+}
+.uptake-label a:focus-visible,
+.uptake-label summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.uptake-label details p {
+  white-space: pre-wrap;
+}
+
 /* 015 US5 (#194, R21): skeletons, from the DESIGN.md `skeleton` component. */
 .skeleton {
   background: var(--secondary);

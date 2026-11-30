@@ -55,6 +55,8 @@ export type StartedRound = {
   roundId: string;
   style: "independent" | "in_turn";
   speakers: Slot[];
+  /** 021: the setting the round started with. */
+  uptake: boolean;
 };
 
 export async function startRound(
@@ -111,6 +113,7 @@ export async function startRound(
     run?.style ?? (kind === "discuss" ? "in_turn" : room.roundStyle);
   const roundId = randomUUID();
   const now = new Date();
+  let uptake = false;
   const started = await db.transaction(async (tx) => {
     const claimed = await tx
       .update(rooms)
@@ -125,6 +128,7 @@ export async function startRound(
       )
       .returning({ uptake: rooms.uptake });
     if (!claimed.length) return false;
+    uptake = claimed[0].uptake;
     await tx.insert(roomRounds).values({
       id: roundId,
       ownerId,
@@ -134,7 +138,7 @@ export async function startRound(
       ownerMessageId: message?.id ?? null,
       speakers,
       addressed,
-      uptake: claimed[0].uptake,
+      uptake,
       ...(run ? { runId: run.runId, runPosition: run.position } : {}),
     });
     if (message) {
@@ -163,7 +167,7 @@ export async function startRound(
   });
   if (!started)
     return conflict("round_running", "Wait for the current round to finish");
-  return ok({ roundId, style, speakers });
+  return ok({ roundId, style, speakers, uptake });
 }
 
 /** Marks a running round stopped (idempotent) and frees the room for the next one. */

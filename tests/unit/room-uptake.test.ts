@@ -207,7 +207,7 @@ const turns: VisibleTurn[] = [
   {
     messageId: "a1",
     authorId: "ann",
-    prose: "We should start   here [1], at the “crossing”.",
+    prose: "We should start   here [1], at the “crossing”, salt & <pepper>.",
     inSequence: true,
     completed: true,
   },
@@ -281,6 +281,8 @@ describe("validateUptake", () => {
     ["spaces folded", "should start here"],
     ["marks ignored", "start here [1], at"],
     ["no mark", "start here, at the"],
+    ["escaped as the member saw it", "salt &amp; &lt;pepper&gt;"],
+    ["not escaped", "salt & <pepper>"],
     ["curly quotes folded", 'at the "crossing"'],
   ])("finds the words: %s", (_n, quote) => {
     expect(check(head({ quote })).uptake).not.toBeNull();

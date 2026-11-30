@@ -51,6 +51,7 @@ export default async function RoomPage({
           name: m.name,
         })),
         activeRound: room.activeRound,
+        discussSuggested: room.discussSuggested,
         history,
         outcomes,
         run: runs.ok ? (runs.data.runs[0] ?? null) : null,
