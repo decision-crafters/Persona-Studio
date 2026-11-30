@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deployUrl, publicRepoUrl } from "@/lib/repo-url";
+import { deployUrl, docUrl, publicRepoUrl } from "@/lib/repo-url";
 
 /**
  * 016 T038 (FR-016, research R10; #187, #215): the public repository's address turns on the
@@ -106,5 +106,15 @@ describe("deployUrl", () => {
   it("is null without a valid repository address", () => {
     expect(deployUrl(undefined)).toBeNull();
     expect(deployUrl("https://example.com/repo")).toBeNull();
+  });
+});
+
+describe("docUrl (019)", () => {
+  it("links to a document only when the repository is public", () => {
+    expect(
+      docUrl("https://github.com/acme/studio/", "account-recovery.md"),
+    ).toBe("https://github.com/acme/studio/blob/main/docs/account-recovery.md");
+    expect(docUrl(undefined, "account-recovery.md")).toBeNull();
+    expect(docUrl("https://evil.test/acme/studio", "x.md")).toBeNull();
   });
 });

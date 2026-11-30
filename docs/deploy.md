@@ -391,6 +391,10 @@ Exit codes: `0` every secret is on the new key; `1` some rows failed (listed by 
 `2` the keys are missing, invalid or the same. See
 `specs/009-security-hardening/contracts/key-rotation.md`.
 
+## Forgotten password
+
+See [Getting back into your studio](account-recovery.md).
+
 ## Preview databases (Neon)
 
 With the Neon integration, each Vercel preview gets its own database branch

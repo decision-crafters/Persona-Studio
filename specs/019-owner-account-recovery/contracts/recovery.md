@@ -57,4 +57,4 @@ The only variables are the link and the site address, both from configuration.
 
 ## `pnpm owner:reset-password`
 
-No arguments. Terminal required. Prompts: connection string (hidden), shows host and database, shows the owner's address, type it to confirm, new password twice (hidden). Exit 0 changed; 1 nothing changed, with the reason; 2 no terminal. Never prints secrets or raw database errors.
+No arguments. Terminal required. Prompts: connection string (hidden), shows host and database, shows the owner's address, type it to confirm, new password twice (hidden). Exit 0 changed; 1 nothing changed, with the reason, or the change couldn't be confirmed (it says which); 2 no terminal. Never prints secrets or raw database errors.

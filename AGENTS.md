@@ -22,6 +22,7 @@ Use pnpm 12.3.4 (`npx -y pnpm@12.3.4 <script>` if the global pnpm is older).
 | Fake MCP server | `pnpm mcp:fake [port]` (`FAKE_MCP_OAUTH=1` for an OAuth-protected one)                                                                            |
 | Threat model    | `pnpm threat-model:status` (`--release` for the release gate)                                                                                     |
 | Key rotation    | `pnpm secrets:rotate` (new key in `APP_ENCRYPTION_KEY`, old in `APP_ENCRYPTION_KEY_PREVIOUS`)                                                     |
+| Owner password  | `pnpm owner:reset-password` (run by the owner in a terminal; prompts for a connection string, never run it for them)                              |
 | Release checks  | `pnpm licence:check`, `pnpm release:inventory`                                                                                                    |
 | Design tokens   | `pnpm design:tokens` (regenerate from `DESIGN.md`), `pnpm design:check` (CI), `pnpm design:audit`                                                 |
 | Demo video      | `pnpm demo:record` (016; set `E2E_PORT` to a free port; mock model, synthetic data)                                                               |

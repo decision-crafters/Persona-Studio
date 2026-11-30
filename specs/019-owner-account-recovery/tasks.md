@@ -146,14 +146,14 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ### Tests first
 
-- [ ] T046 [P] [US4] Integration tests in `tests/integration/owner-reset-command.test.ts` for the command's core with injected prompts: success; no owner, wrong address, short, long and mismatched passwords change nothing; all sessions end; every other table unchanged; output contains no password, hash or connection string, including on a database error.
-- [ ] T047 [P] [US4] Process tests in `tests/unit/owner-reset-cli.test.ts`: without a terminal it exits 2 before connecting; it ignores `DATABASE_URL` and arguments.
+- [x] T046 [P] [US4] Integration tests in `tests/integration/owner-reset-command.test.ts` for the command's core with injected prompts: success; no owner, wrong address, short, long and mismatched passwords change nothing; all sessions end; every other table unchanged; output contains no password, hash or connection string, including on a database error.
+- [x] T047 [P] [US4] Process tests in `tests/unit/owner-reset-cli.test.ts`: without a terminal it exits 2 before connecting; it ignores `DATABASE_URL` and arguments.
 
 ### Implementation
 
-- [ ] T048 [US4] Implement `scripts/owner-reset-password.ts` (contract, research R9) on `lib/server/account/password.ts`, with a database handle for the prompted address that doesn't go through `getDb()`, and close it on every path.
-- [ ] T049 [US4] Add `owner:reset-password` to `package.json` scripts (no dependency change) and to the command tables in `AGENTS.md` and `README.md`.
-- [ ] T050 [US4] Add the command, and the warning not to delete the owner account to repeat setup, to `docs/account-recovery.md`; check the hidden prompts in a real terminal on a throwaway database and record it in the PR.
+- [x] T048 [US4] Implement `scripts/owner-reset-password.ts` (contract, research R9), with its core in `lib/server/account/reset-command.ts`, on `lib/server/account/password.ts`, with a database handle for the prompted address that doesn't go through `getDb()`, and close it on every path.
+- [x] T049 [US4] Add `owner:reset-password` to `package.json` scripts (no dependency change) and to the command tables in `AGENTS.md` and `README.md`.
+- [x] T050 [US4] Add the command, and the warning not to delete the owner account to repeat setup, to `docs/account-recovery.md`; check the hidden prompts in a real terminal on a throwaway database and record it in the PR.
 
 **Checkpoint**: PR5. A locked-out deployer has a supported way in, with no gate.
 

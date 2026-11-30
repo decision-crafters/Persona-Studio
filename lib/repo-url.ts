@@ -11,6 +11,12 @@ export function publicRepoUrl(value: string | undefined): string | null {
   return m ? `https://github.com/${m[1]}/${m[2]}` : null;
 }
 
+/** A document in the public repository, or null while it has no public address. */
+export function docUrl(value: string | undefined, file: string): string | null {
+  const repo = publicRepoUrl(value);
+  return repo && `${repo}/blob/main/docs/${file}`;
+}
+
 /** The Marketplace database and the private Blob store the deploy creates (018 R2, R3). */
 const STORES = [
   {
