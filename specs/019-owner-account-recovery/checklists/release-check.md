@@ -1,0 +1,61 @@
+# Release check: 019 Owner account recovery
+
+**Created**: 2026-11-30 · **Base**: `ab9e7d1`
+
+| Step                                                          | State                                                                                          |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| T051 threat rows AC1–AC10                                     | Done                                                                                           |
+| T052 removal checks                                           | 28 of 28 fail as they should. AC3 and AC6 stay open for T053                                   |
+| T053 races on a throwaway Neon branch                         | **Not run.** Needs the owner's approval; the owner runs it, since it takes a connection string |
+| T054 owner's recorded review of PR1–PR5                       | **Not done.** Email stays off until it is                                                      |
+| T055 gate on, T056 browser tests, T057 docs, T058 full checks | Not started (after T054)                                                                       |
+| T059 live check with Resend                                   | Not started (after T055 merges)                                                                |
+
+## Races (T053)
+
+`pnpm account:races` runs seven races over two connection pools, 10 rounds each, then two with a lock removed, which must break. It refuses a database that holds any row.
+
+**Rehearsal, 2026-11-30**, on a temporary local PostgreSQL 14 with node-postgres, synthetic rows only, deleted afterwards (2 of 387 migration statements, for the missing vector extension, were skipped): three runs, every race held. Without the limit's lock all 30 takes succeeded instead of 3; without the password row's lock two to four of four changes were reported as done. Removing each control in the source (the limit's lock, the row lock, the row lock's re-check, the link's deletion with its fingerprint, ending sessions) made a race fail.
+
+This shows the locks work on real connections. It is not Neon or its driver, so T053 and rows AC3 and AC6 stay open.
+
+To run it on Neon (the owner):
+
+1. In Neon, create a **schema-only** branch, for example `test/019-races`. If schema-only isn't offered, delete nothing and stop: the script refuses a branch that holds data.
+2. In a terminal: `npx -y pnpm@12.3.4 account:races`. Paste that branch's **pooled** connection string, the kind production uses (hidden), then type `throwaway`.
+3. Record the result here, with no connection details, and delete the branch.
+
+## Review of #40 and the T054 reading list (2026-11-30)
+
+Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five nits. The reviewer ran the unit tests and the account integration tests. It isn't the owner's recorded review (T054).
+
+| Finding                                                    | Result                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 the race script didn't use production's driver settings | Fixed: queries over HTTP, transactions over a WebSocket; asks for the pooled address                                                                                                                                                                              |
+| S2 any error read as a failed race                         | Fixed: only a race's own complaint is a failure; anything else is an error, exit 3                                                                                                                                                                                |
+| S3 the locks assumed READ COMMITTED                        | **Confirmed and fixed.** With the database's default at REPEATABLE READ, 22 of 30 sends went through instead of 3 (PostgreSQL 14). Both transactions now state their level; every race holds with the default at read committed, repeatable read and serializable |
+| S4 clean-up deleted whole tables                           | Fixed: deletes only what the run made, and the harness itself refuses a database with rows (tested: nothing changes)                                                                                                                                              |
+| N1 AC2 overclaimed                                         | Reworded                                                                                                                                                                                                                                                          |
+| N2 a flood queues on one lock                              | Left for T055, before email is on                                                                                                                                                                                                                                 |
+| N3 one shared limit without a trusted address              | Documented in the guide                                                                                                                                                                                                                                           |
+| N4 older Node                                              | The script says it needs Node 24                                                                                                                                                                                                                                  |
+| N5 tool connections survive a reset                        | Documented in the guide                                                                                                                                                                                                                                           |
+
+## For the owner's review (T054)
+
+| PR      | What to read                                                           |
+| ------- | ---------------------------------------------------------------------- |
+| PR1 #29 | `lib/server/account/password.ts`, `limits.ts`                          |
+| PR5 #30 | `lib/server/account/reset-command.ts` (used on production, 2026-11-29) |
+| PR2 #35 | `lib/server/account/email.ts`, `config.ts`                             |
+| PR3 #36 | `lib/server/account/reset.ts`, `lib/site-analytics.ts`                 |
+| PR4 #38 | `lib/server/account/change.ts`                                         |
+
+No independent or automated review has been done: the code and its tests have the same author, and Doomer returned no findings for #29 and ran no new review for the others (#30's description says otherwise).
+
+Residual risks, accepted on 2026-11-29 (spec Clarifications), to confirm:
+
+1. Whoever controls the owner's inbox can take the studio.
+2. Someone who knows the owner's address can use up the day's 10 messages, or replace an outstanding link. The recovery command remains.
+3. A sign-in with the old password that passed its check just before a reset can leave a session alive. Changing the password ends it.
+4. Resend handles the message and the link. Click tracking must stay off.

@@ -161,11 +161,11 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ## Phase 7: Polish & release
 
-- [ ] T051 Add AC1–AC10 to `specs/009-security-hardening/threat-model.md` with their tests and status `open`.
+- [x] T051 Add AC1–AC10 to `specs/009-security-hardening/threat-model.md` with their tests and status `open`.
 - [ ] T052 For each row, disable the control, see its test fail, restore by checksum, and log it in `specs/009-security-hardening/reviews/removal-checks.md`; close the row (SC-006, V12).
-- [ ] T053 Run V5's races on a throwaway Neon branch (owner approves creating and deleting it) and record the result in `specs/019-owner-account-recovery/checklists/release-check.md`. PGlite has one connection and can't prove them.
+- [ ] T053 Run V5's races on a throwaway Neon branch (owner approves creating and deleting it) with `pnpm account:races` and record the result in `specs/019-owner-account-recovery/checklists/release-check.md`. PGlite has one connection and can't prove them.
 - [ ] T054 Ask for the owner's recorded comment review of PR1–PR5, including the residual risks; link it in `release-check.md`. Don't continue without it.
-- [ ] T055 Set `ACCOUNT_RECOVERY_REVIEWED = true` in `lib/server/account/config.ts`, and update the not-available wording in `docs/account-recovery.md`.
+- [ ] T055 First decide how a flood of reset requests is kept off the per-kind lock and the connection pool: an edge rate limit, or a cheap check before the lock (review of #40, N2). Then set `ACCOUNT_RECOVERY_REVIEWED = true` in `lib/server/account/config.ts`, and update the not-available wording in `docs/account-recovery.md`.
 - [ ] T056 Add `tests/e2e-recovery/account-recovery.spec.ts` and `playwright.recovery.config.ts`: a separate test server with its own database, a synthetic owner created through the sign-up API, a fake key and `BETTER_AUTH_URL` set to an https address, so no http exception is needed in the app. Run it from `test:e2e` so CI includes it. Both API routes are intercepted and the server must not reach the provider. Cover: uniform message, invalid link, success message, token gone from the address bar and from every request URL and `Referer` and from analytics requests, the set-up state of Settings → Account, keyboard, axe, desktop and 360 px. Check first that the setup works; if it doesn't, stop and report, and don't relax the https rule.
 - [ ] T057 Update `README.md`, `SECURITY.md` and `CHANGELOG.md`.
 - [ ] T058 Run every CI command in `AGENTS.md` plus `pnpm threat-model:status`, and confirm a deployment with no key passes unchanged (SC-005); record the counts in `release-check.md`.

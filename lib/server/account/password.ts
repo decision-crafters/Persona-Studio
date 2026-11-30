@@ -4,6 +4,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { passwordRuleError } from "@/lib/password-rules";
 import type { Db } from "../db/client";
 import { account, deployment, session, user } from "../db/schema";
+import { READ_COMMITTED } from "./isolation";
 
 /**
  * The only writer of the owner's password after setup (019 FR-008, research R10, threat
@@ -110,5 +111,5 @@ export async function setOwnerPassword(
           keepSessionId ? ne(session.id, keepSessionId) : undefined,
         ),
       );
-  });
+  }, READ_COMMITTED);
 }

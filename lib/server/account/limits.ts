@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { accountEvents } from "../db/schema";
+import { READ_COMMITTED } from "./isolation";
 
 /**
  * Limits on account recovery and password changes (019 FR-009, FR-016, FR-018, threat row
@@ -95,5 +96,5 @@ export async function takeAccountEvent(
       .insert(accountEvents)
       .values({ kind: event.kind, clientKey, createdAt: now });
     return { ok: true };
-  });
+  }, READ_COMMITTED);
 }
