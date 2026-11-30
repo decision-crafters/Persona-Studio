@@ -1956,6 +1956,10 @@
   .chat-header {
     padding: 15px 16px;
   }
+  /* A room's header has two menus, which don't fit one line on a phone. */
+  .room-page > .chat-header {
+    flex-wrap: wrap;
+  }
   .chat-header h1 {
     font-size: 17px;
   }

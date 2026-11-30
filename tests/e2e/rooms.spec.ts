@@ -73,6 +73,17 @@ test("turn rooms on, create a room with two personas", async ({
   await create.click();
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
 
+  // At 360 px nothing scrolls sideways (constitution VIII), and both menus are in view.
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  for (const menu of ["Round style", "Facilitator"])
+    await expect(page.getByLabel(menu)).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // A round: both members reply, each under its own name (002 US1, V1).
   const roomUrl = page.url();
   const composer = page.getByRole("form", { name: "Message the room" });
