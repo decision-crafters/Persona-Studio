@@ -1,4 +1,5 @@
 import type { PersonaUIMessage } from "@/lib/chat/types";
+import { stripMarkers } from "@/lib/chat/markers";
 import { attr, fence } from "../ai/instructions";
 import type { TurnKind } from "./speakers";
 
@@ -27,6 +28,8 @@ export type RoomViewRound = {
   id: string;
   style: "independent" | "in_turn";
   kind: "message" | "discuss";
+  /** 021: the round's own setting (D8). */
+  uptake?: boolean;
 };
 
 const DELETED = "A persona no longer in this room";
@@ -103,7 +106,11 @@ export function buildRoomView(input: {
       row.roomTurn !== "open"
     )
       continue;
-    const t = textOf(row.parts);
+    // 021 D7: a peer's citation marks are never shown, so quoting it can't cite this
+    // member's own sources.
+    const t = round.uptake
+      ? stripMarkers(textOf(row.parts))
+      : textOf(row.parts);
     if (!t.trim()) continue;
     buffer.push(
       `<room_reply from="${attr(nameOf(row.authorPersonaId))}">${fence(t)}</room_reply>`,

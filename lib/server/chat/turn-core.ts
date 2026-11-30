@@ -1,4 +1,10 @@
 import "server-only";
+import {
+  splitHeaders,
+  withoutStrayHeaders,
+  type SplitReply,
+  type UptakeNote,
+} from "@/lib/chat/uptake-header";
 import { logError, logWarn } from "../log";
 import { asksSomething, saysNotCovered } from "../ai/refusal";
 import { settleRunForConversation } from "../schedules/settle";
@@ -93,9 +99,41 @@ export type PersonaTurnInput = {
   modelHistory?: PersonaUIMessage[];
   /** 002: stored on the reply (its room round and turn). */
   extraMetadata?: Pick<PersonaMessageMetadata, "roomRoundId" | "roomTurn">;
+  /**
+   * 021 D2: splits a header off the reply's text parts before citations, the refusal
+   * check and saving. Only a room turn in a round with uptake on sets it.
+   */
+  splitHeader?: typeof splitHeaders;
   /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
   extraTools?: ToolSet;
 };
+
+const UPTAKE_RAW_MAX = 2000;
+
+const textParts = (parts: PersonaUIMessage["parts"]) =>
+  parts.flatMap((p) => (p.type === "text" ? [p.text] : []));
+
+const headerWasRead = (m: PersonaMessageMetadata | undefined) =>
+  !!(m?.uptake || m?.uptakeRaw);
+
+/** 021 D4: what a reply resumed after an approval keeps from before it. */
+function uptakeMetadata(
+  m: PersonaMessageMetadata | undefined,
+): Partial<PersonaMessageMetadata> {
+  if (!m) return {};
+  const { uptake, uptakeRaw, uptakeNotes } = m;
+  const { restatementsShown, corrections, correctionsUnread } = m;
+  return Object.fromEntries(
+    Object.entries({
+      uptake,
+      uptakeRaw,
+      uptakeNotes,
+      restatementsShown,
+      corrections,
+      correctionsUnread,
+    }).filter(([, v]) => v !== undefined),
+  );
+}
 
 export async function runPersonaTurn(
   deps: ChatDeps,
@@ -214,6 +252,7 @@ export async function runPersonaTurn(
     model: !deps.model && isMockProvider() ? "mock" : modelId,
     status: "complete",
     createdAt: previous?.createdAt ?? createdAt,
+    ...(input.splitHeader ? uptakeMetadata(previous) : {}),
     ...input.extraMetadata,
   };
 
@@ -277,6 +316,9 @@ export async function runPersonaTurn(
         });
         let failed = false;
         let answer = "";
+        // 021: the reply's text parts, never joined before its header is read.
+        const texts: string[] = [];
+        let waiting = false;
         const inputs = new Map<string, { toolName: string; input: unknown }>();
         for await (const raw of result.toUIMessageStream<PersonaUIMessage>({
           sendStart: false,
@@ -291,13 +333,19 @@ export async function runPersonaTurn(
         })) {
           let chunk = raw;
           if (chunk.type === "error") failed = true;
-          if (chunk.type === "text-delta") answer += chunk.delta;
+          if (chunk.type === "text-start") texts.push("");
+          if (chunk.type === "text-delta") {
+            answer += chunk.delta;
+            texts[Math.max(texts.length - 1, 0)] =
+              (texts.at(-1) ?? "") + chunk.delta;
+          }
           if (chunk.type === "tool-input-available")
             inputs.set(chunk.toolCallId, {
               toolName: chunk.toolName,
               input: chunk.input,
             });
           if (chunk.type === "tool-approval-request" && !chunk.isAutomatic) {
+            waiting = true;
             // 9. The pending row exists before the client can answer it.
             const call = inputs.get(chunk.toolCallId);
             const entry = call && chatTools.entries.get(call.toolName);
@@ -358,9 +406,21 @@ export async function runPersonaTurn(
         }
         const aborted = opts.signal.aborted;
         answer = aborted || failed ? "" : normalizeMarkers(answer);
+        // What citations are read from: the answer, less any header (021 D2).
+        let citable = answer;
+        let split: SplitReply | null = null;
+        if (input.splitHeader && !aborted && !failed) {
+          split = input.splitHeader(texts, {
+            alreadyRead: headerWasRead(previous),
+          });
+          answer = normalizeMarkers(split.parts.join("\n\n"));
+          citable = normalizeMarkers(
+            split.parts.map(withoutStrayHeaders).join("\n\n"),
+          );
+        }
         // 8. Citations: passages [n] and tool results [Tn] from this request.
         const built = buildCitations(
-          answer,
+          citable,
           retrieval.passages,
           undefined,
           chatTools.executed,
@@ -377,6 +437,22 @@ export async function runPersonaTurn(
           ],
           status: aborted ? "stopped" : failed ? "failed" : "complete",
         };
+        if (split) {
+          const earlier = resuming ? textParts(history.at(-1)!.parts) : [];
+          const all = [...earlier, ...split.parts];
+          if (split.header)
+            finalMeta.uptakeRaw = split.header.raw.slice(0, UPTAKE_RAW_MAX);
+          // Notes wait for the reply to finish (FR-006).
+          if (!waiting) {
+            const notes: UptakeNote[] = [];
+            if (all.some((t) => withoutStrayHeaders(t) !== t))
+              notes.push("stray-header");
+            if (split.repeated) notes.push("repeated-header");
+            if (headerWasRead(finalMeta) && !all.some((t) => t.trim()))
+              notes.push("no-reply-text");
+            if (notes.length) finalMeta.uptakeNotes = notes;
+          }
+        }
         // #18: a reply to a question with nothing from the persona's knowledge must say
         // so. The prompt asks for that; this records whether it did, so the page can mark
         // an answer given anyway. Proposals (a preference, a schedule) aren't refusal cases.
@@ -461,11 +537,22 @@ export async function runPersonaTurn(
       ...(responseMessage.metadata ?? {}),
       ...(isAborted ? { status: "stopped" as const } : {}),
     };
-    const parts = responseMessage.parts
-      .filter((p) => p.type !== "reasoning")
-      .map((p) =>
-        p.type === "text" ? { ...p, text: normalizeMarkers(p.text) } : p,
-      );
+    const kept = responseMessage.parts.filter((p) => p.type !== "reasoning");
+    // 021 D4: no header is saved as text, also from a stopped or failed reply. Parts
+    // saved before an approval were split then.
+    const before =
+      input.splitHeader && resuming
+        ? textParts(history.at(-1)!.parts).length
+        : 0;
+    const bodies = input.splitHeader?.(textParts(kept).slice(before), {
+      cutOff: metadata.status !== "complete",
+    }).parts;
+    let t = 0;
+    const parts = kept.map((p) => {
+      if (p.type !== "text") return p;
+      const text = bodies?.[t++ - before] ?? p.text;
+      return { ...p, text: normalizeMarkers(text) };
+    });
     await upsertMessage(db, ownerId, conversation.id, {
       id: responseMessage.id || assistantId,
       role: "assistant",

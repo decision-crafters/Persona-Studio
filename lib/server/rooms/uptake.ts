@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { stripMarkers } from "@/lib/chat/markers";
-import type { UptakeHeader } from "@/lib/chat/uptake-header";
+import {
+  MOVES,
+  type Move,
+  type UptakeHeader,
+  type UptakeNote,
+} from "@/lib/chat/uptake-header";
 import type { TurnKind } from "./speakers";
 
 /**
@@ -12,32 +17,7 @@ import type { TurnKind } from "./speakers";
 /** False until both P1 stories are in (plan D6): the setting can't be turned on. */
 export const ROOM_UPTAKE_READY: boolean = false;
 
-export const MOVES = [
-  "agree-and-extend",
-  "challenge",
-  "concede",
-  "clarify",
-  "answer",
-] as const;
-export type Move = (typeof MOVES)[number];
-
-export type UptakeNote =
-  | "missing"
-  | "incomplete"
-  | "unknown-turn"
-  | "own-turn"
-  | "not-in-sequence"
-  | "quote-not-found"
-  | "unknown-move"
-  | "restatement-repeats-quote"
-  | "too-long"
-  | "unsupported-move"
-  | "stray-header"
-  | "repeated-header"
-  | "no-reply-text"
-  | "correction-not-yours"
-  | "correction-not-shown"
-  | "correction-unreadable";
+export type { Move, UptakeNote };
 
 export type Uptake = {
   turn: string;

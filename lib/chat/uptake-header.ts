@@ -13,6 +13,35 @@ const CORRECTION = new RegExp(`^correction:\\s*(${ID})\\s+${QUOTED}$`, "i");
 const MOVE = /^move:\s*([a-z-]{1,40})$/i;
 const RESTATEMENT = /^restatement:\s*(\S.*)$/i;
 
+export const MOVES = [
+  "agree-and-extend",
+  "challenge",
+  "concede",
+  "clarify",
+  "answer",
+] as const;
+export type Move = (typeof MOVES)[number];
+
+export const UPTAKE_NOTES = [
+  "missing",
+  "incomplete",
+  "unknown-turn",
+  "own-turn",
+  "not-in-sequence",
+  "quote-not-found",
+  "unknown-move",
+  "restatement-repeats-quote",
+  "too-long",
+  "unsupported-move",
+  "stray-header",
+  "repeated-header",
+  "no-reply-text",
+  "correction-not-yours",
+  "correction-not-shown",
+  "correction-unreadable",
+] as const;
+export type UptakeNote = (typeof UPTAKE_NOTES)[number];
+
 export type UptakeHeader = {
   respondsTo?: { turn: string; quote: string };
   move?: string;

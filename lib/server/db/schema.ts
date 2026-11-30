@@ -3,6 +3,7 @@
  * Every owned table carries owner_id → user.id ON DELETE CASCADE (FR-029a), and
  * persona children cascade from personas so deletePersona is a hard delete (FR-002).
  */
+import type { Move, UptakeNote } from "../../chat/uptake-header";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -722,6 +723,20 @@ export type MessageMetadataJson = {
   /** 002: the room round a message belongs to, and a reply's turn in it. */
   roomRoundId?: string;
   roomTurn?: "open" | "reply" | "close";
+  /** 021: see `PersonaMessageMetadata`. */
+  uptakeRaw?: string;
+  uptakeNotes?: UptakeNote[];
+  uptake?: {
+    turn: string;
+    messageId: string;
+    quote: string;
+    move: Move;
+    restatement: string;
+    supported: boolean;
+  };
+  restatementsShown?: string[];
+  corrections?: { messageId: string; text: string }[];
+  correctionsUnread?: string[] | "all";
 };
 export const messages = pgTable(
   "messages",
