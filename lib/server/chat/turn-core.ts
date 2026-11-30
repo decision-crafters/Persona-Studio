@@ -1,6 +1,6 @@
 import "server-only";
 import { logError, logWarn } from "../log";
-import { asksSomething, saysNotCovered } from "../ai/refusal";
+import { asksSomething, isPlainRefusal } from "../ai/refusal";
 import { settleRunForConversation } from "../schedules/settle";
 import { scheduledRunContext } from "../schedules/context";
 import { createRunNotesTool } from "../ai/run-notes-tool";
@@ -392,7 +392,7 @@ export async function runPersonaTurn(
           artifactProposals.proposals.size === 0 &&
           asksSomething(question)
         ) {
-          finalMeta.refusal = saysNotCovered(answer);
+          finalMeta.refusal = isPlainRefusal(answer);
           if (!finalMeta.refusal)
             logWarn(
               "chat.ungrounded_answer",
