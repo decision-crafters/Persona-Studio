@@ -1,0 +1,95 @@
+# Data Model: Room conversation mechanics
+
+One migration (the next free number, named `room_conversation_mechanics`) adds four tables and three columns. All rows belong to the owner and cascade with their room (002 FR-021). None is exported with a persona, and none holds secrets.
+
+## `rooms` (new columns)
+
+| Column         | Type    | Rules                                                                    |
+| -------------- | ------- | ------------------------------------------------------------------------ |
+| `mechanics`    | boolean | not null; default per FR-003's answer                                    |
+| `facilitation` | text    | check in `function`, `persona`, `layered`; null means the FR-025 default |
+| `backchannel`  | boolean | not null, default false                                                  |
+
+## `room_rounds` (changed use)
+
+`speakers` stays the planned slots. A new `added_slots` jsonb (default `[]`) holds slots appended while the round runs: `{ personaId, turn: "answer" | "repair" | "repair_close", ref }`, where `ref` is the obligation or repair id. A new `phase` text (`independent`, `building`, `convergence`, null when mechanics are off) records the phase.
+
+## `room_claims`
+
+| Column         | Type        | Rules                                                                   |
+| -------------- | ----------- | ----------------------------------------------------------------------- |
+| `id`           | text        | primary key                                                             |
+| `owner_id`     | text        | not null                                                                |
+| `room_id`      | text        | references `rooms.id`, cascade                                          |
+| `round_id`     | text        | references `room_rounds.id`, cascade                                    |
+| `message_id`   | text        | the declaring turn; not null                                            |
+| `author_id`    | text        | persona id; null after the persona is deleted                           |
+| `text`         | text        | at most 280 characters                                                  |
+| `load_bearing` | boolean     | not null                                                                |
+| `state`        | text        | check in `proposed`, `acknowledged`, `settled`, `disputed`, `in_repair` |
+| `created_at`   | timestamptz | not null                                                                |
+
+## `room_claim_events` (append-only)
+
+| Column             | Type        | Rules                                                        |
+| ------------------ | ----------- | ------------------------------------------------------------ |
+| `id`               | text        | primary key                                                  |
+| `claim_id`         | text        | references `room_claims.id`, cascade                         |
+| `from_state`       | text        | not null                                                     |
+| `to_state`         | text        | not null                                                     |
+| `rule`             | text        | which FR-015 rule applied, or `override`                     |
+| `evidence_message` | text        | not null unless `rule = 'override'`                          |
+| `actor`            | text        | check in `function`, `chair`, `owner`                        |
+| `reason`           | text        | required when `rule = 'override'`                            |
+| `parked`           | boolean     | a building-round challenge that didn't change state (FR-034) |
+| `created_at`       | timestamptz | not null                                                     |
+
+`room_claims.state` is updated only in the transaction that inserts its event.
+
+```text
+proposed ──uptake (agree/answer/concede)──▶ acknowledged ──use, uncorrected──▶ settled
+   │                                             │
+   └────────challenge (not building)─────────────┴──▶ disputed ──challenger concedes with reason──▶ settled
+any ──repair opened──▶ in_repair ──resolved──▶ previous state
+                                  └─still broken ×2──▶ stays in_repair (unaddressed)
+```
+
+## `room_obligations`
+
+| Column                            | Type | Rules                                                                |
+| --------------------------------- | ---- | -------------------------------------------------------------------- |
+| `id`                              | text | primary key                                                          |
+| `room_id`, `round_id`, `owner_id` | text | as above                                                             |
+| `from_message`                    | text | the asking turn                                                      |
+| `to_persona`                      | text | a member at creation                                                 |
+| `kind`                            | text | `question` or `challenge`                                            |
+| `text`                            | text | at most 500 characters                                               |
+| `status`                          | text | `open`, `answered`, `lapsed`, `carried`                              |
+| `lapse_reason`                    | text | `failed`, `refused`, `left`, `stopped`, `unanswered`; null otherwise |
+| `answer_message`                  | text | null until answered                                                  |
+
+Unique open obligation per (`round_id`, `to_persona`).
+
+## `room_repairs`
+
+| Column                            | Type    | Rules                                                 |
+| --------------------------------- | ------- | ----------------------------------------------------- |
+| `id`                              | text    | primary key                                           |
+| `room_id`, `round_id`, `owner_id` | text    | as above                                              |
+| `target_message`                  | text    | the repaired turn                                     |
+| `span`                            | text    | exact quote from it, at most 300 characters           |
+| `type`                            | text    | `unclear`, `ambiguous`, `misheard`, `wrong_reference` |
+| `initiator`                       | text    | persona id, or `owner`                                |
+| `claim_id`                        | text    | the claim whose turn and span match, if any           |
+| `cycles`                          | integer | 0–2                                                   |
+| `status`                          | text    | `open`, `resolved`, `still_broken`                    |
+
+## `room_reactions` (US6 only)
+
+(`claim_id`, `persona_id`) unique; `signal` in `ack_follow`, `agree`, `doubt`, `disagree`, `lost`; `round_id`; `created_at`.
+
+## `room_overrides`
+
+Chair or owner overrides (FR-030): `id`, `round_id`, `actor`, `action`, `target`, `reason`, `created_at`. Never updated or deleted except with the room.
+
+State notes are not stored as messages: they are rebuilt from the tables above, so they can't drift from the ledger.
