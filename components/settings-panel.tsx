@@ -21,6 +21,7 @@ import type {
   SettingsDTO,
 } from "@/lib/server/settings-service";
 import { ModelOptions } from "@/components/model-picker";
+import { AccountEmail } from "@/components/settings/account-email";
 import { ModelsBenchmark } from "@/components/settings/models-benchmark";
 
 /**
@@ -316,6 +317,7 @@ export function SettingsPanel() {
       <section className="editor-surface" aria-labelledby={`${id}-account`}>
         <h3 id={`${id}-account`}>Account</h3>
         <p>Signed in as {data.viewer.name}. This studio has one owner.</p>
+        <AccountEmail />
         <SignOutButton />
       </section>
     </main>

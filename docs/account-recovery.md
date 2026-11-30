@@ -40,3 +40,26 @@ If it couldn't be confirmed, try signing in with the new password before running
 Sign-in allows 10 attempts per 5 minutes.
 
 It connects with Neon's driver, like the app, so it needs a Neon database.
+
+## Password reset by email (not available yet)
+
+Email reset is being built (spec 019) and is switched off in the code, so setting it up now
+has no effect. When it's released, it will work like this. It's optional: a studio without it
+works as it does today.
+
+1. **Add Resend.** On Vercel, add the [Resend integration](https://vercel.com/marketplace/resend)
+   to the project. It sets `RESEND_API_KEY`. Elsewhere, create a key in Resend and set it
+   yourself. Only whoever deploys handles the key: the studio never asks for it or shows it.
+2. **Use an https address.** On Vercel it's the production address. Elsewhere, set
+   `BETTER_AUTH_URL`. Email never works over plain http, including on localhost.
+3. **Choose a sender.** Without `ACCOUNT_EMAIL_FROM`, Resend's shared sender is used. It
+   [delivers only to your Resend account's own address](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+   and is meant for testing, so that address must match the one you sign in with. For
+   dependable delivery, verify a domain in Resend and set `ACCOUNT_EMAIL_FROM` to an address
+   on it.
+4. **Leave click tracking off** for that domain. It rewrites links through a tracking host,
+   which would see your reset link. It's [off by default](https://resend.com/docs/dashboard/domains/tracking).
+5. **Redeploy**, then send yourself a test message from **Settings → Account**.
+
+Messages go only to the owner's stored address. Vercel previews never send email. Anyone who
+can read your inbox could reset your password, so protect it.
