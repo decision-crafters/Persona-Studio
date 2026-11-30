@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -121,6 +122,20 @@ export function artifactVersionBlobPath(
   filename: string,
 ) {
   return `artifacts/${ownerId}/${artifactId}/v${version}-${safeName(filename)}`;
+}
+
+/**
+ * artifacts/{ownerId}/{artifactId}/{saveId}-{safeName}: the file of a version added to an
+ * existing artifact (#49). Its number is only settled once the artifact is locked, after
+ * the file is stored, so the path has its own id rather than a guessed number, and saves
+ * made at once can't write the same file.
+ */
+export function artifactSaveBlobPath(
+  ownerId: string,
+  artifactId: string,
+  filename: string,
+) {
+  return `artifacts/${ownerId}/${artifactId}/${randomUUID()}-${safeName(filename)}`;
 }
 
 /** artifact-proposals/{ownerId}/{proposalId}.txt (011). */
