@@ -3,7 +3,7 @@
 - **Slug**: ungrounded-advice-not-refused
 - **Fixed**: 2026-11-29
 - **Replaces**: the `isPlainRefusal` part of ./fix-2.md · **What found it**: ./test.md (Retest)
-- **Status**: applied, not deployed
+- **Status**: deployed in #32; checked live, ./test.md (Final check)
 
 ## Summary
 
