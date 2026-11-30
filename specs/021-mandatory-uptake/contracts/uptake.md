@@ -29,7 +29,7 @@ Notes (shown on the reply): `missing`, `incomplete`, `unknown-turn`, `own-turn`,
 
 ## What a member sees
 
-Others' replies: `<room_reply id="t-…" from="…" [move="…" responds_to="t-…"]>prose</room_reply>`. Uptakes of its own replies still to answer: `<restated of="t-…" in="t-…" by="…">…</restated>`. Both escaped. Its own earlier replies are shown with their headers, rebuilt from metadata. Ids appear only with the switch on. Both without citation marks, in every round with uptake on.
+Others' replies: `<room_reply id="t-…" from="…" [move="…" responds_to="t-…"]>prose</room_reply>`. Uptakes of its own replies still to answer: `<restated of="t-…" in="t-…" by="…">…</restated>`. A correction in this sequence follows the author's reply in every other member's view: `<correction in="t-…" by="…">…</correction>`. All escaped. Its own earlier replies are shown with their headers, rebuilt from metadata. Ids appear only with the switch on. All without citation marks, in every round with uptake on.
 
 ## Example (synthetic)
 

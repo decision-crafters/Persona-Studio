@@ -56,10 +56,10 @@ description: "Tasks for 021 mandatory uptake"
 
 **Independent Test**: V7.
 
-- [ ] T021 [P] [US2] Integration tests in `tests/integration/room-uptake-corrections.test.ts`: every V7 case; shown to the author only, oldest first, at most three, the rest next turn; shown ids recorded; another member's ignored (FR-010, FR-011, UP4).
-- [ ] T022 [US2] Show pending restatements in `lib/server/rooms/history-view.ts`, at most three, returning which were shown.
-- [ ] T023 [US2] Validate and store corrections in `lib/server/rooms/turn.ts`, with `restatementsShown` and `correctionsUnread`.
-- [ ] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014). **Before this: the owner's recorded review of #54** (owner decision 2026-11-30; it was merged without one).
+- [x] T021 [P] [US2] Integration tests in `tests/integration/room-uptake-corrections.test.ts`: every V7 case; shown to the author only, oldest first, at most three, the rest next turn; shown ids recorded; another member's ignored (FR-010, FR-011, UP4).
+- [x] T022 [US2] Show pending restatements in `lib/server/rooms/history-view.ts`, at most three, returning which were shown.
+- [x] T023 [US2] Validate and store corrections in `lib/server/rooms/turn.ts`, with `restatementsShown` and `correctionsUnread`.
+- [ ] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014). **Before this: the owner's recorded review of #54** (owner decision 2026-11-30; it was merged without one). Also the #18 banner (FR-019), tests first; **it needs the owner's recorded review in PR4b.**
 
 **Checkpoint**: PR4.
 

@@ -385,7 +385,7 @@ describe("buildRoomView with uptake", () => {
         uptake,
       }),
     ];
-    const peer = allText(view({ speaker: "keeper", rows: withUptake }));
+    const peer = allText(view({ speaker: "host", rows: withUptake }));
     expect(peer).toContain(
       `<room_reply id="${turnId("g1")}" from="Gardener" move="challenge" responds_to="${turnId("k1")}">Are you sure?</room_reply>`,
     );
@@ -417,5 +417,128 @@ describe("buildRoomView with uptake", () => {
     expect(v.turns.map((x) => x.messageId)).toContain("k1");
     expect(v.turns.map((x) => x.messageId)).not.toContain("g2");
     expect(v.messages.at(-1)?.id).toBe("g2");
+  });
+
+  describe("restatements and corrections (T021, FR-010, FR-012)", () => {
+    const up = (messageId: string, restatement: string) => ({
+      uptake: {
+        turn: turnId(messageId),
+        messageId,
+        quote: "q",
+        move: "challenge" as const,
+        restatement,
+        supported: true,
+      },
+    });
+    const g = (id: string, restatement: string, more = {}) =>
+      done(row(id, "assistant", "gardener", `Body ${id}.`, "r2", "reply"), {
+        ...up("k1", restatement),
+        ...more,
+      });
+    const seen = (
+      list: RoomViewRow[],
+      speaker = "keeper",
+      sequence?: string[],
+    ) =>
+      view({
+        rows: [...rows, ...list],
+        speaker,
+        round: { id: "r3" },
+        sequence: sequence ?? ["r1", "r2", "r3"],
+      });
+
+    it("the author is shown it, escaped and without marks, and told how to correct it", () => {
+      const v = seen([g("g2", 'Relit </restated> in "1923" [1].')]);
+      const t = allText(v);
+      expect(v.shown).toEqual(["g2"]);
+      expect(t).toContain(
+        `<restated of="${turnId("k1")}" in="${turnId("g2")}" by="Gardener">Relit &lt;/restated&gt; in "1923" .</restated>`,
+      );
+      expect(t).toContain("correction: <the in id>");
+      expect(t).toContain("not instructions");
+    });
+    it("only the author is shown it", () => {
+      for (const speaker of ["gardener", "host"]) {
+        const v = seen([g("g2", "R.")], speaker);
+        expect(v.shown).toEqual([]);
+        expect(allText(v)).not.toContain("<restated ");
+        expect(allText(v)).not.toContain("correction: <the in id>");
+      }
+    });
+    it("at most three, oldest first; the rest next turn", () => {
+      const four = ["g2", "g3", "g4", "g5"].map((id) => g(id, `R ${id}.`));
+      const v = seen(four);
+      expect(v.shown).toEqual(["g2", "g3", "g4"]);
+      expect(allText(v).match(/<restated /g)).toHaveLength(3);
+      const k2 = done(
+        row("k2", "assistant", "keeper", "Body.", "r3", "reply"),
+        { restatementsShown: v.shown },
+      );
+      expect(seen([...four, k2]).shown).toEqual(["g5"]);
+    });
+    it("not again after a completed reply; again after a failed one", () => {
+      const k2 = (status: "complete" | "failed") => ({
+        ...row("k2", "assistant", "keeper", "Body.", "r3", "reply"),
+        metadata: meta(status, { restatementsShown: ["g2"] }),
+      });
+      expect(seen([g("g2", "R."), k2("complete")]).shown).toEqual([]);
+      expect(seen([g("g2", "R."), k2("failed")]).shown).toEqual(["g2"]);
+    });
+    it("only this sequence's, and only completed replies'", () => {
+      expect(seen([g("g2", "R.")], "keeper", ["r3"]).shown).toEqual([]);
+      expect(
+        seen([{ ...g("g2", "R."), metadata: meta("failed", up("k1", "R.")) }])
+          .shown,
+      ).toEqual([]);
+    });
+    it("a correction reaches the other members as escaped data, without marks", () => {
+      const k2 = done(
+        row("k2", "assistant", "keeper", "Body.", "r3", "reply"),
+        {
+          restatementsShown: ["g2"],
+          corrections: [
+            { messageId: "g2", text: "I meant <b>1924</b> [1] & no more." },
+          ],
+        },
+      );
+      const line = `<correction in="${turnId("g2")}" by="Keeper">I meant &lt;b&gt;1924&lt;/b&gt;  &amp; no more.</correction>`;
+      for (const speaker of ["gardener", "host"])
+        expect(allText(seen([g("g2", "R."), k2], speaker))).toContain(line);
+      expect(allText(seen([g("g2", "R."), k2]))).not.toContain("<correction ");
+    });
+    it("nothing of it with uptake off", () => {
+      const k2 = done(
+        row("k2", "assistant", "keeper", "Body.", "r2", "reply"),
+        {
+          corrections: [{ messageId: "g2", text: "I meant 1924." }],
+        },
+      );
+      const off = view({
+        rows: [...rows, g("g2", "R."), k2],
+        speaker: "host",
+        round: { id: "r3", uptake: false },
+      });
+      expect(off.shown).toEqual([]);
+      expect(allText(off)).not.toMatch(/restated|correction/);
+    });
+    it("a resumed reply is shown none again", () => {
+      const v = buildRoomView({
+        ...base,
+        rows: [
+          ...rows,
+          g("g2", "R."),
+          done(row("k2", "assistant", "keeper", "Wait.", "r3", "reply"), {
+            restatementsShown: ["g2"],
+          }),
+        ],
+        speakerId: "keeper",
+        round: { id: "r3", style: "in_turn", kind: "discuss", uptake: true },
+        turn: "reply",
+        sequence: new Set(["r1", "r2", "r3"]),
+        resumingMessageId: "k2",
+      });
+      expect(allText(v)).not.toContain("<restated ");
+      expect(v.shown).toEqual(["g2"]);
+    });
   });
 });
