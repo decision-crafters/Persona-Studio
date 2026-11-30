@@ -1956,6 +1956,10 @@
   .chat-header {
     padding: 15px 16px;
   }
+  /* With Rooms on there are three actions, which don't fit one line. */
+  .heading-actions {
+    flex-wrap: wrap;
+  }
   /* A room's header has two menus, which don't fit one line on a phone. */
   .room-page > .chat-header {
     flex-wrap: wrap;

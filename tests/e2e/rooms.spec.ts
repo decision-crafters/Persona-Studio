@@ -61,6 +61,19 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(page.getByText("Rooms are on.")).toBeVisible();
   await noSeriousViolations(page, "settings with rooms switch");
 
+  // With Rooms on the studio has a third action, and still fits 360 px.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/studio");
+  await page.waitForLoadState("networkidle");
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   await page.goto("/rooms");
   await page.getByRole("button", { name: "New room" }).click();
   const dialog = page.getByRole("dialog", { name: "New room" });
