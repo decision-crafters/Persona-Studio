@@ -35,7 +35,7 @@ Code facts were read from this repo on 2026-11-29 (`main` after #15's fixes in #
 
 ## R3 Who chooses the next speaker
 
-Open (FR-010). Options and their effect on the code:
+Decided B by the owner on 2026-11-29 (FR-010). The options considered and their effect on the code:
 
 | Option                    | Rule change                                       | Code change                                      |
 | ------------------------- | ------------------------------------------------- | ------------------------------------------------ |
@@ -43,7 +43,7 @@ Open (FR-010). Options and their effect on the code:
 | B: obligation, fixed rule | None: the server inserts by a rule, not by choice | Append an answer slot directly after the asker   |
 | C: advisory               | None                                              | Nothing in `speakers.ts`; nominations shown only |
 
-The plan and tasks are written for B, the smallest change that still answers questions. A or C changes only T014 and T015.
+B is the smallest change that still gets questions answered, and it needs no amendment to 002 or 003.
 
 ## R4 Recognizing claims
 
@@ -65,4 +65,6 @@ AutoGen's GroupChatManager (a manager selects speakers), MetaGPT's structured me
 
 ## R7 Cost
 
-Without backchannel, the new cost is added answer, repair and close turns (bounded by `members + 2` per round) and a bounded ledger summary in each view. With backchannel, each claim costs one short call per other member: up to 3 claims × 4 members = 12 calls per turn in a five-member room, which is why it is off by default and open in FR-040.
+Without backchannel, the new cost is added answer, repair and close turns (bounded by `members + 2` per round) and a bounded ledger summary in each view.
+
+With backchannel (FR-040, decided A: each member's own model, in persona), every turn that declares claims costs one short call per other member, covering all its claims: 4 calls per turn in a five-member room, each with that member's full room view, so input tokens dominate. The calls run in parallel, so latency is one extra model round-trip before the next turn (bounded by D9's time limit), and the slowest member's model sets it. Members on different providers are billed by their own providers. This is why backchannel stays off by default even though the other mechanics are on for new rooms (FR-041), and why it is charged to the run budget and skipped visibly when over it. SC-005's 1.5× ceiling applies with backchannel off; with it on, the replay records the cost without a ceiling until the owner sets one.

@@ -8,7 +8,7 @@
 
 After #25's mandatory uptake lands, rooms gain the rest of #26: obligations that keep a round open until addressed questions are answered, a server-kept ledger that moves claims only on evidence, a repair protocol, facilitation modes (function, persona, layered), phases with an adaptive stop, and, last and optional, a backchannel. Models only write typed blocks at the end of their replies; the server parses them deterministically and is the only writer of state. Nothing here is an unguided debate mode.
 
-Three decisions are open in the spec (FR-003, FR-010, FR-040). This plan is drafted for the most conservative answers: mechanics opt-in (FR-003 A), obligations inserted by a fixed rule (FR-010 B), backchannel last and separately gated (FR-040). Other answers change only the tasks named in [research.md](./research.md) R3 and the Delivery notes.
+The owner decided the three open questions on 2026-11-29: mechanics are on for every new room, and existing rooms keep today's behaviour until the owner turns them on (FR-003); an address only creates an obligation, with the answer turn added directly after the current one (FR-010); backchannel reactions come from each member's own model, in persona, and backchannel stays off by default (FR-040, FR-041).
 
 ## Technical Context
 
@@ -24,7 +24,7 @@ Three decisions are open in the spec (FR-003, FR-010, FR-040). This plan is draf
 
 **Project Type**: single Next.js application.
 
-**Performance Goals**: no extra model call per turn without backchannel; state notes need no model call (FR-026).
+**Performance Goals**: no extra model call per turn without backchannel; state notes need no model call (FR-026). With backchannel, one parallel call per other member per claim-bearing turn, with a time limit (research R7).
 
 **Constraints**: round 1 stays blind; a lapsed obligation never holds the room lock (#15); reply content can't extend a run (003 FR-019); tokens ≤ 1.5× baseline on the synthetic scenario (SC-005).
 
@@ -32,21 +32,21 @@ Three decisions are open in the spec (FR-003, FR-010, FR-040). This plan is draf
 
 ## Constitution Check
 
-_GATE: passed before research and re-checked after design, subject to the three open decisions._
+_GATE: passed before research and re-checked after design and after the owner's 2026-11-29 decisions._
 
-| Principle            | How the plan meets it                                                                                                                | Result |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| I Open governance    | Public spec from public issues; synthetic scenario                                                                                   | Pass   |
-| II Solo-first        | Opt-in per room; no new required setting; rooms without it are unchanged (FR-004)                                                    | Pass   |
-| III Grounded         | Ledger state is never citation evidence (FR-018); "Settled" wording keeps the two apart                                              | Pass   |
-| IV User approves     | Blocks can't call tools or change anything lasting (FR-008); overrides need the owner and are logged; outcomes still need acceptance | Pass   |
-| V Privacy            | Room data only; not exported with personas; synthetic fixtures                                                                       | Pass   |
-| VI Provider-agnostic | Plain-text blocks, no vendor structured output; backchannel model choice open (FR-040)                                               | Pass   |
-| VII Serverless       | All state in Postgres; added slots and ledger writes are idempotent per turn; runs stay durable                                      | Pass   |
-| VIII Accessible      | Ledger panel and state notes are announced and keyboard-operable; axe and 360 px checks                                              | Pass   |
-| IX Tested boundaries | Tests first; threat rows RC1–RC8 with removal checks                                                                                 | Pass   |
+| Principle            | How the plan meets it                                                                                                                                                       | Result |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| I Open governance    | Public spec from public issues; synthetic scenario                                                                                                                          | Pass   |
+| II Solo-first        | On for new rooms by the owner's decision; adds no required field or step, and can be turned off per room; existing rooms unchanged until the owner opts in (FR-003, FR-004) | Pass   |
+| III Grounded         | Ledger state is never citation evidence (FR-018); "Settled" wording keeps the two apart                                                                                     | Pass   |
+| IV User approves     | Blocks can't call tools or change anything lasting (FR-008); overrides need the owner and are logged; outcomes still need acceptance                                        | Pass   |
+| V Privacy            | Room data only; not exported with personas; synthetic fixtures                                                                                                              | Pass   |
+| VI Provider-agnostic | Plain-text blocks, no vendor structured output; backchannel uses each member's own configured model, whatever its provider (FR-040)                                         | Pass   |
+| VII Serverless       | All state in Postgres; added slots and ledger writes are idempotent per turn; runs stay durable                                                                             | Pass   |
+| VIII Accessible      | Ledger panel and state notes are announced and keyboard-operable; axe and 360 px checks                                                                                     | Pass   |
+| IX Tested boundaries | Tests first; threat rows RC1–RC8 with removal checks                                                                                                                        | Pass   |
 
-002 FR-015 is amended by the owner's facilitation decision (spec Clarifications). If FR-010 is answered A, 002 FR-005, 003 FR-005 and FR-019 are amended too, and the check must be re-run.
+002 FR-015 is amended by the owner's facilitation decision (spec Clarifications). 002 FR-005 and 003 FR-005/FR-019 are not amended: under FR-010 a model never chooses who speaks.
 
 ## Design decisions
 
@@ -58,7 +58,8 @@ _GATE: passed before research and re-checked after design, subject to the three 
 - **D6 Phases.** Runs: round 1 independent, rounds 2–3 building, then convergence. Owner rounds with mechanics on: building by default; the owner can start a convergence round from the room (a new option beside Discuss). Phase is written on the round at start.
 - **D7 Adaptive stop.** `nextStep` gains a `settled` reason, checked after the goal and before the limits, from a pure function over the last rounds' settled-claim sets. It can only end a run.
 - **D8 Overrides.** Only the owner can grant an override, from the room; the chair can request one in a block, which shows the owner a prompt. Each is written to `room_overrides`.
-- **D9 Backchannel last.** A separate PR, behind the room's `backchannel` setting, waiting on FR-040.
+- **D9 Backchannel last.** A separate PR, behind the room's `backchannel` setting (off by default). Each other member's own model is called once per claim-bearing turn, in parallel, with that member's own room view; the next slot waits for them up to 20 seconds, and a late reaction is dropped and noted. Calls are charged to the owner's reply allowance and, in runs, to the run's token budget.
+- **D10 Defaults for new and existing rooms.** The migration adds `mechanics` with default false, so every existing room keeps today's behaviour. Room creation sets it true. The new-room default is switched on only when US1 and US2 have both landed (end of PR3), so new rooms never get obligations without the ledger.
 
 ## Project Structure
 
@@ -114,10 +115,10 @@ tests/{unit,integration,e2e}/
 | 4   | Repair turns and owner flag                                                         | US3 (P2)     |
 | 5   | Facilitation modes, state notes, not-yet-heard-from, overrides, devil's advocate    | US4 (P2)     |
 | 6   | Phases, `concede_because`, verbatim dissent, `settled` end reason                   | US5 (P2)     |
-| 7   | Backchannel (after FR-040 is answered)                                              | US6 (P3)     |
+| 7   | Backchannel, each member's own model, off by default                                | US6 (P3)     |
 | 8   | Threat rows and removal checks, synthetic replay (SC-001–SC-005), docs, live run    | Release      |
 
-PRs 2 and 3 can swap. PR 5's devil's advocate is used by PR 6; if PR 6 lands first, rotation moves into it. If FR-003 is answered B or C, PR 1 sets the default and PR 8 checks existing room tests still pass with it on.
+PRs 2 and 3 can swap. PR 5's devil's advocate is used by PR 6; if PR 6 lands first, rotation moves into it. Because new rooms default to mechanics on (D10), PR 3 switches the default on and runs every existing room test both with rooms created as before (off) and with new rooms (on).
 
 ## Threat rows
 

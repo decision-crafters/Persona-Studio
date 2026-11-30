@@ -6,7 +6,7 @@ description: "Tasks for 020 room conversation mechanics"
 
 **Input**: Design documents from `specs/020-room-conversation-mechanics/` ([plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/turn-blocks.md](./contracts/turn-blocks.md), [quickstart.md](./quickstart.md))
 
-**Prerequisites**: #25 merged (FR-001); the owner's answers to FR-003, FR-010 and FR-040 recorded in the spec (T001).
+**Prerequisites**: #25 merged (FR-001); the owner's answers to FR-003, FR-010 and FR-040, recorded in the spec on 2026-11-29 (T001).
 
 **Tests**: required (constitution IX, AGENTS.md "Tests first"). Each test task is written first and seen failing before its implementation.
 
@@ -19,10 +19,10 @@ description: "Tasks for 020 room conversation mechanics"
 - **PR4:** Phase 5 (US3)
 - **PR5:** Phase 6 (US4)
 - **PR6:** Phase 7 (US5)
-- **PR7:** Phase 8 (US6), only after FR-040 is answered
+- **PR7:** Phase 8 (US6)
 - **PR8:** Phase 9 (threat rows, replay, docs, live run)
 
-No task installs a dependency. All personas, rooms and topics in tests are synthetic. Tasks are written for FR-003 A, FR-010 B (research R3).
+No task installs a dependency. All personas, rooms and topics in tests are synthetic. Tasks follow the owner's decisions: FR-003 C (on for new rooms, existing rooms unchanged), FR-010 B (fixed-rule answer turns), FR-040 A (each member's own model).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -33,7 +33,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the owner's answers to FR-003, FR-010 and FR-040 in `specs/020-room-conversation-mechanics/spec.md` (Clarifications) and update the affected tasks (T014, T015, Phase 8). If FR-010 is A, re-run the Constitution Check and amend 002 FR-005 and 003 FR-005/FR-019 in this spec's Clarifications.
+- [x] T001 Record the owner's answers to FR-003, FR-010 and FR-040 in `specs/020-room-conversation-mechanics/spec.md` (Clarifications) and update the affected tasks. Done 2026-11-29: C, B, A; no amendment to 002 or 003 FR-005/FR-019 is needed.
 - [ ] T002 Confirm #25 is merged and its turn ids, uptake header and third-position correction are on `main`; run the full CI command set from `AGENTS.md` and record baseline counts in the PR1 description; run `/speckit-roadmap-brief` and save its report under `specs/020-room-conversation-mechanics/roadmap-reviews/`.
 
 ---
@@ -45,14 +45,14 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 - [ ] T003 [P] Unit tests in `tests/unit/room-blocks.test.ts`: each key in the contract parsed; more than 3 claims, over-long values, unknown keys, ids the speaker couldn't see, spans not in the turn, and a missing `---room---` line all yield notes and no blocks; escaped and planted text stays inert (FR-005, FR-006, RC1, RC2).
 - [ ] T004 [P] Integration tests in `tests/integration/room-ledger-schema.test.ts`: state check constraints; one open obligation per member per round; events append-only; everything cascades with the room; a persona export contains none of it (FR-021 of 002).
 - [ ] T005 [P] Unit test in `tests/unit/room-ledger-boundary.test.ts`, modelled on `tests/unit/mock-model-boundary.test.ts`: only `lib/server/rooms/ledger.ts` writes the ledger tables (FR-026, RC3).
-- [ ] T006 [P] Integration tests in `tests/integration/room-mechanics-off.test.ts`: with mechanics off, every round, turn, view and run behaves as before, and no ledger row is written (FR-004).
+- [ ] T006 [P] Integration tests in `tests/integration/room-mechanics-off.test.ts`: with mechanics off, every round, turn, view and run behaves as before, and no ledger row is written; rooms that exist before the migration have mechanics off after it, and rooms created once the default is on (T026) have it on (FR-003, FR-004).
 
 ### Implementation
 
 - [ ] T007 Add the columns and tables in data-model.md to `lib/server/db/schema.ts`; `pnpm db:generate`; name the file `drizzle/NNNN_room_conversation_mechanics.sql` with the next free number and keep the journal tag in sync.
 - [ ] T008 [P] Implement `lib/server/rooms/blocks.ts` (pure) per the contract.
 - [ ] T009 Implement `lib/server/rooms/ledger.ts` skeleton: idempotent per message id, called after a room turn's message is saved in `lib/server/rooms/turn.ts` when mechanics are on (depends on T007, T008).
-- [ ] T010 Add the mechanics, facilitation and backchannel settings to `components/rooms/room-settings.tsx` and the room actions; mechanics off by default (FR-003 A).
+- [ ] T010 Add the mechanics, facilitation and backchannel settings to `components/rooms/room-settings.tsx` and the room actions; the migration leaves existing rooms off, and the new-room default stays off until T026 (plan D10).
 
 **Checkpoint**: PR1. No visible change with mechanics off. CI green.
 
@@ -100,7 +100,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 - [ ] T023 [US2] Implement `lib/server/rooms/claim-rules.ts` (pure) and wire it into `ledger.ts`.
 - [ ] T024 [US2] Add the bounded settled-claims summary to `history-view.ts` (FR-020).
 - [ ] T025 [US2] Change `lib/server/rooms/outcomes.ts` and `outcome-rules.ts` for settled-only conclusions, a dissent section and the HOLD rule.
-- [ ] T026 [US2] Add `components/rooms/ledger-panel.tsx`: claims by state, evidence turns, open obligations and repairs; "Settled" wording; announced and keyboard-operable (FR-019).
+- [ ] T026 [US2] Add `components/rooms/ledger-panel.tsx`: claims by state, evidence turns, open obligations and repairs; "Settled" wording; announced and keyboard-operable (FR-019). Then switch the new-room default to on (FR-003, plan D10).
 
 **Checkpoint**: PR3.
 
@@ -146,10 +146,10 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 ---
 
-## Phase 8: User Story 6 - Backchannel (Priority: P3, after FR-040)
+## Phase 8: User Story 6 - Backchannel (Priority: P3)
 
-- [ ] T040 [P] [US6] Integration tests in `tests/integration/room-backchannel.test.ts`: one reaction per claim per other member; `lost` opens a repair; `doubt`/`disagree` next-speaker rule; budget skip shown; off by default (FR-039, FR-041, RC8).
-- [ ] T041 [US6] Implement `lib/server/rooms/backchannel.ts` with the model chosen in FR-040, charged to the run budget.
+- [ ] T040 [P] [US6] Integration tests in `tests/integration/room-backchannel.test.ts`: one reaction per claim per other member; `lost` opens a repair; `doubt`/`disagree` adds that member's turn directly after the current one; each reaction comes from that member's own model with its own view; calls run in parallel and a late one is dropped and noted; budget skip shown; off by default (FR-039, FR-041, RC8).
+- [ ] T041 [US6] Implement `lib/server/rooms/backchannel.ts` using each member's own chat model (FR-040, plan D9), charged to the reply allowance and the run budget; off by default.
 - [ ] T042 [US6] Show the health figure with the honest-limits note (FR-042, FR-046).
 
 **Checkpoint**: PR7.
@@ -173,13 +173,13 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ```text
 #25 ─▶ T001–T002 ─▶ Phase 2 (PR1) ─┬─▶ US1 (PR2) ─┬─▶ US3 (PR4) ─┐
                                    └─▶ US2 (PR3) ─┴─▶ US4 (PR5) ─▶ US5 (PR6) ─▶ Phase 9 (PR8)
-                                                                 └─▶ US6 (PR7, after FR-040)
+                                                                 └─▶ US6 (PR7)
 ```
 
 - **US3** needs US1 (added slots) and US2 (claims).
 - **US4** needs US2 (the note reads the ledger) and US1 (obligations in the note).
 - **US5** needs US4's devil's advocate; if US5 goes first, T032 and the rotation move into PR6.
-- **US6** needs US3 (lost opens a repair) and FR-040's answer. Dropping it removes Phase 8 only.
+- **US6** needs US3 (lost opens a repair). Dropping it removes Phase 8 only.
 
 ## Parallel Opportunities
 
@@ -191,5 +191,5 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 1. **MVP**: #25, then Phases 1–4 (PR1–PR3): questions get answered, and outcomes use only settled claims.
 2. **Guardrails**: PR4–PR6 add repair, facilitation and the adaptive stop, the counter-evidence controls.
-3. **Optional**: PR7 once the backchannel model is decided.
+3. **Optional**: PR7, backchannel, off by default.
 4. Each PR is small, has green CI and is merged by the owner. Stop at each checkpoint.

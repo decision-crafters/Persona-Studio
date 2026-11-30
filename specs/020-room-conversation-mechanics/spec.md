@@ -29,6 +29,9 @@ This spec covers the rest of #26: mechanics 2–7, ranked there by impact and si
 ### Session 2026-11-29
 
 - Q: How should facilitation work? → A: As a room setting, `facilitation: function | persona | layered`. **Function**: the server keeps the ledger, obligations and stopping silently, never argues or synthesizes. **Persona**: any member, including a user-built persona, can chair. **Layered**: both, with the function underneath. Default `layered` when a facilitator persona is assigned, `function` otherwise. The function owns enforcement; a persona-chair can't waive a rule, and any chair override is logged (owner, #26 comment, 2026-11-29). This amends 002 FR-015, which allowed no facilitation behaviour beyond the speaking order.
+- Q: Should the mechanics be opt-in, on by default for discuss and run rounds, or on for all new rooms? → A: On for all new rooms (owner, 2026-11-29). Rooms that exist before this feature keep their current behaviour; the owner can turn the mechanics on for any of them in the room's settings, and nothing turns them on in bulk (FR-003).
+- Q: Should a member's address block decide the next speaker, only create an obligation, or be advisory? → A: It only creates an obligation. The server adds the addressed member's answer turn directly after the current turn and otherwise keeps member order (owner, 2026-11-29). A model still never chooses who speaks, so 002 FR-005 and 003 FR-005/FR-019 are unchanged (FR-010).
+- Q: Which model gives backchannel reactions? → A: Each member's own chat model, in persona (owner, 2026-11-29). Backchannel stays a separate setting, off by default, including in new rooms where the other mechanics are on (FR-040, FR-041).
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -132,7 +135,7 @@ A multi-round conversation moves through phases. Round 1 stays blind and paralle
 
 After a turn, each other member gives a one-word reaction to each new claim: follow, agree, doubt, disagree or lost. A "lost" opens a repair; a doubt or disagreement makes the doubter the next speaker. Early diversity and late convergence of reactions is shown as room health.
 
-**Why this priority**: valuable but the costliest mechanic, and it needs a decision about which model runs it (the open question in FR-040).
+**Why this priority**: valuable but the costliest mechanic: each other member's own model is called after every turn that declares claims (FR-040), so it stays off by default.
 
 **Independent Test**: with a mock model, script reactions: one "lost" opens a repair on that claim; one "disagree" puts that member next; the health figure reflects the mix.
 
@@ -140,7 +143,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 1. **Given** backchannel on, **When** a turn declaring claims finishes, **Then** each other member records exactly one reaction per new claim, from the five allowed values.
 2. **Given** a "lost" reaction, **When** recorded, **Then** a repair opens for that member and claim (US3).
-3. **Given** a "doubt" or "disagree", **When** recorded, **Then** that member becomes the next speaker under FR-010's rule.
+3. **Given** a "doubt" or "disagree", **When** recorded, **Then** that member's turn is added directly after the current one under FR-010's rule.
 4. **Given** the reaction pass would exceed the run's token budget, **When** it is due, **Then** it is skipped for that turn and the room shows that it was.
 
 ### Edge Cases
@@ -153,7 +156,8 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - A persona is deleted: its claims stay attributed to a deleted persona; its open obligations and repairs lapse.
 - A room with two members: devil's advocate alternates; "not yet heard from" still works.
 - The owner switches facilitation mode or turns mechanics off mid-round: the change applies from the next round; the ledger is kept.
-- The owner names specific members in a message: the owner's choice wins over any nomination for that round.
+- The owner names specific members in a message: only they get planned turns; added answer turns still follow FR-010.
+- A room created before this feature: mechanics stay off until the owner turns them on; turning them on starts an empty ledger, and earlier turns stay as they were.
 - Every member agrees immediately in round 2: the state note marks "early convergence", and the next round is a convergence round with a devil's advocate.
 - A claim's author is wrong and nobody notices: the honest limit. The ledger records acceptance, not truth; the outcome draft keeps the owner's review (002 FR-017).
 - A room with an existing history turns mechanics on: earlier turns have no claims; the ledger starts empty.
@@ -166,7 +170,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 - **FR-001**: This feature MUST NOT ship before #25's mandatory uptake: stable turn ids in each member's view, the uptake header after round 1, and the third-position correction. US2's "acknowledged" and "settled" rules read #25's header.
 - **FR-002**: Round 1 of any sequence MUST stay independent and blind, as 002 FR-005a and 003 FR-004 define. No mechanic here may show a member another member's same-round reply in an independent round.
-- **FR-003**: The mechanics MUST be a per-room setting the owner can turn on and off. [NEEDS CLARIFICATION: should the mechanics be (A) an opt-in setting, off by default, next to the existing round styles; (B) on by default for discuss rounds and for run rounds after round 1, with independent and in-turn owner rounds unchanged; or (C) on for all new rooms?]
+- **FR-003**: The mechanics MUST be a per-room setting the owner can turn on and off. It MUST be on for every room created after this feature ships. Rooms that existed before keep the mechanics off, and behave exactly as today, until the owner turns them on in that room's settings; no migration or bulk action turns them on.
 - **FR-004**: Turning mechanics off MUST return the room to 002/003 behaviour exactly, keeping the ledger readable.
 
 **Structured blocks**
@@ -179,7 +183,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 **Sequential turns and obligations (mechanic 2)**
 
 - **FR-009**: With mechanics on, rounds after round 1 MUST be sequential, each turn seeing all earlier turns.
-- **FR-010**: [NEEDS CLARIFICATION: 002 FR-005 and 003 FR-005 say a model never decides who speaks, and 003 FR-019 says reply content can't steer a run. Should a member's address block (A) decide the next speaker, within server-checked rules, amending those requirements; (B) only create an obligation, with the server adding the addressed member's answer turn by a fixed rule (directly after the current turn) and otherwise keeping member order; or (C) be advisory only, shown to the owner without changing who speaks?]
+- **FR-010**: A valid address block MUST NOT decide who speaks. It creates an obligation (FR-011), and the server adds the addressed member's answer turn directly after the current turn by that fixed rule; the rest of the round keeps member order. A model never chooses the speaker, so 002 FR-005 and 003 FR-005/FR-019 are unchanged.
 - **FR-011**: A valid address block MUST create an obligation. A round MUST NOT complete while an obligation is open, except that each obligation MUST end as answered, lapsed (failed, refused, member left, stopped) or carried (cap reached). Limits: one open obligation per addressed member, two exchanges per pair per round, and at most `members + 2` added turns per round.
 - **FR-012**: An answer turn MUST open with an uptake of the question's turn (#25). If it doesn't, the obligation stays open until the round's added-turn cap, then lapses as unanswered.
 - **FR-013**: The owner's Stop MUST end a round at once whatever its obligations (002 FR-008). A lapsed or carried obligation MUST NOT hold the room's active-round lock.
@@ -223,8 +227,8 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 **Backchannel (mechanic 4)**
 
-- **FR-039**: With backchannel on, after a turn that declares claims, each other member MUST give one reaction per new claim: `ack-follow`, `agree`, `doubt`, `disagree` or `lost`. A `lost` MUST open a repair; a `doubt` or `disagree` MUST make that member the next speaker under FR-010's rule.
-- **FR-040**: [NEEDS CLARIFICATION: which model gives the reactions: (A) each member's own chat model, in persona, which is the most faithful and the most expensive; (B) one room-level fast model, a new per-role model setting (constitution VI) that sees each member's persona summary; or (C) defer the backchannel until mechanics 2, 3, 5, 6 and 7 have been evaluated?]
+- **FR-039**: With backchannel on, after a turn that declares claims, each other member MUST give one reaction per new claim: `ack-follow`, `agree`, `doubt`, `disagree` or `lost`. A `lost` MUST open a repair. A `doubt` or `disagree` MUST create a challenge obligation for that member, so the server adds its turn directly after the current one under FR-010's rule (counted against FR-011's cap).
+- **FR-040**: Reactions MUST come from each reacting member's own chat model, in persona, with that member's own view of the room. Each member makes one short call per turn, covering all new claims in that turn. The calls for different members run in parallel; the next turn waits for them, up to a time limit, and a member that doesn't answer in time records no reaction. This adds up to one extra call per other member per claim-bearing turn (4 in a five-member room) and one model round-trip of waiting before the next turn.
 - **FR-041**: Reactions MUST be charged to the run's token budget and skipped, visibly, when they would exceed it. Backchannel MUST be off by default even when mechanics are on.
 - **FR-042**: The room MUST show a health figure: reaction diversity in early rounds and convergence in late rounds, with the honest-limits note (FR-046).
 

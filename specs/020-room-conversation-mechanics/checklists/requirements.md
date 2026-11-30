@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Three markers remain for the owner: FR-003 (on by default or opt-in), FR-010 (who chooses the next speaker, which touches 002 FR-005 and 003 FR-005/FR-019) and FR-040 (which model gives backchannel reactions). The plan is drafted for the conservative answers.
+- The owner answered the three open questions on 2026-11-29: FR-003 C (on for new rooms; existing rooms unchanged until the owner turns them on), FR-010 B (fixed-rule answer turns; no change to 002 or 003) and FR-040 A (each member's own model; backchannel still off by default). No markers remain.
 - The typed block format is named in the spec because members must produce it; its details are in the contract.
 - Mandatory uptake is #25's and is a dependency (FR-001), not re-specified.

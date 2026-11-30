@@ -4,11 +4,11 @@ One migration (the next free number, named `room_conversation_mechanics`) adds f
 
 ## `rooms` (new columns)
 
-| Column         | Type    | Rules                                                                    |
-| -------------- | ------- | ------------------------------------------------------------------------ |
-| `mechanics`    | boolean | not null; default per FR-003's answer                                    |
-| `facilitation` | text    | check in `function`, `persona`, `layered`; null means the FR-025 default |
-| `backchannel`  | boolean | not null, default false                                                  |
+| Column         | Type    | Rules                                                                                                                   |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `mechanics`    | boolean | not null, default false, so existing rooms stay off; room creation sets true once the new-room default is on (plan D10) |
+| `facilitation` | text    | check in `function`, `persona`, `layered`; null means the FR-025 default                                                |
+| `backchannel`  | boolean | not null, default false                                                                                                 |
 
 ## `room_rounds` (changed use)
 
