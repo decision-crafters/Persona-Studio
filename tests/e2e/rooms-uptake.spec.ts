@@ -1,17 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createPersona, signIn } from "./helpers";
-import { ROOM_UPTAKE_READY } from "../../lib/server/rooms/uptake";
 
 /**
  * 021 T020 (FR-013, FR-014, FR-018; quickstart V10): the switch, the Discuss suggestion,
  * labels, links, states and a correction, by keyboard and at 360 px. The mock model writes
  * a header when asked for one and the owner's message says "take it up".
  */
-test.skip(
-  !ROOM_UPTAKE_READY,
-  "uptake can't be turned on until the owner's review of #54",
-);
 
 async function clean(page: Page, where: string) {
   await page.waitForLoadState("networkidle");
@@ -38,8 +33,9 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await page.goto("/settings");
   const rooms = page.getByRole("switch", { name: "Rooms" });
   await expect(rooms).toBeEnabled();
-  if ((await rooms.getAttribute("aria-checked")) !== "true")
-    await rooms.click();
+  // Left as found: other specs start with Rooms off (one shared database).
+  const wasOn = (await rooms.getAttribute("aria-checked")) === "true";
+  if (!wasOn) await rooms.click();
   await expect(page.getByText("Rooms are on.")).toBeVisible();
   await page.goto("/rooms");
   await page.getByRole("button", { name: "New room" }).click();
@@ -58,19 +54,37 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await expect(box).toHaveAccessibleDescription(
     /shows the form was followed, not that the persona understood/,
   );
-  if (!(await box.isChecked())) {
-    await box.focus();
-    await page.keyboard.press("Space");
-    await expect(page.getByText("from the next round").last()).toBeVisible();
-  }
+  // A new room is off until the owner turns it on.
+  await expect(box).not.toBeChecked();
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("from the next round").last()).toBeVisible();
   await page.reload();
   await page.getByText("Room settings").click();
   await expect(box).toBeChecked();
   await clean(page, "settings");
 
-  // FR-018: separate answers, then the suggestion, announced without moving focus.
+  // FR-006: members that take nothing up are noted, and the round still completes.
   const form = page.getByRole("form", { name: "Message the room" });
   const said = page.getByRole("region", { name: "Room conversation" });
+  const discuss = async () => {
+    await form.getByRole("button", { name: "Discuss" }).click();
+    await expect(form.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(form.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
+  };
+  await form.getByLabel("Message").fill("Say something plain.");
+  await form.getByRole("button", { name: "Send" }).click();
+  await expect(form.getByText("answered separately")).toBeVisible({
+    timeout: 30_000,
+  });
+  await discuss();
+  const note = said.getByText("Doesn’t say which reply it responds to.");
+  await expect(note).toHaveCount(2);
+  await page.reload();
+  await expect(note).toHaveCount(2);
+  await clean(page, "notes");
+
+  // FR-018: separate answers, then the suggestion, announced without moving focus.
   const suggestion = form.getByText("answered separately");
   await form.getByLabel("Message").fill("When was the lamp relit? Take it up.");
   await form.getByRole("button", { name: "Send" }).click();
@@ -85,10 +99,6 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await clean(page, "suggestion");
 
   // FR-013: labels that link to the reply; no header text, while live or after a reload.
-  const discuss = async () => {
-    await form.getByRole("button", { name: "Discuss" }).click();
-    await expect(form.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
-  };
   await discuss();
   await expect(suggestion).toHaveCount(0);
   await expect(said.getByText("Asks to clarify")).toHaveCount(2);
@@ -131,4 +141,11 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     ),
   ).toBeLessThanOrEqual(0);
   await clean(page, "360 px");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/settings");
+  if (!wasOn) {
+    await page.getByRole("switch", { name: "Rooms" }).click();
+    await expect(page.getByText(/^Rooms are off\./)).toBeVisible();
+  }
 });

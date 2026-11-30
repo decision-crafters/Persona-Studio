@@ -48,7 +48,7 @@ description: "Tasks for 021 mandatory uptake"
 - [x] T017 [US1] Add ids, the request and the switch to `lib/server/rooms/history-view.ts`.
 - [x] T018 [US1] Validate uptakes against the room in `lib/server/rooms/turn.ts` (FR-005).
 - [x] T019 [US1] Show labels, links, notes and the streaming header in `components/rooms/room-view.tsx` and `components/chat/message-item.tsx`. Add the Discuss suggestion (FR-018, D9) beside the existing button.
-- [ ] T020 [US1] **After T024** (uptake can't be turned on before it): e2e in `tests/e2e/rooms-uptake.spec.ts`: label, link, note, keyboard, axe, 360 px; the Discuss suggestion announced once, focus unmoved, gone after Discuss (FR-013, FR-014, FR-018). Written in PR4b and skipped while `ROOM_UPTAKE_READY` is false; passed once with it flipped (2026-11-30).
+- [x] T020 [US1] **After T024** (uptake can't be turned on before it): e2e in `tests/e2e/rooms-uptake.spec.ts`: label, link, note, keyboard, axe, 360 px; the Discuss suggestion announced once, focus unmoved, gone after Discuss (FR-013, FR-014, FR-018). Written in PR4b and skipped while `ROOM_UPTAKE_READY` is false; passed once with it flipped (2026-11-30). **Done in PR4c**, with the notes and the default off checked too.
 
 **Checkpoint**: PR3.
 
@@ -59,7 +59,7 @@ description: "Tasks for 021 mandatory uptake"
 - [x] T021 [P] [US2] Integration tests in `tests/integration/room-uptake-corrections.test.ts`: every V7 case; shown to the author only, oldest first, at most three, the rest next turn; shown ids recorded; another member's ignored (FR-010, FR-011, UP4).
 - [x] T022 [US2] Show pending restatements in `lib/server/rooms/history-view.ts`, at most three, returning which were shown.
 - [x] T023 [US2] Validate and store corrections in `lib/server/rooms/turn.ts`, with `restatementsShown` and `correctionsUnread`.
-- [ ] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014). **Before this: the owner's recorded review of #54** (owner decision 2026-11-30; it was merged without one). Also the #18 banner (FR-019), tests first; **it needs the owner's recorded review in PR4b.** Built in PR4b except `ROOM_UPTAKE_READY`, still false: that one line is PR4c, after the review of #54 and of PR4b.
+- [x] T024 [US2] Show state and corrections in `components/rooms/room-view.tsx`. Add the switch and its help to `components/rooms/room-settings.tsx` and set `ROOM_UPTAKE_READY` (FR-014). **Before this: the owner's recorded review of #54** (owner decision 2026-11-30; it was merged without one). Also the #18 banner (FR-019), tests first; **it needs the owner's recorded review in PR4b.** Built in PR4b except `ROOM_UPTAKE_READY`, still false: that one line is PR4c, after the review of #54 and of PR4b. **Done in PR4c.** The owner's recorded reviews: #54 and #58, both 2026-11-30.
 
 **Checkpoint**: PR4.
 
