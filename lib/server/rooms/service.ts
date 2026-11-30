@@ -17,12 +17,13 @@ import {
   getRoundRow,
   listMembers,
   listRoomRows,
+  listRoundRows,
   ownedPersonaIds,
   type RoomMemberView,
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
-import { ROOM_UPTAKE_READY } from "./uptake";
+import { ROOM_UPTAKE_READY, suggestsDiscuss } from "./uptake";
 import { deleteRoomRunsForRoom } from "../repos/room-runs";
 
 /**
@@ -66,7 +67,10 @@ export type RoomDetail = {
     style: "independent" | "in_turn";
     kind: "message" | "discuss";
     speakers: Slot[];
+    uptake: boolean;
   } | null;
+  /** 021 FR-018: the latest round was separate answers; Discuss is suggested. */
+  discussSuggested: boolean;
   members: RoomMemberView[];
   /** The room's history in order (FR-010): owner messages and member replies. */
   messages: RoomMessage[];
@@ -150,8 +154,25 @@ export async function getRoom(
             style: active.style,
             kind: active.kind,
             speakers: active.speakers,
+            uptake: active.uptake,
           }
         : null,
+    discussSuggested:
+      row.uptake &&
+      suggestsDiscuss({
+        uptake: row.uptake,
+        rounds: await listRoundRows(db, ownerId, row.id),
+        replies: rows
+          .filter((m) => m.role === "assistant")
+          .map((m) => ({
+            roundId: m.metadata?.roomRoundId ?? null,
+            authorId: m.authorPersonaId,
+            completed: m.metadata?.status === "complete",
+            hasText: (m.parts as { type?: string; text?: string }[]).some(
+              (p) => p.type === "text" && !!p.text?.trim(),
+            ),
+          })),
+      }),
     members: members.get(row.id) ?? [],
     messages: rows.map((m) => ({
       id: m.id,

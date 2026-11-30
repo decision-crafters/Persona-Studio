@@ -16,7 +16,7 @@ Anything else is prose and is never removed, however it looks: `Correction: the 
 | `correction`  | `<turn id> "<what I meant>"`, the id of the reply whose restatement is wrong; repeatable; lines after the third don't count | 1–400 characters each   |
 
 - **Turn id**: `t-` and the first 16 hexadecimal characters of SHA-256 of the message id, always, so an id never changes.
-- **Exact words**: compared with the target's prose (its own header removed) after removing citation marks from both, collapsing whitespace (none before `.`, `,`, `;`, `:`, `!` or `?`, where a removed mark leaves one) and folding curly quotes. Nothing else is folded.
+- **Exact words**: compared with the target's prose (its own header removed) after removing citation marks from both, collapsing whitespace (none before `.`, `,`, `;`, `:`, `!` or `?`, where a removed mark leaves one) folding curly quotes, and undoing the escaping a member's view adds (`&amp;`, `&lt;`, `&gt;`, `&quot;`), since it may quote what it saw. Nothing else is folded.
 - **Marks**: what `normalizeMarkers` and `extractMarkers` accept, from one shared pattern, so the remover can't fall behind the reader. Removal repeats until none is left: one pass over `[[1]1]` would leave `[1]`.
 - **Not just repeated**: the restatement, folded and lower-cased, isn't the quote.
 - A `correction` may stand alone or with an uptake. `responds_to`, `move` and `restatement` count only together.
@@ -25,7 +25,7 @@ Notes (shown on the reply): `missing`, `incomplete`, `unknown-turn`, `own-turn`,
 
 ## Stored on the message
 
-`metadata.uptake`: `{ turn, messageId, quote, move, restatement, supported }` · `metadata.uptakeNotes`: codes · `metadata.restatementsShown`: the message ids whose uptakes this reply was shown (FR-010) · `metadata.correctionsUnread`: message ids, or `all` when one can't be matched: a `correction` line whose id isn't one this reply was shown, or, in a reply that was shown restatements, any other line starting `correction:` (which changes nothing else: its text and citations are kept) · `metadata.corrections`: `[{ messageId, text }]` · `metadata.uptakeRaw`: the removed lines, at most 2,000 characters, only when no uptake was recorded, so the owner can see what was written. The stored text never contains the header. State (FR-011) is derived from later replies, never stored.
+`metadata.uptake`: `{ turn, messageId, quote, move, restatement, supported }` · `metadata.uptakeNotes`: codes · `metadata.restatementsShown`: the message ids whose uptakes this reply was shown (FR-010) · `metadata.correctionsUnread`: message ids, or `all` when one can't be matched: a `correction` line whose id isn't one this reply was shown, or, in a reply that was shown restatements, any other line starting `correction:` (which changes nothing else: its text and citations are kept) · `metadata.corrections`: `[{ messageId, text }]` · `metadata.uptakeRaw`: the removed lines, at most 4,000 characters, only when no uptake was recorded, so the owner can see what was written. The stored text never contains the header. State (FR-011) is derived from later replies, never stored.
 
 ## What a member sees
 

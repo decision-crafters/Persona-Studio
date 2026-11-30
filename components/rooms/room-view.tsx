@@ -33,6 +33,9 @@ import type {
 import { OutcomePanel } from "./outcome-panel";
 import { RoomSettings } from "./room-settings";
 import { RunPanel } from "./run-panel";
+import { UptakeLabel } from "./uptake-label";
+import { DiscussSuggestion } from "./discuss-suggestion";
+import { hideHeaders } from "@/lib/chat/uptake-header";
 import { SchedulesPanel } from "@/components/schedules-panel";
 import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
 import {
@@ -54,6 +57,8 @@ export type RoomViewData = {
   facilitatorPersonaId: string | null;
   members: { personaId: string; name: string }[];
   activeRound: ActiveRound | null;
+  /** 021 FR-018. */
+  discussSuggested: boolean;
   history: PersonaUIMessage[];
   /** Message id → author persona id (null for the owner). */
   authors: Record<string, string | null>;
@@ -73,6 +78,8 @@ type ActiveRound = {
   style: "independent" | "in_turn";
   kind: "message" | "discuss";
   speakers: Slot[];
+  /** 021: the round's own setting. */
+  uptake: boolean;
 };
 
 const TURN_LABEL = { open: "opens", reply: "", close: "closes" } as const;
@@ -222,6 +229,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
         style: r.json.style!,
         kind,
         speakers: r.json.speakers!,
+        uptake: !!r.json.uptake,
       });
       setText("");
       setAddressed([]);
@@ -322,6 +330,12 @@ export function RoomView({ room }: { room: RoomViewData }) {
       setBusy(false);
     }
   }
+  // A reply of this round isn't in the page's data yet, so its speaker's slot names it.
+  const [liveAuthors, setLiveAuthors] = useState<Record<string, string>>({});
+  const authorNameOf = (messageId: string): string | null => {
+    const author = liveAuthors[messageId] ?? room.authors[messageId];
+    return author ? personaOf(author).name : null;
+  };
   const view = (m: PersonaUIMessage) =>
     toViewMessage(m, new Date(0).toISOString(), room.id);
 
@@ -396,7 +410,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
             personaId: persona.id,
           });
           return (
-            <div key={m.id} className="room-message">
+            <div key={m.id} id={`reply-${m.id}`} className="room-message">
               {firstOfRound && runRound && (
                 <p
                   className="room-turn-label"
@@ -413,6 +427,9 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 <p className="room-turn-label">
                   {persona.name} {TURN_LABEL[turn]} the round as facilitator
                 </p>
+              )}
+              {m.role === "assistant" && m.metadata && (
+                <UptakeLabel metadata={m.metadata} authorOf={authorNameOf} />
               )}
               <MessageItem
                 message={view(m)}
@@ -440,6 +457,15 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 slot={slot}
                 persona={personaOf(slot.personaId)}
                 initial={initialFor(slot)}
+                uptake={round.uptake}
+                authorOf={authorNameOf}
+                onReply={(messageId) =>
+                  setLiveAuthors((all) =>
+                    all[messageId]
+                      ? all
+                      : { ...all, [messageId]: slot.personaId },
+                  )
+                }
                 ready={slotReady({
                   sequential,
                   slots: round.speakers,
@@ -519,6 +545,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
           Discuss asks the personas to respond to each other&apos;s replies,
           without a new message from you.
         </p>
+        <DiscussSuggestion show={room.discussSuggested && !locked} />
         <div className="flex flex-wrap gap-2">
           <Button
             type="submit"
@@ -622,6 +649,9 @@ function TurnSlot({
   slot,
   persona,
   initial,
+  uptake,
+  authorOf,
+  onReply,
   ready,
   onState,
   onCitation,
@@ -632,6 +662,9 @@ function TurnSlot({
   slot: Slot;
   persona: Persona;
   initial?: PersonaUIMessage;
+  uptake: boolean;
+  authorOf: (messageId: string) => string | null;
+  onReply: (messageId: string) => void;
   ready: boolean;
   onState: (state: string) => void;
   onCitation: (c: CitationPartData, author: string) => void;
@@ -652,6 +685,11 @@ function TurnSlot({
     onState(state);
   }, [state, onState]);
 
+  const replyId = t.reply?.id;
+  useEffect(() => {
+    if (replyId) onReply(replyId);
+  }, [replyId, onReply]);
+
   const label = `${persona.name}${TURN_LABEL[slot.turn] ? ` ${TURN_LABEL[slot.turn]} the round` : ""}`;
   if (!t.reply)
     return (
@@ -664,14 +702,20 @@ function TurnSlot({
             : "is waiting for its turn."}
       </p>
     );
-  const message = toViewMessage(t.reply, new Date().toISOString(), roomId);
+  const shown = uptake
+    ? { ...t.reply, parts: hideHeaders(t.reply.parts, state === "running") }
+    : t.reply;
+  const message = toViewMessage(shown, new Date().toISOString(), roomId);
   const toolCalls = toolCallsFromMessages([t.reply], {
     conversationId: roomId,
     personaId: persona.id,
     streaming: state === "running",
   });
   return (
-    <div className="room-slot" aria-label={label}>
+    <div id={`reply-${t.reply.id}`} className="room-slot" aria-label={label}>
+      {state !== "running" && t.reply.metadata && (
+        <UptakeLabel metadata={t.reply.metadata} authorOf={authorOf} />
+      )}
       <MessageItem
         message={message}
         persona={persona}
