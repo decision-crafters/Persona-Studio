@@ -5,6 +5,7 @@ import type { Db } from "../db/client";
 import { fail, ok, type ActionResult } from "../actions/result";
 import {
   ARTIFACT_UPLOAD_PATH,
+  artifactSaveBlobPath,
   artifactVersionBlobPath,
   getBlobStore,
   isAllowedUpload,
@@ -494,11 +495,9 @@ export async function createArtifactFromUpload(
       personaId: input.personaId,
     });
     if (!existing) return fail("not_found", "Artifact not found");
-    const versionNo = existing.artifact.currentVersion + 1;
-    const blobPath = artifactVersionBlobPath(
+    const blobPath = artifactSaveBlobPath(
       ownerId,
       existing.artifact.id,
-      versionNo,
       input.filename,
     );
     await store.put(blobPath, file.bytes, file.mime);
@@ -726,15 +725,13 @@ export async function createArtifactTextVersion(
     return fail("invalid_input", "The note must be between 1 byte and 200 KB.");
   const limited = await textRateRefusal(db, ownerId);
   if (limited) return limited;
-  const versionNo = existing.artifact.currentVersion + 1;
   const filename = existing.version.filename;
   const mime = isTextMime(existing.version.mimeType)
     ? existing.version.mimeType.split(";")[0]!
     : "text/plain";
-  const blobPath = artifactVersionBlobPath(
+  const blobPath = artifactSaveBlobPath(
     ownerId,
     existing.artifact.id,
-    versionNo,
     filename,
   );
   await getBlobStore().put(blobPath, bytes, mime);
@@ -837,11 +834,9 @@ export async function restoreArtifactVersion(
   if (!source) return fail("not_found", "Artifact version not found");
   const stored = await getBlobStore().get(source.version.blobPath);
   if (!stored) return fail("not_found", "That version's file is missing.");
-  const versionNo = source.artifact.currentVersion + 1;
-  const blobPath = artifactVersionBlobPath(
+  const blobPath = artifactSaveBlobPath(
     ownerId,
     source.artifact.id,
-    versionNo,
     source.version.filename,
   );
   await getBlobStore().put(blobPath, stored.bytes, source.version.mimeType);
@@ -1289,12 +1284,10 @@ export async function createArtifactVersion(
       );
     const limited = await textRateRefusal(db, ownerId);
     if (limited) return limited;
-    const versionNo = existing.artifact.currentVersion + 1;
     const filename = existing.version.filename;
-    const blobPath = artifactVersionBlobPath(
+    const blobPath = artifactSaveBlobPath(
       ownerId,
       existing.artifact.id,
-      versionNo,
       filename,
     );
     await getBlobStore().put(blobPath, bytes, "text/markdown");
