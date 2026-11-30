@@ -22,8 +22,24 @@ This shows the locks work on real connections. It is not Neon or its driver, so 
 To run it on Neon (the owner):
 
 1. In Neon, create a **schema-only** branch, for example `test/019-races`. If schema-only isn't offered, delete nothing and stop: the script refuses a branch that holds data.
-2. In a terminal: `npx -y pnpm@12.3.4 account:races`. Paste that branch's connection string (hidden), then type `throwaway`.
+2. In a terminal: `npx -y pnpm@12.3.4 account:races`. Paste that branch's **pooled** connection string, the kind production uses (hidden), then type `throwaway`.
 3. Record the result here, with no connection details, and delete the branch.
+
+## Review of #40 and the T054 reading list (2026-11-30)
+
+Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five nits. The reviewer ran the unit tests and the account integration tests. It isn't the owner's recorded review (T054).
+
+| Finding                                                    | Result                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 the race script didn't use production's driver settings | Fixed: queries over HTTP, transactions over a WebSocket; asks for the pooled address                                                                                                                                                                              |
+| S2 any error read as a failed race                         | Fixed: only a race's own complaint is a failure; anything else is an error, exit 3                                                                                                                                                                                |
+| S3 the locks assumed READ COMMITTED                        | **Confirmed and fixed.** With the database's default at REPEATABLE READ, 22 of 30 sends went through instead of 3 (PostgreSQL 14). Both transactions now state their level; every race holds with the default at read committed, repeatable read and serializable |
+| S4 clean-up deleted whole tables                           | Fixed: deletes only what the run made, and the harness itself refuses a database with rows (tested: nothing changes)                                                                                                                                              |
+| N1 AC2 overclaimed                                         | Reworded                                                                                                                                                                                                                                                          |
+| N2 a flood queues on one lock                              | Left for T055, before email is on                                                                                                                                                                                                                                 |
+| N3 one shared limit without a trusted address              | Documented in the guide                                                                                                                                                                                                                                           |
+| N4 older Node                                              | The script says it needs Node 24                                                                                                                                                                                                                                  |
+| N5 tool connections survive a reset                        | Documented in the guide                                                                                                                                                                                                                                           |
 
 ## For the owner's review (T054)
 

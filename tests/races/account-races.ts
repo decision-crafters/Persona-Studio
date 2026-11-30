@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { getTableName, is, sql } from "drizzle-orm";
+import { getTableName, gte, inArray, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { changeOwnerPassword } from "@/lib/server/account/change";
 import { takeAccountEvent } from "@/lib/server/account/limits";
@@ -19,7 +19,7 @@ import * as schema from "@/lib/server/db/schema";
  */
 export type RaceResult = {
   name: string;
-  outcome: "pass" | "fail" | "inconclusive";
+  outcome: "pass" | "fail" | "error" | "inconclusive";
   detail: string;
 };
 
@@ -34,7 +34,7 @@ const ENV = {
   APP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
 };
 
-const tables = () =>
+export const allTables = () =>
   (Object.values(schema) as unknown[]).filter((t): t is PgTable =>
     is(t, PgTable),
   );
@@ -42,7 +42,7 @@ const tables = () =>
 /** The tables that hold rows. Anything but none means this isn't a throwaway database. */
 export async function tablesWithRows(db: Db): Promise<string[]> {
   const found: string[] = [];
-  for (const t of tables())
+  for (const t of allTables())
     if (
       (
         await db
@@ -55,14 +55,25 @@ export async function tablesWithRows(db: Db): Promise<string[]> {
   return found;
 }
 
+/** Why this database can't be used, or null. Nothing is written before this passes. */
+export async function refusal(db: Db): Promise<string | null> {
+  const used = await tablesWithRows(db);
+  return used.length
+    ? `This database holds data (${used.length} tables, such as ${used[0]}).`
+    : null;
+}
+
+/** A race's own complaint. Any other error says nothing about the code under test. */
+class RaceFailure extends Error {}
+
 /** Removes a lock from every transaction, without touching the code under test. */
-function without(db: Db, lock: "advisory" | "row"): Db {
+export function without(db: Db, lock: "advisory" | "row"): Db {
   return new Proxy(db, {
     get(target, prop) {
       const v = Reflect.get(target, prop);
       if (prop !== "transaction")
         return typeof v === "function" ? v.bind(target) : v;
-      return (fn: (tx: unknown) => unknown) =>
+      return (fn: (tx: unknown) => unknown, config: never) =>
         target.transaction(async (tx) => {
           const t = tx as unknown as Record<string, (...a: never[]) => unknown>;
           if (lock === "advisory") t.execute = async () => ({ rows: [] });
@@ -80,14 +91,15 @@ function without(db: Db, lock: "advisory" | "row"): Db {
             };
           }
           return (await fn(tx)) as never;
-        });
+        }, config);
     },
   });
 }
 
 async function seed(db: Db): Promise<{ ownerId: string; sessionId: string }> {
-  await clear(db);
+  await clear(db, made);
   const ownerId = randomUUID();
+  made.owners.push(ownerId);
   await db.insert(schema.user).values({ id: ownerId, name: "O", email: OWNER });
   await db.insert(schema.account).values({
     id: randomUUID(),
@@ -109,11 +121,26 @@ async function seed(db: Db): Promise<{ ownerId: string; sessionId: string }> {
   return { ownerId, sessionId: ids[0] };
 }
 
-async function clear(db: Db) {
-  await db.delete(schema.deployment);
-  await db.delete(schema.accountEvents);
-  await db.delete(schema.passwordReset);
-  await db.delete(schema.user); // account and session cascade
+/** What this run created, so cleaning up can't touch anything else. */
+const made = { owners: [] as string[], since: new Date(0) };
+
+export async function clear(
+  db: Db,
+  { owners, since }: { owners: string[]; since: Date },
+) {
+  // Events carry no owner. The database was empty when the run started.
+  await db
+    .delete(schema.accountEvents)
+    .where(gte(schema.accountEvents.createdAt, since));
+  if (!owners.length) return;
+  await db
+    .delete(schema.deployment)
+    .where(inArray(schema.deployment.ownerId, owners));
+  await db
+    .delete(schema.passwordReset)
+    .where(inArray(schema.passwordReset.ownerId, owners));
+  // Accounts and sessions cascade.
+  await db.delete(schema.user).where(inArray(schema.user.id, owners));
 }
 
 let cached: Promise<string> | undefined;
@@ -161,7 +188,7 @@ const times = <T>(n: number, f: (i: number) => Promise<T>) =>
   Promise.all(Array.from({ length: n }, (_, i) => f(i)));
 const count = <T>(xs: T[], f: (x: T) => boolean) => xs.filter(f).length;
 function must(ok: boolean, what: string): asserts ok {
-  if (!ok) throw new Error(what);
+  if (!ok) throw new RaceFailure(what);
 }
 
 const NAMES = {
@@ -314,7 +341,7 @@ async function changes([a, b]: Db[]) {
 }
 
 async function limits([a, b]: Db[]) {
-  await a.delete(schema.accountEvents);
+  await clear(a, made);
   const rs = await times(30, (i) =>
     takeAccountEvent(i % 2 ? b : a, { kind: "reset_email" }),
   );
@@ -328,6 +355,10 @@ export async function runAccountRaces(
   rounds: number,
   print: (line: string) => void,
 ): Promise<RaceResult[]> {
+  const refused = await refusal(dbs[0]);
+  if (refused) throw new Error(refused);
+  made.owners = [];
+  made.since = new Date();
   const results: RaceResult[] = [];
   const add = (r: RaceResult) => {
     results.push(r);
@@ -335,18 +366,14 @@ export async function runAccountRaces(
   };
   try {
     for (const [name, race] of Object.entries(RACES)) {
-      let failed = "";
+      let problem: Problem | null = null;
       let n = 0;
-      for (; n < rounds && !failed; n++)
-        try {
-          await race(dbs);
-        } catch (e) {
-          failed = safeMessage(e);
-        }
+      for (; n < rounds && !problem; n++)
+        problem = await attempt(() => race(dbs));
       add({
         name,
-        outcome: failed ? "fail" : "pass",
-        detail: failed ? `round ${n}: ${failed}` : `${rounds} rounds`,
+        outcome: !problem ? "pass" : problem.race ? "fail" : "error",
+        detail: problem ? `round ${n}: ${problem.text}` : `${rounds} rounds`,
       });
     }
     for (const [name, lock, race] of [
@@ -354,40 +381,45 @@ export async function runAccountRaces(
       ["the password row's lock removed", "row", changes],
     ] as const) {
       const open = dbs.map((d) => without(d, lock)) as [Db, Db];
-      let broke = "";
+      let problem: Problem | null = null;
       let n = 0;
-      for (; n < rounds * 3 && !broke; n++)
-        try {
-          await race(open);
-        } catch (e) {
-          broke = safeMessage(e);
-        }
-      // Only the race's own complaint counts; a database error proves nothing.
-      const real = /were reported as done|succeeded instead of/.test(broke);
+      for (; n < rounds * 3 && !problem; n++)
+        problem = await attempt(() => race(open));
       add({
         name,
-        outcome: real ? "pass" : broke ? "fail" : "inconclusive",
-        detail: real
-          ? `breaks without it (round ${n}: ${broke})`
-          : broke || `never broke in ${n} rounds`,
+        outcome: !problem ? "inconclusive" : problem.race ? "pass" : "error",
+        detail: !problem
+          ? `never broke in ${n} rounds`
+          : problem.race
+            ? `breaks without it (round ${n}: ${problem.text})`
+            : `round ${n}: ${problem.text}`,
       });
     }
   } finally {
-    await clear(dbs[0]);
+    await clear(dbs[0], made);
   }
   return results;
 }
 
-/** A race's own complaint, or the error's name: a database message can hold values. */
-function safeMessage(e: unknown): string {
-  const m = (e as Error)?.message ?? "";
-  return /^[A-Za-z0-9 ,'’-]{1,80}$/.test(m)
-    ? m
-    : ((e as Error)?.name ?? "error");
+type Problem = { race: boolean; text: string };
+
+/** A race's own complaint in full; only the name of anything else, which can hold values. */
+async function attempt(run: () => Promise<void>): Promise<Problem | null> {
+  try {
+    await run();
+    return null;
+  } catch (e) {
+    return e instanceof RaceFailure
+      ? { race: true, text: e.message }
+      : { race: false, text: (e as Error)?.name ?? "error" };
+  }
 }
 
-/** 0 every race held and both locks are shown to matter; 1 a race failed; 3 inconclusive. */
+/**
+ * 0 every race held and both locks are shown to matter; 1 a race failed; 3 nothing failed,
+ * but an error or a lock that never mattered means nothing was shown either.
+ */
 export function exitCode(results: RaceResult[]): 0 | 1 | 3 {
   if (results.some((r) => r.outcome === "fail")) return 1;
-  return results.some((r) => r.outcome === "inconclusive") ? 3 : 0;
+  return results.every((r) => r.outcome === "pass") ? 0 : 3;
 }

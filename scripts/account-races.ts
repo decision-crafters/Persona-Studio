@@ -10,12 +10,13 @@ import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
+import { sql } from "drizzle-orm";
 import type { Db } from "@/lib/server/db/client";
 import * as schema from "@/lib/server/db/schema";
 import {
   exitCode,
+  refusal,
   runAccountRaces,
-  tablesWithRows,
 } from "../tests/races/account-races";
 
 const ROUNDS = 10;
@@ -57,11 +58,15 @@ async function main(): Promise<number> {
     );
     return 2;
   }
+  if (typeof globalThis.WebSocket !== "function") {
+    say("account:races needs Node 24. Nothing was run.");
+    return 2;
+  }
   let url: string;
   let label: string;
   try {
     url = (
-      await ask("Throwaway database connection string (hidden): ", true)
+      await ask("Throwaway branch's POOLED connection string (hidden): ", true)
     ).trim();
     const u = new URL(url);
     if (!["postgres:", "postgresql:"].includes(u.protocol)) throw new Error();
@@ -70,7 +75,10 @@ async function main(): Promise<number> {
     say("That isn't a connection string. Nothing was run.");
     return 2;
   }
+  // As production does (lib/server/db/client.ts): queries over HTTP, transactions over a
+  // WebSocket.
   neonConfig.webSocketConstructor = globalThis.WebSocket; // Node 24 built-in
+  neonConfig.poolQueryViaFetch = true;
   // Two pools, like two server instances.
   const pools = [0, 1].map(() => {
     const p = new Pool({ connectionString: url, max: 10 });
@@ -82,19 +90,19 @@ async function main(): Promise<number> {
       (client) => drizzle({ client, schema }) as unknown as Db,
     ) as [Db, Db];
     say(`Database: ${label}`);
-    let used: string[];
+    if (!label.includes("-pooler."))
+      say("Note: that isn't a pooled address. Production uses the pooled one.");
+    let refused: string | null;
     try {
-      used = await tablesWithRows(dbs[0]);
+      refused = await refusal(dbs[0]);
     } catch {
       say(
         "Couldn't read that database, or it doesn't have the studio's tables. Nothing was run.",
       );
       return 2;
     }
-    if (used.length) {
-      say(
-        `REFUSED: this database holds data (${used.length} tables, such as ${used[0]}). Use a schema-only branch. Nothing was changed.`,
-      );
+    if (refused) {
+      say(`REFUSED: ${refused} Use a schema-only branch. Nothing was changed.`);
       return 2;
     }
     const typed = await ask(
@@ -105,6 +113,10 @@ async function main(): Promise<number> {
       say("Stopped. Nothing was run.");
       return 2;
     }
+    const setting = (await dbs[0].execute(
+      sql`select current_setting('default_transaction_isolation') as level`,
+    )) as unknown as { rows: { level: string }[] };
+    say(`Default isolation: ${setting.rows[0]?.level}`);
     const results = await runAccountRaces(dbs, ROUNDS, say);
     const code = exitCode(results);
     say(
@@ -112,7 +124,7 @@ async function main(): Promise<number> {
         ? "PASSED: every race held, and both locks are shown to matter."
         : code === 1
           ? "FAILED: see above."
-          : "INCONCLUSIVE: a race with its lock removed never broke, so the passes don't show that the lock works. Run it again.",
+          : "INCONCLUSIVE: no race failed, but an error, or a removed lock that never mattered, means the passes don't show that the locks work. Run it again.",
     );
     say("The test rows were deleted. Now delete the branch.");
     return code;
