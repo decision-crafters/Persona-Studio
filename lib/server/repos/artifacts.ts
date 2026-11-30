@@ -334,7 +334,12 @@ export async function insertArtifact(
     : db.transaction(insert, READ_COMMITTED);
 }
 
-/** Appends v(N+1) and bumps `current_version`. Prior versions stay unchanged. */
+/**
+ * Appends v(N+1) and bumps `current_version`. Prior versions stay unchanged. Null when
+ * the artifact is gone, so the caller removes the file it stored. READ COMMITTED (#42):
+ * after waiting on a delete the lock finds no row and returns null, rather than failing
+ * with a serialization error that would leave that file behind.
+ */
 export async function appendArtifactVersion(
   db: Db,
   ownerId: string,
@@ -365,7 +370,7 @@ export async function appendArtifactVersion(
       .where(and(eq(artifacts.ownerId, ownerId), eq(artifacts.id, artifactId)))
       .returning();
     return { artifact, version };
-  });
+  }, READ_COMMITTED);
 }
 
 export async function insertArtifactProposal(

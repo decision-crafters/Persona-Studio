@@ -16,6 +16,7 @@ import {
 import { buildSourcesSection } from "../drive/document-format";
 import { checkUploadContent } from "../ingestion/content-check";
 import { IngestError } from "../ingestion/types";
+import { READ_COMMITTED } from "../account/isolation";
 import { drainPendingFileDeletions } from "../persona-delete";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import {
@@ -894,6 +895,11 @@ export async function deleteArtifact(
   try {
     await db.transaction(async (tx) => {
       const q = tx as unknown as Db;
+      // #42: lock the artifact before collecting its files. A version, proposal or export
+      // being saved holds this row (FOR UPDATE, or the key share its foreign key takes),
+      // so the delete waits for it and then sees its file. A version saved after the delete
+      // finds no artifact, and its caller removes the file it stored. READ COMMITTED, so
+      // the reads after the wait see what was committed meanwhile (account/isolation.ts).
       const [row] = await q
         .select({ id: artifacts.id })
         .from(artifacts)
@@ -902,7 +908,8 @@ export async function deleteArtifact(
             eq(artifacts.ownerId, ownerId),
             eq(artifacts.id, input.artifactId),
           ),
-        );
+        )
+        .for("update");
       if (!row) throw new MissingArtifact();
       const paths = await collectArtifactBlobPaths(
         q,
@@ -922,7 +929,7 @@ export async function deleteArtifact(
             eq(artifacts.id, input.artifactId),
           ),
         );
-    });
+    }, READ_COMMITTED);
   } catch (e) {
     if (e instanceof MissingArtifact)
       return fail("not_found", "Artifact not found");
