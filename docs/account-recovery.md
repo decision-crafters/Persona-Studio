@@ -41,6 +41,11 @@ Sign-in allows 10 attempts per 5 minutes.
 
 It connects with Neon's driver, like the app, so it needs a Neon database.
 
+## Change the password while signed in
+
+Open **Settings → Account**, enter your current password and a new one. Your other sessions
+are signed out; this one stays. You can try 5 times in 15 minutes.
+
 ## Password reset by email (not available yet)
 
 Email reset is being built (spec 019) and is switched off in the code, so setting it up now

@@ -126,13 +126,13 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ### Tests first
 
-- [ ] T042 [P] [US3] Integration tests in `tests/integration/account-change-password.test.ts`: success keeps the caller's session and ends the rest; wrong current password, rules, 5 attempts per 15 minutes and a concurrent change each give the contract's code with nothing changed; an outstanding reset link stops working; works with email off; the notice is attempted only when email is set up and its failure doesn't undo the change (FR-010, FR-018).
+- [x] T042 [P] [US3] Integration tests in `tests/integration/account-change-password.test.ts`: success keeps the caller's session and ends the rest; wrong current password, rules, 5 attempts per 15 minutes and a concurrent change each give the contract's code with nothing changed; an outstanding reset link stops working; works with email off; the notice is attempted only when email is set up and its failure doesn't undo the change (FR-010, FR-018).
 
 ### Implementation
 
-- [ ] T043 [US3] Implement `changePassword` in `lib/server/actions/account.ts` with `withOwner`, keeping the caller's session by its id from `getOwnerSession` (depends on T012, T013).
-- [ ] T044 [US3] Build `components/auth/change-password-form.tsx` with `autocomplete` values and add it to the Account section of `components/settings-panel.tsx`.
-- [ ] T045 [US3] Add `tests/e2e/change-password.spec.ts`: wrong current password, rules, keyboard, axe, 360 px. It must not change the shared owner's password or end the session other specs reuse; success stays in T042.
+- [x] T043 [US3] Implement `changePassword` in `lib/server/actions/account.ts` with `withOwner`, keeping the caller's session by its id from `getOwnerSession`, with its core in `lib/server/account/change.ts` (depends on T012, T013).
+- [x] T044 [US3] Build `components/auth/change-password-form.tsx` with `autocomplete` values and add it to the Account section of `components/settings-panel.tsx`.
+- [x] T045 [US3] Add `tests/e2e/change-password.spec.ts`: wrong current password, rules, keyboard, axe, 360 px. It must not change the shared owner's password or end the session other specs reuse; success stays in T042.
 
 **Checkpoint**: PR4. Usable at once; only the notice waits for the gate.
 

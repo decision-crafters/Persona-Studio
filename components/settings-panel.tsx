@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useStudio } from "@/components/studio-provider";
+import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   getSettings,
@@ -317,6 +318,7 @@ export function SettingsPanel() {
       <section className="editor-surface" aria-labelledby={`${id}-account`}>
         <h3 id={`${id}-account`}>Account</h3>
         <p>Signed in as {data.viewer.name}. This studio has one owner.</p>
+        <ChangePasswordForm />
         <AccountEmail />
         <SignOutButton />
       </section>
