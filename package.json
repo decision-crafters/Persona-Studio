@@ -26,6 +26,7 @@
     "design:audit": "tsx scripts/design-audit.ts",
     "licence:check": "tsx scripts/licence-check.ts",
     "release:inventory": "tsx scripts/release-inventory.ts",
+    "account:races": "tsx --conditions=react-server scripts/account-races.ts",
     "owner:reset-password": "tsx --conditions=react-server scripts/owner-reset-password.ts",
     "secrets:rotate": "tsx --conditions=react-server scripts/secrets-rotate.ts",
     "benchmark:models": "tsx --conditions=react-server scripts/benchmark-models.ts",
