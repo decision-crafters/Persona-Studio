@@ -92,7 +92,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 - [ ] T019 [P] [US2] Unit tests in `tests/unit/room-claim-rules.test.ts`: every FR-015 transition and every refused one; silence never advances; load-bearing needs use; author correction blocks settled (FR-015–FR-017, SC-003).
 - [ ] T020 [P] [US2] Integration tests in `tests/integration/room-ledger.test.ts`: claims recorded with turn and author; events carry evidence; reload restores states.
-- [ ] T021 [P] [US2] Integration tests in `tests/integration/rooms-outcomes.test.ts` (extend): conclusions cite only settled claims; disputed claims appear verbatim with authors; proposed listed as unaddressed; a disputed load-bearing claim forces HOLD (FR-036).
+- [ ] T021 [P] [US2] Integration tests in `tests/integration/rooms-outcomes.test.ts` (extend): conclusions cite only settled claims; disputed claims appear verbatim with authors; proposed listed as unaddressed; a disputed load-bearing claim forces HOLD (FR-036). Also: a lone member's conceded position still shows, marked conceded, with its reason.
 - [ ] T022 [P] [US2] Integration test in `tests/integration/rooms-grounding.test.ts` (extend): with mechanics on and a settled peer claim, the member still cites only its own sources (FR-018, RC7).
 
 ### Implementation
@@ -125,7 +125,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 - [ ] T031 [P] [US4] Unit tests in `tests/unit/room-state-note.test.ts`: exact fields and order; not-yet-heard-from from citations; no model call (FR-026–FR-028).
 - [ ] T032 [P] [US4] Unit tests in `tests/unit/room-phases.test.ts`: devil's advocate rotation, excluding the facilitator, two-member rooms (FR-031).
-- [ ] T033 [P] [US4] Integration tests in `tests/integration/room-facilitation.test.ts`: defaults per FR-025; user-built chair works; chair synthesis enters as proposed claims; chair settle request refused; owner override logged and shown; no double chairing (FR-029, FR-030, FR-032, RC3, RC4).
+- [ ] T033 [P] [US4] Integration tests in `tests/integration/room-facilitation.test.ts`: defaults per FR-025; user-built chair works; chair synthesis enters as proposed claims; chair settle request refused; owner override logged and shown; no double chairing (FR-029, FR-030, FR-032, RC3, RC4). Also: every synthesis line cites a claim, and the state note lists members whose claims it omits.
 - [ ] T034 [US4] Implement `lib/server/rooms/state-note.ts` and render it in `components/rooms/state-note.tsx` and as `<room_state>` in `history-view.ts`.
 - [ ] T035 [US4] Implement facilitation mode handling and overrides (`room_overrides`) in `ledger.ts` and the room actions (D8).
 
@@ -148,7 +148,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 
 ## Phase 8: User Story 6 - Backchannel (Priority: P3)
 
-- [ ] T040 [P] [US6] Integration tests in `tests/integration/room-backchannel.test.ts`: one reaction per claim per other member; `lost` opens a repair; `doubt`/`disagree` adds that member's turn directly after the current one; each reaction comes from that member's own model with its own view; calls run in parallel and a late one is dropped and noted; budget skip shown; off by default (FR-039, FR-041, RC8).
+- [ ] T040 [P] [US6] Integration tests in `tests/integration/room-backchannel.test.ts`: one reaction per claim per other member; `lost` opens a repair; `doubt`/`disagree` adds that member's turn directly after the current one; each reaction comes from that member's own model with its own view; calls run in parallel and a late one is dropped and noted; budget skip shown; off by default (FR-039, FR-041, RC8). Also: no member's reaction call sees other members' reactions to the same claim, and members' views show tallies as counts only.
 - [ ] T041 [US6] Implement `lib/server/rooms/backchannel.ts` using each member's own chat model (FR-040, plan D9), charged to the reply allowance and the run budget; off by default.
 - [ ] T042 [US6] Show the health figure with the honest-limits note (FR-042, FR-046).
 
@@ -159,7 +159,7 @@ No task installs a dependency. All personas, rooms and topics in tests are synth
 ## Phase 9: Polish and release
 
 - [ ] T043 Add RC1–RC8 to `specs/009-security-hardening/threat-model.md` and removal checks to `specs/009-security-hardening/reviews/removal-checks.md` (FR-044, SC-007).
-- [ ] T044 Add the synthetic replay `tests/integration/room-mechanics-replay.test.ts`: a four-member outline-drafting room with scripted mock replies, mechanics on and off; assert 0 duplicate outlines, settled-only conclusions and the 1.5× token ceiling (SC-001, SC-005).
+- [ ] T044 Add the synthetic replay `tests/integration/room-mechanics-replay.test.ts`: a four-member outline-drafting room with scripted mock replies, mechanics on and off; assert 0 duplicate outlines, settled-only conclusions and the 1.5× token ceiling (SC-001, SC-005). Also report each member's share of turns, claims and settled claims (SC-009).
 - [ ] T045 [P] Playwright with axe: ledger panel, state notes, settings, flag control, keyboard and 360 px (FR-043).
 - [ ] T046 [P] Help text and docs with the honest-limits note (FR-046); update `README.md` and `CHANGELOG.md`.
 - [ ] T047 Run every CI command in `AGENTS.md` plus `pnpm threat-model:status`; record counts in `specs/020-room-conversation-mechanics/checklists/release-check.md`.
