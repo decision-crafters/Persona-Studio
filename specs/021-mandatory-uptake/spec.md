@@ -42,7 +42,7 @@ The owner asked for these findings to be fixed. The fixes follow from the consti
 - Q (C1): How is a quoted mark kept from becoming a citation when the header isn't well formed? → A: members don't see each other's marks at all while uptake is on, so there is none to quote; marks on stray header lines are ignored as well.
 - Q (I1, U2): Which reply may correct, and what if it can't? → A: the first completed reply in which the restatement was shown. Nothing not shown, or whose correction couldn't be read, counts as uncorrected.
 - Q (U3): What does "from the next round" mean? → A: each round keeps the setting it started with.
-- Q: A member with no sources may ask a question, but the #18 banner says its reply isn't from its sources. → A (owner): hide the banner only for a recorded clarify, or a challenge whose whole reply is questions, and keep the small line. The risk: a claim phrased as a question loses the banner.
+- Q: A member with no sources may ask a question, but the #18 banner says its reply isn't from its sources. → A (owner): hide the banner only above a recorded clarify or challenge whose whole reply is questions, and keep the small line (first decided without limiting a clarify; the stricter rule was confirmed in the recorded review of #58). The risk: a claim phrased as a question loses the banner.
 - Q: Does the member who got it wrong see the correction? → A: yes, as the other members do. The first contract showed it only to the owner, so it couldn't affect the conversation.
 
 ## User Scenarios & Testing _(mandatory)_
@@ -132,7 +132,7 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 - **FR-016**: Threat rows with removal checks MUST be closed for: quoted marks becoming citations, invented turns or quotes, planted text, a correction by someone else, uptake holding or ending a round, and behaviour changing with the switch off.
 - **FR-017**: Test rooms and replies MUST be synthetic (C-13).
 - **FR-018**: In a room with the switch on and Discuss available, after an owner's independent round completes with completed replies that have text from at least two members, the room MUST say that members answered separately and that Discuss has them respond to each other, beside the existing Discuss button. It MUST be announced once without moving focus, be shown again after a reload, and go when another round or run starts. It MUST NOT be shown after a discuss, in-turn or run round, or with the switch off.
-- **FR-019**: The #18 banner ("This persona's knowledge doesn't cover this…") MUST NOT be shown above a reply with a recorded, supported `clarify` or `challenge` every sentence of which is a question. The "Not grounded in this persona's knowledge" line MUST stay. Every other reply is as today. (Stricter than the owner's decision, which didn't limit `clarify`: FR-009 supports a `clarify` whatever it says, so a claim made under it would lose the banner. Awaiting the owner's confirmation in PR4b's review.)
+- **FR-019**: The #18 banner ("This persona's knowledge doesn't cover this…") MUST NOT be shown above a reply with a recorded, supported `clarify` or `challenge` every sentence of which is a question. The "Not grounded in this persona's knowledge" line MUST stay. Every other reply is as today. (FR-009 supports a `clarify` whatever it says, so it must be questions too. The owner confirmed this stricter rule in the recorded review of #58, 2026-11-30.)
 
 ### Key Entities
 

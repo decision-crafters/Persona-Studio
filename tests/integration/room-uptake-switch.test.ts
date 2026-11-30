@@ -81,14 +81,14 @@ describe("the uptake setting", () => {
     ]);
   });
 
-  it("can't be turned on before the feature is ready, and ships that way", async () => {
+  it("can't be turned on while it isn't ready; it ships ready", async () => {
     gate.ready = false;
     expect((await set(true)).ok).toBe(false);
     expect((await roomRow()).uptake).toBe(false);
     const real = await vi.importActual<typeof uptake>(
       "@/lib/server/rooms/uptake",
     );
-    expect(real.ROOM_UPTAKE_READY).toBe(false);
+    expect(real.ROOM_UPTAKE_READY).toBe(true);
   });
 
   it("is the owner's, validated, and needs Rooms on", async () => {

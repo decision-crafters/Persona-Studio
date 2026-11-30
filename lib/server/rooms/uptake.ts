@@ -14,8 +14,11 @@ import type { TurnKind } from "./speakers";
  * or end a round (FR-006), and nothing in a header is evidence (FR-008).
  */
 
-/** False until both P1 stories are in (plan D6): the setting can't be turned on. */
-export const ROOM_UPTAKE_READY: boolean = false;
+/**
+ * Whether the setting can be turned on and is shown (plan D6). True since the owner's
+ * recorded reviews of #54 and #58. Rooms stay off until the owner turns them on.
+ */
+export const ROOM_UPTAKE_READY: boolean = true;
 
 export type { Move, UptakeNote };
 
