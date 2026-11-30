@@ -12,7 +12,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
+import { docUrl } from "@/lib/repo-url";
 import { validateAuthInput, type AuthFieldErrors } from "@/lib/auth-validation";
+
+const recoveryGuide = docUrl(
+  process.env.NEXT_PUBLIC_REPO_URL,
+  "account-recovery.md",
+);
 
 /**
  * The owner's setup and sign-in form (#189): a way back to the landing page, inline
@@ -168,8 +174,15 @@ export function AuthForm({ mode }: { mode: "setup" | "sign-in" }) {
           </Button>
           {!setup && (
             <p className="auth-help">
-              Forgot your password? There&rsquo;s no email reset yet: the person
-              who deployed this studio can help.
+              Forgot your password? There&rsquo;s no email reset yet. Whoever
+              deployed this studio can set a new one
+              {recoveryGuide ? (
+                <>
+                  : see <a href={recoveryGuide}>how to get back in</a>.
+                </>
+              ) : (
+                ": see docs/account-recovery.md in its source code."
+              )}
             </p>
           )}
         </form>
