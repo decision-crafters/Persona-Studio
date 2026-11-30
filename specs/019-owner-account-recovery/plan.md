@@ -120,18 +120,18 @@ PRs 4 and 5 depend only on PR 1, except that PR 4's notice needs PR 2. Either ca
 
 Added to 009's threat model in PR 6; tests come with each PR.
 
-| ID   | Risk                                                          | Control                                                           |
-| ---- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
-| AC1  | Reset form reveals the owner's address                        | D4                                                                |
-| AC2  | Token guessed, or taken from the database                     | 256-bit random, SHA-256 at rest, 30 minutes                       |
-| AC3  | Link reused, raced, superseded, or alive after a change       | D3; conditional delete in the password transaction                |
-| AC4  | Token leaks in logs, referrers, history or scanners           | D2; nothing logs bodies; page headers                             |
-| AC5  | Forged host puts the link on another site                     | Configured address only                                           |
-| AC6  | Inbox flooded, or limits overshot                             | D5                                                                |
-| AC7  | Model or tool causes a message or chooses its text            | Import boundary; fixed messages; recipient read from the database |
-| AC8  | Provider key exposed                                          | Environment only; D6; raw provider errors dropped                 |
-| AC9  | Old sessions survive, or a built-in path bypasses these rules | Sessions deleted in the same transaction; `disabledPaths`         |
-| AC10 | Preview or unreviewed deployment sends                        | `config.ts` checks in the sender as well as the routes            |
+| ID   | Risk                                                          | Control                                                             |
+| ---- | ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| AC1  | Reset form reveals the owner's address                        | D4                                                                  |
+| AC2  | Token guessed, or taken from the database                     | 256-bit random, SHA-256 at rest, 30 minutes                         |
+| AC3  | Link reused, raced, superseded, or alive after a change       | D3; conditional delete in the password transaction                  |
+| AC4  | Token leaks in logs, referrers, history or scanners           | D2; nothing logs bodies; page headers; analytics is off on the page |
+| AC5  | Forged host puts the link on another site                     | Configured address only                                             |
+| AC6  | Inbox flooded, or limits overshot                             | D5                                                                  |
+| AC7  | Model or tool causes a message or chooses its text            | Import boundary; fixed messages; recipient read from the database   |
+| AC8  | Provider key exposed                                          | Environment only; D6; raw provider errors dropped                   |
+| AC9  | Old sessions survive, or a built-in path bypasses these rules | Sessions deleted in the same transaction; `disabledPaths`           |
+| AC10 | Preview or unreviewed deployment sends                        | `config.ts` checks in the sender as well as the routes              |
 
 **Residual risks for the owner's review:**
 

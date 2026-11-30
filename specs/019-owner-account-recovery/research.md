@@ -24,6 +24,8 @@ Code facts were read from this repo and its installed packages on 2026-11-29. Re
 
 **Rationale**: fragments aren't sent in requests or `Referer`. Opening the link changes nothing, so scanners and previews can't use it up. The page replaces the history entry at once.
 
+**Found while building (PR3)**: the root layout loads Vercel Analytics on every production page, and it reports page addresses. `SiteAnalytics` doesn't load it on the reset page, drops events from it, and removes fragments from every other event. Whether the hosted script includes fragments wasn't tested; it isn't relied on.
+
 **Alternatives considered**: query or path (reaches logs); a typed code (short enough to guess, needs lockout).
 
 ## R3 Single link and revocation
