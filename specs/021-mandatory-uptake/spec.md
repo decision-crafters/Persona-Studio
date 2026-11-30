@@ -16,7 +16,7 @@ It is not a debate mode, and it doesn't change who speaks. Everything else in #2
 
 ## Terms
 
-- **Sequence**: an owner message (or a run's goal) and the rounds that follow it, until the next owner message or run.
+- **Sequence**: a round that answers an owner message or a run's goal, and the rounds that follow it, until the next such round. A run is one sequence: a message the owner adds while it runs doesn't start another.
 - **Round 1**: the sequence's first round. Its style is unchanged: the room's round style for an owner message (002 FR-005a), independent for a run (003 FR-004).
 - **Sequential round**: a discuss round, a run's round after the first, or an owner message's round in an in-turn room.
 - **Uptake due**: a reply or closing turn in a sequential round whose uptake is on, when the speaker can see at least one other member's completed reply from this sequence. Never in an independent round.
@@ -91,17 +91,20 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 3. **Given** a refusal with an uptake header, **When** the #18 notice is decided, **Then** only the reply's own prose is judged.
 4. **Given** planted instructions in a quote, restatement or correction, **When** another member reads it, **Then** it is escaped data and causes nothing.
 5. **Given** a header before a tool call and the answer after it, **When** saved, **Then** the answer and its own citations are intact.
+6. **Given** prose that starts "Correction:" and cites a source, **When** saved, **Then** its text and citation are kept.
+7. **Given** a tool call waiting for approval before any text, and a header after it, **When** the reply finishes, **Then** the uptake is recorded and no "missing" note was shown.
 
 ### Edge Cases
 
-- The facilitator's opening: none due; its closing in a sequential round is. A reply waiting for a tool approval: the header is read once, and kept when the reply resumes.
+- The facilitator's opening: none due; its closing in a sequential round is. A reply waiting for a tool approval: the first header is read, whether it comes before or after the approval, and kept when the reply resumes; a repeat is removed and not read.
 - A quoted reply's author was deleted: the uptake stays, attributed to a deleted persona.
 - The switch is changed mid-round: the round, including a reply resumed after an approval, keeps the setting it started with.
 - The owner addresses some members: only they reply, as today.
 - Every other reply in the sequence failed or was stopped: nothing to take up, so none is due.
 - A header with no reply after it: the header is removed and recorded as usual, a note says the reply has no text, and the turn counts as finished.
 - A stopped or failed reply: any header it had streamed, complete or cut off, is removed before saving, and no uptake or correction is recorded from it.
-- Header-like lines elsewhere in a reply: they stay in the text, aren't read as a header, and their citation marks are ignored, with a note.
+- A line of the exact header shape inside a part: it stays in the text, isn't read, and its citation marks are ignored, with a note.
+- Ordinary prose that happens to start "Correction:", "Restatement:" or "Move:": it is never a header, and keeps its text and citations.
 - A member's own marks, anywhere else in its reply, work as today.
 - A one-to-one chat, research or scheduled persona run: not affected.
 
@@ -113,9 +116,9 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 - **FR-002**: Round styles, who speaks and in what order MUST NOT change. Independent rounds MUST stay blind and ask for no uptake. Each round MUST keep the uptake setting it started with, for all its turns, so a change applies from the next round.
 - **FR-003**: In a round with uptake on, each other member's reply in a member's view MUST carry a stable turn id, the same in every view and after reload, that reveals nothing but identity within the room. The view MUST NOT contain any other member's citation marks, in any form the app accepts, in replies or restatements, whichever round they come from.
 - **FR-004**: When uptake is due, the member MUST be asked to open with an uptake in the contract's format, and told what a missing one means.
-- **FR-005**: The server MUST read the header deterministically, from the opening lines of the first part of the reply's text that opens with one (a reply has several parts when it uses tools). Parts MUST NOT be joined before reading. An uptake is valid only if its turn was visible to that speaker, was written by another member in this sequence, completed, and contains the quoted words, both compared without citation marks; the move is one of the five; and the restatement is present, within its limit and not just the quote repeated.
-- **FR-006**: An invalid or missing uptake MUST NOT reject, retry, delay or stop a reply, a round or a run. It MUST be shown as a note. Nothing is guessed or repaired.
-- **FR-007**: The header MUST be removed before citations, grounding, the #18 refusal check, outcome drafts, artifacts and saved replies use the text. Citation marks inside it MUST NOT create citations. Header-like lines anywhere else MUST NOT create citations either. Removing a header MUST NOT remove or join any other text, and the reply's own citations MUST be unchanged.
+- **FR-005**: The server MUST read the header deterministically, from the first part of the reply's text that opens with one (a reply has several parts when it uses tools), in the contract's exact shape, which includes a turn id. A reply resumed after an approval MUST be read the same way if no header was read before it. Text not in that shape is prose. Parts MUST NOT be joined before reading. An uptake is valid only if its turn was visible to that speaker, was written by another member in this sequence, completed, and contains the quoted words, both compared without citation marks; the move is one of the five; and the restatement is present, within its limit and not just the quote repeated.
+- **FR-006**: An invalid or missing uptake MUST NOT reject, retry, delay or stop a reply, a round or a run. It MUST be shown as a note. Nothing is guessed or repaired. A reply waiting for an approval MUST NOT be noted as missing one.
+- **FR-007**: The header MUST be removed before citations, grounding, the #18 refusal check, outcome drafts, artifacts and saved replies use the text. Citation marks inside it MUST NOT create citations. Every header that opens a part MUST be removed, repeats included; a line of the exact shape anywhere else MUST NOT create citations. Nothing else may be removed, joined or lose a citation, whatever words it starts with.
 - **FR-008**: Uptake MUST NOT be evidence. A peer's claim never becomes the speaker's knowledge (002 FR-006, FR-007).
 - **FR-009**: For a member whose reply is ungrounded with no covering passages or tool results, only clarify, concede, and a challenge containing a question MUST be recorded as supported. #24's rule that it gives no recommendation of its own is unchanged.
 - **FR-010**: At each turn a member MUST be shown the uptakes of its replies in this sequence that no completed reply of its own has yet been shown, oldest first, at most three, and which were shown MUST be recorded on the reply. It MAY correct any of them in that reply, in the contract's format. Only the original author's correction, in that reply, counts.
@@ -126,7 +129,7 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 - **FR-015**: No model call or turn is added. Header lengths are bounded (contract). The Discuss suggestion starts nothing by itself.
 - **FR-016**: Threat rows with removal checks MUST be closed for: quoted marks becoming citations, invented turns or quotes, planted text, a correction by someone else, uptake holding or ending a round, and behaviour changing with the switch off.
 - **FR-017**: Test rooms and replies MUST be synthetic (C-13).
-- **FR-018**: In a room with the switch on and Discuss available, after an owner's independent round completes with replies from at least two members, the room MUST say that members answered separately and that Discuss has them respond to each other, beside the existing Discuss button. It MUST be announced once without moving focus, be shown again after a reload, and go when another round or run starts. It MUST NOT be shown after a discuss, in-turn or run round, or with the switch off.
+- **FR-018**: In a room with the switch on and Discuss available, after an owner's independent round completes with completed replies that have text from at least two members, the room MUST say that members answered separately and that Discuss has them respond to each other, beside the existing Discuss button. It MUST be announced once without moving focus, be shown again after a reload, and go when another round or run starts. It MUST NOT be shown after a discuss, in-turn or run round, or with the switch off.
 
 ### Key Entities
 
@@ -138,7 +141,7 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 
 - **SC-001**: On a synthetic scripted outline room with the switch on, every reply whose uptake is due has a valid one, at least one wrong restatement is corrected by its author, and no duplicate outline is produced.
 - **SC-002**: In tests, 100% of invalid headers leave the reply saved, noted and without an uptake, and 0 rounds are held, failed or ended by one.
-- **SC-003**: In tests, 0 citations come from a peer's marks, or from header, correction or stray header-like text, for well-formed and malformed headers alike; and 0 of a reply's own citations are lost when its header is removed, with and without tool calls.
+- **SC-003**: In tests, 0 citations come from a peer's marks, or from header, correction or stray header text, for well-formed and malformed headers alike; and 0 characters or citations of a reply's prose are lost, with and without tool calls and approvals, including prose that starts with a header's key words.
 - **SC-004**: With the switch off, every existing room and run test passes unchanged.
 - **SC-005**: Every FR-016 row has a test that fails when its control is removed.
 - **SC-006**: One live run by the owner records the share of due replies with a valid uptake and any corrections. It is directional; no threshold is claimed, because no study tests this in open-ended persona rooms.

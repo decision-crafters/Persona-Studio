@@ -593,6 +593,8 @@ export const rooms = pgTable(
       () => personas.id,
       { onDelete: "set null" },
     ),
+    /** 021: replies take up what was said. Each round copies it when it starts. */
+    uptake: boolean("uptake").notNull().default(false),
     /** The running round, if any: one at a time (FR-008), set and cleared conditionally. */
     activeRoundId: text("active_round_id"),
     /** 003: the room's active run, if any; set and cleared conditionally (FR-003). */
@@ -651,6 +653,8 @@ export const roomRounds = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /** 021: the room's setting when the round started; turns read only this (D8). */
+    uptake: boolean("uptake").notNull().default(false),
     status: roomRoundStatus("status").notNull().default("running"),
     /** 003: the run this round belongs to (null for an owner's round), and its position. */
     runId: text("run_id").references(() => runs.id, { onDelete: "set null" }),

@@ -30,6 +30,11 @@ export async function setRoundStyle(input: {
     core.setRoundStyle(await getDb(), o.ownerId, input),
   );
 }
+export async function setRoomUptake(input: { roomId: string; on: boolean }) {
+  return withOwner(async (o) =>
+    core.setRoomUptake(await getDb(), o.ownerId, input),
+  );
+}
 export async function setFacilitator(input: {
   roomId: string;
   personaId: string | null;

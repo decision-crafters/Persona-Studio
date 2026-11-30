@@ -123,7 +123,7 @@ export async function startRound(
           run ? eq(rooms.activeRunId, run.runId) : isNull(rooms.activeRunId),
         ),
       )
-      .returning({ id: rooms.id });
+      .returning({ uptake: rooms.uptake });
     if (!claimed.length) return false;
     await tx.insert(roomRounds).values({
       id: roundId,
@@ -134,6 +134,7 @@ export async function startRound(
       ownerMessageId: message?.id ?? null,
       speakers,
       addressed,
+      uptake: claimed[0].uptake,
       ...(run ? { runId: run.runId, runPosition: run.position } : {}),
     });
     if (message) {

@@ -12,3 +12,19 @@ export function normalizeMarkers(text: string): string {
     (_m, group: string) => `[${group.split(/\s*[,，、]\s*/).join(", ")}]`,
   );
 }
+
+/**
+ * The text with every citation marker removed (021 D7): a member never sees another
+ * member's markers, so quoting it can't cite the quoter's own sources. Uses the reader's
+ * pattern. Removing one can join up another (`[[1]1]`), so it repeats; text nested past
+ * the limit is hostile and loses its opening brackets, which leaves no marker.
+ */
+export function stripMarkers(text: string): string {
+  let out = text;
+  for (let pass = 0; pass < 8; pass++) {
+    const next = out.replace(LOOSE_MARKER, "");
+    if (next === out) return out;
+    out = next;
+  }
+  return out.replace(/[[【［]/g, "");
+}
