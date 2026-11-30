@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { visitorKey } from "@/lib/server/demo/visitor";
 
@@ -19,7 +19,11 @@ describe("visitorKey", () => {
   it("is 64 hex characters and never contains the IP", () => {
     const key = visitorKey(headers("203.0.113.7"), { env, now: day1 });
     expect(key).toMatch(/^[0-9a-f]{64}$/);
-    expect(key).not.toContain("203");
+    expect(key).not.toContain("203.0.113.7");
+    // Nor an unsalted hash of it, which could be looked up.
+    expect(key).not.toBe(
+      createHash("sha256").update("203.0.113.7").digest("hex"),
+    );
   });
 
   it("is stable for one IP within a UTC day", () => {
