@@ -6,6 +6,7 @@ import {
   metadataSchema,
   type PersonaUIMessage,
 } from "@/lib/chat/types";
+import { splitHeaders } from "@/lib/chat/uptake-header";
 import { listMessages, upsertMessage } from "../repos/conversations";
 import { getPersona, listPersonas } from "../repos/personas";
 import {
@@ -202,7 +203,12 @@ export async function runRoomTurn(
   const view = buildRoomView({
     rows: viewRows,
     speakerId: persona.id,
-    round: { id: round.id, style: round.style, kind: round.kind },
+    round: {
+      id: round.id,
+      style: round.style,
+      kind: round.kind,
+      uptake: round.uptake,
+    },
     turn: input.turn,
     roomName: room.name,
     memberIds: members.map((m) => m.personaId),
@@ -223,6 +229,7 @@ export async function runRoomTurn(
     signal: opts.signal,
     modelHistory: view.messages,
     extraMetadata: { roomRoundId: round.id, roomTurn: input.turn },
+    ...(round.uptake ? { splitHeader: splitHeaders } : {}),
     // 003: only the engine's facilitator closing turn is offered the goal-met signal.
     ...(opts.runTurn && opts.goalTool && round.runId && input.turn === "close"
       ? { extraTools: createGoalMetTool() }

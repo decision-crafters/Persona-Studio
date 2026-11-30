@@ -3,6 +3,12 @@
  * (copied from specs/001-grounded-persona-chat/contracts/ui-message-types.ts).
  * The zod schemas below mirror them for validateUIMessages.
  */
+import {
+  MOVES,
+  UPTAKE_NOTES,
+  type Move,
+  type UptakeNote,
+} from "./uptake-header";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 import type { ArtifactProposalPartData } from "@/lib/artifacts/types";
@@ -112,6 +118,23 @@ export type PersonaMessageMetadata = {
    * answered anyway, which the page marks as not from the persona's sources.
    */
   refusal?: boolean;
+  /**
+   * 021 (contracts/uptake.md): what a room reply's header left behind. `uptakeRaw` is the
+   * header as written, when no uptake was recorded from it.
+   */
+  uptakeRaw?: string;
+  uptakeNotes?: UptakeNote[];
+  uptake?: {
+    turn: string;
+    messageId: string;
+    quote: string;
+    move: Move;
+    restatement: string;
+    supported: boolean;
+  };
+  restatementsShown?: string[];
+  corrections?: { messageId: string; text: string }[];
+  correctionsUnread?: string[] | "all";
 };
 
 /** Descriptor attached to approval requests (AI SDK `approvalDescriptor`). */
@@ -252,4 +275,24 @@ export const metadataSchema = z.object({
   roomRoundId: z.string().optional(),
   roomTurn: z.enum(["open", "reply", "close"]).optional(),
   refusal: z.boolean().optional(),
+  // 021: unknown fields would be dropped when a message is validated.
+  uptakeRaw: z.string().optional(),
+  uptakeNotes: z.array(z.enum(UPTAKE_NOTES)).optional(),
+  uptake: z
+    .object({
+      turn: z.string(),
+      messageId: z.string(),
+      quote: z.string(),
+      move: z.enum(MOVES),
+      restatement: z.string(),
+      supported: z.boolean(),
+    })
+    .optional(),
+  restatementsShown: z.array(z.string()).optional(),
+  corrections: z
+    .array(z.object({ messageId: z.string(), text: z.string() }))
+    .optional(),
+  correctionsUnread: z
+    .union([z.array(z.string()), z.literal("all")])
+    .optional(),
 });

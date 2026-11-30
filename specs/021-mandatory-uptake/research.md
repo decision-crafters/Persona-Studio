@@ -41,3 +41,5 @@ A valid header shows form. #18's follow-up found that patterns over prose misjud
 ## R9 T002's checks of D3 (2026-11-30, at `db93aab`)
 
 A throwaway patch that removed a header in `persist` was run through real room turns, with and without a citation. Both times the saved text had no header and the streamed text had it. `room-view.tsx` shows the streamed copy until the round ends, and `toViewMessage` joins a reply's text parts, so the page must remove the header before that call (T019). With a citation the turn core first saves the whole answer as one part, which `persist` then replaces, so T013 must remove it there too.
+
+**PR2 found:** the AI SDK already carries a reply's metadata across an approval when saving, so copying it on resume (D4) is needed only where the turn core reads its own copy: the read-once rule and the `no-reply-text` note. A repeat removed before an approval isn't noted after it.

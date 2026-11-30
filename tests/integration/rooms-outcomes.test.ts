@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/rooms/outcomes";
 import { setFacilitator } from "@/lib/server/rooms/service";
 import { chunksOfStream, roomCtx, roomModel, setupRoom } from "./rooms-helpers";
+import { header, setUptake, stepModel } from "./uptake-helpers";
 
 /**
  * 002 T037; threat rows RM6, RM7 (FR-016–FR-020, SC-006): a draft is not an outcome;
@@ -105,6 +106,30 @@ describe("room outcomes", () => {
       drafterPersonaId: "not-a-member",
     });
     expect(!outsider.ok && outsider.error.code).toBe("invalid_input");
+  });
+
+  it("021 T011: the drafter never sees an uptake header", async () => {
+    const own = await setupRoom(["Keeper", "Gardener"]);
+    await setUptake(own, true);
+    const text = `${header()}\n\nIt was relit in 1923.`;
+    const room = roomCtx(
+      own.db,
+      own.ownerId,
+      own.roomId,
+      stepModel([text, text]).model,
+    );
+    const r = await room.start({ text: "When was the lamp relit?" });
+    if (!r.ok) throw new Error(r.error.message);
+    for (const n of ["Keeper", "Gardener"])
+      await chunksOfStream(await room.turn(r.data.roundId, own.personas[n]));
+    const m = draftModel(agreed);
+    await draftOutcome(
+      { ...deps(m.model), db: own.db, ownerId: own.ownerId },
+      { roomId: own.roomId, drafterPersonaId: own.personas.Keeper },
+    );
+    expect(m.prompts[0]).toContain("It was relit in 1923.");
+    expect(m.prompts[0]).not.toContain("responds_to");
+    expect(m.prompts[0]).not.toContain("Keeper dates the lamp");
   });
 
   it("a draft is not an outcome; accepting writes revision 1, checked against the room", async () => {
