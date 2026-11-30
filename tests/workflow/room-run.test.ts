@@ -31,9 +31,13 @@ describe("room run workflow", () => {
   let ctx: Awaited<ReturnType<typeof setupRoom>>;
 
   const waitForEnd = async (runId: string, tries = 600) => {
+    // The end is saved before the draft, as two steps. A run with no draft (stopped) is
+    // given 5 seconds after its end, not after the test started waiting.
+    let sinceEnd = 0;
     for (let i = 0; i < tries; i++) {
       const r = await getRoomRun(ctx.db, ctx.ownerId, runId);
-      if (r?.roomRun.endedAt && (r.roomRun.outcomeId || i > 20)) return r;
+      if (r?.roomRun.endedAt && (r.roomRun.outcomeId || ++sinceEnd > 50))
+        return r;
       await new Promise((res) => setTimeout(res, 100));
     }
     throw new Error("run didn't end");
