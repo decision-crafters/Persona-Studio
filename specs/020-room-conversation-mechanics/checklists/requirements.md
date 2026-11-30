@@ -34,3 +34,4 @@
 - The owner answered the three open questions on 2026-11-29: FR-003 C (on for new rooms; existing rooms unchanged until the owner turns them on), FR-010 B (fixed-rule answer turns; no change to 002 or 003) and FR-040 A (each member's own model; backchannel still off by default). No markers remain.
 - The typed block format is named in the spec because members must produce it; its details are in the contract.
 - Mandatory uptake is #25's and is a dependency (FR-001), not re-specified.
+- The owner reaffirmed FR-003 C after the evidence review (2026-11-29) and moved the "not yet heard from" nudges and the devil's advocate to P1 as US3 (research R8, E11). Later stories were renumbered US4–US7; scenarios, requirements and success criteria (SC-010) were checked against the new story.

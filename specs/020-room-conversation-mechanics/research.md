@@ -57,7 +57,7 @@ B is the smallest change that still gets questions answered, and it needs no ame
 
 **Decision**: a claim is used when a non-author's uptake chain reaches its turn and the author doesn't issue a third-position correction (#25) in its next turn. The function never judges whether a restatement is right; the author does.
 
-**Risk**: an author may miss a wrong restatement. Repair (US3) and the owner's flag are the backstop, and the help text says settled is not true.
+**Risk**: an author may miss a wrong restatement. Repair (US4) and the owner's flag are the backstop, and the help text says settled is not true.
 
 ## R6 Facilitation prior art
 
@@ -110,7 +110,7 @@ External sources were read on 2026-11-29 to test the owner's decisions and the g
 3. FR-029: each line of a chair's proposed synthesis cites the claim it rests on, and the state note lists members whose settled or disputed claims it leaves out (E10).
 4. SC-009 (new): the replay reports each member's share of turns, claims and settled claims, measured from the transcript, not from perceived inclusion (E10).
 
-### Suggested but not made
+### Suggested, and what was decided
 
-- **Ranking:** E11 is the strongest positive result in the set, and it is for facilitation moves (nudging quiet members, devil's advocate, summaries). That suggests US4's "not yet heard from" and devil's advocate could move from P2 to P1. Left for the owner.
+- **Ranking (made, owner 2026-11-29):** E11 is the strongest positive result in the set, for facilitation moves (nudging quiet members, devil's advocate, summaries). The owner moved the "not yet heard from" nudges and the devil's advocate to P1 as their own story, US3.
 - **Round count:** E1 and E4 show harm growing after round 2. The defaults (two building rounds, adaptive stop, 003's 6-round limit) are consistent with that; a lower default round limit for runs with mechanics on is a possible later change.

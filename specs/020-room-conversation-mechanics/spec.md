@@ -16,7 +16,7 @@ In a synthetic five-persona writing room, two members produced complete, competi
 
 This spec covers the rest of #26: mechanics 2–7, ranked there by impact and simplicity, and the guardrails the counter-evidence demands. It does not re-specify uptake. Every story here assumes #25 has shipped (FR-001).
 
-**This is not a "let them debate" mode.** Multi-agent debate without structure can lower accuracy through conformity and cost two to three times the tokens of self-correction ([research.md](./research.md) R1). Every mechanic here exists to keep first answers independent, make position changes cite their reason, keep dissent, and stop when nothing new is settling.
+**This is not a "let them debate" mode.** Multi-agent debate without structure can lower accuracy through conformity and cost two to three times the tokens of self-correction ([research.md](./research.md) R1). Every mechanic here exists to hear from every member, keep first answers independent, make position changes cite their reason, keep dissent, and stop when nothing new is settling.
 
 ### Terms
 
@@ -30,8 +30,10 @@ This spec covers the rest of #26: mechanics 2–7, ranked there by impact and si
 
 - Q: How should facilitation work? → A: As a room setting, `facilitation: function | persona | layered`. **Function**: the server keeps the ledger, obligations and stopping silently, never argues or synthesizes. **Persona**: any member, including a user-built persona, can chair. **Layered**: both, with the function underneath. Default `layered` when a facilitator persona is assigned, `function` otherwise. The function owns enforcement; a persona-chair can't waive a rule, and any chair override is logged (owner, #26 comment, 2026-11-29). This amends 002 FR-015, which allowed no facilitation behaviour beyond the speaking order.
 - Q: Should the mechanics be opt-in, on by default for discuss and run rounds, or on for all new rooms? → A: On for all new rooms (owner, 2026-11-29). Rooms that exist before this feature keep their current behaviour; the owner can turn the mechanics on for any of them in the room's settings, and nothing turns them on in bulk (FR-003).
-  - **Evidence note** (research R8): mixed. The structure targets the conformity and sycophancy failures found in unguided debate ([arXiv:2509.05396](https://arxiv.org/abs/2509.05396), [arXiv:2509.23055](https://arxiv.org/abs/2509.23055)). But on by default makes new rooms' later rounds sequential, which means more peer exposure than today's independent default, and studies find more discussion often doesn't beat cheaper single-agent answers ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914), [PMLR v235](https://proceedings.mlr.press/v235/smit24a.html)). The decision stands; the owner may revisit it after SC-001, SC-005 and SC-008. Leaving existing rooms off is neutral in the evidence.
+  - **Evidence note** (research R8; acknowledged by the owner, 2026-11-29): mixed. The structure targets the conformity and sycophancy failures found in unguided debate ([arXiv:2509.05396](https://arxiv.org/abs/2509.05396), [arXiv:2509.23055](https://arxiv.org/abs/2509.23055)). But on by default makes new rooms' later rounds sequential, which means more peer exposure than today's independent default, and studies find more discussion often doesn't beat cheaper single-agent answers ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914), [PMLR v235](https://proceedings.mlr.press/v235/smit24a.html)). The decision stands; the owner may revisit it after SC-001, SC-005 and SC-008. Leaving existing rooms off is neutral in the evidence.
+  - **Reaffirmed** by the owner on 2026-11-29 after the evidence review: mechanics stay on for all new rooms.
 - Q: Should a member's address block decide the next speaker, only create an obligation, or be advisory? → A: It only creates an obligation. The server adds the addressed member's answer turn directly after the current turn and otherwise keeps member order (owner, 2026-11-29). A model still never chooses who speaks, so 002 FR-005 and 003 FR-005/FR-019 are unchanged (FR-010). Evidence supports it (research R8): sequential turns beat simultaneous talk in ChatEval ([arXiv:2308.07201](https://arxiv.org/abs/2308.07201)); an addressed question makes an answer due next in human talk ([doi:10.2307/412243](https://doi.org/10.2307/412243)); fixed-function speaker selection is a documented AutoGen pattern ([docs](https://microsoft.github.io/autogen/0.2/docs/topics/groupchat/customized_speaker_selection/)).
+- Q: Should the "not yet heard from" nudges and the devil's advocate wait for facilitation modes (P2)? → A: No. They move to P1 as their own story, US3 (owner, 2026-11-29), because they are the facilitation moves with the strongest evidence: summaries, nudging quiet members and a devil's advocate raised correct hidden-profile decisions from 32.6% to 56.5% (Córdova et al., [arXiv:2611.19652](https://arxiv.org/abs/2611.19652); research R8, E11).
 - Q: Which model gives backchannel reactions? → A: Each member's own chat model, in persona (owner, 2026-11-29). Backchannel stays a separate setting, off by default, including in new rooms where the other mechanics are on (FR-040, FR-041). Evidence supports in-persona reactions (research R8): diverse roles carry the multi-agent gain ([arXiv:2308.07201](https://arxiv.org/abs/2308.07201)), and homogeneous debate costs more for no gain ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914)), which also supports keeping it off by default.
 
 ## User Scenarios & Testing _(mandatory)_
@@ -75,7 +77,25 @@ Each turn may declare up to a few short claims. Claims move from **proposed** to
 
 ---
 
-### User Story 3 - Fix misunderstandings before they spread (Priority: P2)
+### User Story 3 - Hear from everyone, with a devil's advocate (Priority: P1)
+
+The room makes sure quiet members are heard and that someone pushes back. A member holding sources nobody else has cited, or a member who hasn't spoken, is nudged in its next turn to share what only it holds. From round 2, one member each round is the devil's advocate, asked to challenge the strongest current position with a reason. Both work in every facilitation mode, without the state note.
+
+**Why this priority**: these are the facilitation moves with the strongest evidence. In a hidden-profile experiment, summaries, nudging quiet members and a devil's advocate raised correct group decisions from 32.6% to 56.5% (Córdova et al., [arXiv:2611.19652](https://arxiv.org/abs/2611.19652); research R8, E11). They target the duplicate-outline failure directly: unshared work never got taken up (Stasser & Titus, 1985). Moved to P1 by the owner on 2026-11-29.
+
+**Independent Test**: in a three-member room with mechanics on, give member C a source nobody else cites. C's next turn carries the nudge, and the room shows it. In round 2 one member is named devil's advocate; in round 3 the role rotates. A devil's-advocate turn with no challenge is recorded as "no challenge raised".
+
+**Acceptance Scenarios**:
+
+1. **Given** a member holds cited sources no other member has cited in this room, or hasn't spoken, **When** its next turn starts, **Then** its view asks it for what only it holds, and the room shows the member as "not yet heard from".
+2. **Given** a nudged member's turn cites one of those sources or it has now spoken, **When** the turn is saved, **Then** the nudge clears.
+3. **Given** mechanics on, **When** a sequential round after round 1 starts, **Then** one member is named devil's advocate, rotating in member order and excluding the facilitator persona, so no member holds the role twice before every member has held it once.
+4. **Given** a devil's advocate's turn, **When** it contains no `challenge` uptake, **Then** the room records "no challenge raised" for that round.
+5. **Given** a two-member room, **When** rounds continue, **Then** the role alternates between the two members.
+
+---
+
+### User Story 4 - Fix misunderstandings before they spread (Priority: P2)
 
 A member (or the owner) can flag a specific span of an earlier turn as unclear or misunderstood, without writing a full turn. The flag goes to the original author first, who gets a short repair turn to restate or correct it. The member who raised it then closes it as resolved or still broken. An unclosed repair keeps that claim out of the conclusions.
 
@@ -93,9 +113,9 @@ A member (or the owner) can flag a specific span of an earlier turn as unclear o
 
 ---
 
-### User Story 4 - Facilitation that keeps the books and leaves judgment to the chair (Priority: P2)
+### User Story 5 - Facilitation that keeps the books and leaves judgment to the chair (Priority: P2)
 
-The room's facilitation mode decides who keeps order. In **function** mode the server posts a fixed-schema state note at set points (agreed, contested, unaddressed, next speaker and why), with no opinions. In **persona** mode a member chairs. In **layered** mode the chair works on top of the function's state, drafting the proposed synthesis and asking quiet members for what only they hold. A rotating devil's advocate is appointed for convergence rounds.
+The room's facilitation mode decides who keeps order. In **function** mode the server posts a fixed-schema state note at set points (agreed, contested, unaddressed, next speaker and why), with no opinions. In **persona** mode a member chairs. In **layered** mode the chair works on top of the function's state, drafting the proposed synthesis. The nudges and devil's advocate from US3 appear in the state note's fields.
 
 **Why this priority**: the observed room's chair did both the bookkeeping and the chairing by hand. This builds on US1 and US2.
 
@@ -106,18 +126,16 @@ The room's facilitation mode decides who keeps order. In **function** mode the s
 1. **Given** a room with no facilitator persona, **When** mechanics are on, **Then** facilitation defaults to function.
 2. **Given** a facilitator persona is assigned, **When** mechanics are on, **Then** facilitation defaults to layered, and the owner can choose function, persona or layered.
 3. **Given** function or layered mode, **When** a state point is reached, **Then** a state note with exactly the fixed fields is posted, built from the ledger with no model call.
-4. **Given** a member holds cited sources no other member has cited in this room, **When** the state note is built, **Then** it names that member under "not yet heard from" and the next round asks them for it.
-5. **Given** a persona-chair's synthesis, **When** it is posted, **Then** it is treated as a proposal subject to acceptance turns, and its claims follow the ledger rules like any other member's.
-6. **Given** a persona-chair asks to settle, dismiss or skip something the rules don't allow, **When** the request is processed, **Then** it is refused; any override the owner has allowed is applied and logged with who, what and why.
-7. **Given** a convergence round, **When** it starts, **Then** one member is named devil's advocate, rotating so no member holds the role twice before every member has held it once.
+4. **Given** a persona-chair's synthesis, **When** it is posted, **Then** it is treated as a proposal subject to acceptance turns, and its claims follow the ledger rules like any other member's.
+5. **Given** a persona-chair asks to settle, dismiss or skip something the rules don't allow, **When** the request is processed, **Then** it is refused; any override the owner has allowed is applied and logged with who, what and why.
 
 ---
 
-### User Story 5 - Phases and an adaptive stop (Priority: P2)
+### User Story 6 - Phases and an adaptive stop (Priority: P2)
 
 A multi-round conversation moves through phases. Round 1 stays blind and parallel. **Building** rounds accept and add; disagreement is parked as a typed challenge rather than blocking. **Convergence** rounds require challenges, require any change of position to cite the turn that caused it (`concede_because`), and carry dissent into the outcome verbatim. A run stops when the settled-claim set stops changing, not only at a fixed count.
 
-**Why this priority**: it is the guardrail against conformity and against wasted rounds. It uses US1–US4.
+**Why this priority**: it is the guardrail against conformity and against wasted rounds. It uses US1–US5.
 
 **Independent Test**: start a run with mechanics on. Round 1 is independent; a building-round turn that tries to block is saved with its objection parked; a convergence-round position change without `concede_because` is flagged and not applied; the run ends as "settled" when two rounds pass with no change to the settled set.
 
@@ -132,7 +150,7 @@ A multi-round conversation moves through phases. Round 1 stays blind and paralle
 
 ---
 
-### User Story 6 - Quick reactions to each claim (Priority: P3)
+### User Story 7 - Quick reactions to each claim (Priority: P3)
 
 After a turn, each other member gives a one-word reaction to each new claim: follow, agree, doubt, disagree or lost. A "lost" opens a repair; a doubt or disagreement makes the doubter the next speaker. Early diversity and late convergence of reactions is shown as room health.
 
@@ -143,7 +161,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 **Acceptance Scenarios**:
 
 1. **Given** backchannel on, **When** a turn declaring claims finishes, **Then** each other member records exactly one reaction per new claim, from the five allowed values.
-2. **Given** a "lost" reaction, **When** recorded, **Then** a repair opens for that member and claim (US3).
+2. **Given** a "lost" reaction, **When** recorded, **Then** a repair opens for that member and claim (US4).
 3. **Given** a "doubt" or "disagree", **When** recorded, **Then** that member's turn is added directly after the current one under FR-010's rule.
 4. **Given** the reaction pass would exceed the run's token budget, **When** it is due, **Then** it is skipped for that turn and the room shows that it was.
 
@@ -199,6 +217,11 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - **FR-019**: The owner MUST see the ledger beside the room: claims by state, with authors, evidence turns and open obligations and repairs, keyboard-operable and announced.
 - **FR-020**: Each member's view MUST include a compact summary of settled claims, so later turns build on them; the summary MUST be bounded in size, with the full ledger one click away for the owner.
 
+**Hearing from everyone (part of mechanic 6, P1; research R8, E11)**
+
+- **FR-028**: "Not yet heard from" MUST name members whose cited sources in this room have not been cited by anyone else, and members with no turn yet. Each such member's next turn MUST ask it for what only it holds, and the room MUST show the nudge. The nudge clears when the member cites one of those sources or takes its first turn. It works in every facilitation mode and doesn't need the state note, which shows the same list (FR-027).
+- **FR-031**: From round 2 of any sequence with mechanics on, each sequential round MUST appoint a devil's advocate by deterministic rotation in member order, excluding the facilitator persona. Its turn asks it to challenge the strongest current position with a reason; a turn with no challenge is recorded as "no challenge raised". In building rounds its challenge is parked like any other (FR-034).
+
 **Repair (mechanic 5)**
 
 - **FR-021**: A valid repair block, or the owner's flag on a span, MUST open a repair (types: unclear, ambiguous, misheard, wrong-reference), naming the initiator, turn and span.
@@ -211,10 +234,8 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - **FR-025**: Each room MUST have a facilitation mode, `function`, `persona` or `layered`, defaulting to `layered` with a facilitator persona and `function` without. Any member, including a user-built persona, can be the facilitator.
 - **FR-026**: The function MUST be the only writer of ledger, obligation and repair state. It MUST NOT produce opinions, synthesis or arguments, and MUST make no model call for its state notes.
 - **FR-027**: In function and layered modes, a state note MUST be posted at the start of each round after round 1 and when a round closes, with exactly: Agreed, Contested, Unaddressed, Not yet heard from, Proposed synthesis (layered or persona: the chair's latest; function: none), Next speaker and why.
-- **FR-028**: "Not yet heard from" MUST name members whose cited sources in this room have not been cited by anyone else, and members with no turn yet; the next round's view asks them for what only they hold.
 - **FR-029**: A persona-chair's synthesis MUST be a proposal: its claims enter the ledger as proposed and follow FR-015. The outcome draft MAY use it only for settled claims. Each line of the proposed synthesis MUST cite the claim it rests on, and the state note MUST list members whose settled or disputed claims the synthesis leaves out (research R8, E10).
 - **FR-030**: A persona-chair MUST NOT waive a rule. The owner MAY allow an override (for example, close a round with an obligation open); each override MUST be logged with actor, action, reason and time, shown in the room, and kept with the round.
-- **FR-031**: Convergence rounds MUST appoint a devil's advocate by deterministic rotation in member order, excluding the facilitator persona.
 - **FR-032**: Function and persona facilitation MUST be able to run in the same round without two chairs: the persona-chair speaks in its 002 open and close slots; the function posts state notes, which are not turns and are not shown to models as any persona's words.
 
 **Phases and adaptive stop (mechanic 7)**
@@ -263,6 +284,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - **SC-007**: Every threat row in FR-044 has a passing test that fails when its control is removed.
 - **SC-008**: One live run by the owner on the synthetic scenario, with real models, is recorded as directional evidence only, with the honest-limits note.
 - **SC-009**: The synthetic replay reports each member's share of turns, declared claims and settled claims, measured from the transcript rather than perceived inclusion, and no member's share of settled claims is zero when that member declared claims that were taken up (research R8, E10).
+- **SC-010**: In tests, 100% of members flagged as not yet heard from carry the nudge in their next turn, and every sequential round after round 1 has a named devil's advocate whose turn has a challenge or a recorded "no challenge raised".
 
 ## Assumptions
 

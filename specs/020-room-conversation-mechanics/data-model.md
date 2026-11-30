@@ -12,7 +12,7 @@ One migration (the next free number, named `room_conversation_mechanics`) adds f
 
 ## `room_rounds` (changed use)
 
-`speakers` stays the planned slots. A new `added_slots` jsonb (default `[]`) holds slots appended while the round runs: `{ personaId, turn: "answer" | "repair" | "repair_close", ref }`, where `ref` is the obligation or repair id. A new `phase` text (`independent`, `building`, `convergence`, null when mechanics are off) records the phase.
+`speakers` stays the planned slots. A new `added_slots` jsonb (default `[]`) holds slots appended while the round runs: `{ personaId, turn: "answer" | "repair" | "repair_close", ref }`, where `ref` is the obligation or repair id. A new `phase` text (`independent`, `building`, `convergence`, null when mechanics are off) records the phase. A new `devils_advocate` text (persona id, nullable) records the round's devil's advocate (FR-031).
 
 ## `room_claims`
 
@@ -84,7 +84,7 @@ Unique open obligation per (`round_id`, `to_persona`).
 | `cycles`                          | integer | 0–2                                                   |
 | `status`                          | text    | `open`, `resolved`, `still_broken`                    |
 
-## `room_reactions` (US6 only)
+## `room_reactions` (US7 only)
 
 (`claim_id`, `persona_id`) unique; `signal` in `ack_follow`, `agree`, `doubt`, `disagree`, `lost`; `round_id`; `created_at`.
 

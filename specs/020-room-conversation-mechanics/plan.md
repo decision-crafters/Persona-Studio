@@ -59,7 +59,7 @@ _GATE: passed before research and re-checked after design and after the owner's 
 - **D7 Adaptive stop.** `nextStep` gains a `settled` reason, checked after the goal and before the limits, from a pure function over the last rounds' settled-claim sets. It can only end a run.
 - **D8 Overrides.** Only the owner can grant an override, from the room; the chair can request one in a block, which shows the owner a prompt. Each is written to `room_overrides`.
 - **D9 Backchannel last.** A separate PR, behind the room's `backchannel` setting (off by default). Each other member's own model is called once per claim-bearing turn, in parallel, with that member's own room view; the next slot waits for them up to 20 seconds, and a late reaction is dropped and noted. Calls are charged to the owner's reply allowance and, in runs, to the run's token budget.
-- **D10 Defaults for new and existing rooms.** The migration adds `mechanics` with default false, so every existing room keeps today's behaviour. Room creation sets it true. The new-room default is switched on only when US1 and US2 have both landed (end of PR3), so new rooms never get obligations without the ledger.
+- **D10 Defaults for new and existing rooms.** The migration adds `mechanics` with default false, so every existing room keeps today's behaviour. Room creation sets it true. The new-room default is switched on only when every P1 story (US1–US3) has landed (end of PR4), so new rooms never get obligations without the ledger or the nudges.
 
 ## Project Structure
 
@@ -85,13 +85,14 @@ lib/server/rooms/
 ├── ledger.ts            # the only writer of claims, events, obligations, repairs
 ├── claim-rules.ts       # FR-015 transitions (pure)
 ├── state-note.ts        # fixed-schema note from the ledger (pure)
-├── phases.ts            # phase of a round; devil's advocate rotation (pure)
+├── heard-from.ts        # not-yet-heard-from from citations and turns (pure)
+├── phases.ts            # devil's advocate rotation (US3); phase of a round (US6) (pure)
 ├── speakers.ts          # added slots in slotReady
 ├── rounds.ts            # close rule with obligations; lapse on every slot end
 ├── turn.ts              # owed-turn instructions; call ledger after save
 ├── history-view.ts      # ledger summary, state note, owed-turn text
 ├── outcomes.ts          # settled-only conclusions, verbatim dissent, HOLD rule
-├── backchannel.ts       # US6 only
+├── backchannel.ts       # US7 only
 └── runs/plan.ts         # settled end reason, phases
 lib/server/db/schema.ts
 components/rooms/
@@ -112,13 +113,14 @@ tests/{unit,integration,e2e}/
 | 1   | Migration, block parser, room settings (off), ledger writer skeleton, boundary test | Foundation   |
 | 2   | Obligations and added slots; close rule; #15 regression                             | US1 (P1)     |
 | 3   | Claim lifecycle, ledger panel, view summary, outcome draft changes                  | US2 (P1)     |
-| 4   | Repair turns and owner flag                                                         | US3 (P2)     |
-| 5   | Facilitation modes, state notes, not-yet-heard-from, overrides, devil's advocate    | US4 (P2)     |
-| 6   | Phases, `concede_because`, verbatim dissent, `settled` end reason                   | US5 (P2)     |
-| 7   | Backchannel, each member's own model, off by default                                | US6 (P3)     |
-| 8   | Threat rows and removal checks, synthetic replay (SC-001–SC-005), docs, live run    | Release      |
+| 4   | Not-yet-heard-from nudges, devil's-advocate rotation; new-room default on           | US3 (P1)     |
+| 5   | Repair turns and owner flag                                                         | US4 (P2)     |
+| 6   | Facilitation modes, state notes, overrides; US3's fields in the note                | US5 (P2)     |
+| 7   | Phases, `concede_because`, verbatim dissent, `settled` end reason                   | US6 (P2)     |
+| 8   | Backchannel, each member's own model, off by default                                | US7 (P3)     |
+| 9   | Threat rows and removal checks, synthetic replay (SC-001–SC-010), docs, live run    | Release      |
 
-PRs 2 and 3 can swap. PR 5's devil's advocate is used by PR 6; if PR 6 lands first, rotation moves into it. Because new rooms default to mechanics on (D10), PR 3 switches the default on and runs every existing room test both with rooms created as before (off) and with new rooms (on).
+PRs 2 and 3 can swap. PR 4 (US3, P1 by the owner's 2026-11-29 decision, research R8 E11) needs only PR 2's sequential rounds and citations, and owns the devil's-advocate rotation that PR 7 reuses. Because new rooms default to mechanics on (D10), PR 4 switches the default on once every P1 story is in, and runs every existing room test both with rooms created as before (off) and with new rooms (on).
 
 ## Threat rows
 
