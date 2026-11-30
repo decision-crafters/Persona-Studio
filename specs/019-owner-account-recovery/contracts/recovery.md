@@ -29,7 +29,7 @@ Body `{ "token": string, "password": string }`, JSON, at most 2 KB.
 ## Server actions (`withOwner`)
 
 - `changePassword({ currentPassword, newPassword })`: ok, or `invalid_password`, `wrong_password`, `rate_limited`, `conflict`. Ends every session except the caller's.
-- `sendTestEmail()`: takes no input. ok, or `not_set_up`, `rate_limited`, `sender_refused`, `unavailable`.
+- `sendTestEmail()`: takes no input. ok, or the shared codes `provider_not_configured` (email isn't available), `rate_limited`, and `provider_unavailable` with a message for each case: the sender was refused, the provider's own limit, or no answer.
 
 `getAccountEmailStatus` (page data): `{ setUp: boolean, sharedSender: boolean }`. Never the key or sender account.
 

@@ -41,6 +41,25 @@ test("settings: provider status, default model, persona model, hidden later phas
   await model.getByRole("button", { name: "Save" }).click();
   await expect(model.getByText("Default model saved.")).toBeVisible();
 
+  // 019 T025: email isn't available here, so there is nothing to send.
+  const account = page.getByRole("region", { name: "Account" });
+  await expect(
+    account.getByText("Not available for this studio", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    account.getByRole("button", { name: "Send a test message" }),
+  ).toHaveCount(0);
+  await account.getByRole("button", { name: "Sign out" }).focus();
+  await expect(account.getByRole("button", { name: "Sign out" })).toBeFocused();
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.setViewportSize(size);
+
   const personas = page.getByRole("region", { name: "Personas" });
   await expect(personas.getByText("Settings Wren")).toBeVisible();
   await expect(

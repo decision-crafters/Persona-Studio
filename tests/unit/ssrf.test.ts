@@ -79,3 +79,63 @@ describe("SSRF guard", () => {
     expect(await ok.response.text()).toBe("secret");
   });
 });
+
+/** 019 T015 (research R6): a request that carries a key must not follow a redirect with it. */
+describe("guardedFetch maxRedirects", () => {
+  const hops = (n: number) => {
+    const seen: { host: string; auth: string | null }[] = [];
+    const fetchImpl = (async (input: URL, init: RequestInit) => {
+      seen.push({
+        host: input.hostname,
+        auth: new Headers(init.headers).get("authorization"),
+      });
+      return seen.length <= n
+        ? new Response(null, {
+            status: 302,
+            headers: { location: `https://hop${seen.length}.example.com/` },
+          })
+        : new Response("ok");
+    }) as unknown as typeof fetch;
+    return { seen, fetchImpl };
+  };
+  const init = { resolve: publicDns, headers: { authorization: "Bearer k" } };
+
+  it("with 0, refuses a redirect and never contacts the next host", async () => {
+    const { seen, fetchImpl } = hops(1);
+    await expect(
+      guardedFetch("https://api.example.com/", {
+        ...init,
+        fetchImpl,
+        maxRedirects: 0,
+      }),
+    ).rejects.toThrow(UrlRefusedError);
+    expect(seen.map((s) => s.host)).toEqual(["api.example.com"]);
+  });
+
+  it("with 0, still returns a direct answer", async () => {
+    const { fetchImpl } = hops(0);
+    const { response } = await guardedFetch("https://api.example.com/", {
+      ...init,
+      fetchImpl,
+      maxRedirects: 0,
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("by default follows five and refuses the sixth", async () => {
+    const five = hops(5);
+    await guardedFetch("https://a.example.com/", {
+      ...init,
+      fetchImpl: five.fetchImpl,
+    });
+    expect(five.seen).toHaveLength(6);
+    const six = hops(6);
+    await expect(
+      guardedFetch("https://a.example.com/", {
+        ...init,
+        fetchImpl: six.fetchImpl,
+      }),
+    ).rejects.toThrow(/redirects/);
+    expect(six.seen).toHaveLength(6);
+  });
+});

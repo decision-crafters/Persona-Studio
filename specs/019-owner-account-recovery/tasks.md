@@ -67,22 +67,22 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ### Tests first
 
-- [ ] T015 [P] [US2] Extend `tests/unit/ssrf.test.ts`: with `maxRedirects: 0` a 302 is refused and the second host receives no request; the default still follows five and refuses the sixth.
-- [ ] T016 [P] [US2] Unit tests in `tests/unit/account-config.test.ts`, one per condition in research R8: no key, no site address, http on a public host, http on `localhost`, `127.0.0.1` and `[::1]` in development and production (all refused), preview, custom Vercel environment, gate off, all met; `sharedSender` true and false.
-- [ ] T017 [P] [US2] Integration tests in `tests/integration/account-email.test.ts` with an injected fetch: exact URL, headers and body; recipient read from the stored owner whatever the caller passes; exact text of all three messages with planted persona and conversation text absent (FR-011); redirect, timeout, 401, 403, 429, 5xx and oversized responses map to the fixed results; logs and results contain no key, token, link, address or raw provider text; nothing is sent when `config.ts` says no, even when called directly (AC7, AC8, AC10).
-- [ ] T018 [P] [US2] Import-boundary test in `tests/unit/account-boundary.test.ts`, modelled on `tests/unit/mock-model-boundary.test.ts`: only `lib/server/account/`, the two routes under `app/api/account/` and `lib/server/actions/account.ts` import `email.ts` or `reset.ts`, directly, dynamically or through a re-export (FR-012).
-- [ ] T019 [P] [US2] Integration tests in `tests/integration/account-test-message.test.ts`: refused without the owner's session, takes no recipient, 3 an hour, counted separately from `reset_email` (FR-016).
+- [x] T015 [P] [US2] Extend `tests/unit/ssrf.test.ts`: with `maxRedirects: 0` a 302 is refused and the second host receives no request; the default still follows five and refuses the sixth.
+- [x] T016 [P] [US2] Unit tests in `tests/unit/account-config.test.ts`, one per condition in research R8: no key, no site address, http on a public host, http on `localhost`, `127.0.0.1` and `[::1]` in development and production (all refused), preview, custom Vercel environment, gate off, all met; `sharedSender` true and false.
+- [x] T017 [P] [US2] Integration tests in `tests/integration/account-email.test.ts` with an injected fetch: exact URL, headers and body; recipient read from the stored owner whatever the caller passes; exact text of all three messages with planted persona and conversation text absent (FR-011); redirect, timeout, 401, 403, 429, 5xx and oversized responses map to the fixed results; logs and results contain no key, token, link, address or raw provider text; nothing is sent when `config.ts` says no, even when called directly (AC7, AC8, AC10).
+- [x] T018 [P] [US2] Import-boundary test in `tests/unit/account-boundary.test.ts`, modelled on `tests/unit/mock-model-boundary.test.ts`: only `lib/server/account/`, the two routes under `app/api/account/` and `lib/server/actions/account.ts` import `email.ts` or `reset.ts`, directly, dynamically or through a re-export (FR-012).
+- [x] T019 [P] [US2] Integration tests in `tests/integration/account-test-message.test.ts`: refused without the owner's session, takes no recipient, 3 an hour, counted separately from `reset_email` (FR-016).
 
 ### Implementation
 
-- [ ] T020 [US2] Add `maxRedirects` (default 5) to `guardedFetch` in `lib/server/ssrf.ts`; existing callers unchanged.
-- [ ] T021 [US2] Implement `lib/server/account/config.ts` (research R8) with `ACCOUNT_RECOVERY_REVIEWED = false`. Tests inject the gate as a parameter; no environment variable may override it.
-- [ ] T022 [US2] Implement `lib/server/account/email.ts` (contract "Messages", research R6–R7): three functions, no general send function, `maxRedirects: 0`, 10 s timeout, no retry, an `Idempotency-Key` without the token (depends on T020, T021).
-- [ ] T023 [US2] Implement `sendTestEmail` in `lib/server/actions/account.ts` with `withOwner`, and the owner-only status read in `lib/server/studio-data.ts` or beside the other settings data (depends on T012, T022).
-- [ ] T024 [US2] Build `components/settings/account-email.tsx` and add it to the Account section of `components/settings-panel.tsx`: state, shared-sender warning, test button, polite live region; `var(--…)` colours only.
-- [ ] T025 [US2] Add e2e cases to `tests/e2e/settings.spec.ts`: not set up, keyboard-only, axe serious and critical, desktop and 360 px.
-- [ ] T026 [P] [US2] Add `RESEND_API_KEY` and `ACCOUNT_EMAIL_FROM` to `.env.example` (placeholders, optional). Don't add them to the deploy button.
-- [ ] T027 [US2] Write the Resend setup part of `docs/account-recovery.md`: integration, shared-sender limits, verified domain, click tracking off, previews, "not available yet" while the gate is off; link it from `docs/deploy.md`.
+- [x] T020 [US2] Add `maxRedirects` (default 5) to `guardedFetch` in `lib/server/ssrf.ts`; existing callers unchanged.
+- [x] T021 [US2] Implement `lib/server/account/config.ts` (research R8) with `ACCOUNT_RECOVERY_REVIEWED = false`. Tests inject the gate as a parameter; no environment variable may override it.
+- [x] T022 [US2] Implement `lib/server/account/email.ts` (contract "Messages", research R6–R7): three functions, no general send function, `maxRedirects: 0`, 10 s timeout, no retry, an `Idempotency-Key` without the token (depends on T020, T021).
+- [x] T023 [US2] Implement `sendTestEmail` in `lib/server/actions/account.ts` with `withOwner`, and the owner-only status read in `lib/server/studio-data.ts` or beside the other settings data (depends on T012, T022).
+- [x] T024 [US2] Build `components/settings/account-email.tsx` and add it to the Account section of `components/settings-panel.tsx`: state, shared-sender warning, test button, polite live region; `var(--…)` colours only.
+- [x] T025 [US2] Add e2e cases to `tests/e2e/settings.spec.ts`: not set up, keyboard-only, axe serious and critical, desktop and 360 px.
+- [x] T026 [P] [US2] Add `RESEND_API_KEY` and `ACCOUNT_EMAIL_FROM` to `.env.example` (placeholders, optional). Don't add them to the deploy button.
+- [x] T027 [US2] Write the Resend setup part of `docs/account-recovery.md`: integration, shared-sender limits, verified domain, click tracking off, previews, "not available yet" while the gate is off; link it from `docs/deploy.md`.
 
 **Checkpoint**: PR2. Nothing can be sent while the gate is off.
 

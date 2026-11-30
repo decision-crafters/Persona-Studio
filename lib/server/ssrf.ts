@@ -179,6 +179,8 @@ export async function assertPublicHost(
  * fetch() for knowledge URLs: every hop (max 5 redirects) is checked, and the connection
  * is pinned to the addresses that passed the check (009 O2). `fetchImpl` is a test seam
  * that bypasses pinning; `pinnedFetchImpl` replaces the pinned fetch in tests.
+ * Every hop gets the same headers, so a request that carries a credential must pass
+ * `maxRedirects: 0` (019 research R6).
  */
 export async function guardedFetch(
   raw: string,
@@ -186,11 +188,18 @@ export async function guardedFetch(
     resolve?: Resolver;
     fetchImpl?: typeof fetch;
     pinnedFetchImpl?: PinnedFetch;
+    maxRedirects?: number;
   } = {},
 ): Promise<{ response: Response; url: URL }> {
-  const { resolve, fetchImpl, pinnedFetchImpl = pinnedFetch, ...rest } = init;
+  const {
+    resolve,
+    fetchImpl,
+    pinnedFetchImpl = pinnedFetch,
+    maxRedirects = 5,
+    ...rest
+  } = init;
   let current = raw;
-  for (let hop = 0; hop <= 5; hop++) {
+  for (let hop = 0; hop <= maxRedirects; hop++) {
     const { url, addresses } = await checkPublicHttpsUrl(current, resolve);
     const hopInit: RequestInit = { ...rest, redirect: "manual" };
     const response = fetchImpl
