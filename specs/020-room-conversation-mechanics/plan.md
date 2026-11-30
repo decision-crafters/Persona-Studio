@@ -38,7 +38,7 @@ _GATE: passed before research and re-checked after design and after the owner's 
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | I Open governance    | Public spec from public issues; synthetic scenario                                                                                                                          | Pass   |
 | II Solo-first        | On for new rooms by the owner's decision; adds no required field or step, and can be turned off per room; existing rooms unchanged until the owner opts in (FR-003, FR-004) | Pass   |
-| III Grounded         | Ledger state is never citation evidence (FR-018); "Settled" wording keeps the two apart                                                                                     | Pass   |
+| III Grounded         | Ledger state is never citation evidence (FR-018); each claim records whether its turn was grounded, and only settled, grounded claims are conclusions (FR-014, FR-036)      | Pass   |
 | IV User approves     | Blocks can't call tools or change anything lasting (FR-008); overrides need the owner and are logged; outcomes still need acceptance                                        | Pass   |
 | V Privacy            | Room data only; not exported with personas; synthetic fixtures                                                                                                              | Pass   |
 | VI Provider-agnostic | Plain-text blocks, no vendor structured output; backchannel uses each member's own configured model, whatever its provider (FR-040)                                         | Pass   |
@@ -46,20 +46,20 @@ _GATE: passed before research and re-checked after design and after the owner's 
 | VIII Accessible      | Ledger panel and state notes are announced and keyboard-operable; axe and 360 px checks                                                                                     | Pass   |
 | IX Tested boundaries | Tests first; threat rows RC1–RC8 with removal checks                                                                                                                        | Pass   |
 
-002 FR-015 is amended by the owner's facilitation decision (spec Clarifications). 002 FR-005 and 003 FR-005/FR-019 are not amended: under FR-010 a model never chooses who speaks.
+002 FR-015 is amended by the owner's facilitation decision (spec Clarifications). 002 FR-005, FR-005a and 003 FR-005/FR-019 are not amended: under FR-010 a model never chooses who speaks.
 
 ## Design decisions
 
 - **D1 Blocks after the prose.** A `---room---` line, then `key: value` lines ([contracts/turn-blocks.md](./contracts/turn-blocks.md)). One parser module, pure, shared by turns and tests. The reply text shown to other members keeps the blocks, escaped.
 - **D2 Added slots.** `room_rounds.added_slots` is appended in the same transaction that records the obligation or repair. Turn kinds `answer`, `repair`, `repair_close` join `open`, `reply`, `close`. `slotReady` treats planned slots then added slots as one sequence; an added slot goes directly after the slot that caused it (FR-010 B).
-- **D3 Closing a round.** `completeRoundIfDone` also requires every obligation and repair of the round to be non-open. Every path that ends a slot without a reply (refused, failed, member left, stop) lapses the obligations it owed in the same transaction, so #15 can't return. A regression test runs the #15 scenarios with mechanics on.
+- **D3 Closing a round.** `completeRoundIfDone` also requires every obligation, and every repair a member raised, to be non-open. A repair the owner raised becomes `awaiting_owner` and never holds it. An added slot not started within two minutes of becoming due lapses as `not_started`; `settleRound` does this when the room is read and before a round starts, so no timer is needed. Every path that ends a slot without a reply (refused, failed, member left, stop) lapses the obligations it owed in the same transaction, so #15 can't return. A regression test runs the #15 scenarios with mechanics on.
 - **D4 The ledger writer.** `lib/server/rooms/ledger.ts` is the only module that writes `room_claims`, `room_claim_events`, `room_obligations` and `room_repairs`; an import-boundary test enforces it (FR-026). It runs after a turn's message is saved, idempotently by message id.
 - **D5 State notes are derived.** Built from the tables when the room or a member's view is rendered, never stored as messages, never a model call (FR-026, FR-027).
 - **D6 Phases.** Runs: round 1 independent, rounds 2–3 building, then convergence. Owner rounds with mechanics on: building by default; the owner can start a convergence round from the room (a new option beside Discuss). Phase is written on the round at start.
 - **D7 Adaptive stop.** `nextStep` gains a `settled` reason, checked after the goal and before the limits, from a pure function over the last rounds' settled-claim sets. It can only end a run.
 - **D8 Overrides.** Only the owner can grant an override, from the room; the chair can request one in a block, which shows the owner a prompt. Each is written to `room_overrides`.
 - **D9 Backchannel last.** A separate PR, behind the room's `backchannel` setting (off by default). Each other member's own model is called once per claim-bearing turn, in parallel, with that member's own room view; the next slot waits for them up to 20 seconds, and a late reaction is dropped and noted. Calls are charged to the owner's reply allowance and, in runs, to the run's token budget.
-- **D10 Defaults for new and existing rooms.** The migration adds `mechanics` with default false, so every existing room keeps today's behaviour. Room creation sets it true. The new-room default is switched on only when every P1 story (US1–US3) has landed (end of PR4), so new rooms never get obligations without the ledger or the nudges.
+- **D10 Defaults for new and existing rooms.** The migration adds `mechanics` with default false, so every existing room, including those made after 021, keeps today's behaviour. Room creation sets it true only once every P1 story (US1–US3) has landed (end of PR4), so new rooms never get obligations without the ledger or the nudges. A check constraint requires `uptake` when `mechanics` is on.
 
 ## Project Structure
 
@@ -109,7 +109,7 @@ tests/{unit,integration,e2e}/
 
 | PR  | Content                                                                             | Story        |
 | --- | ----------------------------------------------------------------------------------- | ------------ |
-| 0   | #25 mandatory uptake (its own issue and PR)                                         | Prerequisite |
+| 0   | 021 mandatory uptake (#25)                                                          | Prerequisite |
 | 1   | Migration, block parser, room settings (off), ledger writer skeleton, boundary test | Foundation   |
 | 2   | Obligations and added slots; close rule; #15 regression                             | US1 (P1)     |
 | 3   | Claim lifecycle, ledger panel, view summary, outcome draft changes                  | US2 (P1)     |

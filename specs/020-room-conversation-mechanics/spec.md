@@ -36,6 +36,15 @@ This spec covers the rest of #26: mechanics 2–7, ranked there by impact and si
 - Q: Should the "not yet heard from" nudges and the devil's advocate wait for facilitation modes (P2)? → A: No. They move to P1 as their own story, US3 (owner, 2026-11-29), because they are the facilitation moves with the strongest evidence: summaries, nudging quiet members and a devil's advocate raised correct hidden-profile decisions from 32.6% to 56.5% (Córdova et al., [arXiv:2611.19652](https://arxiv.org/abs/2611.19652); research R8, E11).
 - Q: Which model gives backchannel reactions? → A: Each member's own chat model, in persona (owner, 2026-11-29). Backchannel stays a separate setting, off by default, including in new rooms where the other mechanics are on (FR-040, FR-041). Evidence supports in-persona reactions (research R8): diverse roles carry the multi-agent gain ([arXiv:2308.07201](https://arxiv.org/abs/2308.07201)), and homogeneous debate costs more for no gain ([arXiv:2605.00914](https://arxiv.org/abs/2605.00914)), which also supports keeping it off by default.
 
+### Session 2026-11-30 (brief F1–F6)
+
+Code and constraints decide F2, F3 and F5. The choices below were recommended by the author and confirmed by the owner.
+
+- Q: What may a member with no sources do as devil's advocate (F4)? → A: it isn't eligible. If no member is, the round records "no challenge possible".
+- Q: Does the sequential rule override the owner's round style (F6)? → A: no. Later rounds are sequential already, so the style keeps governing round 1 and 002 FR-005a isn't amended. (An earlier suggestion was to amend it.)
+- Q: May a settled claim with no source be a conclusion (F2)? → A: No; constitution III decides it. It is shown separately.
+- Q: Does 020 share 021's switch? → A: No. Rooms made after 021 and before 020 would then get 020 by themselves, against FR-003. Mechanics have their own switch, and need uptake.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Questions get answered before a round closes (Priority: P1)
@@ -89,7 +98,7 @@ The room makes sure quiet members are heard and that someone pushes back. A memb
 
 1. **Given** a member holds cited sources no other member has cited in this room, or hasn't spoken, **When** its next turn starts, **Then** its view asks it for what only it holds, and the room shows the member as "not yet heard from".
 2. **Given** a nudged member's turn cites one of those sources or it has now spoken, **When** the turn is saved, **Then** the nudge clears.
-3. **Given** mechanics on, **When** a sequential round after round 1 starts, **Then** one member is named devil's advocate, rotating in member order and excluding the facilitator persona, so no member holds the role twice before every member has held it once.
+3. **Given** mechanics on, **When** a sequential round after round 1 starts, **Then** one member is named devil's advocate, rotating in member order and excluding the facilitator persona, so no eligible member holds the role twice before every eligible member has held it once. With no eligible member, the round records "no challenge possible".
 4. **Given** a devil's advocate's turn, **When** it contains no `challenge` uptake, **Then** the room records "no challenge raised" for that round.
 5. **Given** a two-member room, **When** rounds continue, **Then** the role alternates between the two members.
 
@@ -108,7 +117,7 @@ A member (or the owner) can flag a specific span of an earlier turn as unclear o
 1. **Given** a turn includes a valid repair block naming an earlier turn, a quoted span and a type, **When** it is saved, **Then** a repair is opened, the related claim moves to in repair, and a repair turn for the original author is added next.
 2. **Given** an open repair, **When** the author's repair turn finishes, **Then** a short close turn is added for the member who raised it, which must say resolved or still broken.
 3. **Given** a repair still broken after the repair cycle limit, **When** the round ends, **Then** the claim stays in repair, is excluded from conclusions, and the outcome draft lists it as unaddressed.
-4. **Given** the owner flags a span from the room view, **When** they submit, **Then** a repair opens with the owner as initiator, and the owner closes it.
+4. **Given** the owner flags a span from the room view, **When** they submit, **Then** a repair opens with the owner as initiator, and the owner closes it. The round completes without waiting for them.
 5. **Given** an author corrects their own claim in a repair turn or in their own next turn, **When** the room's quality figures are shown, **Then** the self-correction counts as a positive contribution, not a failure.
 
 ---
@@ -141,7 +150,7 @@ A multi-round conversation moves through phases. Round 1 stays blind and paralle
 
 **Acceptance Scenarios**:
 
-1. **Given** mechanics on, **When** a run or a structured sequence starts, **Then** round 1 is independent whatever the room's style (as 003 FR-004 already requires).
+1. **Given** mechanics on, **When** a run starts, **Then** its round 1 is independent whatever the room's style (003 FR-004). **When** an owner message starts a sequence, **Then** round 1 follows the room's style (002 FR-005a).
 2. **Given** a building round, **When** a turn takes up a claim with `challenge`, **Then** the challenge is parked in the ledger and the claim stays acknowledged rather than becoming disputed until convergence.
 3. **Given** a convergence round, **When** a member's declared position differs from its previous one and the turn has no valid `concede_because`, **Then** the change is not recorded as a concession, and the turn carries a note.
 4. **Given** a convergence round, **When** no member challenges anything, **Then** the devil's advocate's turn must contain a challenge, or the state note records "no challenge raised".
@@ -170,6 +179,8 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - Two members address each other back and forth: the per-pair limit (FR-011) carries further questions to the next round.
 - The addressed member has a tool approval pending: the round waits as today (002 FR-012); the obligation stays open.
 - A member was silent for a long time in an independent round (as seen in testing): obligations never extend the existing turn time-out, and a lapsed obligation never holds the room (#15 regression).
+- The owner closes the page during a round: added turns that haven't started lapse after two minutes, and the room unlocks when it is next read or a round starts.
+- No member has any source: claims can settle but none reaches conclusions, and no round has a devil's advocate.
 - A model omits or garbles a block: the turn is saved as prose, nothing is added to the ledger from it, and the turn shows "no structured blocks read". A malformed block is never guessed at.
 - A block contains planted instructions: it is untrusted data, escaped in every view (009 I1), and can't change state beyond what its typed fields allow.
 - A persona is deleted: its claims stay attributed to a deleted persona; its open obligations and repairs lapse.
@@ -187,10 +198,10 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 **Dependency and switch**
 
-- **FR-001**: This feature MUST NOT ship before #25's mandatory uptake: stable turn ids in each member's view, the uptake header after round 1, and the third-position correction. US2's "acknowledged" and "settled" rules read #25's header.
-- **FR-002**: Round 1 of any sequence MUST stay independent and blind, as 002 FR-005a and 003 FR-004 define. No mechanic here may show a member another member's same-round reply in an independent round.
-- **FR-003**: The mechanics MUST be a per-room setting the owner can turn on and off. It MUST be on for every room created after this feature ships. Rooms that existed before keep the mechanics off, and behave exactly as today, until the owner turns them on in that room's settings; no migration or bulk action turns them on.
-- **FR-004**: Turning mechanics off MUST return the room to 002/003 behaviour exactly, keeping the ledger readable.
+- **FR-001**: This feature MUST NOT ship before 021 (mandatory uptake, #25): its stable turn ids, uptake header, author's correction and the uptake states unconfirmed, uncorrected and corrected ([021 contract](../021-mandatory-uptake/contracts/uptake.md)). US2's "acknowledged" and "settled" rules read them.
+- **FR-002**: A **sequence** is 021's: an owner message or a run's goal, and the rounds that follow until the next. Round 1 MUST keep today's behaviour: the owner's round style for an owner message (002 FR-005a), independent for a run (003 FR-004). No mechanic here may show a member another member's same-round reply in an independent round.
+- **FR-003**: The mechanics MUST be a per-room setting the owner can turn on and off. It MUST be on for every room created after this feature ships. Rooms that existed before keep the mechanics off, and behave exactly as today, until the owner turns them on in that room's settings; no migration or bulk action turns them on. It is separate from 021's uptake switch: turning mechanics on turns uptake on, and uptake can't be turned off while mechanics are on. New rooms stay off until every P1 story has landed (plan D10).
+- **FR-004**: Turning mechanics off MUST return the room to its behaviour before 020 exactly (uptake keeps its own setting), keeping the ledger readable.
 
 **Structured blocks**
 
@@ -201,16 +212,16 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 **Sequential turns and obligations (mechanic 2)**
 
-- **FR-009**: With mechanics on, rounds after round 1 MUST be sequential, each turn seeing all earlier turns.
+- **FR-009**: Rounds after round 1 are sequential, each turn seeing all earlier turns. They already are (discuss rounds and a run's later rounds), so 002 FR-005a isn't amended: the owner's round style keeps governing round 1.
 - **FR-010**: A valid address block MUST NOT decide who speaks. It creates an obligation (FR-011), and the server adds the addressed member's answer turn directly after the current turn by that fixed rule; the rest of the round keeps member order. A model never chooses the speaker, so 002 FR-005 and 003 FR-005/FR-019 are unchanged.
 - **FR-011**: A valid address block MUST create an obligation. A round MUST NOT complete while an obligation is open, except that each obligation MUST end as answered, lapsed (failed, refused, member left, stopped) or carried (cap reached). Limits: one open obligation per addressed member, two exchanges per pair per round, and at most `members + 2` added turns per round.
-- **FR-012**: An answer turn MUST open with an uptake of the question's turn (#25). If it doesn't, the obligation stays open until the round's added-turn cap, then lapses as unanswered.
-- **FR-013**: The owner's Stop MUST end a round at once whatever its obligations (002 FR-008). A lapsed or carried obligation MUST NOT hold the room's active-round lock.
+- **FR-012**: An answer turn MUST open with an uptake of the question's turn (021). If it doesn't, the obligation stays open until the round's added-turn cap, then lapses as unanswered.
+- **FR-013**: The owner's Stop MUST end a round at once whatever its obligations (002 FR-008). A lapsed or carried obligation MUST NOT hold the room's active-round lock. Neither may anything that waits for the owner, or a turn that never starts: an added turn not started within two minutes of becoming due MUST lapse, checked whenever the room is read or a round starts, so a closed page can't leave a room locked.
 
 **Ledger and claim lifecycle (mechanic 3)**
 
-- **FR-014**: The server MUST record each valid claim as proposed, with its author, turn and round.
-- **FR-015**: A claim MUST move only by these rules, each recorded with its evidence turn and actor: proposed → acknowledged (a non-author's uptake of its turn with `agree-and-extend`, `answer` or `concede`); acknowledged → settled (a non-author's later turn uses it, by uptake of the claim's turn or a turn that took it up, and the author doesn't correct that restatement in the author's next turn); any → disputed (a `challenge` uptake, outside building rounds); any → in repair (an open repair on its span); in repair → previous state (resolved) or stays (still broken); disputed → settled only by the challenger's `concede` with `concede_because`.
+- **FR-014**: The server MUST record each valid claim as proposed, with its author, turn and round, and whether its turn was **grounded** (cited the author's own passages or tool results). Grounding is fixed when the claim is recorded and never inherited from a peer.
+- **FR-015**: A claim MUST move only by these rules, each recorded with its evidence turn and actor: proposed → acknowledged (a non-author's uptake of its turn with `agree-and-extend`, `answer` or `concede`); acknowledged → settled (a non-author's later turn uses it, by uptake of the claim's turn or a turn that took it up, and that restatement is **uncorrected** in 021's sense: the author has completed a later reply in the sequence and didn't correct it. An unconfirmed restatement, including an author with no further reply, never settles a claim); any → disputed (a `challenge` uptake, outside building rounds); any → in repair (an open repair on its span); in repair → previous state (resolved) or stays (still broken); disputed → settled only by the challenger's `concede` with `concede_because`.
 - **FR-016**: A load-bearing claim MUST NOT become settled from acknowledgement alone; it needs the use evidence in FR-015.
 - **FR-017**: Silence MUST NOT advance a claim.
 - **FR-018**: Ledger state MUST never count as citation evidence. A member's turn still cites only its own sources; using a peer's settled claim gives that member no citation (constitution III; 002 FR-006, FR-007).
@@ -220,12 +231,12 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 **Hearing from everyone (part of mechanic 6, P1; research R8, E11)**
 
 - **FR-028**: "Not yet heard from" MUST name members whose cited sources in this room have not been cited by anyone else, and members with no turn yet. Each such member's next turn MUST ask it for what only it holds, and the room MUST show the nudge. The nudge clears when the member cites one of those sources or takes its first turn. It works in every facilitation mode and doesn't need the state note, which shows the same list (FR-027).
-- **FR-031**: From round 2 of any sequence with mechanics on, each sequential round MUST appoint a devil's advocate by deterministic rotation in member order, excluding the facilitator persona. Its turn asks it to challenge the strongest current position with a reason; a turn with no challenge is recorded as "no challenge raised". In building rounds its challenge is parked like any other (FR-034).
+- **FR-031**: From round 2 of any sequence with mechanics on, each sequential round MUST appoint a devil's advocate by deterministic rotation in member order, excluding the facilitator persona and any member that hasn't cited its own sources in this sequence: such a member may not give a reason of its own (#24, 021 FR-009). If no member is eligible, the round has none and records "no challenge possible". Its turn asks it to challenge the strongest current position with a reason; a turn with no challenge is recorded as "no challenge raised". In building rounds its challenge is parked like any other (FR-034).
 
 **Repair (mechanic 5)**
 
 - **FR-021**: A valid repair block, or the owner's flag on a span, MUST open a repair (types: unclear, ambiguous, misheard, wrong-reference), naming the initiator, turn and span.
-- **FR-022**: A repair MUST go to the original author first, as a short repair turn added next. Then the initiator MUST get a short close turn that says resolved or still broken. A repair turn is not a full turn: it carries no new claims except a corrected version of the repaired one.
+- **FR-022**: A repair MUST go to the original author first, as a short repair turn added next. Then the initiator MUST get a short close turn that says resolved or still broken. A repair turn is not a full turn: it carries no new claims except a corrected version of the repaired one. A repair the owner raised never holds a round: if the owner hasn't closed it when the round's turns are done, the round completes, the repair stays awaiting the owner, and the claim stays in repair until they do.
 - **FR-023**: At most two repair cycles per claim per round. An unclosed or still-broken repair MUST keep that claim out of conclusions and list it as unaddressed.
 - **FR-024**: A self-correction (the author correcting its own claim, prompted or not) MUST count as a positive contribution in any quality figure the room shows.
 
@@ -243,7 +254,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - **FR-033**: A sequence with mechanics on MUST move through: round 1 independent; building rounds; convergence rounds. Default: two building rounds, then convergence. The state note names the phase.
 - **FR-034**: In building rounds, a `challenge` MUST be parked: recorded against the claim and listed under Contested as parked, without moving it to disputed until the first convergence round.
 - **FR-035**: In convergence rounds, a change of a member's declared position MUST carry `concede_because` with at least one turn id it could see; without it the change is not recorded as a concession, and the turn shows a note.
-- **FR-036**: Dissent MUST reach the outcome draft verbatim: every disputed or still-broken claim, in its author's original words, with authors, in a dissent section. 002's HOLD rule (FR-019) still applies; an outcome draft with any disputed load-bearing claim MUST be HOLD. When the only member holding a position concedes, the draft MUST still show the original position in the dissent section, marked conceded, with its cited reason (research R8, E1).
+- **FR-036**: Dissent MUST reach the outcome draft verbatim: every disputed or still-broken claim, in its author's original words, with authors, in a dissent section. 002's HOLD rule (FR-019) still applies; an outcome draft with any disputed load-bearing claim MUST be HOLD. When the only member holding a position concedes, the draft MUST still show the original position in the dissent section, marked conceded, with its cited reason (research R8, E1). **Conclusions MUST rest only on settled claims that are grounded.** A settled claim that isn't MUST appear in its own section, "Agreed, with no source", and never as a conclusion (constitution III).
 - **FR-037**: A run with mechanics on MUST end with reason `settled` when the settled-claim set has not changed for two consecutive rounds after round 1 and no obligation or repair is open. This is computed by the server from the ledger, never from a model's statement, and drafts as goal met does (003 FR-014).
 - **FR-038**: All 003 limits (rounds, time, tokens) and end reasons MUST still apply; the adaptive stop can only end a run earlier.
 
@@ -275,8 +286,8 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 ### Measurable Outcomes
 
-- **SC-001**: In a replay of a synthetic four-member outline-drafting room with scripted mock replies, the room produces 0 duplicate deliverables and every claim used in the outcome draft's conclusions is settled.
-- **SC-002**: In tests, 100% of rounds with obligations end with every obligation answered, lapsed or carried, and 0 rounds keep the room locked once every planned and added turn has ended or the owner stops it.
+- **SC-001**: In a replay of a synthetic four-member outline-drafting room with scripted mock replies, the room produces 0 duplicate deliverables and every claim used in the outcome draft's conclusions is settled and grounded.
+- **SC-002**: In tests, 100% of rounds with obligations end with every obligation answered, lapsed or carried, and 0 rounds keep the room locked once every planned and added turn has ended or the owner stops it. Both include added turns that never start and repairs the owner leaves open.
 - **SC-003**: In tests, 0 ledger state changes happen without an evidence turn, and 0 claims reach settled through silence or acknowledgement alone when load-bearing.
 - **SC-004**: In tests, 100% of position changes in convergence rounds without `concede_because` are not recorded as concessions, and 100% of disputed claims appear verbatim in the draft's dissent section.
 - **SC-005**: On the synthetic scenario, a run with mechanics on (backchannel off) uses no more than 1.5 times the tokens of the same run without them, and ends as "settled" no later than the round limit.
@@ -284,7 +295,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - **SC-007**: Every threat row in FR-044 has a passing test that fails when its control is removed.
 - **SC-008**: One live run by the owner on the synthetic scenario, with real models, is recorded as directional evidence only, with the honest-limits note.
 - **SC-009**: The synthetic replay reports each member's share of turns, declared claims and settled claims, measured from the transcript rather than perceived inclusion, and no member's share of settled claims is zero when that member declared claims that were taken up (research R8, E10).
-- **SC-010**: In tests, 100% of members flagged as not yet heard from carry the nudge in their next turn, and every sequential round after round 1 has a named devil's advocate whose turn has a challenge or a recorded "no challenge raised".
+- **SC-010**: In tests, 100% of members flagged as not yet heard from carry the nudge in their next turn, and every sequential round after round 1 has either an eligible named devil's advocate, whose turn has a challenge or a recorded "no challenge raised", or a recorded "no challenge possible".
 
 ## Assumptions
 
@@ -295,4 +306,4 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - Rooms stay single-owner (C-03). The ledger is room data: deleted with the room, never exported with a persona, never memory.
 - Out of scope: an unguided "let them debate" mode; models choosing members; voting; ledgers shared across rooms; turning the ledger into memory or knowledge; changing citation grounding; multi-user rooms (005); automatic acceptance of outcomes.
 - The FAccT 2026 caution the owner's comment refers to is Parisi et al., "Real-Time Group Dynamics with LLM Facilitation" ([doi:10.1145/3805689.3812253](https://dl.acm.org/doi/10.1145/3805689.3812253)); it is not in the issue body yet (research R1, R8).
-- Depends on 002 (rooms), 003 (runs), 009 (escaping, threat model) and #25.
+- Depends on 002 (rooms), 003 (runs), 009 (escaping, threat model) and 021 (#25).
