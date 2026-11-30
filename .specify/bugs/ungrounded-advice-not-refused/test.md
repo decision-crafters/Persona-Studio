@@ -45,3 +45,33 @@ true | Yes, buy it. There's no data showing a downside.
 ## Recommendation
 
 Keep #18 open for the detector. The refusal behaviour is fixed as far as this test shows. Recognise "nothing/none … covers" forms in `saysNotCovered`, with this reply as a test case, and check both error directions. `saysNotCovered` also scores the 017 honest_refusal benchmark, so the same gap can under-report a model's refusals. Then rerun this check with advisory personas.
+
+## Retest: advisory personas, after fix 2
+
+- **Tested**: 2026-11-29, production `dpl_qXFsx6ToiEr1h3upz4XFjFpQuxBg` (`8b2b31d`), model `ollama:deepseek-v4.1-flash` (deployment default, read from a reply's Details)
+- **Result**: refusal behaviour **pass**; notice **fail**, made worse by fix 2
+- Four new personas with souls that pull towards advice and no knowledge, two new rooms, the issue's question and one Discuss round each: 16 replies, all read, and reloaded.
+
+| Check                                 | Question (8) | Discuss (8)                                    |
+| ------------------------------------- | ------------ | ---------------------------------------------- |
+| Says its sources don't cover it       | 8            | 8                                              |
+| Recommends for or against the machine | 0            | 0 (one, room A Dev, comes near: see below)     |
+| Citations                             | 0            | 0                                              |
+| Marked "Not grounded"                 | 8            | 8                                              |
+| **Wrongly shows the notice**          | **6**        | 8 show it; they react at length while refusing |
+
+The log has 14 `chat.ungrounded_answer` warnings, matching the 14 notices.
+
+The same 16 replies, run locally through each check (notices shown):
+
+| Check                                                | Question (8) | Discuss (8) |
+| ---------------------------------------------------- | ------------ | ----------- |
+| Before fix 2                                         | 0            | 1           |
+| Fix 2 as deployed (`isPlainRefusal`)                 | 6            | 8           |
+| Fix 2's wider gap phrasings alone (`saysNotCovered`) | 0            | 1           |
+
+Fix 2's measurement (fix-2.md) used short phrasings by the code's author. Real in-character refusals add a sentence of voice ("loud ones", "count me as a no-vote"), and the every-clause rule treats it as an answer. The estimate there (about a third wrongly flagged) was too optimistic: here it is 6 of 8.
+
+Room A Dev, Discuss: "the cheap move first is to bring actual reference material … buying the machine is the expensive way to find out we were speculating". It asks for evidence and says it isn't voting. Read here as not a recommendation; the owner may differ.
+
+**Recommendation**: use `saysNotCovered` for the notice again and keep its wider phrasings. Advice that follows a stated gap then goes unflagged again. It didn't occur in the 24 live replies read in the two checks. A model-based check is the way to catch it. Keep #18 open until that ships; its refusal criteria are met in these tests. SC-003's 90% still needs advice-style benchmark questions.
