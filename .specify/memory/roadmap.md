@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.37.0 → 1.37.1
+Bump rationale: PATCH. One status transition, owner approved 2026-11-30 (spec-status
+reconcile): 021 specced → in-progress. PR1 (T002–T008) is merged (#51).
+
+Specs affected: 021
+Open questions added/resolved: none
+
+Previous revisions: 1.37.0 (2026-11-30). Before that:
 Version change: 1.36.0 → 1.37.0
 Bump rationale: MINOR. A new spec entry (021, mandatory uptake, specced), owner approved
 2026-11-30, and 020 now depends on it.
@@ -2780,7 +2788,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
-### 021 — Mandatory uptake in rooms [status: specced]
+### 021 — Mandatory uptake in rooms [status: in-progress]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
   specific earlier reply, and that reply's author can correct a wrong restatement (#25).
@@ -3125,4 +3133,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.37.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30
+**Version**: 1.37.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30
