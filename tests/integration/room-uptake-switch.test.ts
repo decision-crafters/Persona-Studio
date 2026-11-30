@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { roomRounds, rooms } from "@/lib/server/db/schema";
-import { createRoom, setRoomUptake } from "@/lib/server/rooms/service";
+import { createRoom, getRoom, setRoomUptake } from "@/lib/server/rooms/service";
 import { stopRound } from "@/lib/server/rooms/rounds";
 import { beginRunRound } from "@/lib/server/rooms/runs/steps";
 import { startRun } from "@/lib/server/rooms/runs/service";
@@ -109,6 +109,21 @@ describe("the uptake setting", () => {
     await setRoomsEnabled(ctx.db, ctx.ownerId, { enabled: true });
     expect(await set(true)).toMatchObject({ ok: true, data: { on: true } });
     expect((await roomRow()).uptake).toBe(true);
+  });
+
+  it("the page is told the setting, and offers it only when it is ready (T024)", async () => {
+    const page = async () => {
+      const r = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+      if (!r.ok) throw new Error(r.error.message);
+      return [r.data.uptake, r.data.uptakeAvailable];
+    };
+    gate.ready = true;
+    await set(true);
+    expect(await page()).toEqual([true, true]);
+    await set(false);
+    expect(await page()).toEqual([false, true]);
+    gate.ready = false;
+    expect(await page()).toEqual([false, false]);
   });
 
   it("each owner's round keeps the setting it started with", async () => {

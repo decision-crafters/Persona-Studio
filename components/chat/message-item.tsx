@@ -301,7 +301,13 @@ export function MessageItem({
             <>
               {!human &&
                 !streaming &&
-                showsUncoveredNotice(message.metadata) && (
+                showsUncoveredNotice(
+                  message.metadata,
+                  // Apart, so a statement before a tool call can't run into a question.
+                  message.parts
+                    .flatMap((p) => (p.type === "text" ? [p.text] : []))
+                    .join("\n"),
+                ) && (
                   <p className="source-banner" role="note">
                     This persona&rsquo;s knowledge doesn&rsquo;t cover this. The
                     reply below isn&rsquo;t from its sources.

@@ -43,6 +43,30 @@ export function mockReplyFor(prompt: unknown): string {
       citedMessageIds: replies.slice(0, 3),
     });
   }
+  // 021 (tests only): when the owner's message says "take it up", a member asked for an
+  // uptake takes up the last peer reply, and corrects what it was shown.
+  if (/take it up/i.test(raw) && raw.includes("responds_to: <the id")) {
+    const peers = [
+      ...raw.matchAll(
+        /<room_reply id=\\"(t-[0-9a-f]{16})\\"[^>]*>(.*?)<\/room_reply>/g,
+      ),
+    ];
+    const peer = peers.at(-1);
+    const restated = [
+      ...raw.matchAll(/<restated of=\\"[^"]*" in=\\"(t-[0-9a-f]{16})\\"/g),
+    ];
+    if (peer)
+      return [
+        `responds_to: ${peer[1]} "${peer[2].slice(0, 24)}"`,
+        "move: clarify",
+        "restatement: They gave a view.",
+        ...restated.map(
+          (r) => `correction: ${r[1]} "That isn't what I meant."`,
+        ),
+        "",
+        "What makes you say so?",
+      ].join("\n");
+  }
   const m = /<passage n=\\"1\\"[^>]*>\\n([\s\S]*?)\\n<\/passage>/.exec(raw);
   // R4: an accepted memory shows in the reply, so tests can see it was applied.
   const memory = /<memories>\\n[^\\]*?\\n- ([^\\]*?)\\n/.exec(raw)?.[1];

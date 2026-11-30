@@ -96,3 +96,43 @@ describe("hideHeaders", () => {
     ]);
   });
 });
+
+describe("UptakeLabel states (T024, FR-011, FR-013)", () => {
+  const html = (
+    state?: {
+      state: "unconfirmed" | "uncorrected" | "corrected";
+      correction?: string;
+    },
+    authorOf: () => string | null = () => "Keeper",
+  ) =>
+    renderToStaticMarkup(
+      h(UptakeLabel, { metadata: meta({ uptake }), authorOf, state }),
+    );
+  it.each([
+    [undefined, "Keeper hasn’t confirmed this yet"],
+    [{ state: "unconfirmed" as const }, "Keeper hasn’t confirmed this yet"],
+    [
+      { state: "uncorrected" as const },
+      "Keeper was shown this and let it stand",
+    ],
+    [
+      { state: "corrected" as const, correction: "I meant <b>1924</b>." },
+      "Keeper corrected this",
+    ],
+  ])("%j", (state, words) => {
+    expect(html(state)).toContain(words);
+  });
+  it("shows the correction, escaped, and only when corrected", () => {
+    expect(
+      html({ state: "corrected", correction: "I meant <b>1924</b>." }),
+    ).toContain("I meant &lt;b&gt;1924&lt;/b&gt;.");
+    expect(html({ state: "uncorrected", correction: "x1924" })).not.toContain(
+      "x1924",
+    );
+  });
+  it("says nothing about confirming when the author is gone", () => {
+    expect(html({ state: "unconfirmed" }, () => null)).not.toContain(
+      "confirmed",
+    );
+  });
+});

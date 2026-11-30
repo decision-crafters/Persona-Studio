@@ -23,7 +23,7 @@ import {
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
-import { ROOM_UPTAKE_READY, suggestsDiscuss } from "./uptake";
+import { ROOM_UPTAKE_READY, suggestsDiscuss, uptakeStates } from "./uptake";
 import { deleteRoomRunsForRoom } from "../repos/room-runs";
 
 /**
@@ -71,6 +71,14 @@ export type RoomDetail = {
   } | null;
   /** 021 FR-018: the latest round was separate answers; Discuss is suggested. */
   discussSuggested: boolean;
+  /** 021: the setting, and whether it can be changed yet. */
+  uptake: boolean;
+  uptakeAvailable: boolean;
+  /** 021 FR-011: by reply id, for replies with a recorded uptake. */
+  uptakeStates: Record<
+    string,
+    { state: "unconfirmed" | "uncorrected" | "corrected"; correction?: string }
+  >;
   members: RoomMemberView[];
   /** The room's history in order (FR-010): owner messages and member replies. */
   messages: RoomMessage[];
@@ -78,6 +86,11 @@ export type RoomDetail = {
 };
 
 const NOT_FOUND = "Room not found";
+
+const isWaiting = (parts: unknown[]) =>
+  (parts as { type?: string; state?: string }[]).some(
+    (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
+  );
 
 /** False when the owner hasn't turned Rooms on. */
 export async function roomsEnabled(db: Db, ownerId: string) {
@@ -157,6 +170,21 @@ export async function getRoom(
             uptake: active.uptake,
           }
         : null,
+    uptake: row.uptake,
+    uptakeAvailable: ROOM_UPTAKE_READY,
+    uptakeStates: uptakeStates(
+      rows
+        .filter((m) => m.role === "assistant")
+        .map((m) => ({
+          messageId: m.id,
+          authorId: m.authorPersonaId,
+          completed: m.metadata?.status === "complete" && !isWaiting(m.parts),
+          uptake: m.metadata?.uptake,
+          restatementsShown: m.metadata?.restatementsShown,
+          corrections: m.metadata?.corrections,
+          correctionsUnread: m.metadata?.correctionsUnread,
+        })),
+    ),
     discussSuggested:
       row.uptake &&
       suggestsDiscuss({
