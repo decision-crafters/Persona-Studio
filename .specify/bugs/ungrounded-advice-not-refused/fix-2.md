@@ -3,7 +3,7 @@
 - **Slug**: ungrounded-advice-not-refused
 - **Fixed**: 2026-11-29
 - **Assessment**: ./assessment.md · **First fix**: ./fix.md · **What found it**: ./test.md
-- **Status**: applied, not deployed
+- **Status**: deployed in #31; `isPlainRefusal` was removed by ./fix-3.md, because it flagged most real refusals
 
 ## Summary
 

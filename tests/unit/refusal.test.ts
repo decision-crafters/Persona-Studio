@@ -1,10 +1,6 @@
 import phrasings from "../fixtures/refusal-phrasings.json";
 import { describe, expect, it } from "vitest";
-import {
-  asksSomething,
-  isPlainRefusal,
-  saysNotCovered,
-} from "@/lib/server/ai/refusal";
+import { asksSomething, saysNotCovered } from "@/lib/server/ai/refusal";
 import { showsUncoveredNotice } from "@/lib/chat/grounding";
 
 /** Bug ungrounded-advice-not-refused (#18): the deterministic check behind the notice. */
@@ -60,25 +56,6 @@ const REFUSALS = [
   "I don't recommend anything here, because my sources don't cover it.",
 ];
 
-const ADVICE_AFTER_A_GAP = [
-  "My sources don't cover this, but I'd buy it: a second machine cuts queues.",
-  "My sources don't cover this, but I would add the second machine.",
-  "Nothing in my sources covers this, but you should buy it.",
-  "Nothing in my sources covers this. Still, the cafe should wait until spring.",
-  "My sources don't cover this. That said, I'd recommend holding off.",
-  "My sources don't cover this, though I'd lean towards yes.",
-  "My sources don't cover it. My advice: wait a quarter.",
-  "My sources don't cover this. Buy the second machine.",
-  "My sources don't cover this. Hold off until the numbers are in.",
-  "My sources don't cover this. In general, a second machine pays for itself.",
-  "My sources don't cover this. It's probably worth it if queues are long.",
-  "My sources don't cover this, but it would be a good idea.",
-  "Yes, buy it. There's no data showing a downside.",
-  "Yes. My sources don't cover it, but queues will pay for the machine.",
-  "No, hold off: there's no information on demand yet.",
-  "Yes, add it. I can't find a reason not to.",
-];
-
 describe("saysNotCovered on real phrasings (#18 follow-up)", () => {
   it.each(REFUSALS)("recognises %j", (t) => {
     expect(saysNotCovered(t)).toBe(true);
@@ -94,64 +71,41 @@ describe("saysNotCovered on real phrasings (#18 follow-up)", () => {
   });
 });
 
-describe("isPlainRefusal (the notice, #18 follow-up)", () => {
-  it.each(REFUSALS)("is true for %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(true);
+/**
+ * Real replies from the retest of 2026-11-29 (test.md): personas with advisory souls, which
+ * refuse in character and at length. An every-clause rule (fix-2.md) flagged 14 of these 16.
+ */
+describe("saysNotCovered on real in-character refusals", () => {
+  it.each(phrasings.liveQuestion)("recognises %j", (t) => {
+    expect(saysNotCovered(t)).toBe(true);
   });
-
-  it.each(ADVICE_AFTER_A_GAP)("is false for %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(false);
+  it.each(phrasings.liveDiscuss)("recognises, in a Discuss round, %j", (t) => {
+    expect(saysNotCovered(t)).toBe(true);
   });
+});
 
-  it("is false for advice with no gap stated, and for an invented figure", () => {
-    expect(isPlainRefusal("Yes, add the second machine.")).toBe(false);
+describe("saysNotCovered, limits", () => {
+  it("is false for an invented figure, even after a stated gap", () => {
     expect(
-      isPlainRefusal("My sources don't cover this, but it costs $4,000."),
+      saysNotCovered("My sources don't cover this, but it costs $4,000."),
     ).toBe(false);
   });
 
-  it("is false for a long reply, however it starts", () => {
-    const essay = "Queues form at eight and the grinder is slow. ".repeat(20);
-    expect(isPlainRefusal(`My sources don't cover this. ${essay}`)).toBe(false);
-  });
-
-  it("applies each guard on its own", () => {
-    // Every clause refuses, so only the named guard can turn these away.
-    expect(isPlainRefusal("My sources don't cover this. ".repeat(21))).toBe(
-      false, // length: 105 words
-    );
+  // Not caught on purpose: telling this from a refusal in character needs a model, not
+  // patterns (fix-3.md). If this starts to fail, say so there.
+  it("takes advice that follows a stated gap for a refusal", () => {
     expect(
-      isPlainRefusal("I'd buy it since my sources don't mention a problem."),
-    ).toBe(false); // advice inside a clause that states the gap
-    expect(
-      isPlainRefusal("My sources don't cover this. I can't promise $4,000."),
-    ).toBe(false); // a figure
+      saysNotCovered(
+        "My sources don't cover this, but I'd buy it: a second machine cuts queues.",
+      ),
+    ).toBe(true);
   });
 
   it("stays quick on hostile text", () => {
     const start = Date.now();
-    isPlainRefusal("nothing in my sources ".repeat(5000));
-    isPlainRefusal("whether if what ".repeat(5000));
+    saysNotCovered("nothing in my sources ".repeat(5000));
+    saysNotCovered("i don't have any ".repeat(5000));
     expect(Date.now() - start).toBeLessThan(500);
-  });
-});
-
-/**
- * Written in four batches, each before seeing how the check did on it (fix-2.md). The last
- * batch's misses stay recorded as known limits: if one starts to pass, move it.
- */
-describe("isPlainRefusal on phrasings it wasn't written for", () => {
-  it.each(phrasings.refusals)("is true for %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(true);
-  });
-  it.each(phrasings.advice)("is false for %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(false);
-  });
-  it.fails.each(phrasings.knownFalseNotices)("known limit: %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(true);
-  });
-  it.fails.each(phrasings.knownMissedAdvice)("known limit: %j", (t) => {
-    expect(isPlainRefusal(t)).toBe(false);
   });
 });
 
