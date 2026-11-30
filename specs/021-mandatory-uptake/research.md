@@ -14,7 +14,9 @@ Code read at `f4a034d`.
 
 ## R3 Where the header goes
 
-**Decision**: plain lines at the start, as #25 asks, so it works with any model (constitution VI). Streaming shows them until the reply is saved; the page hides opening lines that match the format while it streams.
+**Decision**: plain lines at the start, as #25 asks, so it works with any model (constitution VI). The page hides them, while streaming and after (plan D3).
+
+**The shape is strict on purpose.** An earlier draft matched key words alone, so prose starting "Correction:" would have been removed or have lost its citation. A turn id can't be written by accident. A throwaway prototype of the rule (not committed) passed 20 cases on 2026-11-30: prose with each key word, short ids, CRLF, tool calls, approvals, repeats and inner quotation marks, with no citation lost; T003 repeats them. The cost: a header with a mistyped id stays in the text as prose, and is noted as missing. Peers' marks are never shown (R2), so it can't cite from a quote.
 
 ## R4 Turn ids
 
@@ -35,3 +37,7 @@ Code read at `f4a034d`.
 ## R8 Limits of this
 
 A valid header shows form. #18's follow-up found that patterns over prose misjudge real replies (14 of 16), so nothing here judges meaning, and no share of valid headers is promised.
+
+## R9 T002's checks of D3 (2026-11-30, at `db93aab`)
+
+A throwaway patch that removed a header in `persist` was run through real room turns, with and without a citation. Both times the saved text had no header and the streamed text had it. `room-view.tsx` shows the streamed copy until the round ends, and `toViewMessage` joins a reply's text parts, so the page must remove the header before that call (T019). With a citation the turn core first saves the whole answer as one part, which `persist` then replaces, so T013 must remove it there too.

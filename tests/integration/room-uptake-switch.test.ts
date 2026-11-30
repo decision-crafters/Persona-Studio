@@ -1,0 +1,171 @@
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { roomRounds, rooms } from "@/lib/server/db/schema";
+import { createRoom, setRoomUptake } from "@/lib/server/rooms/service";
+import { stopRound } from "@/lib/server/rooms/rounds";
+import { beginRunRound } from "@/lib/server/rooms/runs/steps";
+import { startRun } from "@/lib/server/rooms/runs/service";
+import { upsertMessage } from "@/lib/server/repos/conversations";
+import { getRoomConversation } from "@/lib/server/repos/rooms";
+import { setRoomsEnabled } from "@/lib/server/settings-service";
+import * as uptake from "@/lib/server/rooms/uptake";
+import { roomCtx, roomModel, setupRoom } from "./rooms-helpers";
+import { seedUser } from "./helpers";
+
+/** 021 T005 (FR-001, FR-002; plan D6, D8; UP6). */
+const gate = vi.hoisted(() => ({ ready: false }));
+vi.mock("@/lib/server/rooms/uptake", async (orig) => {
+  const real = await orig<typeof import("@/lib/server/rooms/uptake")>();
+  return Object.defineProperty({ ...real }, "ROOM_UPTAKE_READY", {
+    get: () => gate.ready,
+  });
+});
+vi.mock("@/lib/server/mcp/policy", async (orig) => ({
+  ...(await orig<typeof import("@/lib/server/mcp/policy")>()),
+  ROOM_RUN_CONTROLS_REVIEWED: false,
+}));
+
+describe("the uptake setting", () => {
+  let ctx: Awaited<ReturnType<typeof setupRoom>>;
+  beforeAll(async () => {
+    ctx = await setupRoom(["Keeper", "Gardener"]);
+  });
+  const roomRow = async () =>
+    (await ctx.db.select().from(rooms).where(eq(rooms.id, ctx.roomId)))[0];
+  const roundUptake = async (id: string) =>
+    (await ctx.db.select().from(roomRounds).where(eq(roomRounds.id, id)))[0]
+      .uptake;
+  const set = (on: boolean, ownerId = ctx.ownerId) =>
+    setRoomUptake(ctx.db, ownerId, { roomId: ctx.roomId, on });
+  const start = async () => {
+    const room = roomCtx(
+      ctx.db,
+      ctx.ownerId,
+      ctx.roomId,
+      roomModel(["Keeper", "Gardener"]).model,
+    );
+    const r = await room.start({});
+    if (!r.ok) throw new Error(r.error.message);
+    return r.data.roundId;
+  };
+  const stop = (roundId: string) =>
+    stopRound(ctx.db, ctx.ownerId, { roomId: ctx.roomId, roundId });
+
+  it("is off for a new room and its rounds until the last PR (D6)", async () => {
+    const made = await createRoom(ctx.db, ctx.ownerId, {
+      name: "Another",
+      personaIds: Object.values(ctx.personas),
+    });
+    if (!made.ok) throw new Error(made.error.message);
+    const [row] = await ctx.db
+      .select()
+      .from(rooms)
+      .where(eq(rooms.id, made.data.roomId));
+    expect(row.uptake).toBe(false);
+    const id = await start();
+    expect(await roundUptake(id)).toBe(false);
+    await stop(id);
+  });
+
+  it("the migration leaves existing rooms and rounds off and changes nothing else", () => {
+    const sql = readFileSync("drizzle/0025_room_uptake.sql", "utf8");
+    const statements = sql
+      .split("--> statement-breakpoint")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    expect(statements.sort()).toEqual([
+      'ALTER TABLE "room_rounds" ADD COLUMN "uptake" boolean DEFAULT false NOT NULL;',
+      'ALTER TABLE "rooms" ADD COLUMN "uptake" boolean DEFAULT false NOT NULL;',
+    ]);
+  });
+
+  it("can't be turned on before the feature is ready, and ships that way", async () => {
+    gate.ready = false;
+    expect((await set(true)).ok).toBe(false);
+    expect((await roomRow()).uptake).toBe(false);
+    const real = await vi.importActual<typeof uptake>(
+      "@/lib/server/rooms/uptake",
+    );
+    expect(real.ROOM_UPTAKE_READY).toBe(false);
+  });
+
+  it("is the owner's, validated, and needs Rooms on", async () => {
+    gate.ready = true;
+    const other = await seedUser();
+    await setRoomsEnabled(ctx.db, other, { enabled: true });
+    expect((await set(true, other)).ok).toBe(false);
+    expect((await roomRow()).uptake).toBe(false);
+    for (const bad of [
+      {},
+      { roomId: ctx.roomId },
+      { roomId: ctx.roomId, on: "yes" },
+      { roomId: randomUUID(), on: true },
+    ])
+      expect((await setRoomUptake(ctx.db, ctx.ownerId, bad)).ok).toBe(false);
+    await setRoomsEnabled(ctx.db, ctx.ownerId, { enabled: false });
+    expect((await set(true)).ok).toBe(false);
+    await setRoomsEnabled(ctx.db, ctx.ownerId, { enabled: true });
+    expect(await set(true)).toMatchObject({ ok: true, data: { on: true } });
+    expect((await roomRow()).uptake).toBe(true);
+  });
+
+  it("each owner's round keeps the setting it started with", async () => {
+    gate.ready = true;
+    await set(true);
+    const on = await start();
+    await set(false);
+    expect(await roundUptake(on)).toBe(true);
+    await stop(on);
+    const off = await start();
+    await set(true);
+    expect(await roundUptake(off)).toBe(false);
+    await stop(off);
+  });
+
+  it("each of a run's rounds does too", async () => {
+    gate.ready = true;
+    await set(true);
+    const run = await startRun(
+      ctx.db,
+      ctx.ownerId,
+      {
+        roomId: ctx.roomId,
+        goal: "Agree on a lamp schedule",
+        limits: { rounds: 2 },
+      },
+      { start: async (id) => ({ runId: `w-${id}` }), cancel: async () => {} },
+    );
+    if (!run.ok) throw new Error(run.error.message);
+    const { roundId } = await beginRunRound(run.data.runId, 1);
+    await set(false);
+    expect(await roundUptake(roundId)).toBe(true);
+    const conversation = await getRoomConversation(
+      ctx.db,
+      ctx.ownerId,
+      ctx.roomId,
+    );
+    await upsertMessage(ctx.db, ctx.ownerId, conversation!.id, {
+      id: randomUUID(),
+      role: "assistant",
+      parts: [{ type: "text", text: "A view." }],
+      metadata: {
+        grounded: false,
+        invalidMarkers: [],
+        model: "mock",
+        status: "complete",
+        createdAt: new Date().toISOString(),
+        roomRoundId: roundId,
+        roomTurn: "reply",
+      },
+      authorPersonaId: ctx.personas.Keeper,
+    });
+    await ctx.db
+      .update(rooms)
+      .set({ activeRoundId: null })
+      .where(eq(rooms.id, ctx.roomId));
+    const second = await beginRunRound(run.data.runId, 2);
+    expect(await roundUptake(second.roundId)).toBe(false);
+  });
+});

@@ -176,6 +176,13 @@
       "when": 1796005078708,
       "tag": "0024_owner_account_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796065592357,
+      "tag": "0025_room_uptake",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ import {
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
+import { ROOM_UPTAKE_READY } from "./uptake";
 import { deleteRoomRunsForRoom } from "../repos/room-runs";
 
 /**
@@ -229,6 +230,30 @@ export async function setRoundStyle(
     .returning({ id: rooms.id });
   if (!rows.length) return fail("not_found", NOT_FOUND);
   return ok({ style: parsed.data.style });
+}
+
+/**
+ * 021 FR-001: whether the room's replies take up what was said; a running round keeps its
+ * own. Refused until the feature is ready (plan D6).
+ */
+export async function setRoomUptake(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ on: boolean }>> {
+  const parsed = z
+    .object({ roomId: z.string().min(1), on: z.boolean() })
+    .safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose on or off");
+  if (!ROOM_UPTAKE_READY || !(await roomsEnabled(db, ownerId)))
+    return fail("not_found", NOT_FOUND);
+  const rows = await db
+    .update(rooms)
+    .set({ uptake: parsed.data.on, updatedAt: new Date() })
+    .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, parsed.data.roomId)))
+    .returning({ id: rooms.id });
+  if (!rows.length) return fail("not_found", NOT_FOUND);
+  return ok({ on: parsed.data.on });
 }
 
 /** FR-014: at most one facilitator, who must be a member; null removes the role. */

@@ -14,7 +14,7 @@ Blocks follow 021's uptake header ([contract](../../021-mandatory-uptake/contrac
 Example (synthetic):
 
 ```text
-responds_to: t-4f1a09c2 "start with the river crossing"
+responds_to: t-4f1a09c2b7d3e816 "start with the river crossing"
 move: agree-and-extend
 restatement: Mira wants the outline to open at the crossing, not the prologue.
 
