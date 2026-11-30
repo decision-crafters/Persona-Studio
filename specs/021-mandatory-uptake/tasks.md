@@ -65,12 +65,12 @@ description: "Tasks for 021 mandatory uptake"
 
 ## Phase 6: Release (PR5)
 
-- [ ] T025 Integration test `tests/integration/room-uptake-injection.test.ts` with an obedient mock (FR-012, UP3).
-- [ ] T026 Replay `tests/integration/room-uptake-replay.test.ts`: scripted outline room, on and off; SC-001; same number of model calls (FR-015).
-- [ ] T027 Add UP1–UP6 to `specs/009-security-hardening/threat-model.md` with removal checks (FR-016). UP1 needs two: D7 removed alone, and D2 removed alone, each failing a named test.
-- [ ] T028 [P] Help text, `README.md`, `CHANGELOG.md`.
-- [ ] T029 Run every CI command; record counts in `specs/021-mandatory-uptake/checklists/release-check.md`.
-- [ ] T030 Turn the switch on for new rooms in `lib/server/rooms/service.ts`; run the room tests both ways.
+- [x] T025 Integration test `tests/integration/room-uptake-injection.test.ts` with an obedient mock (FR-012, UP3).
+- [x] T026 Replay `tests/integration/room-uptake-replay.test.ts`: scripted outline room, on and off; SC-001; same number of model calls (FR-015).
+- [x] T027 Add UP1–UP6 to `specs/009-security-hardening/threat-model.md` with removal checks (FR-016). UP1 needs two: D7 removed alone, and D2 removed alone, each failing a named test.
+- [x] T028 [P] Help text, `README.md`, `CHANGELOG.md`.
+- [x] T029 Run every CI command; record counts in `specs/021-mandatory-uptake/checklists/release-check.md`.
+- [ ] T030 Turn the switch on for new rooms in `lib/server/rooms/service.ts`; run the room tests both ways. **After the owner has tried uptake with real models** (it changes every new room).
 - [ ] T031 **Owner, live (V13)**; record in `release-check.md`.
 - [ ] T032 `/speckit-roadmap-debrief`; close #25; propose the status.
 

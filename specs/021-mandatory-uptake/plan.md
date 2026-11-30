@@ -33,7 +33,7 @@ A pure module parses an opening header; the turn core splits it off before anyth
 - **D7 Marks never reach a peer.** In a round with uptake on, `buildRoomView` removes citation marks from other members' replies and restatements with `stripMarkers` in `lib/chat/markers.ts`, built on the pattern the reader uses. This is the main control for UP1: whatever shape a header takes, there is no peer mark in it to misread. D2 is the second.
 - **D8 The round's setting.** `startRound` copies `rooms.uptake` in the update that claims the room, for owner and run rounds alike.
 - **D9 The Discuss suggestion** is derived from the latest round and its replies, in a pure function, and shown with the existing Discuss button and its explanation in `room-view.tsx`. Nothing is stored or dismissed, and no second button is added.
-- **D6** The setting is refused until both P1 stories that use it are in (`ROOM_UPTAKE_READY`, PR4), and shown only then. It defaults on for new rooms only in the last PR.
+- **D6** The setting is refused until both P1 stories that use it are in (`ROOM_UPTAKE_READY`, PR4), and shown only then. It defaults on for new rooms only in the last PR. Set to false again, it is an off switch: no new round has uptake, whatever its room's setting.
 
 ## Delivery
 

@@ -16,7 +16,8 @@ import type { TurnKind } from "./speakers";
 
 /**
  * Whether the setting can be turned on and is shown (plan D6). True since the owner's
- * recorded reviews of #54 and #58. Rooms stay off until the owner turns them on.
+ * recorded reviews of #54 and #58. Rooms stay off until the owner turns them on. Setting
+ * it to false turns uptake off for every new round, whatever a room's own setting.
  */
 export const ROOM_UPTAKE_READY: boolean = true;
 

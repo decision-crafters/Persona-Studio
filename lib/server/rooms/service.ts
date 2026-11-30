@@ -186,6 +186,7 @@ export async function getRoom(
         })),
     ),
     discussSuggested:
+      ROOM_UPTAKE_READY &&
       row.uptake &&
       suggestsDiscuss({
         uptake: row.uptake,

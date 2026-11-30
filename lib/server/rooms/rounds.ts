@@ -21,6 +21,7 @@ import {
 } from "../repos/rooms";
 import { roomsEnabled } from "./service";
 import { planSpeakers, type Slot } from "./speakers";
+import { ROOM_UPTAKE_READY } from "./uptake";
 
 /**
  * Room rounds (002 FR-005–FR-008; research R5; contracts/http-routes.md): one owner
@@ -128,7 +129,8 @@ export async function startRound(
       )
       .returning({ uptake: rooms.uptake });
     if (!claimed.length) return false;
-    uptake = claimed[0].uptake;
+    // The gate is also an off switch: no new round has uptake while it is false.
+    uptake = ROOM_UPTAKE_READY && claimed[0].uptake;
     await tx.insert(roomRounds).values({
       id: roundId,
       ownerId,
