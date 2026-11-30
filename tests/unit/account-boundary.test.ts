@@ -13,8 +13,6 @@ const ALLOWED: Record<string, string[]> = {
   "lib/server/account/email": [
     "lib/server/account/reset.ts",
     "lib/server/actions/account.ts",
-    "app/api/account/reset-request/route.ts",
-    "app/api/account/reset/route.ts",
   ],
   "lib/server/account/reset": [
     "app/api/account/reset-request/route.ts",

@@ -96,23 +96,23 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 
 ### Tests first
 
-- [ ] T028 [P] [US1] Integration tests in `tests/integration/account-reset.test.ts`: issue stores only hashes; expiry at 30 minutes; used, superseded, wrong, revoked by a change made in `password.ts` and by direct SQL, and ownership moved, all refused with nothing changed; a too-short password keeps the link usable; two concurrent submissions give one success; a failure after the delete rolls everything back (FR-004, FR-005, FR-008, SC-002).
-- [ ] T029 [P] [US1] Integration tests in `tests/integration/account-reset-routes.test.ts`, every row of both contract tables: identical status, headers and body for matching and other addresses; the response resolves while the sender hangs, and no owner lookup runs before it; over the message limit and the 200 total still 202; body size caps; no `Set-Cookie`; `invalid_link` the same for every cause; password hashing not called for a bad token; a valid token accepted when the client is over the failure limit; 404 with the gate off; no effect on sign-in (FR-003, FR-009, SC-003).
-- [ ] T030 [P] [US1] Integration tests in `tests/integration/account-reset-link.test.ts`: forged `Host`, `X-Forwarded-Host` and `Origin` don't change the link; no redirect parameter is honoured; the token is only in the fragment (FR-006).
-- [ ] T031 [P] [US1] Extend `tests/integration/account-email.test.ts`: the password-changed notice follows a successful reset, has no link, and its failure leaves the reset in place (FR-010).
-- [ ] T032 [P] [US1] Unit tests in `tests/unit/reset-token-reader.test.ts`: reads the fragment once, replaces the history entry, rejects malformed values.
+- [x] T028 [P] [US1] Integration tests in `tests/integration/account-reset.test.ts`: issue stores only hashes; expiry at 30 minutes; used, superseded, wrong, revoked by a change made in `password.ts` and by direct SQL, and ownership moved, all refused with nothing changed; a too-short password keeps the link usable; two concurrent submissions give one success; a failure after the delete rolls everything back (FR-004, FR-005, FR-008, SC-002).
+- [x] T029 [P] [US1] Integration tests in `tests/integration/account-reset-routes.test.ts`, every row of both contract tables: identical status, headers and body for matching and other addresses; the response resolves while the sender hangs, and no owner lookup runs before it; over the message limit and the 200 total still 202; body size caps; no `Set-Cookie`; `invalid_link` the same for every cause; password hashing not called for a bad token; a valid token accepted when the client is over the failure limit; 404 with the gate off; no effect on sign-in (FR-003, FR-009, SC-003).
+- [x] T030 [P] [US1] Integration tests in `tests/integration/account-reset-link.test.ts`: forged `Host`, `X-Forwarded-Host` and `Origin` don't change the link; no redirect parameter is honoured; the token is only in the fragment (FR-006).
+- [x] T031 [P] [US1] Extend `tests/integration/account-email.test.ts`: the password-changed notice follows a successful reset, has no link, and its failure leaves the reset in place (FR-010).
+- [x] T032 [P] [US1] Unit tests in `tests/unit/reset-token-reader.test.ts`: reads the fragment once, replaces the history entry, rejects malformed values.
 
 ### Implementation
 
-- [ ] T033 [US1] Implement `lib/server/account/reset.ts` (data-model "Consuming"; research R3), using `password.ts` inside the same transaction.
-- [ ] T034 [US1] Implement `app/api/account/reset-request/route.ts`: `crossSiteRefusal`, shape, limit, 202, the rest in `after()`.
-- [ ] T035 [US1] Implement `app/api/account/reset/route.ts`: check the token, then the rules, then hash and consume; send the notice in `after()`.
-- [ ] T036 [US1] Add both routes to `PUBLIC_ROUTES` in `tests/integration/route-sweep.test.ts` with reasons and test names.
-- [ ] T037 [US1] Build `app/(auth)/sign-in/forgot/page.tsx` and `components/auth/forgot-form.tsx` in the style of `components/auth/auth-form.tsx`: the uniform message mentions the spam folder.
-- [ ] T038 [US1] Build `app/(auth)/sign-in/reset/page.tsx`, `lib/reset-token-reader.ts` and `components/auth/reset-form.tsx`; add `Cache-Control: no-store` and `Referrer-Policy: no-referrer` for the page in `next.config.mjs`, with a header test beside the existing ones. No third-party script or link on the page.
-- [ ] T039 [US1] Replace the "no email reset yet" text in `components/auth/auth-form.tsx`: "Forgot password?" when available, otherwise a link to the recovery guide. Availability is passed from `app/(auth)/sign-in/page.tsx` as a boolean.
-- [ ] T040 [US1] Update `tests/e2e/sign-in.spec.ts`: unavailable state with the guide link, keyboard and axe at desktop and 360 px.
-- [ ] T041 [US1] Describe the reset flow in `docs/account-recovery.md`, still marked not available.
+- [x] T033 [US1] Implement `lib/server/account/reset.ts` (data-model "Consuming"; research R3), using `password.ts` inside the same transaction.
+- [x] T034 [US1] Implement `app/api/account/reset-request/route.ts`: `crossSiteRefusal`, shape, limit, 202, the rest in `after()`.
+- [x] T035 [US1] Implement `app/api/account/reset/route.ts`: check the token, then the rules, then hash and consume; send the notice in `after()`.
+- [x] T036 [US1] Add both routes to `PUBLIC_ROUTES` in `tests/integration/route-sweep.test.ts` with reasons and test names.
+- [x] T037 [US1] Build `app/(auth)/sign-in/forgot/page.tsx` and `components/auth/forgot-form.tsx` in the style of `components/auth/auth-form.tsx`: the uniform message mentions the spam folder.
+- [x] T038 [US1] Build `app/(auth)/sign-in/reset/page.tsx`, `lib/reset-token-reader.ts` and `components/auth/reset-form.tsx`; add `Cache-Control: no-store` and `Referrer-Policy: no-referrer` for the page in `next.config.mjs`, with a header test beside the existing ones. No third-party script or link on the page.
+- [x] T039 [US1] Replace the "no email reset yet" text in `components/auth/auth-form.tsx`: "Forgot password?" when available, otherwise a link to the recovery guide. Availability is passed from `app/(auth)/sign-in/page.tsx` as a boolean.
+- [x] T040 [US1] Update `tests/e2e/sign-in.spec.ts`: unavailable state with the guide link, keyboard and axe at desktop and 360 px.
+- [x] T041 [US1] Describe the reset flow in `docs/account-recovery.md`, still marked not available.
 
 **Checkpoint**: PR3. The flow is complete and tested but off.
 
@@ -166,7 +166,7 @@ No task installs a dependency. Agents never handle the Resend key. All addresses
 - [ ] T053 Run V5's races on a throwaway Neon branch (owner approves creating and deleting it) and record the result in `specs/019-owner-account-recovery/checklists/release-check.md`. PGlite has one connection and can't prove them.
 - [ ] T054 Ask for the owner's recorded comment review of PR1–PR5, including the residual risks; link it in `release-check.md`. Don't continue without it.
 - [ ] T055 Set `ACCOUNT_RECOVERY_REVIEWED = true` in `lib/server/account/config.ts`, and update the not-available wording in `docs/account-recovery.md`.
-- [ ] T056 Add `tests/e2e-recovery/account-recovery.spec.ts` and `playwright.recovery.config.ts`: a separate test server with its own database, a synthetic owner created through the sign-up API, a fake key and `BETTER_AUTH_URL` set to an https address, so no http exception is needed in the app. Run it from `test:e2e` so CI includes it. Both API routes are intercepted and the server must not reach the provider. Cover: uniform message, invalid link, success message, token gone from the address bar and from every request URL and `Referer`, keyboard, axe, desktop and 360 px. Check first that the setup works; if it doesn't, stop and report, and don't relax the https rule.
+- [ ] T056 Add `tests/e2e-recovery/account-recovery.spec.ts` and `playwright.recovery.config.ts`: a separate test server with its own database, a synthetic owner created through the sign-up API, a fake key and `BETTER_AUTH_URL` set to an https address, so no http exception is needed in the app. Run it from `test:e2e` so CI includes it. Both API routes are intercepted and the server must not reach the provider. Cover: uniform message, invalid link, success message, token gone from the address bar and from every request URL and `Referer` and from analytics requests, the set-up state of Settings → Account, keyboard, axe, desktop and 360 px. Check first that the setup works; if it doesn't, stop and report, and don't relax the https rule.
 - [ ] T057 Update `README.md`, `SECURITY.md` and `CHANGELOG.md`.
 - [ ] T058 Run every CI command in `AGENTS.md` plus `pnpm threat-model:status`, and confirm a deployment with no key passes unchanged (SC-005); record the counts in `release-check.md`.
 - [ ] T059 **Owner, live (V8)**: after merge, the owner adds Resend, sends a test message and completes one reset. Record the sender address, provider status and elapsed time in `release-check.md`, with no addresses or tokens; correct research R7 if it differs (SC-001).

@@ -94,4 +94,15 @@ describe("cross-site requests (S4)", () => {
     expect(h["X-Content-Type-Options"]).toBe("nosniff");
     expect(h["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
   });
+
+  it("sends no referrer from the reset page, and doesn't let it be stored (019)", async () => {
+    const rules = await nextConfig.headers!();
+    const at = rules.findIndex((r) => r.source === "/sign-in/reset");
+    expect(at).toBeGreaterThan(rules.findIndex((r) => r.source === "/:path*"));
+    const h = Object.fromEntries(
+      rules[at].headers.map((x) => [x.key, x.value]),
+    );
+    expect(h["Referrer-Policy"]).toBe("no-referrer");
+    expect(h["Cache-Control"]).toBe("no-store");
+  });
 });

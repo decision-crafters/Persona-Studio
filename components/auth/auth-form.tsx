@@ -25,7 +25,14 @@ const recoveryGuide = docUrl(
  * validation in the site's style instead of the browser's pop-ups, and a failed sign-in
  * shown with an icon and on both fields.
  */
-export function AuthForm({ mode }: { mode: "setup" | "sign-in" }) {
+export function AuthForm({
+  mode,
+  resetAvailable = false,
+}: {
+  mode: "setup" | "sign-in";
+  /** 019 FR-001: email reset is set up, so offer it. */
+  resetAvailable?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
@@ -172,7 +179,12 @@ export function AuthForm({ mode }: { mode: "setup" | "sign-in" }) {
                 ? "Create owner account"
                 : "Sign in"}
           </Button>
-          {!setup && (
+          {!setup && resetAvailable && (
+            <p className="auth-help">
+              <Link href="/sign-in/forgot">Forgot your password?</Link>
+            </p>
+          )}
+          {!setup && !resetAvailable && (
             <p className="auth-help">
               Forgot your password? There&rsquo;s no email reset yet. Whoever
               deployed this studio can set a new one

@@ -41,6 +41,10 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "/app/api/auth/[...all]/route.ts": "the auth library's own endpoints",
   "/app/api/queues/knowledge-ingest/route.ts":
     "queue consumer; payload fetched from the queue service (queue-forgery.test.ts)",
+  "/app/api/account/reset-request/route.ts":
+    "019 asks for a reset link before sign-in; off until reviewed, uniform answer (account-reset-routes.test.ts)",
+  "/app/api/account/reset/route.ts":
+    "019 resets with a single-use link before sign-in; off until reviewed (account-reset.test.ts)",
   "/app/api/schedules/tick/route.ts":
     "machine-to-machine bearer (CRON_SECRET); schedules-tick.test.ts",
   "/app/api/demo/chat/route.ts":

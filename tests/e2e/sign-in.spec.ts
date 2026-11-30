@@ -45,6 +45,29 @@ test("sign-in: a way back, inline validation, and a visible failed sign-in", asy
   );
   await expect(visitor).toHaveURL(/\/sign-in$/);
 
+  // 019 T040: email reset is off, so sign-in says how to get back in instead, and the
+  // recovery pages and routes don't exist for a visitor.
+  await expect(visitor.getByText("There’s no email reset yet")).toBeVisible();
+  await expect(
+    visitor.getByRole("link", { name: "Forgot your password?" }),
+  ).toHaveCount(0);
+  for (const path of ["/sign-in/forgot", "/sign-in/reset"]) {
+    await visitor.goto(path);
+    await expect(visitor).toHaveURL(/\/sign-in$/);
+  }
+  for (const path of ["/api/account/reset-request", "/api/account/reset"]) {
+    const res = await visitor.request.post(path, {
+      data: { email: "owner@example.com" },
+    });
+    expect(res.status()).toBe(404);
+  }
+  await visitor.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await visitor.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
   const r = await new AxeBuilder({ page: visitor }).analyze();
   const bad = r.violations
     .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))

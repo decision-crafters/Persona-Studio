@@ -27,6 +27,14 @@ export const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // 019 (FR-007): this page's address can hold a reset token. Later rules win.
+      {
+        source: "/sign-in/reset",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
     ];
   },
 };

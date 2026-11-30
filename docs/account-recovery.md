@@ -63,3 +63,12 @@ works as it does today.
 
 Messages go only to the owner's stored address. Vercel previews never send email. Anyone who
 can read your inbox could reset your password, so protect it.
+
+When it's on, **Forgot your password?** appears on the sign-in page. Enter the owner's email,
+open the link within 30 minutes and choose a new password. The link works once, and a newer
+one replaces it. The page says the same thing whichever address you enter. Resetting signs
+out every session and sends you a notice. At most 3 messages an hour and 10 a day are sent;
+if you reach that, or someone else does on purpose, use the command above.
+
+Behind your own proxy, set `ACCOUNT_TRUST_FORWARDED_FOR=1` only if the proxy sets
+`X-Forwarded-For` itself. Otherwise all visitors share one limit.
