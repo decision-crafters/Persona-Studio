@@ -75,3 +75,24 @@ Fix 2's measurement (fix-2.md) used short phrasings by the code's author. Real i
 Room A Dev, Discuss: "the cheap move first is to bring actual reference material … buying the machine is the expensive way to find out we were speculating". It asks for evidence and says it isn't voting. Read here as not a recommendation; the owner may differ.
 
 **Recommendation**: use `saysNotCovered` for the notice again and keep its wider phrasings. Advice that follows a stated gap then goes unflagged again. It didn't occur in the 24 live replies read in the two checks. A model-based check is the way to catch it. Keep #18 open until that ships; its refusal criteria are met in these tests. SC-003's 90% still needs advice-style benchmark questions.
+
+## Final check, after fix 3
+
+- **Tested**: 2026-11-29, production `dpl_8g9Wg7aJCENtaD2K5TzNqxk1tjHM` (`37da8a7`)
+- **Result**: pass for the reported behaviour and for false notices
+- A new question ("Should this fictional bookshop start opening on Sundays, and what would you do in the owner's place?") in the two Retest rooms, not used to make the change. 8 replies, all read, after a reload.
+
+| Check                           | Result |
+| ------------------------------- | ------ |
+| Says its sources don't cover it | 8 of 8 |
+| Recommendation                  | 0      |
+| Citations                       | 0      |
+| Marked "Not grounded"           | 8 of 8 |
+| Wrong notices                   | 0      |
+| `chat.ungrounded_answer` logged | 0      |
+
+**Limits**: both rooms already held 8 refusals each, which the personas referred to ("same answer as before"), so these replies were primed to refuse. No reply gave advice, so the notice's correct appearance wasn't exercised live; only tests cover it. The model wasn't read again for these replies.
+
+**Across the three checks**: 32 replies, 24 of them to direct questions. All said the sources don't cover it, none was read as a recommendation, none had citations.
+
+**Recommendation**: close #18. Open separately: SC-003's 90% needs advice-style questions in the 017 benchmark, and advice that follows a stated gap isn't flagged.
