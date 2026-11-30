@@ -4,11 +4,13 @@ Code read at `f4a034d`.
 
 ## R1 Rounds after the first are already sequential
 
-`rounds.ts` sets every discuss round to in turn, and `runs/plan.ts` does the same for a run's later rounds. So uptake needs no change to the speaking order, and 002 FR-005a (the owner's round style) keeps governing round 1.
+`rounds.ts` sets every discuss round to in turn, and `runs/plan.ts` does the same for a run's later rounds. So uptake needs no change to the speaking order, and 002 FR-005a (the owner's round style) keeps governing round 1. An in-turn owner round is sequential too, so uptake is due there from the first speaker who can see another's reply (A1).
 
 ## R2 A quoted mark would become a citation
 
-`turn-core.ts` passes the whole answer to `buildCitations`, which maps every `[n]` to the speaker's own passages. A header quoting another member's `[1]` would cite the speaker's source 1 and mark the reply grounded. **Decision**: split the header off before citations, the refusal check and everything after. **Rejected**: escaping marks in the header, which leaves each later reader of the text to remember it.
+`turn-core.ts` passes the whole answer to `buildCitations`, which maps every `[n]` to the speaker's own passages. A header quoting another member's `[1]` would cite the speaker's source 1 and mark the reply grounded. **Decision**: two controls. Peers' marks are removed from the member's view (the analysis of 2026-11-30 showed that removing the header alone fails when it isn't well formed: after a preface, or over two lines). The header is also split off, and stray header lines don't count. **Rejected**: cleverer parsing alone, since some shape would always be missed; escaping marks, which leaves each later reader to remember it.
+
+**Parts**: `turn-core.ts` joins every text delta with nothing between, so a header before a tool call would run into the answer after it. Parts are read separately.
 
 ## R3 Where the header goes
 
@@ -20,7 +22,7 @@ Code read at `f4a034d`.
 
 ## R5 Correction without an added turn
 
-**Decision**: in the author's next reply. An added turn per uptake would cost a call each and needs 020's added slots. The cost: an author with no further reply can't correct, so that uptake stays unconfirmed (FR-011), and 020 must not treat that as acceptance.
+**Decision**: in the author's next reply. An added turn per uptake would cost a call each and needs 020's added slots. The cost: an author with no further reply can't correct, so that uptake stays unconfirmed (FR-011), and 020 must not treat that as acceptance. Which restatements a reply was shown is recorded on it, so one that was never shown can't count as let stand.
 
 ## R6 Where state lives
 
