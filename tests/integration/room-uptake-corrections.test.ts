@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { listMessages } from "@/lib/server/repos/conversations";
+import { getRoom } from "@/lib/server/rooms/service";
+import { listMessages, upsertMessage } from "@/lib/server/repos/conversations";
 import { getRoomConversation } from "@/lib/server/repos/rooms";
 import {
   addToolSource,
@@ -110,6 +111,81 @@ describe("corrections", () => {
     expect(late.Keeper.meta.corrections).toBeUndefined();
     expect(late.Keeper.meta.uptakeNotes).toContain("correction-not-shown");
     expect(await state(b)).toBe("uncorrected");
+  });
+
+  const pageStates = async () => {
+    const r = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+    if (!r.ok) throw new Error(r.error.message);
+    return r.data.uptakeStates;
+  };
+
+  it("T024: two corrections in one reply each reach their own label", async () => {
+    const one = await discuss([
+      "Plain.",
+      took(),
+      took({ restatement: "Keeper is unsure." }),
+    ]);
+    const [b, h] = [one.Gardener.id, one.Host.id];
+    await discuss([
+      `correction: ${turnId(b)} "Spring."\ncorrection: ${turnId(h)} "I'm sure."\n\nSo.`,
+      "Plain.",
+      "Plain.",
+    ]);
+    expect(await pageStates()).toEqual({
+      [b]: { state: "corrected", correction: "Spring." },
+      [h]: { state: "corrected", correction: "I'm sure." },
+    });
+  });
+
+  it.each<[string, (b: string) => Step]>([
+    ["failed", (b) => ({ text: fix(b), fail: true })],
+    ["unreadable", (b) => fix(b, "x".repeat(401))],
+  ])("T024: a %s reply leaves the label unconfirmed", async (_n, step) => {
+    const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
+    await discuss([step(b), "Plain.", "Plain."]);
+    expect(await pageStates()).toEqual({ [b]: { state: "unconfirmed" } });
+  });
+
+  it("T024: a reply waiting for an approval confirms nothing yet", async () => {
+    const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
+    const c = await getRoomConversation(ctx.db, ctx.ownerId, ctx.roomId);
+    const rows = await listMessages(ctx.db, ctx.ownerId, c!.id);
+    const base = rows.find((r) => r.id === b)!;
+    await upsertMessage(ctx.db, ctx.ownerId, c!.id, {
+      id: "waiting-reply",
+      role: "assistant",
+      parts: [{ type: "dynamic-tool", state: "approval-requested" }],
+      metadata: {
+        ...base.metadata!,
+        uptake: undefined,
+        restatementsShown: [b],
+      },
+      authorPersonaId: ctx.personas.Keeper,
+    });
+    expect((await pageStates())[b]).toEqual({ state: "unconfirmed" });
+  });
+
+  it("T024: the page is told each uptake's state and correction", async () => {
+    const page = async () => {
+      const r = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+      if (!r.ok) throw new Error(r.error.message);
+      return r.data.uptakeStates;
+    };
+    const one = await discuss([
+      "Plain.",
+      took(),
+      took({ restatement: "Keeper is unsure." }),
+    ]);
+    const [b, h] = [one.Gardener.id, one.Host.id];
+    expect(await page()).toEqual({
+      [b]: { state: "unconfirmed" },
+      [h]: { state: "unconfirmed" },
+    });
+    await discuss([fix(b), "Plain.", "Plain."]);
+    expect(await page()).toEqual({
+      [b]: { state: "corrected", correction: "I meant spring." },
+      [h]: { state: "uncorrected" },
+    });
   });
 
   it("another member's correction is ignored with a note (UP4)", async () => {

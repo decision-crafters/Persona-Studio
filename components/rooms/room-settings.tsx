@@ -16,6 +16,7 @@ import {
   deleteRoom,
   renameRoom,
   setRoomMembers,
+  setRoomUptake,
 } from "@/lib/server/actions/rooms";
 
 /**
@@ -30,11 +31,14 @@ export function RoomSettings({
   roomId,
   name,
   memberIds,
+  uptake,
   locked,
 }: {
   roomId: string;
   name: string;
   memberIds: string[];
+  /** 021: undefined while it can't be changed. */
+  uptake?: boolean;
   /** True while a round runs. */
   locked: boolean;
 }) {
@@ -152,6 +156,36 @@ export function RoomSettings({
           Save members
         </Button>
       </fieldset>
+      {uptake !== undefined && (
+        <div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id={`${id}-uptake`}
+              checked={uptake}
+              disabled={busy}
+              aria-describedby={`${id}-uptake-help`}
+              onChange={(e) => {
+                const on = e.target.checked;
+                void run(
+                  () => setRoomUptake({ roomId, on }),
+                  `Replies ${on ? "take up what was said" : "no longer say what they take up"} from the next round.`,
+                );
+              }}
+            />
+            <label htmlFor={`${id}-uptake`}>
+              Replies take up what was said
+            </label>
+          </div>
+          <p id={`${id}-uptake-help`} className="text-sm text-muted-foreground">
+            When personas discuss or answer in turn, each opens with which reply
+            it responds to and restates its point, and that reply&rsquo;s author
+            can correct it. A valid opening shows the form was followed, not
+            that the persona understood. Independent answers aren&rsquo;t
+            affected.
+          </p>
+        </div>
+      )}
       <Button
         type="button"
         variant="destructive"

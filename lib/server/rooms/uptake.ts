@@ -252,6 +252,24 @@ export type SequenceReply = {
   correctionsUnread?: readonly string[] | "all";
 };
 
+/** The first completed reply of the original author that was shown the restatement. */
+function decidingReply(
+  messageId: string,
+  replies: readonly SequenceReply[],
+): SequenceReply | undefined {
+  const target = replies.find((r) => r.messageId === messageId)?.uptake;
+  const author = replies.find(
+    (r) => r.messageId === target?.messageId,
+  )?.authorId;
+  if (!author) return undefined;
+  return replies.find(
+    (r) =>
+      r.completed &&
+      r.authorId === author &&
+      r.restatementsShown?.includes(messageId),
+  );
+}
+
 /**
  * FR-011: decided once, by the first completed reply of the original author that was
  * shown the restatement. Null when the reply has no uptake.
@@ -262,14 +280,7 @@ export function uptakeState(
 ): "unconfirmed" | "uncorrected" | "corrected" | null {
   const target = replies.find((r) => r.messageId === messageId)?.uptake;
   if (!target) return null;
-  const author = replies.find((r) => r.messageId === target.messageId);
-  if (!author?.authorId) return "unconfirmed";
-  const decider = replies.find(
-    (r) =>
-      r.completed &&
-      r.authorId === author.authorId &&
-      r.restatementsShown?.includes(messageId),
-  );
+  const decider = decidingReply(messageId, replies);
   if (!decider) return "unconfirmed";
   if (decider.corrections?.some((c) => c.messageId === messageId))
     return "corrected";
@@ -277,6 +288,28 @@ export function uptakeState(
   return unread === "all" || unread?.includes(messageId)
     ? "unconfirmed"
     : "uncorrected";
+}
+
+/** Every recorded uptake's state, by reply id, and its correction (FR-013). */
+export function uptakeStates(
+  replies: readonly SequenceReply[],
+): Record<
+  string,
+  { state: "unconfirmed" | "uncorrected" | "corrected"; correction?: string }
+> {
+  const out: ReturnType<typeof uptakeStates> = {};
+  for (const r of replies) {
+    const state = uptakeState(r.messageId, replies);
+    if (!state) continue;
+    const correction =
+      state === "corrected"
+        ? decidingReply(r.messageId, replies)?.corrections?.find(
+            (c) => c.messageId === r.messageId,
+          )?.text
+        : undefined;
+    out[r.messageId] = { state, ...(correction ? { correction } : {}) };
+  }
+  return out;
 }
 
 /** FR-010: the uptakes of its replies a member is shown next, oldest first. */

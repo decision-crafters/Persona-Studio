@@ -35,10 +35,16 @@ const NOTE_WORDS: Record<UptakeNote, string> = {
 export function UptakeLabel({
   metadata,
   authorOf,
+  state,
 }: {
   metadata: PersonaMessageMetadata;
   /** The author's name of a reply still in the room, or null. */
   authorOf: (messageId: string) => string | null;
+  /** FR-011, once the page has it; a reply just finished is unconfirmed. */
+  state?: {
+    state: "unconfirmed" | "uncorrected" | "corrected";
+    correction?: string;
+  };
 }) {
   const { uptake, uptakeNotes = [], uptakeRaw } = metadata;
   if (!uptake && !uptakeNotes.length) return null;
@@ -57,6 +63,19 @@ export function UptakeLabel({
             : <q>{uptake.quote}</q>
           </p>
           <p>In its words: {uptake.restatement}</p>
+          {author && (
+            <p>
+              {state?.state === "corrected" ? (
+                <>
+                  {author} corrected this: <q>{state.correction}</q>
+                </>
+              ) : state?.state === "uncorrected" ? (
+                `${author} was shown this and let it stand.`
+              ) : (
+                `${author} hasn’t confirmed this yet.`
+              )}
+            </p>
+          )}
         </>
       )}
       {uptakeNotes.map((note) => (

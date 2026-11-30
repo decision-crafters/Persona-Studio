@@ -132,7 +132,7 @@ Uptake never changes what counts as evidence. Words quoted from another member, 
 - **FR-016**: Threat rows with removal checks MUST be closed for: quoted marks becoming citations, invented turns or quotes, planted text, a correction by someone else, uptake holding or ending a round, and behaviour changing with the switch off.
 - **FR-017**: Test rooms and replies MUST be synthetic (C-13).
 - **FR-018**: In a room with the switch on and Discuss available, after an owner's independent round completes with completed replies that have text from at least two members, the room MUST say that members answered separately and that Discuss has them respond to each other, beside the existing Discuss button. It MUST be announced once without moving focus, be shown again after a reload, and go when another round or run starts. It MUST NOT be shown after a discuss, in-turn or run round, or with the switch off.
-- **FR-019**: The #18 banner ("This persona's knowledge doesn't cover this…") MUST NOT be shown above a reply with a recorded, supported `clarify`, or a recorded, supported `challenge` every sentence of which is a question. The "Not grounded in this persona's knowledge" line MUST stay. Every other reply is as today.
+- **FR-019**: The #18 banner ("This persona's knowledge doesn't cover this…") MUST NOT be shown above a reply with a recorded, supported `clarify` or `challenge` every sentence of which is a question. The "Not grounded in this persona's knowledge" line MUST stay. Every other reply is as today. (Stricter than the owner's decision, which didn't limit `clarify`: FR-009 supports a `clarify` whatever it says, so a claim made under it would lose the banner. Awaiting the owner's confirmation in PR4b's review.)
 
 ### Key Entities
 

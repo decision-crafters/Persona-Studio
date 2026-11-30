@@ -123,3 +123,42 @@ describe("message parts in order (R3 carry-over)", () => {
     expect(html).not.toContain("Saved to memory. Edit or delete");
   });
 });
+
+describe("021 FR-019: the banner reads text parts apart", () => {
+  const taken = (parts: Message["parts"]) => {
+    const m = message(parts);
+    return {
+      ...m,
+      metadata: {
+        ...m.metadata,
+        refusal: false,
+        uptake: {
+          turn: "t-4f1a09c2b7d3e816",
+          messageId: "m0",
+          quote: "q",
+          move: "clarify" as const,
+          restatement: "r",
+          supported: true,
+        },
+      },
+    };
+  };
+  const card = { type: "tool-call" as const, toolCallId: "c1:t1" };
+  const banner = "knowledge doesn’t cover this";
+  it("hidden above questions only; the small line stays", () => {
+    const html = render(taken([{ type: "text", text: "Why?" }]), []);
+    expect(html).not.toContain(banner);
+    expect(html).toContain("Not grounded in this persona’s knowledge");
+  });
+  it("shown when a part before a tool call states something", () => {
+    const html = render(
+      taken([
+        { type: "text", text: "It was 1923" },
+        card,
+        { type: "text", text: "Why?" },
+      ]),
+      [call("completed")],
+    );
+    expect(html).toContain(banner);
+  });
+});

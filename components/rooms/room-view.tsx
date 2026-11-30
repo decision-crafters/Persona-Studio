@@ -26,6 +26,7 @@ import {
   roomRunTyping,
 } from "@/lib/server/actions/room-runs";
 import { slotReady, type Slot } from "@/lib/server/rooms/speakers";
+import type { RoomDetail } from "@/lib/server/rooms/service";
 import type {
   OutcomeDraftDTO,
   OutcomeRevisionDTO,
@@ -59,6 +60,9 @@ export type RoomViewData = {
   activeRound: ActiveRound | null;
   /** 021 FR-018. */
   discussSuggested: boolean;
+  uptake: boolean;
+  uptakeAvailable: boolean;
+  uptakeStates: RoomDetail["uptakeStates"];
   history: PersonaUIMessage[];
   /** Message id → author persona id (null for the owner). */
   authors: Record<string, string | null>;
@@ -429,7 +433,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 </p>
               )}
               {m.role === "assistant" && m.metadata && (
-                <UptakeLabel metadata={m.metadata} authorOf={authorNameOf} />
+                <UptakeLabel
+                  metadata={m.metadata}
+                  authorOf={authorNameOf}
+                  state={room.uptakeStates[m.id]}
+                />
               )}
               <MessageItem
                 message={view(m)}
@@ -603,6 +611,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
         roomId={room.id}
         name={room.name}
         memberIds={room.members.map((m) => m.personaId)}
+        uptake={room.uptakeAvailable ? room.uptake : undefined}
         locked={locked}
       />
 
