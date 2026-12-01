@@ -53,7 +53,7 @@ describe("the uptake setting", () => {
   const stop = (roundId: string) =>
     stopRound(ctx.db, ctx.ownerId, { roomId: ctx.roomId, roundId });
 
-  it("is off for a new room and its rounds until the last PR (D6)", async () => {
+  const newRoom = async () => {
     const made = await createRoom(ctx.db, ctx.ownerId, {
       name: "Another",
       personaIds: Object.values(ctx.personas),
@@ -63,7 +63,45 @@ describe("the uptake setting", () => {
       .select()
       .from(rooms)
       .where(eq(rooms.id, made.data.roomId));
-    expect(row.uptake).toBe(false);
+    return row;
+  };
+  it("is on for a new room (T030), and creating one changes no other room", async () => {
+    gate.ready = true;
+    await set(false);
+    expect((await newRoom()).uptake).toBe(true);
+    expect((await roomRow()).uptake).toBe(false);
+  });
+  it("is off for a room created while the gate is false, also once it returns", async () => {
+    gate.ready = false;
+    const made = await newRoom();
+    expect(made.uptake).toBe(false);
+    gate.ready = true;
+    const [later] = await ctx.db
+      .select()
+      .from(rooms)
+      .where(eq(rooms.id, made.id));
+    expect(later.uptake).toBe(false);
+  });
+  it("creating a room can't choose it: the input has no such field", async () => {
+    for (const ready of [true, false]) {
+      gate.ready = ready;
+      const made = await createRoom(ctx.db, ctx.ownerId, {
+        name: "Forged",
+        personaIds: Object.values(ctx.personas),
+        uptake: !ready,
+      });
+      if (!made.ok) throw new Error(made.error.message);
+      const [row] = await ctx.db
+        .select()
+        .from(rooms)
+        .where(eq(rooms.id, made.data.roomId));
+      expect(row.uptake).toBe(ready);
+    }
+  });
+  it("the owner can turn a new room off, and its next round is off", async () => {
+    gate.ready = true;
+    await set(true);
+    await set(false);
     const id = await start();
     expect(await roundUptake(id)).toBe(false);
     await stop(id);

@@ -72,4 +72,4 @@ Run and reported by an agent on the owner's behalf, in a new room with made-up c
 
 - [x] Run and recorded
 - [x] Second trial (2026-12-01; two members had a source, one had tools, one had none)
-- [ ] T030 (on for new rooms): decided by the owner on 2026-12-01, once the turn limit and the labels are fixed
+- [x] T030 (on for new rooms): decided by the owner on 2026-12-01, after the turn limit and the labels (#70) were live. It rests on two single rooms, which is a judgement, not proof

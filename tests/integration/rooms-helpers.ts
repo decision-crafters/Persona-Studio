@@ -6,6 +6,8 @@ import {
 } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { expect } from "vitest";
+import { eq } from "drizzle-orm";
+import { rooms } from "@/lib/server/db/schema";
 import { getDb, type Db } from "@/lib/server/db/client";
 import { createPersona } from "@/lib/server/repos/personas";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
@@ -86,6 +88,12 @@ export async function setupRoom(
     personaIds: names.map((n) => personas[n]),
   });
   if (!r.ok) throw new Error(r.error.message);
+  // New rooms have uptake on (021 T030). These tests describe rooms as they were, so it is
+  // off unless the whole suite is run the other way: ROOM_TEST_UPTAKE=on.
+  await db
+    .update(rooms)
+    .set({ uptake: process.env.ROOM_TEST_UPTAKE === "on" })
+    .where(eq(rooms.id, r.data.roomId));
   return { db, ownerId, roomId: r.data.roomId, personas };
 }
 
