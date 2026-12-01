@@ -45,6 +45,17 @@ Code and constraints decide F2, F3 and F5. The choices below were recommended by
 - Q: May a settled claim with no source be a conclusion (F2)? → A: No; constitution III decides it. It is shown separately.
 - Q: Does 020 share 021's switch? → A: No. Rooms made after 021 and before 020 would then get 020 by themselves, against FR-003. Mechanics have their own switch, and need uptake.
 
+### Session 2026-12-01 (analysis C2–C4, U6–U9, I4–I6, A2, N1)
+
+Fixed at the owner's request ("start 020"), against 021 as built. The constitution, 021 and the code decide most of it. The four choices below are the author's recommendations, **confirmed by the owner on 2026-12-01**:
+
+- Q (A2): Does a repair awaiting the owner block `settled`, and may a run settle on unsourced claims alone? → A (owner): no to both.
+- Q (I6): How does a member with no sources discharge an answer it owes? → A (owner): by asking or conceding (a supported uptake), or by declining. A decline ends the obligation as `declined` and is shown.
+- Q (I6): Does its doubt or disagreement (US7) make it owe a challenge? → A (owner): no. The reaction is recorded; it isn't asked for a reason it may not give (#24).
+- Q (I5): Taking a claim up with `clarify` is a question. Does it acknowledge or use the claim? → A (owner): no.
+
+A consequence to weigh: in a room where no member has sources, only `concede` is supported, so almost nothing settles. The first live trial of 021 had such a room (4 of 5 uptakes unsupported).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Questions get answered before a round closes (Priority: P1)
@@ -62,7 +73,9 @@ Members speak one at a time, each seeing every earlier turn. A turn can end by a
 3. **Given** the addressed member's answer turn fails, is refused or the member leaves the room, **When** that happens, **Then** the obligation is marked lapsed with the reason, and the round can close.
 4. **Given** an open obligation, **When** the owner stops the round, **Then** the round stops at once and the obligation is marked lapsed (stopped).
 5. **Given** a member addresses itself, a non-member, or a member already owed an answer in this round, **When** the turn is saved, **Then** no obligation is created and the turn carries a visible note saying why.
-6. **Given** a round has reached its added-turn cap, **When** another obligation is raised, **Then** it is recorded as carried to the next round, not answered in this one.
+6. **Given** a run, **When** a member asks another a question, **Then** the answer turn is taken in the same round, before it closes.
+7. **Given** the addressed member has no source that covers the question, **When** it answers, **Then** it may ask, concede or decline; a decline ends the obligation as declined, and is shown.
+8. **Given** a round has reached its added-turn cap, **When** another obligation is raised, **Then** it is recorded as carried to the next round, not answered in this one.
 
 ---
 
@@ -77,7 +90,7 @@ Each turn may declare up to a few short claims. Claims move from **proposed** to
 **Acceptance Scenarios**:
 
 1. **Given** a turn declares a claim, **When** it is saved, **Then** the claim appears in the ledger as proposed, linked to its turn.
-2. **Given** a proposed claim, **When** a later turn by another member takes it up with `agree-and-extend`, `answer` or `concede`, **Then** it becomes acknowledged.
+2. **Given** a proposed claim, **When** a later turn by another member takes it up with a supported `agree-and-extend`, `answer` or `concede`, **Then** it becomes acknowledged.
 3. **Given** an acknowledged claim, **When** a member other than the author uses it in a later relevant turn and the author doesn't correct that member's restatement in the author's next turn, **Then** it becomes settled.
 4. **Given** a claim marked load-bearing, **When** only acknowledgement exists, **Then** it does not become settled; it needs the use evidence in scenario 3.
 5. **Given** a claim taken up with `challenge`, **When** that turn is saved, **Then** the claim becomes disputed, with the challenging turn linked.
@@ -142,7 +155,7 @@ The room's facilitation mode decides who keeps order. In **function** mode the s
 
 ### User Story 6 - Phases and an adaptive stop (Priority: P2)
 
-A multi-round conversation moves through phases. Round 1 stays blind and parallel. **Building** rounds accept and add; disagreement is parked as a typed challenge rather than blocking. **Convergence** rounds require challenges, require any change of position to cite the turn that caused it (`concede_because`), and carry dissent into the outcome verbatim. A run stops when the settled-claim set stops changing, not only at a fixed count.
+A multi-round conversation moves through phases. A run's round 1 is blind; an owner's follows the room's style (FR-002). **Building** rounds accept and add; disagreement is parked as a typed challenge rather than blocking. **Convergence** rounds require challenges, require any change of position to cite the turn that caused it (`concede_because`), and carry dissent into the outcome verbatim. A run stops when the settled-claim set stops changing, not only at a fixed count.
 
 **Why this priority**: it is the guardrail against conformity and against wasted rounds. It uses US1–US5.
 
@@ -179,8 +192,10 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 - Two members address each other back and forth: the per-pair limit (FR-011) carries further questions to the next round.
 - The addressed member has a tool approval pending: the round waits as today (002 FR-012); the obligation stays open.
 - A member was silent for a long time in an independent round (as seen in testing): obligations never extend the existing turn time-out, and a lapsed obligation never holds the room (#15 regression).
-- The owner closes the page during a round: added turns that haven't started lapse after two minutes, and the room unlocks when it is next read or a round starts.
-- No member has any source: claims can settle but none reaches conclusions, and no round has a devil's advocate.
+- The owner closes the page during an owner's round: added turns due and not started lapse two minutes after they became due, and the room unlocks when it is next read or a round starts. A run's turns never lapse by the clock: the run takes them, however long it pauses for an approval or for the owner typing.
+- A member owes two answers in one round (to different members): each is its own turn, matched by its slot id.
+- A repair quotes a peer's `[1]`, or a block is malformed: no citation comes from it. Peers' marks are never shown (021), and blocks are removed before citations are read.
+- No member has any source: only a concession is supported, so almost nothing settles; nothing reaches conclusions, and no round has a devil's advocate.
 - A model omits or garbles a block: the turn is saved as prose, nothing is added to the ledger from it, and the turn shows "no structured blocks read". A malformed block is never guessed at.
 - A block contains planted instructions: it is untrusted data, escaped in every view (009 I1), and can't change state beyond what its typed fields allow.
 - A persona is deleted: its claims stay attributed to a deleted persona; its open obligations and repairs lapse.
@@ -198,7 +213,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 **Dependency and switch**
 
-- **FR-001**: This feature MUST NOT ship before 021 (mandatory uptake, #25): its stable turn ids, uptake header, author's correction and the uptake states unconfirmed, uncorrected and corrected ([021 contract](../021-mandatory-uptake/contracts/uptake.md)). US2's "acknowledged" and "settled" rules read them.
+- **FR-001**: This feature MUST NOT ship before 021 (mandatory uptake, #25): its stable turn ids, uptake header, author's correction and the uptake states unconfirmed, uncorrected and corrected ([021 contract](../021-mandatory-uptake/contracts/uptake.md)). US2's "acknowledged" and "settled" rules read them, and only **supported** uptakes count (FR-015). 021's rules on silence hold here too: a reply that says nothing answers nothing, acknowledges nothing and lets nothing stand.
 - **FR-002**: A **sequence** is 021's: an owner message or a run's goal, and the rounds that follow until the next. Round 1 MUST keep today's behaviour: the owner's round style for an owner message (002 FR-005a), independent for a run (003 FR-004). No mechanic here may show a member another member's same-round reply in an independent round.
 - **FR-003**: The mechanics MUST be a per-room setting the owner can turn on and off. It MUST be on for every room created after this feature ships. Rooms that existed before keep the mechanics off, and behave exactly as today, until the owner turns them on in that room's settings; no migration or bulk action turns them on. It is separate from 021's uptake switch: turning mechanics on turns uptake on, and uptake can't be turned off while mechanics are on. New rooms stay off until every P1 story has landed (plan D10).
 - **FR-004**: Turning mechanics off MUST return the room to its behaviour before 020 exactly (uptake keeps its own setting), keeping the ledger readable.
@@ -206,7 +221,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 **Structured blocks**
 
 - **FR-005**: A turn MAY end with typed blocks: address (one member and a question or challenge), claims (at most 3 short claims, each optionally marked load-bearing), repair (an earlier turn id, an exact quoted span, a type), position and `concede_because` (turn ids). Their format is in [contracts/turn-blocks.md](./contracts/turn-blocks.md).
-- **FR-006**: The server MUST parse blocks deterministically and act only on valid ones. Turn ids MUST be ones the speaker could see; quoted spans MUST appear in that turn. An invalid block MUST be ignored with a visible note, never repaired by guessing.
+- **FR-006**: The server MUST parse blocks deterministically and act only on valid ones. Turn ids MUST be ones the speaker could see; quoted spans MUST appear in that turn. An invalid block MUST be ignored with a visible note, never repaired by guessing. Blocks MUST be removed from the reply's text, text part by text part, before citations, the #18 refusal check, saving and outcome drafts, and kept only in metadata, also for stopped and failed replies. Only the contract's exact shape is a block: nothing else may be removed or lose a citation, whatever words it starts with. Marks inside a block MUST NOT create citations.
 - **FR-007**: Blocks MUST be shown to the owner as readable labels, not raw text, and MUST be passed to other members only as escaped, attributed data (002 FR-006).
 - **FR-008**: No block may call a tool, change a persona, memory, knowledge source, schedule or setting, start or extend a run, or raise a limit (constitution IV; 003 FR-019, FR-020).
 
@@ -214,14 +229,14 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 - **FR-009**: Rounds after round 1 are sequential, each turn seeing all earlier turns. They already are (discuss rounds and a run's later rounds), so 002 FR-005a isn't amended: the owner's round style keeps governing round 1.
 - **FR-010**: A valid address block MUST NOT decide who speaks. It creates an obligation (FR-011), and the server adds the addressed member's answer turn directly after the current turn by that fixed rule; the rest of the round keeps member order. A model never chooses the speaker, so 002 FR-005 and 003 FR-005/FR-019 are unchanged.
-- **FR-011**: A valid address block MUST create an obligation. A round MUST NOT complete while an obligation is open, except that each obligation MUST end as answered, lapsed (failed, refused, member left, stopped) or carried (cap reached). Limits: one open obligation per addressed member, two exchanges per pair per round, and at most `members + 2` added turns per round.
-- **FR-012**: An answer turn MUST open with an uptake of the question's turn (021). If it doesn't, the obligation stays open until the round's added-turn cap, then lapses as unanswered.
-- **FR-013**: The owner's Stop MUST end a round at once whatever its obligations (002 FR-008). A lapsed or carried obligation MUST NOT hold the room's active-round lock. Neither may anything that waits for the owner, or a turn that never starts: an added turn not started within two minutes of becoming due MUST lapse, checked whenever the room is read or a round starts, so a closed page can't leave a room locked.
+- **FR-011**: A valid address block MUST create an obligation. A round MUST NOT complete while an obligation is open, except that each obligation MUST end as answered, declined, lapsed (failed, refused, member left, stopped, not started) or carried (cap reached). It applies in an owner's round and in a run's, and a run's round MUST take its added turns before it finishes. Limits: one open obligation per addressed member, two exchanges per pair per round, and at most `members + 2` added turns per round.
+- **FR-012**: An answer turn MUST be asked for an uptake of the question's turn, in any round, whatever 021 says is due. A supported one (021 FR-009) in a reply that says something answers it. A completed answer turn that says something, with no supported uptake of that turn, from a member with no covering sources or tool results, ends it as **declined**. From any other member, or with no text, it is asked once more if the round's cap allows, and then lapses as unanswered.
+- **FR-013**: The owner's Stop MUST end a round at once whatever its obligations (002 FR-008). A lapsed or carried obligation MUST NOT hold the room's active-round lock. Neither may anything that waits for the owner, or a turn that never starts: in an owner's round, an added turn not started within two minutes of becoming due MUST lapse, checked whenever the room is read or a round starts, so a closed page can't leave a room locked. The clock MUST NOT run while any approval in the round is pending, and MUST NOT apply to a run's round, which is never driven by a page (constitution IV: a run pauses for approvals and for the owner typing, and loses nothing by it). Lapsing and starting a turn MUST exclude each other: whichever comes first wins, and the other does nothing.
 
 **Ledger and claim lifecycle (mechanic 3)**
 
-- **FR-014**: The server MUST record each valid claim as proposed, with its author, turn and round, and whether its turn was **grounded** (cited the author's own passages or tool results). Grounding is fixed when the claim is recorded and never inherited from a peer.
-- **FR-015**: A claim MUST move only by these rules, each recorded with its evidence turn and actor: proposed → acknowledged (a non-author's uptake of its turn with `agree-and-extend`, `answer` or `concede`); acknowledged → settled (a non-author's later turn uses it, by uptake of the claim's turn or a turn that took it up, and that restatement is **uncorrected** in 021's sense: the author has completed a later reply in the sequence and didn't correct it. An unconfirmed restatement, including an author with no further reply, never settles a claim); any → disputed (a `challenge` uptake, outside building rounds); any → in repair (an open repair on its span); in repair → previous state (resolved) or stays (still broken); disputed → settled only by the challenger's `concede` with `concede_because`.
+- **FR-014**: The server MUST record each valid claim as proposed, with its author, turn and round, and the **citations it names**. A claim is **grounded** only if it names at least one mark that is among the citations its own reply was saved with; a citation elsewhere in the reply doesn't ground it. Grounding is fixed when the claim is recorded and never inherited from a peer. It says the claim names a source, not that the source supports it (FR-046).
+- **FR-015**: A claim MUST move only by these rules, each recorded with its evidence turn and actor: proposed → acknowledged (a non-author's **supported** uptake of its turn with `agree-and-extend`, `answer` or `concede`); acknowledged → settled (a non-author's later turn uses it, by a **supported** `agree-and-extend`, `answer` or `concede` uptake of the claim's turn or a turn that took it up, and that restatement is **uncorrected** in 021's sense: the author has completed a later reply in the sequence and didn't correct it. An unconfirmed restatement, including an author with no further reply, never settles a claim); any → disputed (a **supported** `challenge` uptake, outside building rounds); any → in repair (an open repair on its span); in repair → previous state (resolved) or stays (still broken); disputed → settled only by the challenger's `concede` with `concede_because`.
 - **FR-016**: A load-bearing claim MUST NOT become settled from acknowledgement alone; it needs the use evidence in FR-015.
 - **FR-017**: Silence MUST NOT advance a claim.
 - **FR-018**: Ledger state MUST never count as citation evidence. A member's turn still cites only its own sources; using a peer's settled claim gives that member no citation (constitution III; 002 FR-006, FR-007).
@@ -243,7 +258,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 **Facilitation (mechanic 6)**
 
 - **FR-025**: Each room MUST have a facilitation mode, `function`, `persona` or `layered`, defaulting to `layered` with a facilitator persona and `function` without. Any member, including a user-built persona, can be the facilitator.
-- **FR-026**: The function MUST be the only writer of ledger, obligation and repair state. It MUST NOT produce opinions, synthesis or arguments, and MUST make no model call for its state notes.
+- **FR-026**: The function MUST be the only writer of ledger, obligation and repair state. It MUST NOT produce opinions, synthesis or arguments, and MUST make no model call for its state notes. Every ledger write MUST be made under a lock on its round, at READ COMMITTED, so two turns finishing together can't lose or repeat one, and tested on a real Postgres with several connections: the test database has one, so it can't show this.
 - **FR-027**: In function and layered modes, a state note MUST be posted at the start of each round after round 1 and when a round closes, with exactly: Agreed, Contested, Unaddressed, Not yet heard from, Proposed synthesis (layered or persona: the chair's latest; function: none), Next speaker and why.
 - **FR-029**: A persona-chair's synthesis MUST be a proposal: its claims enter the ledger as proposed and follow FR-015. The outcome draft MAY use it only for settled claims. Each line of the proposed synthesis MUST cite the claim it rests on, and the state note MUST list members whose settled or disputed claims the synthesis leaves out (research R8, E10).
 - **FR-030**: A persona-chair MUST NOT waive a rule. The owner MAY allow an override (for example, close a round with an obligation open); each override MUST be logged with actor, action, reason and time, shown in the room, and kept with the round.
@@ -251,16 +266,16 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 
 **Phases and adaptive stop (mechanic 7)**
 
-- **FR-033**: A sequence with mechanics on MUST move through: round 1 independent; building rounds; convergence rounds. Default: two building rounds, then convergence. The state note names the phase.
+- **FR-033**: A sequence with mechanics on MUST move through: round 1, in the style FR-002 gives it; building rounds; convergence rounds. Default: two building rounds, then convergence. The state note names the phase.
 - **FR-034**: In building rounds, a `challenge` MUST be parked: recorded against the claim and listed under Contested as parked, without moving it to disputed until the first convergence round.
 - **FR-035**: In convergence rounds, a change of a member's declared position MUST carry `concede_because` with at least one turn id it could see; without it the change is not recorded as a concession, and the turn shows a note.
-- **FR-036**: Dissent MUST reach the outcome draft verbatim: every disputed or still-broken claim, in its author's original words, with authors, in a dissent section. 002's HOLD rule (FR-019) still applies; an outcome draft with any disputed load-bearing claim MUST be HOLD. When the only member holding a position concedes, the draft MUST still show the original position in the dissent section, marked conceded, with its cited reason (research R8, E1). **Conclusions MUST rest only on settled claims that are grounded.** A settled claim that isn't MUST appear in its own section, "Agreed, with no source", and never as a conclusion (constitution III).
-- **FR-037**: A run with mechanics on MUST end with reason `settled` when the settled-claim set has not changed for two consecutive rounds after round 1 and no obligation or repair is open. This is computed by the server from the ledger, never from a model's statement, and drafts as goal met does (003 FR-014).
-- **FR-038**: All 003 limits (rounds, time, tokens) and end reasons MUST still apply; the adaptive stop can only end a run earlier.
+- **FR-036**: Dissent MUST reach the outcome draft verbatim: every disputed or still-broken claim, in its author's original words, with authors, in a dissent section. 002's HOLD rule (FR-019) still applies; an outcome draft with any disputed load-bearing claim MUST be HOLD. When the only member holding a position concedes, the draft MUST still show the original position in the dissent section, marked conceded, with its cited reason (research R8, E1). **Conclusions MUST rest only on settled claims that are grounded, and MUST show each claim's own citations, opening the same passage or result.** A settled claim that isn't MUST appear in its own section, "Agreed, with no source", and never as a conclusion (constitution III).
+- **FR-037**: A run with mechanics on MUST end with reason `settled` when the settled-claim set has not changed for two consecutive rounds after round 1 and no obligation, and no repair a member raised, is open. A repair awaiting the owner doesn't block it. A run with no settled, grounded claim MUST NOT end as `settled`. This is computed by the server from the ledger, never from a model's statement, and drafts as goal met does (003 FR-014).
+- **FR-038**: All 003 limits (rounds, time, tokens) and end reasons MUST still apply; the adaptive stop can only end a run earlier. Added turns count towards them: the token and time limits MUST be checked before each added turn, and one that would start past a limit is lapsed (stopped).
 
 **Backchannel (mechanic 4)**
 
-- **FR-039**: With backchannel on, after a turn that declares claims, each other member MUST give one reaction per new claim: `ack-follow`, `agree`, `doubt`, `disagree` or `lost`. A `lost` MUST open a repair. A `doubt` or `disagree` MUST create a challenge obligation for that member, so the server adds its turn directly after the current one under FR-010's rule (counted against FR-011's cap). Reactions MUST be given blind: no member sees other members' reactions to the same claim before giving its own. Members MUST see reaction tallies only as counts, never as listed reasons (research R8, E5).
+- **FR-039**: With backchannel on, after a turn that declares claims, each other member MUST give one reaction per new claim: `ack-follow`, `agree`, `doubt`, `disagree` or `lost`. A `lost` MUST open a repair. A `doubt` or `disagree` MUST create a challenge obligation for that member, so the server adds its turn directly after the current one under FR-010's rule (counted against FR-011's cap), unless that member hasn't cited its own sources in this sequence: then the reaction is recorded and creates nothing. Reactions MUST be given blind: no member sees other members' reactions to the same claim before giving its own. Members MUST see reaction tallies only as counts, never as listed reasons (research R8, E5).
 - **FR-040**: Reactions MUST come from each reacting member's own chat model, in persona, with that member's own view of the room. Each member makes one short call per turn, covering all new claims in that turn. The calls for different members run in parallel; the next turn waits for them, up to a time limit, and a member that doesn't answer in time records no reaction. This adds up to one extra call per other member per claim-bearing turn (4 in a five-member room) and one model round-trip of waiting before the next turn.
 - **FR-041**: Reactions MUST be charged to the run's token budget and skipped, visibly, when they would exceed it. Backchannel MUST be off by default even when mechanics are on.
 - **FR-042**: The room MUST show a health figure: reaction diversity in early rounds and convergence in late rounds, with the honest-limits note (FR-046).
@@ -287,7 +302,7 @@ After a turn, each other member gives a one-word reaction to each new claim: fol
 ### Measurable Outcomes
 
 - **SC-001**: In a replay of a synthetic four-member outline-drafting room with scripted mock replies, the room produces 0 duplicate deliverables and every claim used in the outcome draft's conclusions is settled and grounded.
-- **SC-002**: In tests, 100% of rounds with obligations end with every obligation answered, lapsed or carried, and 0 rounds keep the room locked once every planned and added turn has ended or the owner stops it. Both include added turns that never start and repairs the owner leaves open.
+- **SC-002**: In tests, 100% of rounds with obligations end with every obligation answered, lapsed or carried, and 0 rounds keep the room locked once every planned and added turn has ended or the owner stops it. Both include added turns that never start and repairs the owner leaves open. A run's round ends with every added turn taken, and 0 turns are dropped while a run is paused.
 - **SC-003**: In tests, 0 ledger state changes happen without an evidence turn, and 0 claims reach settled through silence or acknowledgement alone when load-bearing.
 - **SC-004**: In tests, 100% of position changes in convergence rounds without `concede_because` are not recorded as concessions, and 100% of disputed claims appear verbatim in the draft's dissent section.
 - **SC-005**: On the synthetic scenario, a run with mechanics on (backchannel off) uses no more than 1.5 times the tokens of the same run without them, and ends as "settled" no later than the round limit.
