@@ -53,7 +53,7 @@ export default async function RoomPage({
         activeRound: room.activeRound,
         discussSuggested: room.discussSuggested,
         uptake: room.uptake,
-        uptakeAvailable: room.uptakeAvailable,
+        uptakeSwitch: room.uptakeSwitch,
         uptakeStates: room.uptakeStates,
         history,
         outcomes,

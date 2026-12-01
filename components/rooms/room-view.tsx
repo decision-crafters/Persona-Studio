@@ -61,7 +61,7 @@ export type RoomViewData = {
   /** 021 FR-018. */
   discussSuggested: boolean;
   uptake: boolean;
-  uptakeAvailable: boolean;
+  uptakeSwitch: RoomDetail["uptakeSwitch"];
   uptakeStates: RoomDetail["uptakeStates"];
   history: PersonaUIMessage[];
   /** Message id → author persona id (null for the owner). */
@@ -611,7 +611,8 @@ export function RoomView({ room }: { room: RoomViewData }) {
         roomId={room.id}
         name={room.name}
         memberIds={room.members.map((m) => m.personaId)}
-        uptake={room.uptakeAvailable ? room.uptake : undefined}
+        uptake={room.uptake}
+        uptakeSwitch={room.uptakeSwitch}
         locked={locked}
       />
 

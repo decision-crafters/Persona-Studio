@@ -111,19 +111,38 @@ describe("the uptake setting", () => {
     expect((await roomRow()).uptake).toBe(true);
   });
 
-  it("the page is told the setting, and offers it only when it is ready (T024)", async () => {
-    const page = async () => {
+  it("while the gate is false a room can be turned off, never on, and stays off after it", async () => {
+    gate.ready = true;
+    await set(true);
+    gate.ready = false;
+    expect((await set(true)).ok).toBe(false);
+    const other = await seedUser();
+    await setRoomsEnabled(ctx.db, other, { enabled: true });
+    expect((await set(false, other)).ok).toBe(false);
+    expect((await roomRow()).uptake).toBe(true);
+    expect(await set(false)).toMatchObject({ ok: true, data: { on: false } });
+    expect((await roomRow()).uptake).toBe(false);
+    // The gate returns: nothing resumes by itself.
+    gate.ready = true;
+    const id = await start();
+    expect(await roundUptake(id)).toBe(false);
+    await stop(id);
+  });
+
+  it("the page shows the switch when it's ready, or to turn a room off", async () => {
+    const shown = async () => {
       const r = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
-      if (!r.ok) throw new Error(r.error.message);
-      return [r.data.uptake, r.data.uptakeAvailable];
+      return r.ok ? r.data.uptakeSwitch : "error";
     };
     gate.ready = true;
     await set(true);
-    expect(await page()).toEqual([true, true]);
-    await set(false);
-    expect(await page()).toEqual([false, true]);
+    expect(await shown()).toBe("on-off");
     gate.ready = false;
-    expect(await page()).toEqual([false, false]);
+    expect(await shown()).toBe("off-only");
+    await set(false);
+    expect(await shown()).toBeNull();
+    gate.ready = true;
+    expect(await shown()).toBe("on-off");
   });
 
   it("the gate is an off switch: rooms already on start their next rounds off", async () => {

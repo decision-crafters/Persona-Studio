@@ -18,6 +18,7 @@ import {
   setRoomMembers,
   setRoomUptake,
 } from "@/lib/server/actions/rooms";
+import type { UptakeSwitch } from "@/lib/server/rooms/uptake";
 
 /**
  * 002 US5 (FR-002, FR-003): rename the room, choose its 2–5 members, or delete it after a
@@ -32,13 +33,15 @@ export function RoomSettings({
   name,
   memberIds,
   uptake,
+  uptakeSwitch,
   locked,
 }: {
   roomId: string;
   name: string;
   memberIds: string[];
-  /** 021: undefined while it can't be changed. */
-  uptake?: boolean;
+  uptake: boolean;
+  /** 021: whether the setting is shown, and may be turned on. */
+  uptakeSwitch: UptakeSwitch;
   /** True while a round runs. */
   locked: boolean;
 }) {
@@ -156,7 +159,7 @@ export function RoomSettings({
           Save members
         </Button>
       </fieldset>
-      {uptake !== undefined && (
+      {uptakeSwitch && (
         <div>
           <div className="flex items-center gap-2">
             <input
@@ -183,6 +186,8 @@ export function RoomSettings({
             can correct it. A valid opening shows the form was followed, not
             that the persona understood. Independent answers aren&rsquo;t
             affected.
+            {uptakeSwitch === "off-only" &&
+              " It is off everywhere for now. Turn it off here too, or this room resumes when it returns."}
           </p>
         </div>
       )}
