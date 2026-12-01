@@ -132,6 +132,7 @@ export async function claimSlot(
     .update(roomRounds)
     .set({
       claimed: sql`${roomRounds.claimed} || ${JSON.stringify([key])}::jsonb`,
+      turnAt: new Date(),
     })
     .where(
       and(
@@ -139,6 +140,22 @@ export async function claimSlot(
         eq(roomRounds.id, roundId),
         eq(roomRounds.status, "running"),
         sql`NOT (${roomRounds.claimed} @> ${JSON.stringify([key])}::jsonb)`,
+      ),
+    )
+    .returning({ id: roomRounds.id });
+  return rows.length > 0;
+}
+
+/** Restarts a running round's clock for a resumed turn (#77); false once it has ended. */
+export async function touchRound(db: Db, ownerId: string, roundId: string) {
+  const rows = await db
+    .update(roomRounds)
+    .set({ turnAt: new Date() })
+    .where(
+      and(
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.id, roundId),
+        eq(roomRounds.status, "running"),
       ),
     )
     .returning({ id: roomRounds.id });

@@ -275,6 +275,7 @@ export const metadataSchema = z.object({
   roomRoundId: z.string().optional(),
   roomTurn: z.enum(["open", "reply", "close"]).optional(),
   refusal: z.boolean().optional(),
+  notAnswered: z.boolean().optional(),
   // 021: unknown fields would be dropped when a message is validated.
   uptakeRaw: z.string().optional(),
   uptakeNotes: z.array(z.enum(UPTAKE_NOTES)).optional(),

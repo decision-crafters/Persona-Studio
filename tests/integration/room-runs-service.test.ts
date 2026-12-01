@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { rooms, toolSources, tools } from "@/lib/server/db/schema";
+import { roomRounds, rooms, toolSources, tools } from "@/lib/server/db/schema";
 import { deletePersona } from "@/lib/server/persona-delete";
 import { createPersona } from "@/lib/server/repos/personas";
 import { createRoom } from "@/lib/server/rooms/service";
@@ -101,6 +101,21 @@ describe("room runs: start, stop, list", () => {
       ok: false,
       error: { code: "conflict", issues: { reason: "room_busy" } },
     });
+  });
+
+  it("a round nobody can finish any more doesn't refuse a run (#77)", async () => {
+    const roomId = await room();
+    const round = await startRound(ctx.db, ctx.ownerId, {
+      roomId,
+      kind: "message",
+      message: { id: `u-${randomUUID()}`, text: "Hello" },
+    });
+    if (!round.ok) throw new Error(round.error.message);
+    await ctx.db
+      .update(roomRounds)
+      .set({ turnAt: new Date(Date.now() - 3_600_000) })
+      .where(eq(roomRounds.id, round.data.roundId));
+    expect((await start(roomId)).ok).toBe(true);
   });
 
   it("refuses an owner round while a run is going (T014)", async () => {

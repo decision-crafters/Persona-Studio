@@ -19,6 +19,7 @@ import {
   listMembers,
   type RoundRow,
 } from "../repos/rooms";
+import { endOverdueRound } from "./overdue";
 import { roomsEnabled } from "./service";
 import { planSpeakers, type Slot } from "./speakers";
 import { ROOM_UPTAKE_READY } from "./uptake";
@@ -79,6 +80,7 @@ export async function startRound(
   if (kind === "discuss" && (message || addressed.length))
     return fail("invalid_input", "A discuss round takes no message");
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  await endOverdueRound(db, ownerId, roomId);
   const room = await getRoomRow(db, ownerId, roomId);
   if (!room) return fail("not_found", NOT_FOUND);
   if (room.activeRunId && room.activeRunId !== run?.runId)

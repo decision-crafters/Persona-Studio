@@ -22,6 +22,7 @@ import type { ChatDeps } from "../chat/turn-core";
 import { chargeReply, resolveTurnModel } from "../chat/turn-prep";
 import { roomsEnabled } from "./service";
 import { holdReason, pickJudgedFrom } from "./outcome-rules";
+import { endOverdueRound } from "./overdue";
 
 /**
  * Room outcomes (002 US4; FR-016–FR-020; research R6; threat rows RM6, RM7).
@@ -78,6 +79,7 @@ export async function draftOutcome(
     .safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Choose a room");
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  await endOverdueRound(db, ownerId, parsed.data.roomId);
   const room = await getRoomRow(db, ownerId, parsed.data.roomId);
   const conversation =
     room && (await getRoomConversation(db, ownerId, room.id));

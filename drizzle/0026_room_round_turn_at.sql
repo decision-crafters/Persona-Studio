@@ -1,0 +1,1 @@
+ALTER TABLE "room_rounds" ADD COLUMN "turn_at" timestamp with time zone DEFAULT now() NOT NULL;

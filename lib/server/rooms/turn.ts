@@ -16,6 +16,7 @@ import {
   getRoundRow,
   listMembers,
   listRoundRows,
+  touchRound,
 } from "../repos/rooms";
 import {
   runPersonaTurn,
@@ -35,6 +36,7 @@ import {
   UNCOVERED_REQUEST,
   type RoomViewRow,
 } from "./history-view";
+import { endOverdueRound } from "./overdue";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
 import { createGoalMetTool } from "./runs/goal-tool";
@@ -86,6 +88,7 @@ export async function runRoomTurn(
   if (!parsed.success) return turnError(400, "invalid_input", "Invalid turn");
   const input = parsed.data;
   if (!(await roomsEnabled(db, ownerId))) return turnError(404, "not_found");
+  if (!opts.runTurn) await endOverdueRound(db, ownerId, input.roomId);
   const room = await getRoomRow(db, ownerId, input.roomId);
   const round =
     room && (await getRoundRow(db, ownerId, input.roomId, input.roundId));
@@ -135,6 +138,8 @@ export async function runRoomTurn(
       dataSchemas,
       metadataSchema,
     });
+    if (!(await touchRound(db, ownerId, round.id)))
+      return turnError(409, "round_not_running", "This round has ended");
     const recorded = await recordApprovals(db, ownerId, {
       conversationId: conversation.id,
       personaId: persona.id,
