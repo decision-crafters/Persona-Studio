@@ -111,7 +111,8 @@ describe("room rounds and turns", () => {
     await chunksOfStream(await room.turn(r.data.roundId, id("Host")));
     const calls = m.calls.slice(before);
     for (const c of calls.filter((c) => c.persona !== "Keeper"))
-      expect(c.prompt).not.toContain("42");
+      // The answer, not its "42": with uptake on, random reply ids often contain that.
+      expect(c.prompt).not.toContain("secret answer is 42");
     expect(calls.map((c) => c.persona).sort()).toEqual([...NAMES].sort());
   });
 
@@ -137,7 +138,7 @@ describe("room rounds and turns", () => {
     const gardener = m.calls
       .slice(before)
       .find((c) => c.persona === "Gardener");
-    expect(gardener!.prompt).toContain("42");
+    expect(gardener!.prompt).toContain("secret answer is 42");
     expect(gardener!.prompt).toContain("room_reply");
     await setRoundStyle(ctx.db, ctx.ownerId, {
       roomId: ctx.roomId,
