@@ -28,12 +28,7 @@ import type {
   ArtifactVersionDiffDTO,
   DiffHunkLine,
 } from "@/lib/artifacts/types";
-
-const STATUS_LABEL = {
-  current: "Active",
-  changed: "Changed",
-  removed: "Removed",
-} as const;
+import { CITATION_STATUS_LABEL } from "@/lib/artifacts/types";
 
 function formatBytes(size: number) {
   if (size < 1024) return `${size} B`;
@@ -187,7 +182,7 @@ export function ArtifactDetail({ detail }: { detail: ArtifactDetailDTO }) {
                 </p>
                 <p>
                   <span className="rounded-full border px-2 py-0.5 text-xs">
-                    {STATUS_LABEL[citation.status]}
+                    {CITATION_STATUS_LABEL[citation.status]}
                   </span>
                   {citation.location ? ` · ${citation.location}` : null}
                   {citation.sourceLink ? (

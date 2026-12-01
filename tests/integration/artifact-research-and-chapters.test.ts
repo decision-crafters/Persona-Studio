@@ -16,6 +16,7 @@ import { memoryBlobStore, setBlobStoreForTests } from "@/lib/server/blob";
 import {
   compareArtifactVersions,
   createArtifactVersion,
+  getArtifactDetail,
   saveReplyAsArtifact,
   saveResearchBriefAsArtifact,
 } from "@/lib/server/artifacts/service";
@@ -126,6 +127,15 @@ describe("saving briefs, replies, and book chapters", () => {
         sourceLink: "https://example.com/cape-wren-log",
         passage: "The keeper relit the lamp after the storm.",
       },
+    ]);
+
+    // A quoted web page isn't in the persona's knowledge: it wasn't removed from it, and
+    // the page may have changed since, so it isn't "active" either.
+    const detail = await getArtifactDetail(db, ownerId, {
+      artifactId: first.data.artifactId,
+    });
+    expect(detail.ok && detail.data.citations.map((c) => c.status)).toEqual([
+      "captured",
     ]);
 
     const other = await saveResearchBriefAsArtifact(
