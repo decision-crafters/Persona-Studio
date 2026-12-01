@@ -237,9 +237,14 @@ export async function createRoom(
     return fail("invalid_input", "Choose personas from your studio");
   const roomId = randomUUID();
   await db.transaction(async (tx) => {
-    await tx
-      .insert(rooms)
-      .values({ id: roomId, ownerId, name: parsed.data.name });
+    await tx.insert(rooms).values({
+      id: roomId,
+      ownerId,
+      name: parsed.data.name,
+      // 021 T030: new rooms take up what was said, when the gate allows it. Existing
+      // rooms keep their setting; the column's default stays off.
+      uptake: ROOM_UPTAKE_READY,
+    });
     await tx.insert(roomMembers).values(
       personaIds.map((personaId, position) => ({
         roomId,

@@ -54,11 +54,21 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await expect(box).toHaveAccessibleDescription(
     /shows the form was followed, not that the persona understood/,
   );
-  // A new room is off until the owner turns it on.
+  // A new room is on (T030); off and on again, by keyboard, and it keeps.
+  await expect(box).toBeChecked();
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByText("no longer say what they take up from the next round"),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByText("Room settings").click();
   await expect(box).not.toBeChecked();
   await box.focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText("from the next round").last()).toBeVisible();
+  await expect(
+    page.getByText("take up what was said from the next round"),
+  ).toBeVisible();
   await page.reload();
   await page.getByText("Room settings").click();
   await expect(box).toBeChecked();
