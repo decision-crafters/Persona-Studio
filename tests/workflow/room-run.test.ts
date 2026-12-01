@@ -1,8 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { start } from "workflow/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -16,6 +13,7 @@ import { setFacilitator } from "@/lib/server/rooms/service";
 import { startRun, stopRun } from "@/lib/server/rooms/runs/service";
 import { roomRunWorkflow } from "@/lib/server/rooms/runs/workflow";
 import { setupRoom } from "../integration/rooms-helpers";
+import { scanLog } from "./scan-log";
 
 /**
  * 003 T008–T010 (US1; SC-004; threat rows RN4, RN6): a room run on the engine, in-process
@@ -162,37 +160,17 @@ describe("room run workflow", () => {
     expect(end.run.status).toBe("stopped");
   });
 
-  it("no credential reaches the workflow event log (RN6)", () => {
+  it("no credential reaches the workflow event log (RN6)", async () => {
     const root = fileURLToPath(
       new URL("../../.workflow-data/", import.meta.url),
     );
-    let files = 0;
-    let control = 0;
-    const leaks: string[] = [];
-    const walk = (d: string) => {
-      for (const f of readdirSync(d)) {
-        const p = join(d, f);
-        if (statSync(p).isDirectory()) {
-          walk(p);
-          continue;
-        }
-        files++;
-        const raw = readFileSync(p);
-        const views = [raw.toString("utf8")];
-        for (const m of views[0].match(/[A-Za-z0-9+/=]{40,}/g) ?? []) {
-          const b = Buffer.from(m, "base64");
-          views.push(b.toString("utf8"));
-          try {
-            views.push(gunzipSync(b).toString("utf8"));
-          } catch {}
-        }
-        if (views.some((v) => v.includes(SECRET.slice(7)))) leaks.push(p);
-        // Positive control: the room's run ids are in the log, so the scan reads it.
-        if (views.some((v) => v.includes("roomRunWorkflow"))) control++;
-      }
-    };
-    walk(root);
-    expect(files).toBeGreaterThan(0);
+    const files = await scanLog(root);
+    const has = (text: string) =>
+      files.filter((f) => f.views.some((v) => v.includes(text)));
+    const leaks = has(SECRET.slice(7)).map((f) => f.path);
+    // Positive control: the room's run ids are in the log, so the scan reads it.
+    const control = has("roomRunWorkflow").length;
+    expect(files.length).toBeGreaterThan(0);
     expect(control).toBeGreaterThan(0);
     expect(leaks).toEqual([]);
   });

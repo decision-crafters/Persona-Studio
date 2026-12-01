@@ -1,8 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { getRun, start } from "workflow/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -27,6 +24,7 @@ import { researchWorkflow } from "@/lib/server/runs/research/workflow";
 import { FIXTURE_ORIGIN } from "@/lib/server/runs/research/test-fetcher";
 import { startFakeMcpServer } from "../fake-mcp/server";
 import { seedUser } from "../integration/helpers";
+import { scanLog } from "./scan-log";
 
 /**
  * 007 T023 (SC-005, SC-006, FR-007, threat rows RR2, RR12): a research run on the engine,
@@ -451,37 +449,17 @@ describe("research run workflow", () => {
     ).toHaveLength(1);
   });
 
-  it("no tool-source secret reaches the workflow event log (RR12)", () => {
+  it("no tool-source secret reaches the workflow event log (RR12)", async () => {
     const root = fileURLToPath(
       new URL("../../.workflow-data/", import.meta.url),
     );
-    let files = 0;
-    let control = 0;
-    const leaks: string[] = [];
-    const walk = (d: string) => {
-      for (const f of readdirSync(d)) {
-        const p = join(d, f);
-        if (statSync(p).isDirectory()) {
-          walk(p);
-          continue;
-        }
-        files++;
-        const raw = readFileSync(p);
-        const views = [raw.toString("utf8")];
-        for (const m of views[0].match(/[A-Za-z0-9+/=]{40,}/g) ?? []) {
-          const b = Buffer.from(m, "base64");
-          views.push(b.toString("utf8"));
-          try {
-            views.push(gunzipSync(b).toString("utf8"));
-          } catch {}
-        }
-        if (views.some((v) => v.includes(SECRET.slice(7)))) leaks.push(p);
-        // Positive control: the run's question is in the log, so the scan reads it.
-        if (views.some((v) => v.includes("Cape Wren relit"))) control++;
-      }
-    };
-    walk(root);
-    expect(files).toBeGreaterThan(0);
+    const files = await scanLog(root);
+    const has = (text: string) =>
+      files.filter((f) => f.views.some((v) => v.includes(text)));
+    const leaks = has(SECRET.slice(7)).map((f) => f.path);
+    // Positive control: the run's question is in the log, so the scan reads it.
+    const control = has("Cape Wren relit").length;
+    expect(files.length).toBeGreaterThan(0);
     expect(control).toBeGreaterThan(0);
     expect(leaks).toEqual([]);
   });
