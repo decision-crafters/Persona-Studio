@@ -162,3 +162,48 @@ describe("021 FR-019: the banner reads text parts apart", () => {
     expect(html).toContain(banner);
   });
 });
+
+describe("021: a label is part of the reply it is about", () => {
+  const html = renderToStaticMarkup(
+    h(MessageItem, {
+      message: message([{ type: "text", text: "The body." }]),
+      persona,
+      toolCalls: [],
+      streaming: false,
+      note: h("p", null, "Challenges it"),
+      onDecide: () => {},
+      onCitation: () => {},
+      onContext: () => {},
+    }),
+  );
+  it("under the name and above the words, so it can't read as the reply before", () => {
+    const at = (t: string) => html.indexOf(t);
+    expect(at(persona.name)).toBeGreaterThan(-1);
+    expect(at("Challenges it")).toBeGreaterThan(at('class="message-name"'));
+    expect(at("The body.")).toBeGreaterThan(at("Challenges it"));
+    expect(html.match(/Challenges it/g)).toHaveLength(1);
+  });
+  it("above the status of a reply with no text", () => {
+    const stopped = renderToStaticMarkup(
+      h(MessageItem, {
+        message: message([], "stopped"),
+        persona,
+        toolCalls: [],
+        streaming: false,
+        note: h("p", null, "Challenges it"),
+        onDecide: () => {},
+        onCitation: () => {},
+        onContext: () => {},
+      }),
+    );
+    expect(stopped).toContain("Challenges it");
+    expect(stopped.indexOf("Response stopped.")).toBeGreaterThan(
+      stopped.indexOf("Challenges it"),
+    );
+  });
+  it("nothing when there is none", () => {
+    expect(render(message([{ type: "text", text: "x" }]), [])).not.toContain(
+      "Challenges it",
+    );
+  });
+});

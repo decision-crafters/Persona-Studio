@@ -50,6 +50,26 @@ Run and reported by an agent on the owner's behalf, in a new room with made-up c
 
 **Changed after it:** limits of 600 and 800 characters (were 300 and 400); an empty reply records no uptake and lets nothing stand; only a member with no covering sources is told to ask or concede.
 
+## Live: second trial, 2026-12-01
+
+Run and reported by an agent on the owner's behalf, in a new room with made-up content: one member with tools only (You.com and Context7, every call approved by the owner), two with a small note, one with nothing. Counts corrected: labels sat between two replies, and the report gave several to the reply before. A stopped reply keeps no uptake (checked in code), the states fit the corrected reading, and production's log agrees with the three banners. Nothing from the room's text is kept here. One room, so directional only (SC-006).
+
+|                                  | Round 1 | Round 2 | Total  |
+| -------------------------------- | ------- | ------- | ------ |
+| due                              | 4       | 4       | 8      |
+| finished (two were stopped)      | 3       | 3       | 6      |
+| valid uptake recorded, with text | 2       | 3       | 5 of 6 |
+| with no "unsupported" note       | 2       | 3       | 5 of 6 |
+
+- **Models:** Deepseek V4.1 Flash, MiMo V2.6 Flash, Hy 4, GPT-OSS 120B.
+- **Notes:** `quote-not-found` 1. Corrections: none. Let stand 3, unconfirmed 2.
+- **Grounding:** no member got a citation to what another had looked up. Every chip opened its own passage or result.
+- **The member with no sources** challenged and asked; it asserted nothing as supported.
+- **The two stopped replies** were one model's. The log leaves about 52 seconds for a quick reply and one turn cut off at 50, so the limit is the likely cause.
+- **Compared with the first:** 4 of 7 to 5 of 6 valid with text, and 1 of 7 to 5 of 6 without the note. Models, sources and fixes all changed together, so this can't say which did it.
+
+**Changed after it:** room turns may take 280 seconds (was 50); a label is inside its reply, under the name. Citations lost across approvals, found here, are fixed separately (#69).
+
 - [x] Run and recorded
-- [ ] Second trial, with a source for each member
-- [ ] T030 (on for new rooms): **not yet** (owner, 2026-12-01); decided after the second trial
+- [x] Second trial (2026-12-01; two members had a source, one had tools, one had none)
+- [ ] T030 (on for new rooms): decided by the owner on 2026-12-01, once the turn limit and the labels are fixed

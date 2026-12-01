@@ -23,7 +23,7 @@ import { splitMarkers, uniqueCitations } from "@/lib/chat/to-view";
 import { ReplyMarkdown } from "./reply-markdown";
 import { formatUsage } from "@/lib/chat/usage";
 import { LocalTime } from "@/components/local-time";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useOptionalStudio } from "@/components/studio-provider";
 import Link from "next/link";
 import { Files, HardDrive } from "lucide-react";
@@ -40,6 +40,7 @@ export function MessageItem({
   onCitation,
   onContext,
   canSaveToArtifacts = false,
+  note,
 }: {
   message: Message;
   persona: Persona;
@@ -50,6 +51,8 @@ export function MessageItem({
   onContext: () => void;
   /** Persona chat only. A room reply is not saved from this toolbar. */
   canSaveToArtifacts?: boolean;
+  /** 021: which reply this one takes up (rooms), under its name. */
+  note?: ReactNode;
 }) {
   const human = message.role === "user";
   const initials = useOptionalStudio()?.data.viewer.initials ?? "";
@@ -133,6 +136,7 @@ export function MessageItem({
             <LocalTime iso={createdAt} />
           </span>
         </div>
+        {note}
         {message.parts.map((part) =>
           part.type === "data-tool-source-error" ? (
             <p

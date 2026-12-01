@@ -432,14 +432,17 @@ export function RoomView({ room }: { room: RoomViewData }) {
                   {persona.name} {TURN_LABEL[turn]} the round as facilitator
                 </p>
               )}
-              {m.role === "assistant" && m.metadata && (
-                <UptakeLabel
-                  metadata={m.metadata}
-                  authorOf={authorNameOf}
-                  state={room.uptakeStates[m.id]}
-                />
-              )}
               <MessageItem
+                note={
+                  m.role === "assistant" &&
+                  m.metadata && (
+                    <UptakeLabel
+                      metadata={m.metadata}
+                      authorOf={authorNameOf}
+                      state={room.uptakeStates[m.id]}
+                    />
+                  )
+                }
                 message={view(m)}
                 persona={persona}
                 streaming={false}
@@ -723,10 +726,13 @@ function TurnSlot({
   });
   return (
     <div id={`reply-${t.reply.id}`} className="room-slot" aria-label={label}>
-      {state !== "running" && t.reply.metadata && (
-        <UptakeLabel metadata={t.reply.metadata} authorOf={authorOf} />
-      )}
       <MessageItem
+        note={
+          state !== "running" &&
+          t.reply.metadata && (
+            <UptakeLabel metadata={t.reply.metadata} authorOf={authorOf} />
+          )
+        }
         message={message}
         persona={persona}
         streaming={state === "running"}
