@@ -1,4 +1,5 @@
 import "server-only";
+import { endOverdueRound } from "../overdue";
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../../db/client";
@@ -112,6 +113,7 @@ export async function startRun(
   const allowed = durableRunsAllowed();
   if (!allowed.ok) return conflict("runs_not_protected", allowed.reason);
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  await endOverdueRound(db, ownerId, p.data.roomId);
   const room = await getRoomRow(db, ownerId, p.data.roomId);
   if (!room) return fail("not_found", NOT_FOUND);
   const members =

@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { scheduledRuns } from "@/lib/server/db/schema";
+import { roomRounds, scheduledRuns } from "@/lib/server/db/schema";
 import { getRoomRun } from "@/lib/server/repos/room-runs";
 import { getRunById, getSchedule } from "@/lib/server/repos/schedules";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
+import { startRound } from "@/lib/server/rooms/rounds";
 import { deleteRoom } from "@/lib/server/rooms/service";
 import { startRun, stopRun } from "@/lib/server/rooms/runs/service";
 import { beginRoomRun, endRun } from "@/lib/server/rooms/runs/steps";
@@ -230,6 +231,22 @@ describe("room schedules", () => {
       [],
     );
     await endRun(manual.data.runId, "stopped");
+  });
+
+  it("a round nobody can finish any more doesn't skip it (#77)", async () => {
+    const s = await roomSchedule();
+    const round = await startRound(ctx.db, ctx.ownerId, {
+      roomId: ctx.roomId,
+      kind: "message",
+      message: { id: `u-${randomBytes(6).toString("hex")}`, text: "Hello" },
+    });
+    if (!round.ok) throw new Error(round.error.message);
+    await ctx.db
+      .update(roomRounds)
+      .set({ turnAt: new Date(Date.now() - HOUR) })
+      .where(eq(roomRounds.id, round.data.roundId));
+    await tick(at(HOUR + 60_000));
+    expect((await runsOf(s.id)).map((r) => r.status)).toEqual(["queued"]);
   });
 
   it("pauses without starting when its room is deleted or Rooms is off", async () => {

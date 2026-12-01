@@ -22,6 +22,7 @@ import {
   type RoomMemberView,
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
+import { endOverdueRound } from "./overdue";
 import type { Slot } from "./speakers";
 import {
   counts,
@@ -144,6 +145,7 @@ export async function getRoom(
   const parsed = z.object({ roomId: z.string().min(1) }).safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Choose a room");
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
+  await endOverdueRound(db, ownerId, parsed.data.roomId);
   const row = await getRoomRow(db, ownerId, parsed.data.roomId);
   if (!row) return fail("not_found", NOT_FOUND);
   const members = await listMembers(db, ownerId, [row.id]);
@@ -397,6 +399,7 @@ export async function setRoomMembers(
     );
   if (!(await roomsEnabled(db, ownerId))) return fail("not_found", NOT_FOUND);
   const { roomId, personaIds } = parsed.data;
+  await endOverdueRound(db, ownerId, roomId);
   const room = await getRoomRow(db, ownerId, roomId);
   if (!room) return fail("not_found", NOT_FOUND);
   if (room.activeRoundId)

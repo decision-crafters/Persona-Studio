@@ -661,6 +661,8 @@ export const roomRounds = pgTable(
     runId: text("run_id").references(() => runs.id, { onDelete: "set null" }),
     runPosition: integer("run_position"),
     createdAt: createdAt(),
+    /** #77: when its latest turn started (or resumed); the round, until one does. */
+    turnAt: ts("turn_at").notNull().defaultNow(),
     finishedAt: ts("finished_at"),
   },
   (t) => [
@@ -723,6 +725,8 @@ export type MessageMetadataJson = {
   /** 002: the room round a message belongs to, and a reply's turn in it. */
   roomRoundId?: string;
   roomTurn?: "open" | "reply" | "close";
+  /** #77: the round ended without this speaker's reply; the message is empty. */
+  notAnswered?: boolean;
   /** 021: see `PersonaMessageMetadata`. */
   uptakeRaw?: string;
   uptakeNotes?: UptakeNote[];

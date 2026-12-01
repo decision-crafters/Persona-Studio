@@ -183,6 +183,13 @@
       "when": 1796065592357,
       "tag": "0025_room_uptake",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796163381793,
+      "tag": "0026_room_round_turn_at",
+      "breakpoints": true
     }
   ]
 }

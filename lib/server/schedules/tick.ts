@@ -1,4 +1,5 @@
 import "server-only";
+import { endOverdueRound } from "../rooms/overdue";
 import type { Db } from "../db/client";
 import { logError } from "../log";
 import { consumeRateLimit } from "../rate-limit";
@@ -145,6 +146,7 @@ async function claimDue(
   if (s.targetKind === "room") {
     if (!(await roomsEnabled(db, ownerId)))
       return pauseSchedule(db, ownerId, s.id, "rooms_off");
+    if (s.roomId) await endOverdueRound(db, ownerId, s.roomId);
     const room = s.roomId ? await getRoomRow(db, ownerId, s.roomId) : null;
     if (!room) return pauseSchedule(db, ownerId, s.id, "target_missing");
     roomBusy = !!(room.activeRunId || room.activeRoundId);
