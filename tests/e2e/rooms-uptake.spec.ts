@@ -109,6 +109,20 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await expect(
     said.getByText("hasn’t confirmed this yet").first(),
   ).toBeVisible();
+  // A label is inside its own reply, under its name: the second trial read labels that sat
+  // between two replies as the end of the one before.
+  for (const label of await said.getByText("Asks to clarify").all()) {
+    const reply = label.locator(
+      "xpath=ancestor::*[.//*[contains(@class,'message-name')]][1]",
+    );
+    const [name, mine] = [
+      (await reply.locator(".message-name").first().boundingBox())!,
+      (await label.boundingBox())!,
+    ];
+    expect(await reply.locator(".message-name").count()).toBe(1);
+    expect(mine.y).toBeGreaterThan(name.y);
+    expect(Math.abs(mine.x - name.x)).toBeLessThan(2);
+  }
   const link = said.getByRole("link", { name: /reply$/ }).first();
   await link.focus();
   await page.keyboard.press("Enter");

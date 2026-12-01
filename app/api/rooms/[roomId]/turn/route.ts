@@ -4,14 +4,14 @@ import { getDb } from "@/lib/server/db/client";
 import { ownerOr401 } from "@/lib/server/require-owner";
 import { crossSiteRefusal } from "@/lib/server/request-origin";
 import { runRoomTurn } from "@/lib/server/rooms/turn";
+import { ROOM_TURN_LIMIT_MS } from "@/lib/server/rooms/turn-limit";
 import { bodyOf } from "@/lib/server/rooms/http";
 import { requestSignal } from "@/lib/server/request-signal";
 import { logError } from "@/lib/server/log";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
-/** A turn stops (and is saved as stopped) this long before `maxDuration` (#15). */
-const TURN_LIMIT_MS = (maxDuration - 10) * 1000;
+/** A turn stops before this, so its reply is saved (`ROOM_TURN_LIMIT_MS`). */
+export const maxDuration = 300;
 
 /**
  * POST /api/rooms/{roomId}/turn: one speaker's turn, or its resume after approvals. The
@@ -30,7 +30,7 @@ export async function POST(
   const r = await runRoomTurn(
     { db: await getDb(), ownerId: owner.ownerId },
     { ...(body && typeof body === "object" ? body : {}), roomId },
-    { signal: requestSignal(request, { timeoutMs: TURN_LIMIT_MS }) },
+    { signal: requestSignal(request, { timeoutMs: ROOM_TURN_LIMIT_MS }) },
   );
   if (!r.ok)
     return Response.json(

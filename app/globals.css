@@ -2396,10 +2396,6 @@
   font-size: var(--font-caption-size);
   overflow-wrap: anywhere;
 }
-/* Above a reply, in line with its text rather than its avatar. */
-:is(.room-message, .room-slot) > .uptake-label {
-  margin: var(--space-sm) 0 var(--space-2xs) 52px;
-}
 .uptake-label a {
   color: inherit;
   text-decoration: underline;
