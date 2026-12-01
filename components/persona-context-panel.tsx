@@ -137,6 +137,7 @@ export function PersonaContextPanel({
                     : citation.sourceTitle}
                 </b>
               </p>
+              <p>What the tool returned at the time. It isn&rsquo;t updated.</p>
               <h4>RESULT SNAPSHOT</h4>
               <pre
                 tabIndex={0}
