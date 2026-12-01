@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.37.1 → 1.37.2
+Bump rationale: PATCH. Entry 021 only, owner approved 2026-12-01 after its debrief
+(specs/021-mandatory-uptake/roadmap-reviews/): in-progress → implemented, **not verified**,
+and wording that says what was decided and built (D1–D4). Nothing else changes.
+
+Specs affected: 021
+Open questions added/resolved: none
+
+Previous revisions: 1.37.1 (2026-11-30). Before that:
 Version change: 1.37.0 → 1.37.1
 Bump rationale: PATCH. One status transition, owner approved 2026-11-30 (spec-status
 reconcile): 021 specced → in-progress. PR1 (T002–T008) is merged (#51).
@@ -2788,15 +2797,18 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
-### 021 — Mandatory uptake in rooms [status: in-progress]
+### 021 — Mandatory uptake in rooms [status: implemented]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
   specific earlier reply, and that reply's author can correct a wrong restatement (#25).
-- **Outcome:** on a synthetic scripted outline room, every later-round reply has a valid
-  uptake, a wrong restatement is corrected by its author, and no duplicate outline is
-  produced; no header text ever becomes a citation.
+- **Outcome:** on a synthetic scripted outline room, ~~every later-round reply~~ every reply
+  whose uptake is due has a valid uptake, a wrong restatement is corrected by its author, and
+  no duplicate outline is produced; no header text ever becomes a citation. (Due: Discuss
+  rounds, later speakers of an in-turn round, and a facilitator's closing. Amended
+  2026-12-01, D1.)
 - **Scope (in):** the uptake header, notes, labels and author corrections; the per-room
-  switch; threat rows UP1–UP6.
+  switch; threat rows UP1–UP6. Amended 2026-12-01 (D2): in-turn rounds, the Discuss
+  suggestion (FR-018) and the grounding banner's rule (FR-019, the owner's review of #58).
 - **Scope (out):** added turns, claims, repair, reactions and facilitation (020); judging
   whether a restatement is right; changing round styles.
 - **Depends on:** 002, 003, 009.
@@ -2805,6 +2817,13 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Notes:** Specced 2026-11-30 from #25; 32 tasks, PR1–PR5. Owner decisions 2026-11-30:
   invalid uptake saved with a note; own switch, on for new rooms; corrections in the author's
   next reply; members with no sources assert nothing new.
+  **Implemented 2026-12-01, not verified.** On for new rooms since #73 (T030, the owner's
+  decision on two single live rooms); rooms from before keep their setting. A room turn may
+  take 280 seconds (was 50) in every room, with uptake on or off (#70). Live: 5 of 7 and 5 of
+  6 finished replies had a valid uptake, and **no correction has happened with real models**.
+  The scripted room's results are written by its script, so they show the mechanism and not an
+  effect (debrief D11). Before `verified`: a live comparison of on and off with the same task
+  and models, and a staged wrong restatement that its author corrects. #25 stays open for it.
 
 ### 020 — Room conversation mechanics [status: specced]
 
@@ -3133,4 +3152,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.37.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-11-30
+**Version**: 1.37.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-01
