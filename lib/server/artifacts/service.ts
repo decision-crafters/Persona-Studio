@@ -236,6 +236,7 @@ function citationDTO(
 ): ArtifactCitationDTO {
   const status = citationStatus({
     kind: row.kind,
+    sourceKind: row.sourceKind,
     sourceVersion: row.sourceVersion,
     source,
   });

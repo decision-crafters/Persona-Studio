@@ -64,6 +64,31 @@ describe("citationStatus", () => {
       },
       "current",
     ],
+    [
+      "a web page a research brief quoted",
+      { kind: "passage", sourceKind: "web", sourceVersion: null, source: null },
+      "captured",
+    ],
+    [
+      "a knowledge URL that is gone isn't one",
+      { kind: "passage", sourceKind: "url", sourceVersion: 1, source: null },
+      "removed",
+    ],
+    [
+      "nor any other knowledge kind that is gone",
+      { kind: "passage", sourceKind: "drive", sourceVersion: 1, source: null },
+      "removed",
+    ],
+    [
+      "a tool result, whatever its kind says",
+      {
+        kind: "tool_result",
+        sourceKind: "web",
+        sourceVersion: null,
+        source: null,
+      },
+      "current",
+    ],
   ])("%s", (_n, input, want) => {
     expect(citationStatus(input)).toBe(want);
   });

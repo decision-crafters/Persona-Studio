@@ -65,7 +65,18 @@ export type ArtifactCitationDTO = {
   passage: string;
   contextBefore: string;
   contextAfter: string;
-  status: "current" | "changed" | "removed";
+  status: "current" | "changed" | "removed" | "captured";
+};
+
+/** `captured`: a web page a research brief quoted, which the persona doesn't keep. */
+export const CITATION_STATUS_LABEL: Record<
+  ArtifactCitationDTO["status"],
+  string
+> = {
+  current: "Active",
+  changed: "Changed",
+  removed: "Removed",
+  captured: "Captured from the web",
 };
 
 export type ArtifactVersionDTO = {
