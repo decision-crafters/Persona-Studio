@@ -26,10 +26,12 @@ overrides:
   # Release path (owner, 2026-11-25): a high advisory via shadcn > @shadcn/registry > socks.
   "ip-address@<10.3.1": 10.3.1
 
-# 009 L6 exception (owner, 2026-11-17): an advisory with no fixed release, reachable in
-# production only through an optional peer (better-auth > vitest) and the build tooling.
-# Re-check by 2026-12-01 or at the first fixed picomatch release, whichever comes first;
-# see release/inventory.md "Dependency audit". Every other advisory still fails the job.
+# 009 L6 exception (owner, 2026-12-01): cross-spawn < 7.1.0, command injection on Windows
+# only (CVE-2026-137199). Vercel runs Linux, which isn't affected. The fixed releases are
+# under two weeks old, so the override above can't take one yet. Until 2026-12-13: then
+# remove this and override "cross-spawn@>=7 <7.1.0" with 7.1.2 (published 2026-11-29).
+# Anyone running this on Windows is exposed until then. Every other advisory still fails
+# the job. (The picomatch exception of 2026-11-17 is gone: its advisory was withdrawn.)
 auditConfig:
   ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
+    - GHSA-ghv9-86vm-4v8m
