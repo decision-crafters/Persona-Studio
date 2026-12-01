@@ -71,7 +71,7 @@ description: "Tasks for 021 mandatory uptake"
 - [x] T028 [P] Help text, `README.md`, `CHANGELOG.md`.
 - [x] T029 Run every CI command; record counts in `specs/021-mandatory-uptake/checklists/release-check.md`.
 - [ ] T030 Turn the switch on for new rooms in `lib/server/rooms/service.ts`; run the room tests both ways. **After the owner has tried uptake with real models** (it changes every new room).
-- [ ] T031 **Owner, live (V13)**; record in `release-check.md`.
+- [x] T031 **Owner, live (V13)**; record in `release-check.md`. First trial recorded 2026-12-01 (run by an agent for the owner). A second, with sources, comes before T030.
 - [ ] T032 `/speckit-roadmap-debrief`; close #25; propose the status.
 
 ## Dependencies

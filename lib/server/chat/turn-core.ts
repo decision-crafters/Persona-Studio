@@ -98,6 +98,8 @@ export type PersonaTurnInput = {
    * research R4). Direct chat leaves it unset: the model sees `history`.
    */
   modelHistory?: PersonaUIMessage[];
+  /** 021: added to the model's last message when no passage covers the question. */
+  whenUncovered?: string;
   /** 002: stored on the reply (its room round and turn). */
   extraMetadata?: Pick<
     PersonaMessageMetadata,
@@ -122,10 +124,23 @@ export type PersonaTurnInput = {
   extraTools?: ToolSet;
 };
 
-const UPTAKE_RAW_MAX = 4000;
+const UPTAKE_RAW_MAX = 6000;
 
 const textParts = (parts: PersonaUIMessage["parts"]) =>
   parts.flatMap((p) => (p.type === "text" ? [p.text] : []));
+
+/**
+ * The messages with `note` at the end of the last one, when it is the user's. In a resumed
+ * reply it is the member's own, which is never added to.
+ */
+function withNote(list: PersonaUIMessage[], note: string): PersonaUIMessage[] {
+  const last = list.at(-1);
+  if (last?.role !== "user") return list;
+  return [
+    ...list.slice(0, -1),
+    { ...last, parts: [...last.parts, { type: "text", text: `\n\n${note}` }] },
+  ];
+}
 
 const hasToolResult = (parts: PersonaUIMessage["parts"]) =>
   parts.some(
@@ -315,7 +330,11 @@ export async function runPersonaTurn(
         const result = streamText({
           model,
           instructions,
-          messages: await convertToModelMessages(input.modelHistory ?? history),
+          messages: await convertToModelMessages(
+            input.whenUncovered && !retrieval.passages.length
+              ? withNote(input.modelHistory ?? history, input.whenUncovered)
+              : (input.modelHistory ?? history),
+          ),
           tools: {
             ...chatTools.tools,
             ...memory.tools,

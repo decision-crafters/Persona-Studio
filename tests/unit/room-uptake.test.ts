@@ -6,6 +6,7 @@ import {
   turnId,
   validateCorrections,
   validateUptake,
+  counts,
   type VisibleTurn,
 } from "@/lib/server/rooms/uptake";
 
@@ -299,13 +300,38 @@ describe("validateUptake", () => {
     ["quote-not-found", head({ quote: "never said" })],
     ["quote-not-found", head({ quote: "at" })],
     ["quote-not-found", head({ quote: "[1]" })],
-    ["too-long", head({ quote: "x".repeat(301) })],
-    ["too-long", head({ restatement: "x".repeat(401) })],
+    ["too-long", head({ quote: "x".repeat(601) })],
+    ["too-long", head({ restatement: "x".repeat(801) })],
     ["unknown-move", head({ move: "rebut" })],
     ["restatement-repeats-quote", head({ restatement: "START  here" })],
   ])("notes %s and records none", (note, header) => {
     expect(check(header)).toEqual({ uptake: null, notes: [note] });
   });
+  it("takes a quote of 600 and a restatement of 800 (the 2026-12-01 trial)", () => {
+    const long = "word ".repeat(120).trim();
+    const r = check(head({ quote: long, restatement: "y".repeat(800) }), {
+      turns: [{ ...turns[0], prose: `${long} and more` }],
+    });
+    expect(long.length).toBeGreaterThan(590);
+    expect(r.uptake?.restatement).toHaveLength(800);
+    const c = splitHeaders([
+      `correction: ${turnId("u1")} "${"z".repeat(800)}"`,
+    ]);
+    expect(
+      validateCorrections(c.header, {
+        speakerId: "ann",
+        shown: ["u1"],
+        uptakes: [{ messageId: "u1", targetAuthorId: "ann" }],
+        prose: "Body",
+      }).corrections,
+    ).toHaveLength(1);
+  });
+  it.each(["", "  \n"])(
+    "records none when the reply says nothing: %j",
+    (prose) => {
+      expect(check(head({}), { prose })).toEqual({ uptake: null, notes: [] });
+    },
+  );
   it("notes nothing missing when none is due", () => {
     expect(check(null, { due: false })).toEqual({ uptake: null, notes: [] });
     const only = splitHeaders([`correction: ${ID} "Y"`]).header;
@@ -372,7 +398,7 @@ describe("validateCorrections", () => {
     expect(r.corrections).toEqual([{ messageId: "u1", text: "I meant Y" }]);
     expect(r.unread).toBe("all");
   });
-  it.each(["x".repeat(401), "  "])("too long or empty is unread", (text) => {
+  it.each(["x".repeat(801), "  "])("too long or empty is unread", (text) => {
     expect(run([c("u1", text)])).toEqual({
       corrections: [],
       unread: ["u1"],
@@ -400,5 +426,30 @@ describe("validateCorrections", () => {
       unread: [],
       notes: [],
     });
+  });
+});
+
+describe("counts: whether a reply says anything (021, after the trial)", () => {
+  const text = (t: string) => [{ type: "text", text: t }];
+  const card = { type: "dynamic-tool", state: "approval-requested" };
+  const ok = { status: "complete" as const };
+  it.each<[string, unknown[], Parameters<typeof counts>[1], boolean]>([
+    ["text", text("Yes."), ok, true],
+    ["no text", text(""), ok, false],
+    ["only spaces", text("  \n"), ok, false],
+    ["no parts", [], ok, false],
+    [
+      "a correction and no text",
+      text(""),
+      { ...ok, corrections: [{ messageId: "m", text: "c" }] },
+      true,
+    ],
+    ["no corrections and no text", text(""), { ...ok, corrections: [] }, false],
+    ["failed", text("Yes."), { status: "failed" }, false],
+    ["stopped", text("Yes."), { status: "stopped" }, false],
+    ["waiting for an approval", [...text("Yes."), card], ok, false],
+    ["no metadata", text("Yes."), null, false],
+  ])("%s", (_n, parts, meta, want) => {
+    expect(counts(parts, meta)).toBe(want);
   });
 });

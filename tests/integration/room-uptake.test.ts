@@ -141,7 +141,7 @@ describe("uptake in a discuss round", () => {
       "restatement-repeats-quote",
       () => `${H({ restatement: "Relit in spring" })}\n\nBody.`,
     ],
-    ["too-long", () => `${H({ restatement: "x".repeat(401) })}\n\nBody.`],
+    ["too-long", () => `${H({ restatement: "x".repeat(801) })}\n\nBody.`],
   ])(
     "%s: saved, noted, no uptake, and the round completes (SC-002)",
     async (note, text) => {
@@ -204,6 +204,56 @@ describe("uptake in a discuss round", () => {
     ]);
     expect(saved.meta.grounded).toBe(false);
     expect(saved.meta.uptake?.supported).toBe(true);
+  });
+
+  it("an empty reply records no uptake, keeps what it wrote, and says so (the trial)", async () => {
+    const { saved, roundId } = await discuss([H()]);
+    expect(saved.text).toBe("");
+    expect(saved.meta.uptake).toBeUndefined();
+    expect(saved.meta.uptakeNotes).toEqual(["no-reply-text"]);
+    expect(saved.meta.uptakeRaw).toBe(H());
+    expect((await roundRow(roundId)).status).toBe("complete");
+  });
+
+  describe("only a member with nothing covering it is told to ask or concede", () => {
+    const TOLD = "recorded as unsupported";
+    it("told when no passage covers it", async () => {
+      const { prompts } = await discuss([`${H({ move: "clarify" })}\n\nWhy?`]);
+      expect(prompts[1]).toContain(TOLD);
+      // Last, after the lines it is asked for.
+      expect(prompts[1].lastIndexOf(TOLD)).toBeGreaterThan(
+        prompts[1].lastIndexOf("responds_to:"),
+      );
+    });
+    it("not told when one does", async () => {
+      await ingestText(
+        ctx.db,
+        ctx.ownerId,
+        ctx.personas.Gardener,
+        "Log",
+        "The lamp was relit in spring 1923.",
+      );
+      const { prompts } = await discuss([
+        `${H({ move: "answer" })}\n\nIn spring [1].`,
+      ]);
+      expect(prompts[1]).toContain("responds_to: <the id");
+      expect(prompts[1]).not.toContain(TOLD);
+    });
+    it("not told when nothing is due, or with uptake off", async () => {
+      const plain = stepModel(["K.", "G."]);
+      const room = roomCtx(ctx.db, ctx.ownerId, ctx.roomId, plain.model);
+      const r = await room.start({
+        text: "Again?",
+        addressed: [ctx.personas.Keeper, ctx.personas.Gardener],
+      });
+      if (!r.ok) throw new Error(r.error.message);
+      for (const n of ["Keeper", "Gardener"])
+        await chunksOfStream(await room.turn(r.data.roundId, ctx.personas[n]));
+      await setUptake(ctx, false);
+      const { prompts } = await discuss(["x"]);
+      for (const p of [...plain.prompts, ...prompts])
+        expect(p).not.toContain(TOLD);
+    });
   });
 
   it("own-turn: a member can't take up its own reply", async () => {
@@ -330,6 +380,36 @@ describe("uptake in a discuss round", () => {
         permission: "approval",
       });
     };
+    it("a resumed reply isn't told again, in its own message", async () => {
+      await withTool();
+      const m = stepModel([
+        "Still spring.",
+        { text: "Let me check.", call: "lookup" },
+        "Was it?",
+      ]);
+      const room = roomCtx(ctx.db, ctx.ownerId, ctx.roomId, m.model);
+      const r = await room.start({ kind: "discuss" });
+      if (!r.ok) throw new Error(r.error.message);
+      await chunksOfStream(
+        await room.turn(r.data.roundId, ctx.personas.Keeper),
+      );
+      const card = (
+        await chunksOfStream(
+          await room.turn(r.data.roundId, ctx.personas.Gardener),
+        )
+      ).find((c) => c.type === "tool-approval-request") as unknown as {
+        approvalId: string;
+      };
+      await chunksOfStream(
+        await room.turn(r.data.roundId, ctx.personas.Gardener, "reply", [
+          { approvalId: card.approvalId, approved: true },
+        ]),
+      );
+      expect(m.prompts[1]).toContain("recorded as unsupported");
+      expect(m.prompts).toHaveLength(3);
+      expect(m.prompts[2]).toContain("Let me check.");
+      expect(m.prompts[2]).not.toContain("recorded as unsupported");
+    });
     it("a tool result from an earlier pass supports an answer (two approvals)", async () => {
       await withTool();
       const room = roomCtx(

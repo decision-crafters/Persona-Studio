@@ -30,9 +30,26 @@ SC-001 is scripted. It shows the mechanism, not that real models stop writing pa
 - #54 (grounding), 2026-11-30.
 - #58 (the banner rule, FR-019), 2026-11-30.
 
-## Owner, live (T031, V13): not done
+## Live (T031, V13): first trial, 2026-12-01
 
-Use a room with made-up content. Record: the models, the number of due replies, how many had a valid uptake, which notes appeared, and any corrections. Directional only; no threshold.
+Run and reported by an agent on the owner's behalf, in a new room with made-up content and uptake on before the first message. The counts below are corrected: the first speaker of a Discuss round is due too. Nothing from the room's text is kept here. One room, so directional only (SC-006).
 
-- [ ] Run and recorded
-- [ ] T030 (on for new rooms) decided from it
+|                            | Round 1 | Round 2 | Total  |
+| -------------------------- | ------- | ------- | ------ |
+| due                        | 4       | 4       | 8      |
+| finished (one was stopped) | 4       | 3       | 7      |
+| valid uptake recorded      | 2       | 3       | 5 of 7 |
+| with text in the reply     | 2       | 2       | 4 of 7 |
+| with no "unsupported" note | 1       | 0       | 1 of 7 |
+
+- **Models:** Deepseek V4 Pro 0813, GPT-OSS 120B, Gemma 4 31B, Mistral Large 4.
+- **Notes:** `unsupported-move` 4, `too-long` 2, `no-reply-text` 1. Corrections: none.
+- **Conversation:** no new outlines in either Discuss round; members built on one idea. One challenge, no concession.
+- **Members had no sources**, so #24 kept two from outlining, and no agreement could be supported. A second trial gives each a small source.
+- **Stopped reply:** cause unknown (no logs were kept). The 50-second turn limit, or the page closing, are possible.
+
+**Changed after it:** limits of 600 and 800 characters (were 300 and 400); an empty reply records no uptake and lets nothing stand; only a member with no covering sources is told to ask or concede.
+
+- [x] Run and recorded
+- [ ] Second trial, with a source for each member
+- [ ] T030 (on for new rooms): **not yet** (owner, 2026-12-01); decided after the second trial

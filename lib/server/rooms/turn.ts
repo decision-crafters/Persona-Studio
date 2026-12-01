@@ -30,7 +30,11 @@ import {
   type TurnError,
 } from "../chat/turn-prep";
 import { roomsEnabled } from "./service";
-import { buildRoomView, type RoomViewRow } from "./history-view";
+import {
+  buildRoomView,
+  UNCOVERED_REQUEST,
+  type RoomViewRow,
+} from "./history-view";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
 import { createGoalMetTool } from "./runs/goal-tool";
@@ -242,6 +246,7 @@ export async function runRoomTurn(
     originMessageId: round.ownerMessageId,
     signal: opts.signal,
     modelHistory: view.messages,
+    ...(view.due ? { whenUncovered: UNCOVERED_REQUEST } : {}),
     extraMetadata: {
       roomRoundId: round.id,
       roomTurn: input.turn,
