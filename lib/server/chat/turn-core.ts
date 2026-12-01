@@ -36,7 +36,12 @@ import { getPersona } from "../repos/personas";
 import { acceptedMemoryTexts } from "../repos/memory";
 import { createMemoryTool } from "../ai/memory-tool";
 import { chatApprovalFor } from "../mcp/policy";
-import { insertPendingCall } from "../repos/tool-calls";
+import { earlierResults } from "./earlier-results";
+import {
+  insertPendingCall,
+  listCalls,
+  toolCallRowId,
+} from "../repos/tool-calls";
 import { loadChatTools, ToolCallError, type ChatTools } from "./tools";
 import type {
   PersonaMessageMetadata,
@@ -231,12 +236,20 @@ export async function runPersonaTurn(
       })),
     }),
   });
-  // Citation labels by call order in the message being continued.
+  // What this reply looked up before its approval stays citable, with the same labels.
   if (resuming) {
-    let n = 0;
-    for (const p of history.at(-1)!.parts)
-      if (p.type === "dynamic-tool")
-        chatTools.labels.set(p.toolCallId, `T${++n}`);
+    const earlier = earlierResults(
+      history.at(-1)!.parts,
+      await listCalls(db, ownerId, conversation.id),
+      {
+        rowId: (call) => toolCallRowId(conversation.id, call),
+        messageId: assistantId,
+        personaId: persona.id,
+      },
+    );
+    for (const [call, label] of earlier.labels)
+      chatTools.labels.set(call, label);
+    chatTools.executed.push(...earlier.executed);
   }
   // 012 US8: a scheduled run's conversation is told what it is, gets its previous notes,
   // and can record its own. Found from the run row only, never from the request.

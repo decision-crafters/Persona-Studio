@@ -1,3 +1,5 @@
+import { MockLanguageModelV4 } from "ai/test";
+import { simulateReadableStream } from "ai";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -187,6 +189,65 @@ describe("pre-approved read tools (SR5, SR6)", () => {
       approved: true,
       reason: "Pre-approved by schedule Morning lookups",
     });
+  });
+
+  it("two pre-approved calls in one reply are T1 and T2, and both can be cited", async () => {
+    const usage = {
+      inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 1, text: 1, reasoning: 0 },
+    };
+    let n = 0;
+    const twice = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "mock",
+      doStream: async (options) => {
+        const name = options.tools!.find((t) =>
+          t.name.endsWith("__lookup_note"),
+        )!.name;
+        const call = n++ < 2;
+        return {
+          stream: simulateReadableStream({
+            chunks: (call
+              ? [
+                  {
+                    type: "tool-call",
+                    toolCallId: `call-${randomUUID()}`,
+                    toolName: name,
+                    input: JSON.stringify({ title: "Harbor schedule" }),
+                  },
+                ]
+              : [
+                  { type: "text-start", id: "t" },
+                  { type: "text-delta", id: "t", delta: "One [T1], two [T2]." },
+                  { type: "text-end", id: "t" },
+                ]
+            ).concat([
+              {
+                type: "finish",
+                usage,
+                finishReason: call
+                  ? { unified: "tool-calls", raw: "tool_calls" }
+                  : { unified: "stop", raw: "stop" },
+              } as never,
+            ] as never[]) as never[],
+          }),
+        };
+      },
+    });
+    const { row } = await run(await schedule("Twice", [lookupId]), twice);
+    const calls = await listCalls(db, ownerId, row.conversationId!);
+    expect(
+      calls.map((c) => (c.result as { citation: string }).citation).sort(),
+    ).toEqual(["T1", "T2"]);
+    const reply = (await listMessages(db, ownerId, row.conversationId!)).at(
+      -1,
+    )!;
+    expect(
+      (reply.parts as { type: string; data?: { n: string } }[])
+        .filter((p) => p.type === "data-citation")
+        .map((p) => p.data!.n)
+        .sort(),
+    ).toEqual(["T1", "T2"]);
   });
 
   it("the same tool still shows a card in a normal chat, whatever the client sends", async () => {
