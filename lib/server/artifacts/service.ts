@@ -18,6 +18,7 @@ import { buildSourcesSection } from "../drive/document-format";
 import { checkUploadContent } from "../ingestion/content-check";
 import { IngestError } from "../ingestion/types";
 import { READ_COMMITTED } from "../account/isolation";
+import { citationStatus } from "../citation-status";
 import { drainPendingFileDeletions } from "../persona-delete";
 import { consumeRateLimit, rateLimitMessage } from "../rate-limit";
 import {
@@ -233,10 +234,11 @@ function citationDTO(
   row: ArtifactCitationRow,
   source: { status: string; version: number } | null,
 ): ArtifactCitationDTO {
-  let status: ArtifactCitationDTO["status"] = "current";
-  if (!source || source.status === "deleted") status = "removed";
-  else if (row.sourceVersion != null && source.version !== row.sourceVersion)
-    status = "changed";
+  const status = citationStatus({
+    kind: row.kind,
+    sourceVersion: row.sourceVersion,
+    source,
+  });
   return {
     id: row.id,
     n: row.n,

@@ -12,6 +12,12 @@ import {
   createConversation,
   listMessages,
 } from "@/lib/server/repos/conversations";
+import { citationStatuses, getCitation } from "@/lib/server/repos/citations";
+import { memoryBlobStore, setBlobStoreForTests } from "@/lib/server/blob";
+import {
+  getArtifactDetail,
+  saveReplyAsArtifact,
+} from "@/lib/server/artifacts/service";
 import { listCalls } from "@/lib/server/repos/tool-calls";
 import {
   addToolSource,
@@ -350,6 +356,40 @@ describe("chat with live tools", () => {
       expect(meta.grounded).toBe(true);
       // Bringing a result back runs nothing again.
       expect(fake.calls.length).toBe(before + 2);
+    });
+    it("says a tool result is current, when opened and on reload, never removed", async () => {
+      const { conversationId } = await play(
+        inTurn(["Harbor schedule", "Lamp log"], "Ferry [T1], lamp [T2]."),
+        [true, true],
+      );
+      const reply = (await listMessages(db, ownerId, conversationId)).at(-1)!;
+      const ids = (reply.parts as Chunk[])
+        .filter((p) => p.type === "data-citation")
+        .map((p) => (p.data as { citationId: string }).citationId);
+      expect(ids).toHaveLength(2);
+      for (const id of ids)
+        expect((await getCitation(db, ownerId, id))?.status).toBe("current");
+      const onReload = await citationStatuses(db, ownerId, [reply.id]);
+      expect(ids.map((id) => onReload.get(id))).toEqual(["current", "current"]);
+    });
+    it("keeps saying so in an artifact saved from the reply", async () => {
+      const { conversationId } = await play(
+        inTurn(["Harbor schedule"], "Ferry [T1]."),
+        [true],
+      );
+      const reply = (await listMessages(db, ownerId, conversationId)).at(-1)!;
+      setBlobStoreForTests(memoryBlobStore());
+      const saved = await saveReplyAsArtifact(db, ownerId, {
+        personaId,
+        messageId: reply.id,
+      });
+      if (!saved.ok) throw new Error(saved.error.message);
+      const detail = await getArtifactDetail(db, ownerId, {
+        artifactId: saved.data.artifactId,
+      });
+      expect(
+        detail.ok && detail.data.citations.map((c) => [c.n, c.kind, c.status]),
+      ).toEqual([["T1", "tool_result", "current"]]);
     });
     it("a reply that cites only the earlier result is grounded", async () => {
       const { cited, meta } = await play(

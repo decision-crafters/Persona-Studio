@@ -1,4 +1,5 @@
 import "server-only";
+import { citationStatus } from "../citation-status";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
@@ -41,16 +42,6 @@ export async function insertCitations(
       })),
     )
     .onConflictDoNothing();
-}
-
-function statusOf(
-  sourceVersion: number | null,
-  source: { status: string; version: number } | null,
-): CitationStatus {
-  if (!source || source.status === "deleted") return "removed";
-  if (sourceVersion != null && source.version !== sourceVersion)
-    return "changed";
-  return "current";
 }
 
 /** getCitation with the computed status (server-actions.md › Conversations). */
@@ -96,12 +87,13 @@ export async function getCitation(
     contextBefore: c.contextBefore ?? undefined,
     contextAfter: c.contextAfter ?? undefined,
     toolCallId: c.toolCallId ?? undefined,
-    status: statusOf(
-      c.sourceVersion,
-      row.sourceStatus
+    status: citationStatus({
+      kind: c.kind,
+      sourceVersion: c.sourceVersion,
+      source: row.sourceStatus
         ? { status: row.sourceStatus, version: row.sourceVersionNow! }
         : null,
-    ),
+    }),
     conversationId: row.conversationId,
     messageId: c.messageId,
     liveChunkAvailable: !!row.liveChunk,
@@ -121,6 +113,7 @@ export async function citationStatuses(
   const rows = await db
     .select({
       id: citations.id,
+      kind: citations.kind,
       sourceVersion: citations.sourceVersion,
       status: knowledgeSources.status,
       version: knowledgeSources.version,
@@ -136,10 +129,11 @@ export async function citationStatuses(
   return new Map(
     rows.map((r) => [
       r.id,
-      statusOf(
-        r.sourceVersion,
-        r.status ? { status: r.status, version: r.version! } : null,
-      ),
+      citationStatus({
+        kind: r.kind,
+        sourceVersion: r.sourceVersion,
+        source: r.status ? { status: r.status, version: r.version! } : null,
+      }),
     ]),
   );
 }
