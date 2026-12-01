@@ -255,6 +255,163 @@ describe("chat with live tools", () => {
     expect(fake.calls.length).toBe(before);
   });
 
+  describe("a second approval in the same reply", () => {
+    /** Calls `lookup_note` for each title in turn, then says `text`. */
+    const inTurn = (titles: string[], text: string) => {
+      let n = 0;
+      const usage = {
+        inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+        outputTokens: { total: 1, text: 1, reasoning: 0 },
+      };
+      return new MockLanguageModelV4({
+        provider: "mock",
+        modelId: "mock",
+        doStream: async (options) => {
+          const title = titles[n++];
+          const name = options.tools!.find((t) =>
+            t.name.endsWith("__lookup_note"),
+          )!.name;
+          return {
+            stream: simulateReadableStream({
+              chunks: (title
+                ? [
+                    {
+                      type: "tool-call" as const,
+                      toolCallId: `call-${randomUUID()}`,
+                      toolName: name,
+                      input: JSON.stringify({ title }),
+                    },
+                    {
+                      type: "finish" as const,
+                      usage,
+                      finishReason: {
+                        unified: "tool-calls" as const,
+                        raw: "tool_calls",
+                      },
+                    },
+                  ]
+                : [
+                    { type: "text-start" as const, id: "t" },
+                    { type: "text-delta" as const, id: "t", delta: text },
+                    { type: "text-end" as const, id: "t" },
+                    {
+                      type: "finish" as const,
+                      usage,
+                      finishReason: { unified: "stop" as const, raw: "stop" },
+                    },
+                  ]) as never[],
+            }),
+          };
+        },
+      });
+    };
+    const play = async (m: MockLanguageModelV4, decisions: boolean[]) => {
+      const first = await ask("Check the notes", undefined, m);
+      let cs = first.cs;
+      for (const approved of decisions) {
+        const { approvalId } = approvalOf(cs)!;
+        cs = (await answer(first.conversationId, [{ approvalId, approved }], m))
+          .cs;
+      }
+      const saved = (await listMessages(db, ownerId, first.conversationId)).at(
+        -1,
+      )!;
+      const cited = (saved.parts as Chunk[])
+        .filter((p) => p.type === "data-citation")
+        .map(
+          (p) => p.data as { n: string; passage: string; toolCallId?: string },
+        );
+      return {
+        cited,
+        meta: saved.metadata!,
+        conversationId: first.conversationId,
+      };
+    };
+
+    it("cites both results, each opening its own", async () => {
+      const before = fake.calls.length;
+      const { cited, meta, conversationId } = await play(
+        inTurn(["Harbor schedule", "Lamp log"], "Ferry [T1], lamp [T2]."),
+        [true, true],
+      );
+      expect(cited.map((c) => c.n).sort()).toEqual(["T1", "T2"]);
+      const of = (n: string) => cited.find((c) => c.n === n)!;
+      expect(of("T1").passage).toContain("07:40");
+      expect(of("T1").passage).not.toBe(of("T2").passage);
+      const rows = await listCalls(db, ownerId, conversationId);
+      for (const [n, title] of [
+        ["T1", "Harbor schedule"],
+        ["T2", "Lamp log"],
+      ])
+        expect(rows.find((r) => r.id === of(n).toolCallId)?.args).toEqual({
+          title,
+        });
+      expect(meta.invalidMarkers).toEqual([]);
+      expect(meta.grounded).toBe(true);
+      // Bringing a result back runs nothing again.
+      expect(fake.calls.length).toBe(before + 2);
+    });
+    it("a reply that cites only the earlier result is grounded", async () => {
+      const { cited, meta } = await play(
+        inTurn(["Harbor schedule", "Lamp log"], "Ferry [T1]."),
+        [true, false],
+      );
+      expect(cited.map((c) => c.n)).toEqual(["T1"]);
+      expect(meta.grounded).toBe(true);
+    });
+    it("a declined call can't be cited, before or after one that ran", async () => {
+      const a = await play(
+        inTurn(["Harbor schedule", "Lamp log"], "Ferry [T1], lamp [T2]."),
+        [false, true],
+      );
+      expect(a.cited.map((c) => c.n)).toEqual(["T2"]);
+      const b = await play(
+        inTurn(["Harbor schedule", "Lamp log"], "Ferry [T1], lamp [T2]."),
+        [true, false],
+      );
+      expect(b.cited.map((c) => c.n)).toEqual(["T1"]);
+      expect(b.meta.invalidMarkers).toEqual(["T2"]);
+    });
+    it("a later reply can't cite an earlier reply's results", async () => {
+      const one = await play(inTurn(["Harbor schedule"], "Ferry [T1]."), [
+        true,
+      ]);
+      const m = inTurn([], "As I found, ferry [T1].");
+      await ask("And again?", one.conversationId, m);
+      const saved = (await listMessages(db, ownerId, one.conversationId)).at(
+        -1,
+      )!;
+      expect(
+        (saved.parts as Chunk[]).filter((p) => p.type === "data-citation"),
+      ).toEqual([]);
+      // Nor when it resumes after an approval of its own.
+      const two = inTurn(["Lamp log"], "Ferry [T2].");
+      const first = await ask("Once more", one.conversationId, two);
+      await answer(
+        one.conversationId,
+        [{ approvalId: approvalOf(first.cs)!.approvalId, approved: true }],
+        two,
+      );
+      const last = (await listMessages(db, ownerId, one.conversationId)).at(
+        -1,
+      )!;
+      expect(
+        (last.parts as Chunk[]).filter((p) => p.type === "data-citation"),
+      ).toEqual([]);
+    });
+    it("three approvals: every result stays citable", async () => {
+      const { cited } = await play(
+        inTurn(
+          ["Harbor schedule", "Lamp log", "Harbor schedule"],
+          "One [T1], two [T2], three [T3].",
+        ),
+        [true, true, true],
+      );
+      expect(cited.map((c) => c.n).sort()).toEqual(["T1", "T2", "T3"]);
+      expect(new Set(cited.map((c) => c.toolCallId)).size).toBe(3);
+    });
+  });
+
   it("decides several pending approvals independently", async () => {
     const twoCalls = new MockLanguageModelV4({
       provider: "mock",

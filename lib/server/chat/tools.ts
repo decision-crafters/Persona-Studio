@@ -34,6 +34,7 @@ import {
   toolCallRowId,
 } from "../repos/tool-calls";
 import { listPersonaTools, syncTools } from "../repos/tools";
+import { nextLabel } from "./earlier-results";
 
 /**
  * MCP tools for one chat request (T083; research R8; C-11).
@@ -80,7 +81,8 @@ export type ChatTools = {
     toolCall: { toolName: string };
   }) => ToolApprovalStatus;
   descriptor: (toolName: string) => ApprovalDescriptor | undefined;
-  /** Tool results that ran in this request, for `[Tn]` citations. */
+  /** Tool results of this reply, for `[Tn]` citations: this request's and, when it
+   * resumes, the earlier ones (`earlier-results.ts`). */
   executed: ToolResultForCitation[];
   /** Citation labels for calls in the current assistant message, by AI SDK toolCallId. */
   labels: Map<string, string>;
@@ -247,7 +249,7 @@ export async function loadChatTools(
             throw new ToolCallError("This tool call was not approved.");
           if (row.argsHash !== hashArgs(input))
             throw new ToolCallError("The arguments changed after approval.");
-          const citation = labels.get(toolCallId) ?? `T${labels.size + 1}`;
+          const citation = labels.get(toolCallId) ?? nextLabel(labels.values());
           labels.set(toolCallId, citation);
           // A replay returns what already ran; it never runs the tool again.
           if (row.status === "completed") {
