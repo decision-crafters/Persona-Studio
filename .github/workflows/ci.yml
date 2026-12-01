@@ -35,6 +35,15 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:integration
       - run: pnpm test:workflow
+      # New rooms have uptake on (021 T030). The room tests above run with it off; these are
+      # the same files with it on, found by the helpers they use so none is left out.
+      - name: Room tests with uptake on
+        env:
+          ROOM_TEST_UPTAKE: "on"
+        run: |
+          files=$(grep -lrE "rooms-helpers|uptake-helpers" tests/integration tests/workflow --include='*.test.ts')
+          test -n "$files"
+          pnpm exec vitest run $files
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
