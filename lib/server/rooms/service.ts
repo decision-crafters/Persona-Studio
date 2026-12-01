@@ -23,7 +23,12 @@ import {
 } from "../repos/rooms";
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
-import { ROOM_UPTAKE_READY, suggestsDiscuss, uptakeStates } from "./uptake";
+import {
+  ROOM_UPTAKE_READY,
+  suggestsDiscuss,
+  uptakeStates,
+  type UptakeSwitch,
+} from "./uptake";
 import { deleteRoomRunsForRoom } from "../repos/room-runs";
 
 /**
@@ -73,7 +78,7 @@ export type RoomDetail = {
   discussSuggested: boolean;
   /** 021: the setting, and whether it can be changed yet. */
   uptake: boolean;
-  uptakeAvailable: boolean;
+  uptakeSwitch: UptakeSwitch;
   /** 021 FR-011: by reply id, for replies with a recorded uptake. */
   uptakeStates: Record<
     string,
@@ -171,7 +176,7 @@ export async function getRoom(
           }
         : null,
     uptake: row.uptake,
-    uptakeAvailable: ROOM_UPTAKE_READY,
+    uptakeSwitch: ROOM_UPTAKE_READY ? "on-off" : row.uptake ? "off-only" : null,
     uptakeStates: uptakeStates(
       rows
         .filter((m) => m.role === "assistant")
@@ -284,7 +289,7 @@ export async function setRoundStyle(
 
 /**
  * 021 FR-001: whether the room's replies take up what was said; a running round keeps its
- * own. Refused until the feature is ready (plan D6).
+ * own. On is refused while the gate is false (plan D6).
  */
 export async function setRoomUptake(
   db: Db,
@@ -295,7 +300,12 @@ export async function setRoomUptake(
     .object({ roomId: z.string().min(1), on: z.boolean() })
     .safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Choose on or off");
-  if (!ROOM_UPTAKE_READY || !(await roomsEnabled(db, ownerId)))
+  // Turning it off is never refused: while the gate is false, a room left on would
+  // resume when the gate returns.
+  if (
+    (parsed.data.on && !ROOM_UPTAKE_READY) ||
+    !(await roomsEnabled(db, ownerId))
+  )
     return fail("not_found", NOT_FOUND);
   const rows = await db
     .update(rooms)

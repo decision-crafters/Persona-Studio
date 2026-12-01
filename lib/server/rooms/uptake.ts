@@ -21,6 +21,9 @@ import type { TurnKind } from "./speakers";
  */
 export const ROOM_UPTAKE_READY: boolean = true;
 
+/** What the room's switch may do: nothing, or only turn it off while the gate is false. */
+export type UptakeSwitch = "on-off" | "off-only" | null;
+
 export type { Move, UptakeNote };
 
 export type Uptake = {
