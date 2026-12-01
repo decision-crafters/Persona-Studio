@@ -139,7 +139,7 @@ describe("corrections", () => {
 
   it.each<[string, (b: string) => Step]>([
     ["failed", (b) => ({ text: fix(b), fail: true })],
-    ["unreadable", (b) => fix(b, "x".repeat(401))],
+    ["unreadable", (b) => fix(b, "x".repeat(801))],
   ])("T024: a %s reply leaves the label unconfirmed", async (_n, step) => {
     const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
     await discuss([step(b), "Plain.", "Plain."]);
@@ -188,6 +188,35 @@ describe("corrections", () => {
     });
   });
 
+  it("an empty reply lets nothing stand, and the author is shown it again (the trial)", async () => {
+    const one = await discuss(["Plain.", took(), "Plain."]);
+    const b = one.Gardener.id;
+    // Keeper's whole reply is a header: it was shown the restatement and said nothing.
+    const silent = await discuss([
+      `${header(one.Host.id, { quote: "Plain.", restatement: "Host is plain." })}`,
+      "Plain.",
+      "Plain.",
+    ]);
+    expect(silent.Keeper.meta.restatementsShown).toEqual([b]);
+    expect(await pageStates()).toEqual({ [b]: { state: "unconfirmed" } });
+    const again = await discuss(["Plain.", "Plain.", "Plain."]);
+    expect(again.Keeper.meta.restatementsShown).toEqual([b]);
+    expect(await pageStates()).toEqual({ [b]: { state: "uncorrected" } });
+  });
+
+  it("a correction with no other text still corrects", async () => {
+    const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
+    const { Keeper } = await discuss([
+      `correction: ${turnId(b)} "I meant spring."`,
+      "Plain.",
+      "Plain.",
+    ]);
+    expect(Keeper.text).toBe("");
+    expect(await pageStates()).toEqual({
+      [b]: { state: "corrected", correction: "I meant spring." },
+    });
+  });
+
   it("another member's correction is ignored with a note (UP4)", async () => {
     const one = await discuss(["Plain.", took(), "Plain."]);
     const b = one.Gardener.id;
@@ -207,7 +236,7 @@ describe("corrections", () => {
   });
 
   it.each<[string, (b: string) => string, string[] | "all"]>([
-    ["too long", (b) => fix(b, "x".repeat(401)), []],
+    ["too long", (b) => fix(b, "x".repeat(801)), []],
     ["an unknown id", () => fix("nope"), "all"],
     ["prose", () => "Correction: that isn't what I said.", "all"],
   ])(

@@ -24,6 +24,7 @@ import {
 import { listMessages } from "../repos/conversations";
 import type { Slot } from "./speakers";
 import {
+  counts,
   ROOM_UPTAKE_READY,
   suggestsDiscuss,
   uptakeStates,
@@ -91,11 +92,6 @@ export type RoomDetail = {
 };
 
 const NOT_FOUND = "Room not found";
-
-const isWaiting = (parts: unknown[]) =>
-  (parts as { type?: string; state?: string }[]).some(
-    (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
-  );
 
 /** False when the owner hasn't turned Rooms on. */
 export async function roomsEnabled(db: Db, ownerId: string) {
@@ -183,7 +179,7 @@ export async function getRoom(
         .map((m) => ({
           messageId: m.id,
           authorId: m.authorPersonaId,
-          completed: m.metadata?.status === "complete" && !isWaiting(m.parts),
+          completed: counts(m.parts, m.metadata),
           uptake: m.metadata?.uptake,
           restatementsShown: m.metadata?.restatementsShown,
           corrections: m.metadata?.corrections,

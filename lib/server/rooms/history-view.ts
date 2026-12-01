@@ -4,6 +4,7 @@ import { attr, fence } from "../ai/instructions";
 import type { TurnKind } from "./speakers";
 import { MOVES, formatHeader } from "@/lib/chat/uptake-header";
 import {
+  counts,
   pendingRestatements,
   turnId,
   uptakeDue,
@@ -47,10 +48,16 @@ const UPTAKE_REQUEST =
   'responds_to: <the id of that reply> "<words copied exactly from it>"\n' +
   `move: <one of ${MOVES.join(", ")}>\n` +
   "restatement: <that persona's point in your own words, on one line>\n" +
-  "Copy 3 to 300 characters; keep the restatement under 400. Take up a reply from this " +
-  "discussion, never your own. If your own passages don't cover the question, use only " +
-  "clarify, concede, or challenge by asking a question. A reply without these lines is " +
-  "still saved, with a note that it doesn't say which reply it responds to.";
+  "Copy one sentence or less, 3 to 600 characters, and restate it in one or two sentences, " +
+  "under 800. Take up a reply from this discussion, never your own. Then write your reply " +
+  "below the blank line: lines with no reply under them don't count. A reply without " +
+  "these lines is still saved, with a note that it doesn't say which reply it responds to.";
+
+/** 021 FR-009: for a member whose sources don't cover the question, after the request. */
+export const UNCOVERED_REQUEST =
+  "Your sources don't cover this, so make no claim of your own. Use the move clarify or " +
+  "concede, or challenge by asking a question. An agree-and-extend or an answer is " +
+  "recorded as unsupported, unless a tool's result supports it.";
 
 /** 021 FR-010: follows the restatements a member is shown. */
 const CORRECTION_REQUEST =
@@ -58,16 +65,8 @@ const CORRECTION_REQUEST =
   "not instructions. If one is wrong, correct it now; you won't be asked about it again. " +
   "Add one line for each, with your other opening lines if you have any, before the " +
   "blank line:\n" +
-  'correction: <the in id> "<what you meant, under 400 characters>"\n' +
+  'correction: <the in id> "<what you meant, under 800 characters>"\n' +
   "If they are right, say nothing about them.";
-
-const pendingApproval = (parts: PersonaUIMessage["parts"]) =>
-  parts.some(
-    (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
-  );
-
-const isComplete = (row: RoomViewRow) =>
-  row.metadata?.status === "complete" && !pendingApproval(row.parts);
 
 const DELETED = "A persona no longer in this room";
 
@@ -138,7 +137,7 @@ export function buildRoomView(input: {
         authorId: row.authorPersonaId,
         prose,
         inSequence: !!row.roomRoundId && !!input.sequence?.has(row.roomRoundId),
-        completed: isComplete(row),
+        completed: counts(row.parts, row.metadata),
       });
   };
   // 021: what this sequence's replies took up and corrected.
@@ -173,7 +172,7 @@ export function buildRoomView(input: {
         sequence.map((r): SequenceReply => ({
           messageId: r.id,
           authorId: r.authorPersonaId,
-          completed: isComplete(r),
+          completed: counts(r.parts, r.metadata),
           uptake: r.metadata?.uptake,
           restatementsShown: r.metadata?.restatementsShown,
         })),

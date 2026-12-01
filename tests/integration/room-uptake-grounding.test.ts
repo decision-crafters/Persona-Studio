@@ -265,10 +265,7 @@ describe("uptake and grounding", () => {
       ]),
     );
     const saved = await savedReply(ctx, b.roundId, "Gardener");
-    expect(saved.meta.uptakeNotes).toEqual([
-      "unknown-turn", // the header names no real reply
-      "no-reply-text",
-    ]);
+    expect(saved.meta.uptakeNotes).toEqual(["no-reply-text"]);
   });
 
   it("a stray line is noted", async () => {
@@ -282,10 +279,7 @@ describe("uptake and grounding", () => {
     const { saved } = await reply([H]);
     expect(saved.texts).toEqual([""]);
     expect(saved.meta.status).toBe("complete");
-    expect(saved.meta.uptakeNotes).toEqual([
-      "unknown-turn", // the header names no real reply
-      "no-reply-text",
-    ]);
+    expect(saved.meta.uptakeNotes).toEqual(["no-reply-text"]);
   });
 
   it.each([

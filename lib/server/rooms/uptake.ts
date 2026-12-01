@@ -38,8 +38,9 @@ export type Uptake = {
 export type Correction = { messageId: string; text: string };
 
 const QUOTE_MIN = 3;
-const QUOTE_MAX = 300;
-const TEXT_MAX = 400;
+// Raised after the 2026-12-01 trial, where two of seven replies were over 300 and 400.
+const QUOTE_MAX = 600;
+const TEXT_MAX = 800;
 /** Most restatements one reply is shown, and corrections it may make (FR-010). */
 export const MAX_RESTATEMENTS = 3;
 
@@ -121,6 +122,8 @@ export function validateUptake(
   const none = (...notes: UptakeNote[]) => ({ uptake: null, notes });
   const to = header?.respondsTo;
   if (!header || !to) return ctx.due ? none("missing") : none();
+  // A header with no reply under it is form only; the turn core notes it.
+  if (!ctx.prose.trim()) return none();
   const { move, restatement } = header;
   if (!move || !restatement) return none("incomplete");
   const target = ctx.turns.find((t) => turnId(t.messageId) === to.turn);
@@ -246,6 +249,32 @@ export function suggestsDiscuss(input: {
       .map((r) => r.authorId),
   );
   return authors.size >= 2;
+}
+
+/**
+ * Whether a reply says anything, so it can be taken up, and can let a restatement stand:
+ * complete, with nothing waiting, and with text or a correction. An empty reply is
+ * silence, and silence accepts nothing (FR-011).
+ */
+export function counts(
+  parts: readonly unknown[],
+  meta:
+    | {
+        status: "complete" | "stopped" | "failed";
+        corrections?: readonly Correction[];
+      }
+    | null
+    | undefined,
+): boolean {
+  const list = parts as { type?: string; text?: string; state?: string }[];
+  return (
+    meta?.status === "complete" &&
+    !list.some(
+      (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
+    ) &&
+    (list.some((p) => p.type === "text" && !!p.text?.trim()) ||
+      !!meta.corrections?.length)
+  );
 }
 
 /** A reply in a sequence, with what it recorded; in order. */
