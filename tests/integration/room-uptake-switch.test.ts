@@ -230,4 +230,68 @@ describe("the uptake setting", () => {
     const second = await beginRunRound(run.data.runId, 2);
     expect(await roundUptake(second.roundId)).toBe(false);
   });
+
+  it("the off switch covers a run's rounds: the next one is off, and none starts on", async () => {
+    const begin = async () => {
+      // A room of its own: a run's lock doesn't hold the other tests' room.
+      const own = await setupRoom(["Keeper", "Gardener"]);
+      await own.db
+        .update(rooms)
+        .set({ uptake: true })
+        .where(eq(rooms.id, own.roomId));
+      const run = await startRun(
+        own.db,
+        own.ownerId,
+        {
+          roomId: own.roomId,
+          goal: "Agree on a lamp schedule",
+          limits: { rounds: 2 },
+        },
+        { start: async (id) => ({ runId: `w-${id}` }), cancel: async () => {} },
+      );
+      if (!run.ok) throw new Error(run.error.message);
+      const round = async (position: number) => {
+        const { roundId } = await beginRunRound(run.data.runId, position);
+        const on = await roundUptake(roundId);
+        const c = await getRoomConversation(own.db, own.ownerId, own.roomId);
+        await upsertMessage(own.db, own.ownerId, c!.id, {
+          id: randomUUID(),
+          role: "assistant",
+          parts: [{ type: "text", text: "A view." }],
+          metadata: {
+            grounded: false,
+            invalidMarkers: [],
+            model: "mock",
+            status: "complete",
+            createdAt: new Date().toISOString(),
+            roomRoundId: roundId,
+            roomTurn: "reply",
+          },
+          authorPersonaId: own.personas.Keeper,
+        });
+        await own.db
+          .update(rooms)
+          .set({ activeRoundId: null })
+          .where(eq(rooms.id, own.roomId));
+        // What the run's first round recorded doesn't change when the gate does.
+        return { on, still: () => roundUptake(roundId) };
+      };
+      return round;
+    };
+    gate.ready = true;
+    const during = await begin();
+    const first = await during(1);
+    expect(first.on).toBe(true);
+    gate.ready = false;
+    expect((await during(2)).on).toBe(false);
+    expect(await first.still()).toBe(true);
+    const after = await begin();
+    expect((await after(1)).on).toBe(false);
+    expect((await after(2)).on).toBe(false);
+    // Control: with the gate on, both of a run's rounds are on.
+    gate.ready = true;
+    const control = await begin();
+    expect((await control(1)).on).toBe(true);
+    expect((await control(2)).on).toBe(true);
+  });
 });

@@ -4,15 +4,15 @@
 
 ## Automated (T029), 2026-11-30, branch `feat/021-pr5-release` on `f6e9706`
 
-| Check                                           | Result                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| format, typecheck, lint, design, build, licence | pass                                                              |
-| unit                                            | 1041 passed                                                       |
-| integration                                     | 1137 passed                                                       |
-| workflow                                        | 24 passed                                                         |
-| e2e                                             | 61 passed, 43 skipped                                             |
-| `threat-model:status`                           | UP1–UP6 closed; fails only on AC3 and AC6 (019, waiting for T053) |
-| removal checks                                  | 24 for UP1–UP6, all recorded                                      |
+| Check                                           | Result                                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| format, typecheck, lint, design, build, licence | pass                                                                                                            |
+| unit                                            | 1041 passed                                                                                                     |
+| integration                                     | 1137 passed                                                                                                     |
+| workflow                                        | 24 passed                                                                                                       |
+| e2e                                             | 61 passed, 43 skipped                                                                                           |
+| `threat-model:status`                           | UP1–UP6 closed; fails only on AC3 and AC6 (019, waiting for T053)                                               |
+| removal checks                                  | 33 for UP1–UP6, all recorded (24 with PR5a, 9 on 2026-12-01 correcting UP3 and covering a run's rounds for UP6) |
 
 | Success criterion | Evidence                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------- |
