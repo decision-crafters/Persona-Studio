@@ -88,6 +88,11 @@ its own citations and tools.
   after another, each seeing the replies before it. The style applies from the next round.
 - **Discuss** runs another round on the room's last message, so members can respond to each
   other. **Name a member** (the @ buttons) and only that member replies.
+- **Replies take up what was said** (Room settings, off until you turn it on). When members
+  discuss or answer in turn, each opens with which reply it responds to and restates its
+  point. You see that as a label, and the reply's author can correct it. A valid opening
+  shows the form was followed, not that the persona understood. A member with no sources of
+  its own may ask or concede, not assert. After separate answers the room suggests Discuss.
 - **Facilitator** (optional): one member opens and closes each round. It has no extra
   powers.
 - **Approvals still apply.** A member's tool call waits for your approval on its own card;

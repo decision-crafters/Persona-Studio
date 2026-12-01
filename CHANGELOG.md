@@ -11,6 +11,8 @@ Planned as v0.1.0, the first release (roadmap stages R0–R6, R11 and R12). Draf
 
 ### Added
 
+- Rooms: replies can take up what was said, with the author's correction, per room and off
+  by default; the room suggests Discuss after separate answers (021; #25).
 - Foundation: owner sign-in (Better Auth, single owner), owner-scoped data, schema and
   studio UI (R0; #1–#4).
 - Personas with knowledge from uploads and URLs, and answers that cite their passages (R1).

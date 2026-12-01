@@ -126,6 +126,34 @@ describe("the uptake setting", () => {
     expect(await page()).toEqual([false, false]);
   });
 
+  it("the gate is an off switch: rooms already on start their next rounds off", async () => {
+    gate.ready = true;
+    await set(true);
+    const running = await start();
+    gate.ready = false;
+    // A running round keeps its setting (FR-002); the room's own setting is kept too.
+    expect(await roundUptake(running)).toBe(true);
+    await stop(running);
+    const next = await start();
+    expect(await roundUptake(next)).toBe(false);
+    await ctx.db
+      .update(roomRounds)
+      .set({ status: "complete" })
+      .where(eq(roomRounds.id, next));
+    expect((await roomRow()).uptake).toBe(true);
+    const r = await getRoom(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+    expect(r.ok && r.data.discussSuggested).toBe(false);
+    await ctx.db
+      .update(rooms)
+      .set({ activeRoundId: null })
+      .where(eq(rooms.id, ctx.roomId));
+    gate.ready = true;
+    const back = await start();
+    expect(await roundUptake(back)).toBe(true);
+    await stop(back);
+    await set(false);
+  });
+
   it("each owner's round keeps the setting it started with", async () => {
     gate.ready = true;
     await set(true);
