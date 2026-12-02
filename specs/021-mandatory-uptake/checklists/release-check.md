@@ -70,6 +70,26 @@ Run and reported by an agent on the owner's behalf, in a new room with made-up c
 
 **Changed after it:** room turns may take 280 seconds (was 50); a label is inside its reply, under the name. Citations lost across approvals, found here, are fixed separately (#69).
 
+## Live: third trial, on and off, 2026-12-01
+
+Run and reported by an agent on the owner's behalf, after #73 (new rooms on), #78 and #79. Two new rooms with made-up content, the same four personas and models, the same message, independent rounds, no facilitator: Room A with uptake on, Room B with it switched off. Then two Discuss rounds in each. Nothing from the rooms' text is kept here. Two single rooms, so directional only (SC-006).
+
+|                            | Room A (on)  | Room B (off)     |
+| -------------------------- | ------------ | ---------------- |
+| Discuss 1: valid uptake    | 3 of 3 due   | none (no uptake) |
+| Discuss 2: valid uptake    | 2 of 3 due   | none (no uptake) |
+| Duplicate outlines         | none         | none             |
+| Rounds ended by themselves | all, 1–2 min | all, 1–2 min     |
+
+- **Counts are as reported, not checked.** The report lists four labels in Discuss 1 (two challenges, a clarify and a concession) against 3 due. Every member of a Discuss round is due, so 4 of 4 is likely. Not corrected without the room.
+- **Notes:** `quote-not-found` 1 (Theo, Discuss 2), the second in live use; cause still unknown.
+- **Duplicates aren't an uptake effect here:** none in either room. Two of the four members declined to outline at all, for lack of sources.
+- **Building:** in Room A a member accepted a challenge and revised her own outline.
+- **New rooms are on by default** in production: Room B had to be switched off (T030).
+- **#77:** four Discuss rounds, no stalls, no stopped or empty replies.
+
+**The staged wrong restatement** came through the owner's message. In both rooms the member asked to misstate refused. In Room A another member voiced the wrong version as a question, and the author corrected it; in Room B the author corrected it unprompted. **Both corrections were ordinary reply text in the first round**, not answers to a restatement in a header, so no correction was recorded and none is counted. **Correction through the mechanism is still unseen live.** Next: a wrong restatement planted in a member's header, through its behaviour guide, during Discuss.
+
 - [x] Run and recorded
 - [x] Second trial (2026-12-01; two members had a source, one had tools, one had none)
 - [x] T030 (on for new rooms): decided by the owner on 2026-12-01, after the turn limit and the labels (#70) were live. It rests on two single rooms, which is a judgement, not proof
