@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.5 → 1.40.6
+Bump rationale: PATCH. Entry 024 notes only: links Issue #33 (SC-003 for advice
+questions), owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or
+dependency changes.
+
+Specs affected: 024
+Open questions added/resolved: none
+
+Previous revisions: 1.40.5 (2026-12-02). Before that:
 Version change: 1.40.4 → 1.40.5
 Bump rationale: PATCH. Entry 024 notes only: links Issues #13 and #14 (current-suite bugs),
 owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency
@@ -3149,7 +3158,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   "Model benchmarks"): bugs in the current suite (017), small enough to fix ahead of this
   spec through `/speckit-bug-assess`. Open: whether the room layer also
   records reply time and stopped replies per model, which would cover room stability
-  (#83). Relates to #33 (advice-question refusals, solo). Needs external research before
+  (#83). Issue #33 (SC-003 for advice questions: extend `honest_refusal` to "should we…" questions, measure the default model against 90%, and the owner's decision on a model-based check for advice after a stated gap). Needs external research before
   `/speckit-specify` (how other benchmarks handle variance and cost; how providers name
   and version hosted builds), started only with the owner's go-ahead. Added 2026-12-02 by
   `/speckit-spec-status-issues` (owner approved), widened the same day. No spec yet.
@@ -3357,4 +3366,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
