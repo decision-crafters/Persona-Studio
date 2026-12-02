@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.6 → 1.41.0
+Bump rationale: MINOR. A new entry, 025 (studio follow-ups from the 2026-11-28 room test,
+needs-info), linking Issues #17, #19 and #20, owner approved 2026-12-02 via
+/speckit-spec-status-issues. No other entry changes.
+
+Specs affected: 025 (new)
+Open questions added/resolved: none (025's open points are in its entry)
+
+Previous revisions: 1.40.6 (2026-12-02). Before that:
 Version change: 1.40.5 → 1.40.6
 Bump rationale: PATCH. Entry 024 notes only: links Issue #33 (SC-003 for advice
 questions), owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or
@@ -3163,6 +3172,20 @@ owner approves another proposal (R15 still has no number), in approval order.
   and version hosted builds), started only with the owner's go-ahead. Added 2026-12-02 by
   `/speckit-spec-status-issues` (owner approved), widened the same day. No spec yet.
 
+### 025 — Studio follow-ups from the 2026-11-28 room test [status: needs-info]
+
+- **Description:** gaps a live multi-persona room test found in persona and room setup,
+  citations and room actions.
+- **Outcome:** _to be defined_.
+- **Scope (in):** _to be defined_.
+- **Depends on:** 001, 002, 011.
+- **Notes:** Issue #17 (paste-text knowledge source; room purpose and members' knowledge at
+  setup), Issue #19 (portrait choice, persona role fields, room Save to Artifacts, stale
+  rooms list, edit confirmation, memory proposals), Issue #20 (citation excerpts repeat
+  linked model names). #20 and #19 (c), (d) are bugs that can go through
+  `/speckit-bug-assess` ahead of a spec. Added 2026-12-02 by `/speckit-spec-status-issues`
+  (owner approved). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -3366,4 +3389,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.6 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.41.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
