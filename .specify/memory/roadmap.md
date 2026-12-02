@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.4 → 1.40.5
+Bump rationale: PATCH. Entry 024 notes only: links Issues #13 and #14 (current-suite bugs),
+owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency
+changes.
+
+Specs affected: 024
+Open questions added/resolved: none
+
+Previous revisions: 1.40.4 (2026-12-02). Before that:
 Version change: 1.40.3 → 1.40.4
 Bump rationale: PATCH. Entry 016 notes only: links Issue #5 (legacy #188), owner approved
 2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency changes.
@@ -3135,7 +3144,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   Scope (out) deferred "a mini room run check (later)"). Issue #88 (N passes per model,
   unstable checks reported as such, median and spread for timings). Issue #89 (exact hosted
   model identifier and run date in every report, a challenger intake for new models,
-  results marked stale when a hosted build changes). Open: whether the room layer also
+  results marked stale when a hosted build changes). Issue #13 (Run benchmark starts without
+  confirming the call estimate) and Issue #14 (docs say "Settings → Models"; the section is
+  "Model benchmarks"): bugs in the current suite (017), small enough to fix ahead of this
+  spec through `/speckit-bug-assess`. Open: whether the room layer also
   records reply time and stopped replies per model, which would cover room stability
   (#83). Relates to #33 (advice-question refusals, solo). Needs external research before
   `/speckit-specify` (how other benchmarks handle variance and cost; how providers name
@@ -3345,4 +3357,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.5 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
