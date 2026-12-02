@@ -18,6 +18,11 @@ import { toViewMessage } from "@/lib/chat/to-view";
 import { toolCallsFromMessages } from "@/lib/chat/tool-view";
 import { useRoomTurn } from "@/lib/chat/use-room-turn";
 import { FINISH_POLL_MS, finishingStep } from "@/lib/chat/room-round-lock";
+import {
+  ROUND_POLL_MS,
+  roundText,
+  type SlotSummary,
+} from "@/lib/chat/room-round-view";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
 import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
@@ -84,7 +89,11 @@ type ActiveRound = {
   speakers: Slot[];
   /** 021: the round's own setting. */
   uptake: boolean;
+  startedAt: string;
 };
+
+/** How often an idle room looks for a round started elsewhere. */
+const IDLE_POLL_MS = 15_000;
 
 const TURN_LABEL = { open: "opens", reply: "", close: "closes" } as const;
 
@@ -102,6 +111,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
     author: string;
   } | null>(null);
   const [states, setStates] = useState<Record<number, string>>({});
+  const [finishing, setFinishing] = useState<{
+    roundId: string;
+    room: RoomViewData;
+    polls: number;
+  } | null>(null);
   // 003 US2: decisions on a paused run's cards, sent once every card in the reply is answered.
   const [runDecisions, setRunDecisions] = useState<Record<string, boolean>>({});
   // A refresh brings the server's view of the running round (e.g. after a reload, or
@@ -110,6 +124,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
   const [seenRoundId, setSeenRoundId] = useState(serverRoundId);
   if (seenRoundId !== serverRoundId) {
     setSeenRoundId(serverRoundId);
+    // A round this page started is the same one; its turns' states stay.
+    if (round?.id !== serverRoundId) {
+      setStates({});
+      setFinishing(null);
+    }
     setRound(room.activeRound);
   }
 
@@ -162,11 +181,6 @@ export function RoomView({ room }: { room: RoomViewData }) {
   // #15: every turn has ended here, but the server closes the round a moment later. The
   // room stays locked ("Finishing the round…", Stop available) until fresh page data
   // shows the round closed; `room` is new on every refresh, so it marks fresh data.
-  const [finishing, setFinishing] = useState<{
-    roundId: string;
-    room: RoomViewData;
-    polls: number;
-  } | null>(null);
   if (done && round && finishing?.roundId !== round.id)
     setFinishing({ roundId: round.id, room, polls: 0 });
   const step = finishing
@@ -195,6 +209,40 @@ export function RoomView({ room }: { room: RoomViewData }) {
     );
     return () => clearTimeout(t);
   }, [finishing, room, router]);
+
+  // #77: while a round is open, ask the server again, so what happens in another tab or
+  // on the server shows here. Finishing asks more often, and a run's panel asks for a run.
+  const asking = !!round && !finishing;
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const startedAt = round?.startedAt;
+  useEffect(() => {
+    if (!startedAt) return;
+    const tick = () => setElapsedMs(Date.now() - Date.parse(startedAt));
+    tick();
+    const t = setInterval(tick, ROUND_POLL_MS);
+    return () => clearInterval(t);
+  }, [startedAt]);
+  useEffect(() => {
+    // Also with no round: one may be started in another tab. Slowly, and only when seen.
+    const ask = () => {
+      if (!document.hidden) router.refresh();
+    };
+    const t = setInterval(ask, asking ? ROUND_POLL_MS : IDLE_POLL_MS);
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", ask);
+    };
+  }, [asking, router]);
+  const progress = round
+    ? roundText({
+        elapsedMs,
+        slots: round.speakers.map((s, k) => ({
+          name: personaOf(s.personaId).name,
+          state: (states[k] ?? "waiting") as SlotSummary["state"],
+        })),
+      })
+    : null;
 
   async function post(path: string, body: unknown) {
     const res = await fetch(`/api/rooms/${room.id}${path}`, {
@@ -234,6 +282,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
         kind,
         speakers: r.json.speakers!,
         uptake: !!r.json.uptake,
+        startedAt: new Date().toISOString(),
       });
       setText("");
       setAddressed([]);
@@ -336,6 +385,21 @@ export function RoomView({ room }: { room: RoomViewData }) {
   }
   // A reply of this round isn't in the page's data yet, so its speaker's slot names it.
   const [liveAuthors, setLiveAuthors] = useState<Record<string, string>>({});
+  // Stable, so a slot's effects run only when what they report changes. New functions on
+  // every render set state again after each one, and while a refresh was pending React
+  // couldn't skip that: the page rendered without end and the refresh never came (#77).
+  const onReply = useCallback(
+    (messageId: string, personaId: string) =>
+      setLiveAuthors((all) =>
+        all[messageId] ? all : { ...all, [messageId]: personaId },
+      ),
+    [],
+  );
+  const onState = useCallback(
+    (k: number, s: string) =>
+      setStates((all) => (all[k] === s ? all : { ...all, [k]: s })),
+    [],
+  );
   const authorNameOf = (messageId: string): string | null => {
     const author = liveAuthors[messageId] ?? room.authors[messageId];
     return author ? personaOf(author).name : null;
@@ -413,6 +477,12 @@ export function RoomView({ room }: { room: RoomViewData }) {
             conversationId: room.id,
             personaId: persona.id,
           });
+          if (m.metadata?.notAnswered)
+            return (
+              <p key={m.id} id={`reply-${m.id}`} className="room-turn-label">
+                {persona.name} didn’t answer before the round ended.
+              </p>
+            );
           return (
             <div key={m.id} id={`reply-${m.id}`} className="room-message">
               {firstOfRound && runRound && (
@@ -468,24 +538,17 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 slot={slot}
                 persona={personaOf(slot.personaId)}
                 initial={initialFor(slot)}
+                refreshed={room}
                 uptake={round.uptake}
                 authorOf={authorNameOf}
-                onReply={(messageId) =>
-                  setLiveAuthors((all) =>
-                    all[messageId]
-                      ? all
-                      : { ...all, [messageId]: slot.personaId },
-                  )
-                }
+                onReply={onReply}
                 ready={slotReady({
                   sequential,
                   slots: round.speakers,
                   k,
                   finished,
                 })}
-                onState={(s) =>
-                  setStates((all) => (all[k] === s ? all : { ...all, [k]: s }))
-                }
+                onState={onState}
                 onCitation={(c, author) => setCitation({ c, author })}
               />
             ))}
@@ -587,16 +650,23 @@ export function RoomView({ room }: { room: RoomViewData }) {
         </div>
         <p
           role="status"
-          className={finishing ? "text-sm text-muted-foreground" : "sr-only"}
+          className={
+            finishing || progress?.waiting
+              ? "text-sm text-muted-foreground"
+              : "sr-only"
+          }
         >
           {stuck
-            ? "This round hasn't closed yet. Stop it to carry on."
+            ? "This round hasn't closed yet. It closes by itself after about 6 minutes, or stop it to carry on."
             : finishing
               ? "Finishing the round…"
               : round
-                ? "A round is running."
+                ? `A round is running. ${progress?.waiting ?? ""}`.trim()
                 : ""}
         </p>
+        {progress && !finishing && (
+          <p className="text-sm text-muted-foreground">{progress.clock}</p>
+        )}
       </form>
 
       <RunPanel
@@ -662,6 +732,7 @@ function TurnSlot({
   slot,
   persona,
   initial,
+  refreshed,
   uptake,
   authorOf,
   onReply,
@@ -675,11 +746,12 @@ function TurnSlot({
   slot: Slot;
   persona: Persona;
   initial?: PersonaUIMessage;
+  refreshed: unknown;
   uptake: boolean;
   authorOf: (messageId: string) => string | null;
-  onReply: (messageId: string) => void;
+  onReply: (messageId: string, personaId: string) => void;
   ready: boolean;
-  onState: (state: string) => void;
+  onState: (index: number, state: string) => void;
   onCitation: (c: CitationPartData, author: string) => void;
 }) {
   const t = useRoomTurn({
@@ -689,30 +761,39 @@ function TurnSlot({
     personaId: slot.personaId,
     turn: slot.turn,
     initial,
+    refreshed,
   });
   const { start, started, state } = t;
   useEffect(() => {
     if (ready && !started) start();
   }, [ready, started, start]);
   useEffect(() => {
-    onState(state);
-  }, [state, onState]);
+    onState(index, state);
+  }, [index, state, onState]);
 
   const replyId = t.reply?.id;
   useEffect(() => {
-    if (replyId) onReply(replyId);
-  }, [replyId, onReply]);
+    if (replyId) onReply(replyId, slot.personaId);
+  }, [replyId, slot.personaId, onReply]);
 
   const label = `${persona.name}${TURN_LABEL[slot.turn] ? ` ${TURN_LABEL[slot.turn]} the round` : ""}`;
+  if (t.reply?.metadata?.notAnswered)
+    return (
+      <p className="room-slot" aria-label={label}>
+        {persona.name} didn’t answer.
+      </p>
+    );
   if (!t.reply)
     return (
       <p className="room-slot" aria-label={label}>
         {persona.name}{" "}
-        {t.error
-          ? `couldn't answer: ${t.error}`
-          : state === "running"
-            ? "is answering…"
-            : "is waiting for its turn."}
+        {state === "elsewhere"
+          ? "is answering in another page, or was cut off."
+          : state === "failed"
+            ? `couldn't answer: ${t.error}`
+            : state === "running"
+              ? "is answering…"
+              : "is waiting for its turn."}
       </p>
     );
   const shown = uptake
