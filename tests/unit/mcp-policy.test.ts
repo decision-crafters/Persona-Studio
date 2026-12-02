@@ -6,6 +6,7 @@ import {
   chatApprovalFor,
   scheduleApprovalFor,
   SCHEDULE_PREAPPROVAL_REVIEWED,
+  ROOM_READ_PREAPPROVAL_REVIEWED,
   classifyTool,
   isExposed,
   namespacedToolName,
@@ -185,5 +186,21 @@ describe("schedule pre-approval (012 FR-021, FR-022; SR5)", () => {
     );
     const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
     expect(SCHEDULE_PREAPPROVAL_REVIEWED).toBe(passed);
+  });
+});
+
+/** 022 T003 (FR-018): the room pre-approval gate, tied to its review record like 012's. */
+describe("room read pre-approval gate (022)", () => {
+  test("the review switch is a literal, on only while the review record says passed", () => {
+    const src = readFileSync("lib/server/mcp/policy.ts", "utf8");
+    expect(src).toMatch(
+      /^export const ROOM_READ_PREAPPROVAL_REVIEWED = (true|false);$/m,
+    );
+    const record = readFileSync(
+      "specs/022-room-read-preapproval/reviews/preapproval.md",
+      "utf8",
+    );
+    const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
+    expect(ROOM_READ_PREAPPROVAL_REVIEWED).toBe(passed);
   });
 });

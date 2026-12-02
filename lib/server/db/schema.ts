@@ -10,6 +10,7 @@ import {
   boolean,
   check,
   customType,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -242,6 +243,8 @@ export const scheduledRunDelivery = pgEnum("scheduled_run_delivery", [
 export const toolCallDecidedBy = pgEnum("tool_call_decided_by", [
   "owner",
   "schedule",
+  /** 022: a room's confirmed read tool, in a covered round (FR-009). */
+  "room",
 ]);
 export const scheduleProposalAction = pgEnum("schedule_proposal_action", [
   "create",
@@ -714,6 +717,53 @@ export const roomOutcomes = pgTable(
     ),
   ],
 );
+
+/**
+ * 022: a room's switch for read tools without a card (FR-001, FR-012). No row is off. Only
+ * the owner's own action writes it. Turning it off keeps the list.
+ */
+export const roomReadPreapprovals = pgTable("room_read_preapprovals", {
+  roomId: text("room_id")
+    .primaryKey()
+    .references(() => rooms.id, { onDelete: "cascade" }),
+  ownerId: ownerId(),
+  enabled: boolean("enabled").notNull().default(false),
+  /** When the owner last confirmed the list; null if never. */
+  confirmedAt: ts("confirmed_at"),
+});
+
+/**
+ * 022: the list the owner confirmed, one tool of one member per row, so it is still a
+ * per-persona allow-list (constitution IV). Fixed when confirmed: the tool's fingerprint and
+ * its server's address then, compared at every call (FR-004). Goes with the member, tool,
+ * persona or room (FR-014).
+ */
+export const roomReadPreapprovalTools = pgTable(
+  "room_read_preapproval_tools",
+  {
+    roomId: text("room_id").notNull(),
+    personaId: text("persona_id").notNull(),
+    toolId: text("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    ownerId: ownerId(),
+    fingerprint: text("fingerprint").notNull(),
+    serverUrl: text("server_url").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roomId, t.personaId, t.toolId] }),
+    foreignKey({
+      name: "room_read_preapproval_tools_member_fk",
+      columns: [t.roomId, t.personaId],
+      foreignColumns: [roomMembers.roomId, roomMembers.personaId],
+    }).onDelete("cascade"),
+    check(
+      "room_read_preapproval_tools_fingerprint",
+      sql`${t.fingerprint} <> ''`,
+    ),
+  ],
+);
 export type MessageMetadataJson = {
   grounded: boolean;
   invalidMarkers: string[];
@@ -789,8 +839,18 @@ export const toolCalls = pgTable(
       (): AnyPgColumn => personaSchedules.id,
       { onDelete: "set null" },
     ),
+    /** 022: the round a room's automatic call counts in (FR-006, FR-011). */
+    roomRoundId: text("room_round_id").references(
+      (): AnyPgColumn => roomRounds.id,
+      { onDelete: "set null" },
+    ),
   },
-  (t) => [index("tool_calls_owner_idx").on(t.ownerId, t.conversationId)],
+  (t) => [
+    index("tool_calls_owner_idx").on(t.ownerId, t.conversationId),
+    index("tool_calls_room_round_idx")
+      .on(t.roomRoundId)
+      .where(sql`${t.roomRoundId} is not null`),
+  ],
 );
 export const citations = pgTable(
   "citations",

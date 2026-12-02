@@ -9,7 +9,7 @@ through owner-scoped repos (`lib/server/repos/room-preapprovals.ts`, new).
 | -------------- | ----------- | ----------------------------------------------------- |
 | `room_id`      | text, PK    | `rooms.id`, `ON DELETE CASCADE`                       |
 | `owner_id`     | text        |                                                       |
-| `on`           | boolean     | default `false`; the off switch for the whole room    |
+| `enabled`      | boolean     | default `false`; the off switch for the whole room    |
 | `confirmed_at` | timestamptz | when the owner last confirmed the list; null if never |
 
 - No row means off. Only the owner's own action writes it: never a migration, an import, a
