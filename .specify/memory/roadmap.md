@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.1 → 1.40.2
+Bump rationale: PATCH. Entry 024 widened from "Room benchmark" to "Benchmark suite v2",
+linking Issues #86, #88 and #89 beside #87, owner approved 2026-12-02 via
+/speckit-spec-status-issues. Status stays needs-info; no other entry changes.
+
+Specs affected: 024
+Open questions added/resolved: none (024's open points are in its entry)
+
+Previous revisions: 1.40.1 (2026-12-02). Before that:
 Version change: 1.40.0 → 1.40.1
 Bump rationale: PATCH. Entry 020 wording only: its description's "(#26)" now reads
 "(Issue #26)", linking the issue, owner approved 2026-12-02 via
@@ -3085,19 +3094,25 @@ owner approves another proposal (R15 still has no number), in approval order.
   write approved after the round shows in it. Needs its own spec, threat rows and the
   owner's recorded review. No spec yet.
 
-### 024 — Room benchmark [status: needs-info]
+### 024 — Benchmark suite v2 [status: needs-info]
 
-- **Description:** a room layer for the model benchmark: a fixed multi-persona scenario per
-  model, measuring how a model behaves among other members.
+- **Description:** the next version of the model benchmark: a room layer, cost and repeated
+  passes recorded, and each result pinned to the hosted build that produced it.
 - **Outcome:** _to be defined_.
 - **Scope (in):** _to be defined_.
 - **Depends on:** 017, 021.
-- **Notes:** Issue #87. Its proposed measures: valid-uptake rate, restatement accuracy,
-  correcting a planted wrong restatement, refusal behaviour in discussion, and
-  duplicate-deliverable rate. Open: whether it also records reply time and stopped replies
-  per model, which would cover room stability (#83). Relates to #33 (advice-question
-  refusals, solo). 017's Scope (out) already deferred "a mini room run check (later)".
-  Added 2026-12-02 by `/speckit-spec-status-issues` (owner approved). No spec yet.
+- **Notes:** Issue #86 (tokens and cost per check; 017's Scope (out) had "cost in money").
+  Issue #87 (a room layer: valid-uptake rate, restatement accuracy, correcting a planted
+  wrong restatement, refusal behaviour in discussion, duplicate-deliverable rate; 017's
+  Scope (out) deferred "a mini room run check (later)"). Issue #88 (N passes per model,
+  unstable checks reported as such, median and spread for timings). Issue #89 (exact hosted
+  model identifier and run date in every report, a challenger intake for new models,
+  results marked stale when a hosted build changes). Open: whether the room layer also
+  records reply time and stopped replies per model, which would cover room stability
+  (#83). Relates to #33 (advice-question refusals, solo). Needs external research before
+  `/speckit-specify` (how other benchmarks handle variance and cost; how providers name
+  and version hosted builds), started only with the owner's go-ahead. Added 2026-12-02 by
+  `/speckit-spec-status-issues` (owner approved), widened the same day. No spec yet.
 
 ## Open Questions
 
@@ -3302,4 +3317,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
