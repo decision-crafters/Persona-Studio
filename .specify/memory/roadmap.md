@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.41.0 → 1.41.1
+Bump rationale: PATCH. Entry 025 only: 011 dropped from its dependencies (#19 (c) reuses
+011's existing Save to Artifacts action), owner approved 2026-12-02. No other changes.
+
+Specs affected: 025
+Open questions added/resolved: none
+
+Previous revisions: 1.41.0 (2026-12-02). Before that:
 Version change: 1.40.6 → 1.41.0
 Bump rationale: MINOR. A new entry, 025 (studio follow-ups from the 2026-11-28 room test,
 needs-info), linking Issues #17, #19 and #20, owner approved 2026-12-02 via
@@ -3178,11 +3186,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   citations and room actions.
 - **Outcome:** _to be defined_.
 - **Scope (in):** _to be defined_.
-- **Depends on:** 001, 002, 011.
+- **Depends on:** 001, 002.
 - **Notes:** Issue #17 (paste-text knowledge source; room purpose and members' knowledge at
   setup), Issue #19 (portrait choice, persona role fields, room Save to Artifacts, stale
   rooms list, edit confirmation, memory proposals), Issue #20 (citation excerpts repeat
-  linked model names). #20 and #19 (c), (d) are bugs that can go through
+  linked model names). #19 (c) reuses 011's existing Save to Artifacts action. #20 and
+  #19 (c), (d) are bugs that can go through
   `/speckit-bug-assess` ahead of a spec. Added 2026-12-02 by `/speckit-spec-status-issues`
   (owner approved). No spec yet.
 
@@ -3389,4 +3398,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.41.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.41.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
