@@ -24,25 +24,6 @@
       "registered_skills": [],
       "installed_at": "2026-10-24T12:02:48.119663+00:00"
     },
-    "spec-status": {
-      "version": "0.3.0",
-      "source": "local",
-      "manifest_hash": "sha256:69d82b6028522e3a3f67af6f120ad996f5e9523aec0744b4947d47f480e10819",
-      "enabled": true,
-      "priority": 10,
-      "registered_commands": {
-        "claude": [
-          "speckit.spec-status.review",
-          "speckit.spec-status.explain",
-          "speckit.spec-status.reconcile",
-          "speckit.spec-status.unblock",
-          "speckit.spec-status.verify-readiness",
-          "speckit.spec-status.close-gap"
-        ]
-      },
-      "registered_skills": [],
-      "installed_at": "2026-11-15T02:10:44.190692+00:00"
-    },
     "bug": {
       "version": "1.0.1",
       "source": "local",
@@ -58,6 +39,26 @@
       },
       "registered_skills": [],
       "installed_at": "2026-11-24T18:01:46.215642+00:00"
+    },
+    "spec-status": {
+      "version": "0.6.0",
+      "source": "local",
+      "manifest_hash": "sha256:bf92a663c6a87a39eb25aa96e5c8c967a707c1208faccfe0ade314e73403675c",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.spec-status.review",
+          "speckit.spec-status.explain",
+          "speckit.spec-status.reconcile",
+          "speckit.spec-status.unblock",
+          "speckit.spec-status.verify-readiness",
+          "speckit.spec-status.close-gap",
+          "speckit.spec-status.issues"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-02T21:48:39.448230+00:00"
     }
   }
 }

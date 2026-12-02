@@ -56,3 +56,4 @@ Give the user an accurate, short picture of the roadmap: what is recorded verifi
 - `/speckit.spec-status.close-gap`: the recorded-verified share is low and the user wants to work through it, one approved change at a time.
 - `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`: create or finish the work for an item.
 - `/speckit.roadmap.sync`: check the roadmap against the spec folders on disk.
+- `/speckit.spec-status.issues`: reconcile GitHub issues with the roadmap, one approved change at a time.

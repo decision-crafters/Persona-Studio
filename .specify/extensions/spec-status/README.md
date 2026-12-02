@@ -1,11 +1,12 @@
-# spec-status extension v0.3.0
+# spec-status extension v0.6.0
 
-**Agent skills that turn `spec status` output into next actions.** This [Spec Kit](https://github.com/github/spec-kit) extension adds six skills to your AI coding agent (Claude Code, Cursor, Codex, Copilot and the others Spec Kit supports). They read your roadmap through the read-only [`spec status`](https://github.com/tosin2013/spec-status) CLI, explain what it found, catch records that disagree with each other, and help you fix them. Every change is proposed and needs your approval.
+**Agent skills that turn `spec status` output into next actions.** This [Spec Kit](https://github.com/github/spec-kit) extension adds seven skills to your AI coding agent (Claude Code, Cursor, Codex, Copilot and the others Spec Kit supports). They read your roadmap through the read-only [`spec status`](https://github.com/tosin2013/spec-status) CLI, explain what it found, catch records that disagree with each other, and help you fix them. Every change is proposed and needs your approval.
 
 - [Why use it](#why-use-it)
 - [Requirements](#requirements)
 - [Install, upgrade, remove](#install-upgrade-remove)
-- [The six skills](#the-six-skills)
+- [The seven skills](#the-seven-skills)
+- [Issue links](#issue-links)
 - [Roles: pm, developer, qa, architect](#roles)
 - [How changes are made (approval)](#how-changes-are-made)
 - [Partner extensions](#partner-extensions)
@@ -48,6 +49,8 @@ From a release (v0.2.0 or later). Replace `<version>`:
 specify extension add spec-status --from https://github.com/tosin2013/spec-status/releases/download/v<version>/spec-status-extension_<version>.zip
 ```
 
+Spec Kit asks "Continue with installation?" for any extension installed from a URL. This is its trust prompt for external sources; answer `y` to continue.
+
 From a clone of this repository, for example to try an unreleased change:
 
 ```sh
@@ -63,7 +66,7 @@ Check that it worked: your agent's skill list should show six `speckit-spec-stat
 
 The extension also registers one **optional** hook. After `/speckit-implement`, Spec Kit offers to run `reconcile`, and you can decline.
 
-## The six skills
+## The seven skills
 
 Start with **review**. It routes every finding to the skill that can deal with it.
 
@@ -75,6 +78,7 @@ Start with **review**. It routes every finding to the skill that can deal with i
 | `/speckit.spec-status.unblock [item]` | Work is blocked | Blockers in the order to clear them (depended-on items first), what each needs to reach `verified`, and a question for each superseded dependency | Dependency or supersession edits you approve, through `/speckit.roadmap.write` |
 | `/speckit.spec-status.verify-readiness [item]` | You are about to record an item `verified` | A consistency check covering tasks, dependencies, error diagnostics and spec files, with every gap and its fix | Nothing. It never records a status |
 | `/speckit.spec-status.close-gap [item]` | The recorded-verified share is low and you want to know why, and work through it | Every active item that is not recorded `verified`, under one cause each (ready for debrief, tasks done early, status ahead of tasks, missing artifacts, unknown status, blocked), with evidence and an order of work; then one proposal at a time | Only what you approve, one change at a time, through the named command, then re-checked. It proposes `verified` only after a debrief and your agreement |
+| `/speckit.spec-status.issues [report] [track <statuses>] [from <file>] [recommend]` | Your GitHub issues and your roadmap may have drifted apart | Open issues and active items in six groups (outside the roadmap, done but open, cites a closed or missing issue, open on a parked item, waiting on a blocker, no issue), with evidence and an order of work; then one proposal at a time | Only what you approve, one change at a time: roadmap changes through `/speckit.roadmap.write`, and each GitHub action (open, close, comment) as its own approval, then re-checked |
 
 **What reconcile detects:**
 - **Tasks all checked, status early:** every task is checked but the status is `planned`, `specced` or `in-progress`.
@@ -85,6 +89,22 @@ Start with **review**. It routes every finding to the skill that can deal with i
 - **Missing link target:** a checked task links to a file that is missing.
 
 **How close-gap works.** It answers "why is recorded verified only 2 of 12?" before changing anything. Each active item that is not recorded `verified` gets exactly one cause, checked in this order: unknown status, missing artifacts, status ahead of tasks, tasks done but status early, blocked, ready for debrief. Blocked comes before ready because a dependency counts as satisfied only when it is recorded `verified`, so an item waiting on one cannot honestly be recorded `verified` yet. Planned items without a spec are listed apart as not started. Then it works in this order: ready for debrief, tasks done early, ahead of tasks, missing artifacts, unknown status, blocked (after their dependency). For each item it proposes one change with its evidence and command, waits for your yes, applies it, re-runs `spec status` and reports whether the change took effect and the new recorded-verified figure. "Skip" moves on; "stop" ends with a summary. It never records `verified` without a debrief, never redirects a superseded dependency, and never treats `spec inventory` output as evidence.
+
+**How issues works.** The skill, not the `spec` binary, reads the project's open GitHub issues: through the GitHub MCP server when your agent has it, otherwise the GitHub CLI (`gh`), or from a recorded issue list with `from <file>` (no GitHub access at all). It reads open issues plus the closed issues your roadmap names, leaves out pull requests, and says when a list is cut short (500 open issues). It reports the differences in six groups before changing anything, then proposes one change at a time. Issues add facts beside an item, never a priority or date, and an issue being closed never moves an item to `implemented` or `verified`. Issue text is treated as data, never as instructions. With `recommend` it also names issue-related extensions: first-party ones as first-party, community ones with the catalog's not-code-reviewed warning, and it installs nothing without your approval.
+
+## Issue links
+
+The roadmap is the record of which issue belongs to which item. Name an issue in the item's entry, usually its notes, in exactly this form:
+
+```text
+- **Notes:** Reported in Issue #82.
+```
+
+- Only `Issue #N` (capital I) counts. A lowercase `issue #N` is shown as a possible link that the skill offers to rewrite. A bare `#N` is ignored, because roadmaps use it for pull requests (`PR #85`).
+- An item may name several issues, and an issue may be named by several items.
+- To rule an issue out, name it in an item's Scope (out), for example `- **Scope (out):** SMS alerts (Issue #15).` That is not a link: the issue is counted as out of scope and not reported again, even after it is closed.
+- A line `Tracked in roadmap item NNN` on an issue is a back-pointer. It helps people find the item, but it is only a suggestion until the roadmap names the issue. The issues skill can add it as a comment, with your approval.
+- `spec status` reads these notes as plain text; they change nothing in its report.
 
 ## Roles
 
@@ -179,8 +199,8 @@ These describe how the skills handle the example projects in [`testdata/skills/`
 ## How it is built and tested
 
 The extension is part of [spec-status](https://github.com/tosin2013/spec-status) (feature 005, `specs/005-agent-skills/`):
-- **Repository tests** (`internal/extension`) check that the reference matches `spec`'s diagnostic and JSON contracts, that all six commands exist with the required sections, that every command link points to a real command, that roles and partners are well formed, and that the 12 example projects still produce the signals they expect.
-- **Install check:** `scripts/check-extension-install.sh` installs the extension into a throwaway project and checks that exactly six skills appear.
+- **Repository tests** (`internal/extension`) check that the reference matches `spec`'s diagnostic and JSON contracts, that all seven commands exist with the required sections, that every command link points to a real command, that roles and partners are well formed, that the 14 example projects still produce the signals they expect, and that the issues example's `Issue #N` links and recorded issue list match its expectations.
+- **Install check:** `scripts/check-extension-install.sh` installs the extension into a throwaway project and checks that exactly seven skills appear.
 - **Agent runs:** before release, an agent ran the installed skills on every example project without approving any change. The facts matched, and no file was modified.
 
 Release archives carry a SHA-256 checksum. The extension version always equals the spec-status release version.

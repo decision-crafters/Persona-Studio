@@ -2,13 +2,14 @@ schema_version: '1.0'
 extension:
   id: spec-status
   name: Spec Status
-  version: 0.3.0
+  version: 0.6.0
   description: >-
     Agent skills that read `spec status` output: review a roadmap (with pm,
     developer, qa and architect views), explain findings, reconcile recorded
     statuses with tasks and evidence, unblock dependencies, and check readiness
-    before marking work verified. Proposes changes; applies them only through
-    Spec Kit commands after the user approves each one.
+    before marking work verified, and reconcile GitHub issues with the roadmap.
+    Proposes changes; applies them only through Spec Kit commands after the user
+    approves each one.
   author: tosin2013
   repository: https://github.com/tosin2013/spec-status
   license: Apache-2.0
@@ -39,6 +40,9 @@ provides:
     - name: speckit.spec-status.close-gap
       file: commands/speckit.spec-status.close-gap.md
       description: Explain a low recorded-verified share by cause and close the gap one approved change at a time
+    - name: speckit.spec-status.issues
+      file: commands/speckit.spec-status.issues.md
+      description: Reconcile GitHub issues with the roadmap in both directions and fix differences one approved change at a time
 hooks:
   after_implement:
     command: speckit.spec-status.reconcile
