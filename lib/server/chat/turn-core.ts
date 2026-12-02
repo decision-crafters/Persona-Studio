@@ -7,6 +7,7 @@ import {
   type UptakeNote,
 } from "@/lib/chat/uptake-header";
 import { logError, logWarn } from "../log";
+import { stopReasonOf } from "@/lib/chat/stop-reason";
 import { asksSomething, saysNotCovered } from "../ai/refusal";
 import { settleRunForConversation } from "../schedules/settle";
 import { scheduledRunContext } from "../schedules/context";
@@ -127,6 +128,11 @@ export type PersonaTurnInput = {
   };
   /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
   extraTools?: ToolSet;
+  /**
+   * #83: a stopped reply records and logs why (room turns). Direct chat leaves it unset:
+   * there the owner's own Stop also stops a reply.
+   */
+  describeStop?: boolean;
 };
 
 const UPTAKE_RAW_MAX = 6000;
@@ -192,6 +198,7 @@ export async function runPersonaTurn(
   } = input;
   const authorPersonaId = persona.id;
   const opts = { signal: input.signal };
+  const startedAt = Date.now();
 
   // 4–6. Retrieve, tools, then instructions.
   const retrieval = await retrieve(db, ownerId, persona.id, question, {
@@ -608,6 +615,18 @@ export async function runPersonaTurn(
       ...(responseMessage.metadata ?? {}),
       ...(isAborted ? { status: "stopped" as const } : {}),
     };
+    const why = isAborted && input.describeStop && stopReasonOf(opts.signal);
+    if (why) {
+      metadata.stopReason = why;
+      // Ids and timings only: never the prompt, the reply or a source.
+      logWarn("turn.stopped", "a reply was stopped before it finished", {
+        reason: why,
+        ms: Date.now() - startedAt,
+        model: modelId,
+        conversationId: conversation.id,
+        personaId: authorPersonaId,
+      });
+    }
     // Merging keeps what an earlier pass saved; a recorded uptake replaces it.
     if (metadata.uptake) delete metadata.uptakeRaw;
     const kept = responseMessage.parts.filter((p) => p.type !== "reasoning");

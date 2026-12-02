@@ -251,6 +251,7 @@ export async function runRoomTurn(
     originMessageId: round.ownerMessageId,
     signal: opts.signal,
     modelHistory: view.messages,
+    describeStop: true,
     ...(view.due ? { whenUncovered: UNCOVERED_REQUEST } : {}),
     extraMetadata: {
       roomRoundId: round.id,

@@ -3,6 +3,7 @@
  * (copied from specs/001-grounded-persona-chat/contracts/ui-message-types.ts).
  * The zod schemas below mirror them for validateUIMessages.
  */
+import { STOP_REASONS, type StopReason } from "./stop-reason";
 import {
   MOVES,
   UPTAKE_NOTES,
@@ -120,6 +121,8 @@ export type PersonaMessageMetadata = {
   refusal?: boolean;
   /** #77: the round went on without this speaker's reply; the message is empty. */
   notAnswered?: boolean;
+  /** #83: why a room reply stopped before it finished. */
+  stopReason?: StopReason;
   /**
    * 021 (contracts/uptake.md): what a room reply's header left behind. `uptakeRaw` is the
    * header as written, when no uptake was recorded from it.
@@ -278,6 +281,7 @@ export const metadataSchema = z.object({
   roomTurn: z.enum(["open", "reply", "close"]).optional(),
   refusal: z.boolean().optional(),
   notAnswered: z.boolean().optional(),
+  stopReason: z.enum(STOP_REASONS).optional(),
   // 021: unknown fields would be dropped when a message is validated.
   uptakeRaw: z.string().optional(),
   uptakeNotes: z.array(z.enum(UPTAKE_NOTES)).optional(),
