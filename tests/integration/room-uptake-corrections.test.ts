@@ -103,6 +103,32 @@ describe("corrections", () => {
     expect(await state(b)).toBe("corrected");
   });
 
+  it("as models write it: a bold bullet, single quotes, the id in backticks", async () => {
+    const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
+    const two = await discuss([
+      `- **Correction:** \`${turnId(b)}\`: 'I meant spring.'\n\nTo be clear [1].`,
+      "Plain.",
+      "Plain.",
+    ]);
+    expect(two.Keeper.meta.corrections).toEqual([
+      { messageId: b, text: "I meant spring." },
+    ]);
+    expect(two.Keeper.text).toBe("To be clear [1].");
+    expect(await state(b)).toBe("corrected");
+  });
+
+  it("an id with nothing after it is noted, not lost", async () => {
+    const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
+    const two = await discuss([
+      `correction: ${turnId(b)}\n\nTo be clear.`,
+      "Plain.",
+      "Plain.",
+    ]);
+    expect(two.Keeper.meta.corrections).toBeUndefined();
+    expect(two.Keeper.meta.uptakeNotes).toContain("correction-unreadable");
+    expect(two.Keeper.text).toBe("To be clear.");
+  });
+
   it("let stand: shown and not corrected, and a later correction changes nothing", async () => {
     const b = (await discuss(["Plain.", took(), "Plain."])).Gardener.id;
     await discuss(["Plain.", "Plain.", "Plain."]);

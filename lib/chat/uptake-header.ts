@@ -2,16 +2,40 @@
  * 021 (contracts/uptake.md): the header a room reply may open with, saying which earlier
  * reply it takes up. Pure, and shared by the server and the page.
  *
- * The shape is exact on purpose: only a line with a turn id opens a header, so ordinary
+ * Only a line with a turn id (t- and 16 hexadecimal digits) opens a header, so ordinary
  * prose ("Correction: the bridge opened in 1912 [1].") is never removed and never loses a
- * citation (FR-007).
+ * citation (FR-007). Around that anchor a line is read as models write it (after the
+ * third trial, 2026-12-01): a bullet, a bold key, the id in brackets or backticks, a
+ * colon after it, any quotes or none. Quoted text must end at its closing quote, and
+ * unquoted text may hold no citation mark, so a sentence after an id is still prose.
  */
 const ID = "t-[0-9a-f]{16}";
-const QUOTED = '["“](.*)["”]';
-const RESPONDS_TO = new RegExp(`^responds_to:\\s*(${ID})\\s+${QUOTED}$`, "i");
-const CORRECTION = new RegExp(`^correction:\\s*(${ID})\\s+${QUOTED}$`, "i");
-const MOVE = /^move:\s*([a-z-]{1,40})$/i;
+/** The id, perhaps in brackets or backticks, then perhaps a colon or a dash. */
+const ID_TOKEN = `[<\`\\[(]?(${ID})(?![0-9a-f])[>\`\\])]?\\s*[:\\-–—]?`;
+const RESPONDS_TO = new RegExp(`^responds_to:\\s*${ID_TOKEN}\\s*(.*)$`, "i");
+const CORRECTION = new RegExp(`^correction:\\s*${ID_TOKEN}\\s*(.*)$`, "i");
+const MOVE = /^move:\s*\**\s*([a-z-]{1,40})\s*\**$/i;
 const RESTATEMENT = /^restatement:\s*(\S.*)$/i;
+
+/** A line without its bullet or number, and with a bold or italic key made plain. */
+function plain(line: string): string {
+  const l = line.trim().replace(/^(?:[-*•+]|\d{1,2}[.)])\s+/, "");
+  const key = /^(\*\*|__|\*|_)([a-z_ ]{1,20}?)(:?)\1(:?)\s*/i.exec(l);
+  const out =
+    key && (key[3] || key[4]) ? `${key[2]}: ${l.slice(key[0].length)}` : l;
+  return out.replace(/^responds to:/i, "responds_to:");
+}
+
+/** The text after an id: quoted to its end, or plain with no citation mark; else null. */
+function textOf(rest: string): string | null {
+  const r = rest.trim();
+  if (!r) return "";
+  if (/^["“'‘]/.test(r)) {
+    const quoted = /^["“'‘]([\s\S]*)["”'’][.,;]?$/.exec(r);
+    return quoted ? quoted[1].trim() : null;
+  }
+  return /[[【［]/.test(r) ? null : r;
+}
 
 export const MOVES = [
   "agree-and-extend",
@@ -72,21 +96,18 @@ export const formatHeader = (u: {
   `responds_to: ${u.turn} "${u.quote}"\nmove: ${u.move}\nrestatement: ${u.restatement}`;
 
 /** Adds one line to the header being read; false when the line isn't part of it. */
-function take(header: UptakeHeader, line: string): boolean {
+function take(header: UptakeHeader, raw: string): boolean {
+  const line = plain(raw);
   const responds = header.respondsTo ? null : RESPONDS_TO.exec(line);
-  if (responds) {
-    header.respondsTo = {
-      turn: responds[1].toLowerCase(),
-      quote: responds[2].trim(),
-    };
+  const quote = responds && textOf(responds[2]);
+  if (responds && quote !== null) {
+    header.respondsTo = { turn: responds[1].toLowerCase(), quote };
     return true;
   }
   const correction = CORRECTION.exec(line);
-  if (correction) {
-    header.corrections.push({
-      turn: correction[1].toLowerCase(),
-      text: correction[2].trim(),
-    });
+  const text = correction && textOf(correction[2]);
+  if (correction && text !== null) {
+    header.corrections.push({ turn: correction[1].toLowerCase(), text });
     return true;
   }
   if (!header.respondsTo) return false;
@@ -124,20 +145,32 @@ function splitPart(text: string, cutOff: boolean) {
   while (i < lines.length && !lines[i].trim()) i++;
   const start = i;
   const header: UptakeHeader = { corrections: [], raw: "" };
+  // A header in a code block: the fence opens it, and closes it if it is there.
+  const fenced =
+    FENCE.test(lines[i] ?? "") &&
+    take({ corrections: [], raw: "" }, lines[i + 1] ?? "");
+  if (fenced) i++;
   while (i < lines.length && take(header, lines[i].trim())) i++;
+  if (fenced && FENCE.test(lines[i] ?? "")) i++;
   let end = i;
   if (cutOff && i === lines.length - 1 && isCutOff(lines[i].trim(), i > start))
     end = lines.length;
   if (end === start) return { rest: text, header: null, stray: hasStray(text) };
   header.raw = lines.slice(start, end).join("\n");
+  if (fenced && i === start + 1)
+    return { rest: text, header: null, stray: hasStray(text) };
   while (end < lines.length && !lines[end].trim()) end++;
   const rest = lines.slice(end).join("\n");
   return { rest, header: i > start ? header : null, stray: hasStray(rest) };
 }
 
+const FENCE = /^\s*```[\w-]*\s*$/;
+
 const isStray = (line: string) => {
-  const l = line.trim();
-  return RESPONDS_TO.test(l) || CORRECTION.test(l);
+  const probe: UptakeHeader = { corrections: [], raw: "" };
+  return (
+    take(probe, line) && (!!probe.respondsTo || probe.corrections.length > 0)
+  );
 };
 const hasStray = (text: string) => text.split("\n").some(isStray);
 
