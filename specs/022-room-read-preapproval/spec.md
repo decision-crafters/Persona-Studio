@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft. The owner answered Q1–Q4 on 2026-12-01; no plan or code yet
+**Status**: Draft. The owner answered Q1–Q4 on 2026-12-01, and changed the round cap and the coverage on 2026-12-02 (one switch per room); no plan or code yet
 
 **Input**: the owner, 2026-12-01, after the second uptake trial: "we may need to have auto approve on room rounds". Every lookup waits for a card, and in a Discuss round the later speakers wait behind it.
 
@@ -16,7 +16,7 @@ Today every tool call a room member makes waits for the owner's card (002 FR-011
 
 ## Terms
 
-- **Pre-approval**: the owner's permission for one read tool of one member, in one room, to run without a card in that room's rounds.
+- **Pre-approval**: a room's switch, "Read tools without a card in this room", with the list the owner confirmed when turning it on: each member's read-only tools, by member and server, fixed at that moment. Each entry is one tool of one member, so the list is still an allow-list for that persona (constitution, tools).
 - **Automatic call**: a call that ran under one.
 - **Covered round**: an independent round the owner started with Send. Discuss, an in-turn round and a run's rounds aren't (Q1, Q3).
 
@@ -27,28 +27,35 @@ Today every tool call a room member makes waits for the owner's card (002 FR-011
 Answered by the owner.
 
 - Q1: In a run too? → A: **no**. Nobody is watching what leaves, and a run may follow a schedule.
-- Q2: How many? → A: **6 per round and 4 per reply** (the trial's one researcher used 4). Past either, a card, as today.
+- Q2: How many? → A: ~~6 per round~~ and 4 per reply (the trial's one researcher used 4). Past either, a card, as today. _Round cap changed to 8 on 2026-12-02; see that session._
 - Q3: In which rounds? → A: **independent rounds only**. Members can't see each other's replies from that round, so what one has just read can't reach another before it calls. They do see earlier rounds', so this narrows the risk and doesn't remove it. Widening it later needs its own review.
-- Q4: How long may an automatic call's arguments be? → A: **200 characters**, the longest text value and all of them together. Longer, a card. At most 1,200 characters a round can leave.
+- Q4: How long may an automatic call's arguments be? → A: **200 characters**, the longest text value and all of them together. Longer, a card. At most 1,600 characters a round can leave (8 × 200; 1,200 before 2026-12-02).
 
 **What Q3 costs.** The wait that prompted this is mostly in Discuss, where speakers go one at a time, and Discuss isn't covered. In an independent round members already reply at the same time, so a card there holds up only its own reply, and the facilitator's turns. It saves the owner's clicks (4 in the trial), not the wait.
 
-**The owner also said they accept the condition in FR-019 on these settings.** That is agreement to build on it. The accepted risk itself is recorded by the owner's review on GitHub of the PR that opens the gate, with the risk as built in front of them.
+**The owner also said they accept the condition in FR-019 on these settings.** That is agreement to build on it. The accepted risk itself is recorded by the owner's review on GitHub of the PR that opens the gate, with the risk as built in front of them. That agreement was given for 1,200 characters a round; the PR that opens the gate puts the new figure, 1,600, in front of the owner.
+
+### Session 2026-12-02
+
+Answered by the owner, after the DC check of 2026-12-02: one independent round, two members with read-only Notion tools, 11 cards over 43 minutes (Ellis 4 lookups, Ruth 7 with an 8th waiting).
+
+- Q: How many lookups may run without a card in one independent round, and in one reply? → A: **8 a round and 4 a reply**. The round cap rises from 6 so that two researchers' 4 each fit; the reply cap stays at 4 because each lookup's result (up to 8,000 characters, `MAX_RESULT_CHARS`) goes into that reply's context, and nothing yet checks a reply against its model's context window. On the DC check this would have left 3 or 4 cards instead of 11 or 12. Raising the reply cap later needs a trial and a context check per model.
+- Q: Should a permission cover one tool, or more? → A: **one switch per room**. Turning it on lists every member's read-only tools set to "Needs approval", by member and server; one confirmation allows the whole list. It relaxes a member's own permissions and never widens them: Off stays off, a write or unknown tool always has its card, and no persona gains a tool it doesn't hold. The list is fixed when confirmed: a member who joins later, a new read tool, or a changed tool or server isn't covered until the owner confirms again, and the room says "Needs review". Replaces "one tool of one member".
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - A researcher looks things up without a card each time (Priority: P1)
 
-In a room, the owner allows one member's search tool for that room. In independent rounds they start, that member's searches run without a card. Each shows in its reply with its exact request and result, marked as run under the room's pre-approval. Everything else still waits.
+In a room, the owner turns on its switch and confirms the list of its members' read tools. In independent rounds they start, those tools run without a card. Each shows in its reply with its exact request and result, marked as run under the room's pre-approval. Everything else still waits.
 
-**Independent Test**: allow one read tool for one member; send a message in an independent room with scripted lookups. They run, are shown and can be cited; the same tool in Discuss, in an in-turn round, in chat, in another room and in a run still shows a card.
+**Independent Test**: confirm a list holding one read tool of one member; send a message in an independent room with scripted lookups. They run, are shown and can be cited; the same tool in Discuss, in an in-turn round, in chat, in another room and in a run still shows a card.
 
 **Acceptance Scenarios**:
 
 1. **Given** a pre-approval, **When** that member calls that tool in a covered round, **Then** it runs once with no card, and its card shows the exact request, the result and "Pre-approved for this room".
-2. **Given** it, **When** the same member calls another tool, or another member calls the same one, **Then** a card waits.
+2. **Given** it, **When** a member calls a tool that isn't on the confirmed list (another member's, a write tool, or one the server added after confirming), **Then** a card waits.
 3. **Given** it, **When** the tool is called in Discuss, an in-turn round, a chat, another room, a schedule or a run (including this room's), **Then** a card waits, or whatever applies there today.
-4. **Given** a write tool, one of unknown kind, a disabled one or one set to Off, **When** the owner tries to allow it, **Then** it is refused, and one forced into the table still waits or is denied.
+4. **Given** a write tool, one of unknown kind, a disabled one or one set to Off, **When** the owner turns the switch on, **Then** it isn't on the list, and one forced into the table still waits or is denied.
 5. **Given** no pre-approvals, **When** any round runs, **Then** nothing differs from today.
 
 ---
@@ -57,11 +64,11 @@ In a room, the owner allows one member's search tool for that room. In independe
 
 Limits and changes put the card back, without the owner watching.
 
-**Independent Test**: script seven lookups in a round over two members, and five in one reply. The seventh and the fifth wait for cards.
+**Independent Test**: script nine lookups in a round over three members, and five in one reply. The ninth and the fifth wait for cards.
 
 **Acceptance Scenarios**:
 
-1. **Given** 6 automatic calls in a round or 4 in a reply, **When** another is made, **Then** a card waits. Two replies calling at once in an independent round never get a seventh.
+1. **Given** 8 automatic calls in a round or 4 in a reply, **When** another is made, **Then** a card waits. Two replies calling at once in an independent round never get a ninth.
 2. **Given** arguments over the limit, **When** the call is made, **Then** a card waits.
 3. **Given** the tool's definition or its server changed since it was allowed, **When** it is called, **Then** a card waits and the setting says "Needs review".
 4. **Given** the round ended, was stopped, or a card in it is being answered later, **When** a call is made, **Then** a card waits.
@@ -79,8 +86,8 @@ The owner can see what left the studio, and stop it at once.
 
 1. **Given** a round with automatic calls, **When** the owner looks at the room, **Then** it says how many ran of how many allowed, and lists each request and the server it went to.
 2. **Given** a running round, **When** the owner turns a pre-approval or all of them off, **Then** the next call waits for a card. A call already sent isn't recalled.
-3. **Given** the owner is allowing a tool, **When** they choose it, **Then** it names the server, says that whatever the member puts in the request is sent there, that other members' words may be in it, and needs a confirmation.
-4. **Given** a member leaves the room, or the persona, tool or server is removed, **When** it comes back, **Then** nothing is pre-approved.
+3. **Given** the owner is turning the switch on, **When** the list is shown, **Then** it names each member's read tools and their servers, says that whatever a member puts in a request is sent to that server and that other members' words may be in it, and needs one confirmation for the whole list.
+4. **Given** a member leaves the room, or the persona, tool or server is removed, **When** it comes back, **Then** nothing is pre-approved for it. **Given** a member joins, or a member gains a read tool, **Then** it isn't covered and the room says "Needs review" until the owner confirms again.
 
 ---
 
@@ -105,6 +112,7 @@ The owner can see what left the studio, and stop it at once.
 - The facilitator opens or closes a covered round: members see its opening, and its closing sees every reply, so only its opening turn can be covered (FR-015).
 - A card in a covered round is answered after the owner pressed Discuss, or the style was changed: the reply keeps its own round's rules.
 - A persona is in two rooms: a pre-approval in one means nothing in the other.
+- A reply's automatic results would not fit its model's context, or would take it past the turn's time limit (280 s): the plan MUST say what happens (for example a card, or no more automatic calls in that reply), and it is tested with a small-context model setting. Results already count towards the 8,000-character cap each.
 
 ## Requirements _(mandatory)_
 
@@ -112,15 +120,15 @@ The owner can see what left the studio, and stop it at once.
 
 **Scope**
 
-- **FR-001**: The owner MUST be able to pre-approve one tool of one member for one room. Off by default, in every room, and never set by a migration, an import, a template, a persona, a model or a request other than the owner's own setting.
+- **FR-001**: The owner MUST be able to turn on one switch per room, which lists every member's read-only tools set to "Needs approval", by member and server, and allows the whole list with one confirmation. Tools added, changed or brought by a new member after it MUST NOT be covered until the owner confirms again. Off by default, in every room, and never set by a migration, an import, a template, a persona, a model or a request other than the owner's own setting.
 - **FR-002**: Only a tool that is read-only as classified by the server, enabled, not drifted and set to "Needs approval" MUST be allowed, checked when it is allowed **and** at every call. A write or unknown tool MUST NOT run without its card in any way.
 - **FR-003**: A pre-approval MUST apply only in a running covered round of that room, for that member's own turn. The round's kind and style are those stored when it started, so changing the room's style can't cover a round. It MUST NOT apply in Discuss, in-turn rounds, runs, schedules, chats, research or other rooms. The server decides all of it from its own rows, never from the request.
-- **FR-004**: It MUST store the tool's fingerprint and its server's address when allowed, and stop applying when either differs.
+- **FR-004**: It MUST store each listed tool's fingerprint and its server's address when confirmed, and stop applying to that tool when either differs.
 - **FR-005**: With none set, approvals MUST be exactly as today.
 
 **Limits**
 
-- **FR-006**: At most 6 automatic calls in a round, over all members, and 4 in a reply, counted under a lock on the round at READ COMMITTED so that concurrent turns can't pass it. Tested on a real Postgres with several connections.
+- **FR-006**: At most 8 automatic calls in a round, over all members, and 4 in a reply, counted under a lock on the round at READ COMMITTED so that concurrent turns can't pass it. Tested on a real Postgres with several connections.
 - **FR-007**: An automatic call's arguments MUST be within the limit of Q4. Longer ones wait for a card, never cut.
 - **FR-008**: Every other limit (tool rate, time, results' size) still applies.
 - **FR-009**: Each call MUST run at most once, whatever is retried or replayed, and MUST be recorded before it is sent, with who decided it (`room`), the room and the round.
@@ -130,7 +138,7 @@ The owner can see what left the studio, and stop it at once.
 - **FR-010**: Every automatic call MUST show in its reply with the persona, tool, server, exact arguments and result, marked as pre-approved for the room, as a card decided by the owner does.
 - **FR-011**: The room MUST show how many ran in the round, of how many, and list what was sent and where, and keep it with the round.
 - **FR-012**: The owner MUST be able to turn off one or all in the room in one action, effective for the next call, including in a running round.
-- **FR-013**: Allowing a tool MUST show the words of User Story 3-3 and need a confirmation that isn't preselected.
+- **FR-013**: Turning the switch on MUST show the list and the words of User Story 3-3 and need a confirmation that isn't preselected.
 - **FR-014**: A pre-approval MUST end when the member leaves, or the persona, tool, server or room is deleted, and MUST NOT return by itself.
 
 **Safety**
@@ -146,7 +154,7 @@ The owner can see what left the studio, and stop it at once.
 
 ### Key Entities
 
-- **Room pre-approval**: room, persona, tool, the fingerprint and server when allowed, when.
+- **Room pre-approval**: a room's switch, on or off, when confirmed; and its list of entries: persona, tool, the fingerprint and server when confirmed.
 - **Automatic call**: a tool call decided by `room`, with its round.
 
 ## Success Criteria _(mandatory)_
