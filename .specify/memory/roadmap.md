@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.2 → 1.40.3
+Bump rationale: PATCH. Entry 015 notes only: links Issues #6–#11 as follow-ups from the
+owner's visual pass (2026-11-29), owner approved 2026-12-02 via
+/speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 015
+Open questions added/resolved: none
+
+Previous revisions: 1.40.2 (2026-12-02). Before that:
 Version change: 1.40.1 → 1.40.2
 Bump rationale: PATCH. Entry 024 widened from "Room benchmark" to "Benchmark suite v2",
 linking Issues #86, #88 and #89 beside #87, owner approved 2026-12-02 via
@@ -2804,6 +2813,12 @@ owner approves another proposal (R15 still has no number), in approval order.
 
   **Implemented 2026-11-28** (owner merged #248; T061). PRs #240–#248 closed #192–#196.
 
+  **Follow-ups from the owner's visual pass (2026-11-29):** Issue #6 (Runs page styling),
+  Issue #7 (persona editor Danger zone and Save row), Issue #8 (text below the typography
+  scale; 015 debrief F1, audit R30), Issue #9 (content widths), Issue #10 (Settings model
+  names and picker), Issue #11 ("Grounded in 1 source" repeated). Open: fix them under 015
+  (new tasks via `/speckit-converge`) or in a follow-up spec.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: implemented]
@@ -3317,4 +3332,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
