@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { SaveToDriveDialog } from "@/components/drive/save-to-drive-dialog";
 import { saveReplyAsArtifactAction } from "@/lib/server/actions/artifacts";
 import { plural } from "@/lib/plural";
+import { stopText } from "@/lib/chat/stop-reason";
 export function MessageItem({
   message,
   persona,
@@ -254,7 +255,15 @@ export function MessageItem({
                   </span>
                 )}
                 {status === "stopped" && (
-                  <span role="status"> Response stopped.</span>
+                  <span role="status">
+                    {" "}
+                    {stopText(
+                      message.metadata.stopReason,
+                      message.parts.some(
+                        (p) => p.type === "text" && !!p.text.trim(),
+                      ),
+                    )}
+                  </span>
                 )}
                 {status === "failed" && <span> Response failed.</span>}
               </>

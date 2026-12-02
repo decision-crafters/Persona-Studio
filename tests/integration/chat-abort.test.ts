@@ -100,6 +100,8 @@ describe("stopping a reply", () => {
     expect(rows.map((r) => r.role)).toEqual(["user", "assistant"]);
     const assistant = rows[1];
     expect(assistant.metadata).toMatchObject({ status: "stopped" });
+    // #83: in direct chat the owner's own Stop stops a reply, so no cause is claimed.
+    expect(assistant.metadata?.stopReason).toBeUndefined();
     const text = (assistant.parts as { type: string; text?: string }[])
       .filter((p) => p.type === "text")
       .map((p) => p.text)

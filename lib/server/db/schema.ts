@@ -727,6 +727,8 @@ export type MessageMetadataJson = {
   roomTurn?: "open" | "reply" | "close";
   /** #77: the round ended without this speaker's reply; the message is empty. */
   notAnswered?: boolean;
+  /** #83: see `PersonaMessageMetadata`. */
+  stopReason?: "time_limit" | "disconnected";
   /** 021: see `PersonaMessageMetadata`. */
   uptakeRaw?: string;
   uptakeNotes?: UptakeNote[];
