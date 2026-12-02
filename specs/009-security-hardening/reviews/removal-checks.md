@@ -619,3 +619,9 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | UP3 | A quote isn't shown to others: the check saves the header as text (`lib/server/chat/turn-core.ts`)                  | `integration/room-uptake-injection.test.ts` (filter "a quote: reaches")                             | 1 failed |
 | UP6 | The off switch covers a run's rounds (`lib/server/rooms/rounds.ts`)                                                 | `integration/room-uptake-switch.test.ts` (filter "the off switch covers a run's rounds")            | 1 failed |
 | UP6 | The off switch covers a run's rounds: the check exempts runs (`lib/server/rooms/rounds.ts`)                         | `integration/room-uptake-switch.test.ts` (filter "the off switch covers a run's rounds")            | 1 failed |
+
+2026-12-02, after 021's header reader was made to read lines as models write them (bullets, bold keys, any quotes, the id in brackets): UP1's control in `lib/chat/uptake-header.ts` checked again. The id requirement was replaced with "any word"; the named test failed, and passed again after the file was restored (SHA-256 matched).
+
+| Row | Control disabled                                                         | Test                                                      | Result   |
+| --- | ------------------------------------------------------------------------ | --------------------------------------------------------- | -------- |
+| UP1 | Prose is never a header: an id is required (`lib/chat/uptake-header.ts`) | `unit/room-uptake.test.ts` (filter "prose is left alone") | 1 failed |
