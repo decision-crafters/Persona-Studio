@@ -1,10 +1,12 @@
 "use client";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
+import { refusal, serverAhead, slotState } from "./room-round-view";
+export type { TurnSlotState } from "./room-round-view";
 import { pendingApprovalResponses } from "./tool-view";
 import { dataSchemas, metadataSchema, type PersonaUIMessage } from "./types";
 
@@ -17,9 +19,6 @@ import { dataSchemas, metadataSchema, type PersonaUIMessage } from "./types";
  * `useChat` needs a user message to send a request, so starting a turn sends a local
  * placeholder that never reaches the server; only the assistant message is shown.
  */
-export type TurnSlotState =
-  "waiting" | "running" | "approval" | "finished" | "failed";
-
 const START = "(room turn)";
 
 export function useRoomTurn({
@@ -29,6 +28,7 @@ export function useRoomTurn({
   personaId,
   turn,
   initial,
+  refreshed,
   onFinish,
 }: {
   roomId: string;
@@ -36,8 +36,10 @@ export function useRoomTurn({
   index: number;
   personaId: string;
   turn: "open" | "reply" | "close";
-  /** The slot's saved message, when the page reloads mid-round. */
+  /** The slot's saved message, as of the latest page data. */
   initial?: PersonaUIMessage;
+  /** New with every page data, so a refused turn is tried again only then. */
+  refreshed: unknown;
   onFinish?: () => void;
 }) {
   const transport = useMemo(
@@ -72,23 +74,32 @@ export function useRoomTurn({
   const startedRef = useRef(chat.messages.length > 0);
   const reply = chat.messages.findLast((m) => m.role === "assistant");
   const busy = chat.status === "submitted" || chat.status === "streaming";
-  const pending = !!reply?.parts.some(
-    (p) => p.type === "dynamic-tool" && p.state === "approval-requested",
-  );
-  const state: TurnSlotState = busy
-    ? "running"
-    : chat.error || reply?.metadata?.status === "failed"
-      ? "failed"
-      : !reply
-        ? "waiting"
-        : pending
-          ? "approval"
-          : "finished";
+  const refused = chat.error ? refusal(chat.error.message) : null;
+  const { setMessages, clearError } = chat;
+  // #77: the server's reply, when it is further along (a card decided in another tab, or
+  // a turn that was marked as not answered); and another try, once the page has new data,
+  // at a turn that was refused because another speaker was first.
+  const ahead = !busy && serverAhead(reply, initial);
+  const seen = useRef(refreshed);
+  const again = !busy && refused?.kind === "wait" && !reply;
+  useEffect(() => {
+    if (ahead && initial) {
+      startedRef.current = true;
+      setMessages([initial]);
+      clearError();
+    } else if (again && seen.current !== refreshed) {
+      startedRef.current = false;
+      setMessages([]);
+      clearError();
+    }
+    if (!busy) seen.current = refreshed;
+  }, [ahead, again, busy, initial, refreshed, setMessages, clearError]);
+  const state = slotState({ busy, refused, reply });
   return {
     state,
     reply,
     started: chat.messages.length > 0,
-    error: chat.error?.message ?? null,
+    error: refused?.message ?? null,
     start: () => {
       if (startedRef.current) return;
       startedRef.current = true;

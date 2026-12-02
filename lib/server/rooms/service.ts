@@ -75,6 +75,7 @@ export type RoomDetail = {
     kind: "message" | "discuss";
     speakers: Slot[];
     uptake: boolean;
+    startedAt: string;
   } | null;
   /** 021 FR-018: the latest round was separate answers; Discuss is suggested. */
   discussSuggested: boolean;
@@ -171,6 +172,7 @@ export async function getRoom(
             kind: active.kind,
             speakers: active.speakers,
             uptake: active.uptake,
+            startedAt: active.createdAt.toISOString(),
           }
         : null,
     uptake: row.uptake,

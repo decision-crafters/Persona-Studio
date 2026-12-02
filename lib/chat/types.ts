@@ -118,6 +118,8 @@ export type PersonaMessageMetadata = {
    * answered anyway, which the page marks as not from the persona's sources.
    */
   refusal?: boolean;
+  /** #77: the round went on without this speaker's reply; the message is empty. */
+  notAnswered?: boolean;
   /**
    * 021 (contracts/uptake.md): what a room reply's header left behind. `uptakeRaw` is the
    * header as written, when no uptake was recorded from it.
