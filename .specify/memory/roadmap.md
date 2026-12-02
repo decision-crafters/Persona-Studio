@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.37.2 → 1.38.0
+Bump rationale: MINOR. A new entry, 022 (read tools without a card in rooms, needs-info),
+owner approved 2026-12-01 after /speckit-spec-status-reconcile: its draft spec (#74) had
+no entry. Its scope, independent rounds or room runs, is the owner's open decision.
+
+Specs affected: 022 (new)
+Open questions added/resolved: none (022's scope is recorded in its entry)
+
+Previous revisions: 1.37.2 (2026-12-01). Before that:
 Version change: 1.37.1 → 1.37.2
 Bump rationale: PATCH. Entry 021 only, owner approved 2026-12-01 after its debrief
 (specs/021-mandatory-uptake/roadmap-reviews/): in-progress → implemented, **not verified**,
@@ -2949,6 +2958,23 @@ owner approves another proposal (R15 still has no number), in approval order.
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
 
+### 022 — Read tools without a card in rooms [status: needs-info]
+
+- **Description:** let read-only tools the owner chose run without an approval card in
+  rooms. Write tools never.
+- **Outcome:** _to be defined_. The owner first chooses the scope: the owner's
+  independent rounds (the draft spec, Q3), or room runs, where every call now pauses the
+  run.
+- **Scope (in):** _to be defined_. Off by default; write and unknown tools never.
+- **Depends on:** 002, 003, 009, 012, 021.
+- **Governed by:** C-11 (needs an amendment); constitution IV; Q14.
+- **Spec dir:** specs/022-room-read-preapproval/
+- **Notes:** Draft spec merged in #74 (2026-12-01), with the owner's answers to Q1–Q4,
+  written for independent rounds only. Later that day the owner said that every room run
+  needing approvals defeats its purpose, and chose to close current work before deciding
+  where room runs come in, without adding scope. Parked: no plan, no code. Added by
+  `/speckit-spec-status-reconcile` (owner approved, 2026-12-01).
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -3152,4 +3178,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.37.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-01
+**Version**: 1.38.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-01
