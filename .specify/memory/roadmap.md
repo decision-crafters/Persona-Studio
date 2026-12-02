@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.38.1 → 1.39.0
+Bump rationale: MINOR. Entry 022: needs-info → specced, its outcome and scope defined from
+the owner's answers (2026-12-01, and 2026-12-02 after the DC check: 8 a round and 4 a
+reply, one switch per room). A new entry, 023 (room writes as drafts, needs-info), owner
+approved 2026-12-02. No other entry changes.
+
+Specs affected: 022, 023 (new)
+Open questions added/resolved: none (023's open points are in its entry)
+
+Previous revisions: 1.38.1 (2026-12-02). Before that:
 Version change: 1.38.0 → 1.38.1
 Bump rationale: PATCH. Entry 021 only: implemented → verified, owner approved 2026-12-02
 after /speckit-spec-status-verify-readiness (record consistent), with a caveat in its notes:
@@ -1643,6 +1653,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   - **Release gate:** threat row L2 is closed, and `threat-model:status --release` passes (129 rows, 0 open).
 
   Remaining: (6) the repository goes public (owner), then `NEXT_PUBLIC_REPO_URL` turns on the landing page's GitHub links and Deploy button (016).
+
 - **Progress (2026-11-25, owner):** the release path is started (Q10 revised). Order:
   (1) the Next.js security upgrade, 16.4.3 → 16.4.6 (#216, owner-approved install);
   (2) the remaining development-only audit findings (1 critical, 10 high on 2026-11-25;
@@ -2976,14 +2987,23 @@ owner approves another proposal (R15 still has no number), in approval order.
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
 
-### 022 — Read tools without a card in rooms [status: needs-info]
+### 022 — Read tools without a card in rooms [status: specced]
 
 - **Description:** let read-only tools the owner chose run without an approval card in
   rooms. Write tools never.
-- **Outcome:** _to be defined_. The owner first chooses the scope: the owner's
-  independent rounds (the draft spec, Q3), or room runs, where every call now pauses the
-  run.
-- **Scope (in):** _to be defined_. Off by default; write and unknown tools never.
+- **Outcome:** in an independent round the owner starts, members' lookups with read-only
+  tools run without a card, within limits, each shown with its exact request and server,
+  and the owner can turn it off at once. ~~The owner first chooses the scope: the owner's
+  independent rounds (the draft spec, Q3), or room runs.~~ Chosen 2026-12-01: independent
+  rounds only, not runs.
+- **Scope (in):** one switch per room, "Read tools without a card in this room"; turning it
+  on lists every member's read-only tools set to "Needs approval", by member and server,
+  and one confirmation allows the list, fixed at that moment (a new member, tool or change
+  needs confirming again). At most 8 a round and 4 a reply, 200 characters of arguments
+  each (1,600 a round can leave). Off by default; behind a code gate opened by the owner's
+  recorded review and written risk acceptance (FR-018, FR-019).
+- **Scope (out):** write and unknown tools in any form; Discuss and in-turn rounds; runs
+  and schedules; chats; widening a persona's own tools.
 - **Depends on:** 002, 003, 009, 012, 021.
 - **Governed by:** C-11 (needs an amendment); constitution IV; Q14.
 - **Spec dir:** specs/022-room-read-preapproval/
@@ -2992,6 +3012,30 @@ owner approves another proposal (R15 still has no number), in approval order.
   needing approvals defeats its purpose, and chose to close current work before deciding
   where room runs come in, without adding scope. Parked: no plan, no code. Added by
   `/speckit-spec-status-reconcile` (owner approved, 2026-12-01).
+  **2026-12-02:** unparked after the DC check (one independent round, two members with
+  read-only Notion tools: 11 cards over 43 minutes, the round never settled). The owner
+  raised the round cap from 6 to 8, kept 4 a reply because each result (up to 8,000
+  characters) goes into the reply's context and nothing checks it against the model's
+  window (a planning item), and chose one switch per room over one tool at a time
+  (`/speckit-clarify`). FR-019 was agreed at 1,200 characters a round; the gate PR puts
+  1,600 to the owner. Next: `/speckit-plan`.
+
+### 023 — Room writes as drafts [status: needs-info]
+
+- **Description:** in a room, a member's write call doesn't hold the round: the reply
+  finishes with the write drafted, exact arguments and all, and the owner approves or
+  rejects each one after the round. Every write still has its own card (constitution IV,
+  C-02); only when it is answered moves.
+- **Outcome:** _to be defined_.
+- **Scope (in):** _to be defined_.
+- **Depends on:** 002, 009, 021, 022.
+- **Governed by:** constitution IV (per-call approval of writes); C-02; C-11; Q14.
+- **Notes:** proposed 2026-12-02 by the owner while clarifying 022, which keeps writes out.
+  Follows the pattern of artifact proposals (011), memory proposals and the mail "drafts
+  only" option. Open: what a reply may say about a write that hasn't run yet; whether a
+  later write may depend on an earlier unapproved one; how long a draft lives; and how a
+  write approved after the round shows in it. Needs its own spec, threat rows and the
+  owner's recorded review. No spec yet.
 
 ## Open Questions
 
@@ -3196,4 +3240,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.38.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.39.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
