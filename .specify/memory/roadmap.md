@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.3 → 1.40.4
+Bump rationale: PATCH. Entry 016 notes only: links Issue #5 (legacy #188), owner approved
+2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 016
+Open questions added/resolved: none
+
+Previous revisions: 1.40.3 (2026-12-02). Before that:
 Version change: 1.40.2 → 1.40.3
 Bump rationale: PATCH. Entry 015 notes only: links Issues #6–#11 as follow-ups from the
 owner's visual pass (2026-11-28), owner approved 2026-12-02 via
@@ -2887,6 +2895,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+  Issue #5 is legacy #188, moved from the private history on 2026-11-29: part 1 (the hero
+  screenshot) shipped under 015, part 2 is this spec. It stays open until 016 is verified;
+  then it can be closed citing that record.
+
 ### 021 — Mandatory uptake in rooms [status: verified]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
@@ -3333,4 +3345,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
