@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.39.0 → 1.39.1
+Bump rationale: PATCH. Entry 022 only: specced → in-progress (C-07: spec, plan and tasks on
+main), owner approved 2026-12-02 after its PR1 debrief (finding F2). Clarifications #91,
+plan and tasks #92, PR1 #93. Nothing else changes.
+
+Specs affected: 022
+Open questions added/resolved: none
+
+Previous revisions: 1.39.0 (2026-12-02). Before that:
 Version change: 1.38.1 → 1.39.0
 Bump rationale: MINOR. Entry 022: needs-info → specced, its outcome and scope defined from
 the owner's answers (2026-12-01, and 2026-12-02 after the DC check: 8 a round and 4 a
@@ -2987,7 +2996,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
 
-### 022 — Read tools without a card in rooms [status: specced]
+### 022 — Read tools without a card in rooms [status: in-progress]
 
 - **Description:** let read-only tools the owner chose run without an approval card in
   rooms. Write tools never.
@@ -3018,7 +3027,16 @@ owner approves another proposal (R15 still has no number), in approval order.
   characters) goes into the reply's context and nothing checks it against the model's
   window (a planning item), and chose one switch per room over one tool at a time
   (`/speckit-clarify`). FR-019 was agreed at 1,200 characters a round; the gate PR puts
-  1,600 to the owner. Next: `/speckit-plan`.
+  1,600 to the owner. ~~Next: `/speckit-plan`.~~
+  **In progress 2026-12-02:** clarifications merged in #91 (caps, one switch per room),
+  plan and tasks (40, PR1–PR4) in #92, and PR1 (T001–T014: migration 0027, pure rules,
+  owner-scoped repo, card mapping, gate `false` with its review record pending) in #93.
+  No approval decision changes yet. The owner's recorded Q14 comment on #93 is still to
+  be added. Debrief:
+  [debrief-2026-12-02T1759](../../specs/022-room-read-preapproval/roadmap-reviews/debrief-2026-12-02T1759.md)
+  (⚠️ proceed with updates). Before PR2 the owner decides U1 (rooms with a facilitator),
+  A1 (resumed replies) and I1 (context bound). Not `verified` before PR4 opens the gate,
+  the real-database race run (T026) and the owner's live rerun (SC-007).
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3240,4 +3258,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.39.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.39.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
