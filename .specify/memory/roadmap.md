@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.39.2 → 1.40.0
+Bump rationale: MINOR. A new entry, 024 (room benchmark, needs-info), for Issue #87,
+owner approved 2026-12-02 via /speckit-spec-status-issues (room stability focus). No other
+entry changes.
+
+Specs affected: 024 (new)
+Open questions added/resolved: none (024's open points are in its entry)
+
+Previous revisions: 1.39.2 (2026-12-02). Before that:
 Version change: 1.39.1 → 1.39.2
 Bump rationale: PATCH. Entry 022 notes only: links Issue #83 (room replies stop without a
 cause), owner approved 2026-12-02 via /speckit-spec-status-issues (room stability focus).
@@ -3067,6 +3076,20 @@ owner approves another proposal (R15 still has no number), in approval order.
   write approved after the round shows in it. Needs its own spec, threat rows and the
   owner's recorded review. No spec yet.
 
+### 024 — Room benchmark [status: needs-info]
+
+- **Description:** a room layer for the model benchmark: a fixed multi-persona scenario per
+  model, measuring how a model behaves among other members.
+- **Outcome:** _to be defined_.
+- **Scope (in):** _to be defined_.
+- **Depends on:** 017, 021.
+- **Notes:** Issue #87. Its proposed measures: valid-uptake rate, restatement accuracy,
+  correcting a planted wrong restatement, refusal behaviour in discussion, and
+  duplicate-deliverable rate. Open: whether it also records reply time and stopped replies
+  per model, which would cover room stability (#83). Relates to #33 (advice-question
+  refusals, solo). 017's Scope (out) already deferred "a mini room run check (later)".
+  Added 2026-12-02 by `/speckit-spec-status-issues` (owner approved). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -3270,4 +3293,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.39.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
