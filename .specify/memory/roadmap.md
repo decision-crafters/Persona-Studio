@@ -3,7 +3,7 @@ SYNC IMPACT REPORT
 ==================
 Version change: 1.40.2 → 1.40.3
 Bump rationale: PATCH. Entry 015 notes only: links Issues #6–#11 as follow-ups from the
-owner's visual pass (2026-11-29), owner approved 2026-12-02 via
+owner's visual pass (2026-11-28), owner approved 2026-12-02 via
 /speckit-spec-status-issues. No status, scope or dependency changes.
 
 Specs affected: 015
@@ -2813,7 +2813,8 @@ owner approves another proposal (R15 still has no number), in approval order.
 
   **Implemented 2026-11-28** (owner merged #248; T061). PRs #240–#248 closed #192–#196.
 
-  **Follow-ups from the owner's visual pass (2026-11-29):** Issue #6 (Runs page styling),
+  **Follow-ups from the owner's visual pass (2026-11-28, after 015 was recorded
+  implemented; legacy #252–#257, moved here 2026-11-29):** Issue #6 (Runs page styling),
   Issue #7 (persona editor Danger zone and Save row), Issue #8 (text below the typography
   scale; 015 debrief F1, audit R30), Issue #9 (content widths), Issue #10 (Settings model
   names and picker), Issue #11 ("Grounded in 1 source" repeated). Open: fix them under 015
