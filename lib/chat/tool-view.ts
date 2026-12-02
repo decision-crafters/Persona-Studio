@@ -2,6 +2,12 @@ import type { ToolCall } from "../types";
 import type { ApprovalDescriptor, PersonaUIMessage } from "./types";
 
 /**
+ * 022: the reason a room's pre-approved call carries (FR-010). The server's decision uses this
+ * string, and the card reads it to say who decided the call.
+ */
+export const ROOM_PREAPPROVAL_REASON = "Pre-approved for this room";
+
+/**
  * Maps AI SDK dynamic tool parts onto the `ToolCall` view model the approval card
  * renders (T084). The card's persona, tool and source come from the server's
  * `approvalDescriptor`, so they survive a reload; the decision time is added by the
@@ -74,7 +80,8 @@ export function toolCallFromPart(
 /**
  * 012: who decided a call. The approval deadline marks its descriptor (`decidedBy:
  * "deadline"`, see schedules/expire.ts); a schedule's pre-approval is an automatic
- * approval whose reason names the schedule. Anything else was the owner on the card.
+ * approval whose reason names the schedule, and a room's (022) one whose reason is
+ * `ROOM_PREAPPROVAL_REASON`. Anything else was the owner on the card.
  */
 function decision(
   approval:
@@ -84,6 +91,9 @@ function decision(
   if (!approval) return {};
   if (d.decidedBy === "deadline")
     return { decidedBy: "deadline", decisionNote: "Expired, not run" };
+  // 022: a room's pre-approval is automatic too, so it is told apart by its reason first.
+  if (approval.reason === ROOM_PREAPPROVAL_REASON)
+    return { decidedBy: "room", decisionNote: ROOM_PREAPPROVAL_REASON };
   if (
     approval.isAutomatic ||
     /^Pre-approved by schedule /.test(approval.reason ?? "")

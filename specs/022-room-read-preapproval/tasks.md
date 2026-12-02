@@ -46,9 +46,9 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the gate `export const ROOM_READ_PREAPPROVAL_REVIEWED = false;` with a doc comment in the style of `SCHEDULE_PREAPPROVAL_REVIEWED` (a literal on purpose; only a reviewed PR linking a passed record may change it) in `lib/server/mcp/policy.ts` (PR1)
-- [ ] T002 [P] Create the review record `specs/022-room-read-preapproval/reviews/preapproval.md` with **Outcome: pending**, its scope table (PR1–PR4), the rows it covers (RP1–RP8) and a blank accepted-risk section for FR-019 at "1,600 characters a round" (PR1)
-- [ ] T003 [P] Write the gate test first: `ROOM_READ_PREAPPROVAL_REVIEWED` may be `true` only while `reviews/preapproval.md` says `passed`, in `tests/unit/mcp-policy.test.ts`; see it pass with the literal `false` and fail if set `true` (PR1)
+- [x] T001 Add the gate `export const ROOM_READ_PREAPPROVAL_REVIEWED = false;` with a doc comment in the style of `SCHEDULE_PREAPPROVAL_REVIEWED` (a literal on purpose; only a reviewed PR linking a passed record may change it) in `lib/server/mcp/policy.ts` (PR1)
+- [x] T002 [P] Create the review record `specs/022-room-read-preapproval/reviews/preapproval.md` with **Outcome: pending**, its scope table (PR1–PR4), the rows it covers (RP1–RP8) and a blank accepted-risk section for FR-019 at "1,600 characters a round" (PR1)
+- [x] T003 [P] Write the gate test first: `ROOM_READ_PREAPPROVAL_REVIEWED` may be `true` only while `reviews/preapproval.md` says `passed`, in `tests/unit/mcp-policy.test.ts`; see it pass with the literal `false` and fail if set `true` (PR1)
 
 ---
 
@@ -56,20 +56,20 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 ### Tests first
 
-- [ ] T004 [P] Unit tests for the argument length rule (research R6): "the longest string value and the total of all string values, both ≤ 200 characters"; numbers and booleans count by their text; 200 passes, 201 fails; nested objects and arrays counted, in `tests/unit/room-preapproval-args.test.ts` (PR1)
-- [ ] T005 [P] Unit tests for the eligible list and "Needs review" (research R4): eligible = each member's tools with kind `read`, exposed (enabled source, not drifted, permission "approval"); write, unknown, disabled, drifted and Off never appear; states `covered` / `new` / `changed` from stored fingerprint and `server_url`; a new member or tool → `new` and `needsReview: true`, in `tests/unit/room-preapproval-list.test.ts` (PR1)
-- [ ] T006 [P] Unit tests for the covered turn (research R3): covered only when `round.kind === "message"`, `round.style === "independent"`, `round.runId === null`, status `running`; with no facilitator every `reply`; with a facilitator only its `open`; never `close`; never `discuss` or `in_turn`, in `tests/unit/room-preapproval-covered.test.ts` (PR1)
-- [ ] T007 Integration test for the schema: rows cascade when a member leaves (`room_members` row deleted), when the tool, persona or room is deleted; a returning member has none; `tool_calls.room_round_id` set null when the round is deleted, in `tests/integration/rooms-preapproval-schema.test.ts` (PR1)
+- [x] T004 [P] Unit tests for the argument length rule (research R6): "the longest string value and the total of all string values, both ≤ 200 characters"; numbers and booleans count by their text; 200 passes, 201 fails; nested objects and arrays counted, in `tests/unit/room-preapproval-args.test.ts` (PR1)
+- [x] T005 [P] Unit tests for the eligible list and "Needs review" (research R4): eligible = each member's tools with kind `read`, exposed (enabled source, not drifted, permission "approval"); write, unknown, disabled, drifted and Off never appear; states `covered` / `new` / `changed` from stored fingerprint and `server_url`; a new member or tool → `new` and `needsReview: true`, in `tests/unit/room-preapproval-list.test.ts` (PR1)
+- [x] T006 [P] Unit tests for the covered turn (research R3): covered only when `round.kind === "message"`, `round.style === "independent"`, `round.runId === null`, status `running`; with no facilitator every `reply`; with a facilitator only its `open`; never `close`; never `discuss` or `in_turn`, in `tests/unit/room-preapproval-covered.test.ts` (PR1)
+- [x] T007 Integration test for the schema: rows cascade when a member leaves (`room_members` row deleted), when the tool, persona or room is deleted; a returning member has none; `tool_calls.room_round_id` set null when the round is deleted, in `tests/integration/rooms-preapproval-schema.test.ts` (PR1)
 
 ### Implementation
 
-- [ ] T008 Add to `lib/server/db/schema.ts`: `roomReadPreapprovals` (`room_id` PK → `rooms.id` ON DELETE CASCADE, `owner_id`, `on` boolean "default `false`", `confirmed_at` timestamptz null); `roomReadPreapprovalTools` (PK `room_id, persona_id, tool_id`; `(room_id, persona_id)` → `room_members` ON DELETE CASCADE; `tool_id` → `tools.id` ON DELETE CASCADE; `owner_id`; `fingerprint` text not null, "not empty"; `server_url` text not null; `created_at`); enum `tool_call_decided_by` gains `room`; `tool_calls.room_round_id` text null → `room_rounds.id` ON DELETE SET NULL, with an index where not null (PR1)
-- [ ] T009 Generate and name the migration `drizzle/0027_room_read_preapproval.sql` with `pnpm db:generate`, keep the journal tag in sync, add a check that `fingerprint <> ''` (PR1)
-- [ ] T010 [P] Implement the argument length rule `argumentsWithinLimit(input, 200)` in `lib/server/mcp/policy.ts` to pass T004 (PR1)
-- [ ] T011 [P] Implement the covered-turn rule `coveredTurn(round, turn, hasFacilitator)` in `lib/server/rooms/preapproval.ts` to pass T006 (PR1)
-- [ ] T012 Implement the owner-scoped repo `lib/server/repos/room-preapprovals.ts`: get switch and list; replace list and set `on`/`confirmed_at` in one transaction; turn off (keeps the list); remove one entry; list the round's `decided_by = 'room'` calls by `room_round_id` (PR1)
-- [ ] T013 Implement the eligible list and `needsReview` in `lib/server/rooms/preapproval.ts` from `listPersonaTools` and `tool_sources.url`, to pass T005 (PR1)
-- [ ] T014 [P] Map `decidedBy: "room"` and the reason "Pre-approved for this room" in `lib/chat/tool-view.ts` as schedules are mapped (`/^Pre-approved by schedule /`), with a unit test in `tests/unit/tool-view.test.ts` (PR1)
+- [x] T008 Add to `lib/server/db/schema.ts`: `roomReadPreapprovals` (`room_id` PK → `rooms.id` ON DELETE CASCADE, `owner_id`, `enabled` boolean "default `false`" (named `enabled`, not `on`, a reserved SQL word), `confirmed_at` timestamptz null); `roomReadPreapprovalTools` (PK `room_id, persona_id, tool_id`; `(room_id, persona_id)` → `room_members` ON DELETE CASCADE; `tool_id` → `tools.id` ON DELETE CASCADE; `owner_id`; `fingerprint` text not null, "not empty"; `server_url` text not null; `created_at`); enum `tool_call_decided_by` gains `room`; `tool_calls.room_round_id` text null → `room_rounds.id` ON DELETE SET NULL, with an index where not null (PR1)
+- [x] T009 Generate and name the migration `drizzle/0027_room_read_preapproval.sql` with `pnpm db:generate`, keep the journal tag in sync, add a check that `fingerprint <> ''` (PR1)
+- [x] T010 [P] Implement the argument length rule `argumentsWithinLimit(input, 200)` in `lib/server/mcp/policy.ts` to pass T004 (PR1)
+- [x] T011 [P] Implement the covered-turn rule `coveredTurn(round, turn)` in `lib/server/rooms/preapproval-rules.ts` to pass T006; whether a facilitator opens is read from `round.speakers` (an `open` turn), never from the room now (analyze I2) (PR1)
+- [x] T012 Implement the owner-scoped repo `lib/server/repos/room-preapprovals.ts`: get switch and list; replace list and set `on`/`confirmed_at` in one transaction; turn off (keeps the list); remove one entry; list the round's `decided_by = 'room'` calls by `room_round_id` (PR1)
+- [x] T013 Implement the eligible list and `needsReview` (`roomPreapprovalList`, pure, in `lib/server/rooms/preapproval-rules.ts`) and the rows it reads (`listRoomToolRows` in `lib/server/repos/room-preapprovals.ts`, every member's tools with `tool_sources.url`), to pass T005 (PR1)
+- [x] T014 [P] Map `decidedBy: "room"` and the reason `ROOM_PREAPPROVAL_REASON` ("Pre-approved for this room", exported from `lib/chat/tool-view.ts`) before the schedule rule, since both are automatic, with a unit test in `tests/unit/tool-view-decided-by.test.ts` (PR1)
 
 **Checkpoint**: PR1 adds tables and pure rules; no behaviour changes (SC-006: every existing test passes unchanged).
 

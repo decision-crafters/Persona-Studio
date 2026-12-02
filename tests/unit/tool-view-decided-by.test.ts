@@ -37,6 +37,28 @@ describe("who decided a tool call", () => {
     });
   });
 
+  it("a room's pre-approval is labelled as the room's, not a schedule's (022)", () => {
+    const call = toolCallFromPart(
+      {
+        ...base,
+        state: "output-available",
+        output: { content: "Ferry at 07:40." },
+        approval: {
+          id: "a1",
+          approved: true,
+          reason: "Pre-approved for this room",
+          isAutomatic: true,
+        },
+      } as never,
+      ctx,
+    );
+    expect(call).toMatchObject({
+      status: "completed",
+      decidedBy: "room",
+      decisionNote: "Pre-approved for this room",
+    });
+  });
+
   it("an approval that expired at its deadline reads as expired, not declined by you", () => {
     const call = toolCallFromPart(
       {

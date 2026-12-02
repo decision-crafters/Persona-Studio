@@ -106,6 +106,19 @@ export function approvalFor(t: PolicyTool | undefined): ToolApprovalStatus {
  */
 export const SCHEDULE_PREAPPROVAL_REVIEWED = true;
 
+/**
+ * The room read pre-approval gate (022 FR-018; amends C-11 and threat row RM1; Q14). With it
+ * on, a read tool on a room's confirmed list may run without a card in an independent round
+ * the owner started, within that round's limits. Off until the owner's recorded review in
+ * specs/022-room-read-preapproval/reviews/preapproval.md says "passed" and the owner has
+ * accepted FR-019's risk in writing.
+ *
+ * A literal in code on purpose, like the gates above: only a reviewed PR that links the
+ * passed record may change it, and a test ties it to that record. Set to false again, it is
+ * the off switch for every room.
+ */
+export const ROOM_READ_PREAPPROVAL_REVIEWED = false;
+
 /** A schedule's pre-approval of one tool, as stored and as the tool is defined now. */
 export type SchedulePreapproval = {
   scheduleName: string;
@@ -349,4 +362,43 @@ export function uniqueSlugs(
     out.set(s.id, slug);
   }
   return out;
+}
+
+/** 022 Q4: the most text an automatic room call's arguments may carry. */
+export const ROOM_ARG_CHARS = 200;
+
+/**
+ * Whether a call's arguments are short enough to run without a card in a room (022 FR-007,
+ * research R6): the longest text value and all of them together are within `limit`. Keys
+ * count too, so a free-form object can't carry text in its keys; numbers and booleans count
+ * by their text; null counts nothing. Longer gets a card, never trimmed.
+ */
+export function argumentsWithinLimit(
+  input: unknown,
+  limit: number = ROOM_ARG_CHARS,
+): boolean {
+  let total = 0;
+  let longest = 0;
+  const count = (text: string) => {
+    total += text.length;
+    longest = Math.max(longest, text.length);
+  };
+  const walk = (v: unknown): void => {
+    if (v === null || v === undefined) return;
+    if (typeof v === "string") return count(v);
+    if (
+      typeof v === "number" ||
+      typeof v === "boolean" ||
+      typeof v === "bigint"
+    )
+      return count(String(v));
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (typeof v === "object")
+      for (const [k, x] of Object.entries(v)) {
+        count(k);
+        walk(x);
+      }
+  };
+  walk(input);
+  return longest <= limit && total <= limit;
 }

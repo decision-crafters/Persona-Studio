@@ -50,7 +50,7 @@ unknown, disabled, drifted and Off tools never appear (FR-002).
 - The server recomputes the eligible list. Any entry not on it is refused (`400`) and nothing
   is stored. An empty list is refused.
 - Stores the list with each tool's fingerprint and source URL, replaces any earlier list,
-  sets `on = true` and `confirmed_at = now`.
+  sets `enabled = true` and `confirmed_at = now`.
 
 ## setRoomReadPreapproval({ roomId, on: false })
 
