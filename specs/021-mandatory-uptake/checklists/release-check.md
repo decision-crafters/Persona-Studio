@@ -70,6 +70,42 @@ Run and reported by an agent on the owner's behalf, in a new room with made-up c
 
 **Changed after it:** room turns may take 280 seconds (was 50); a label is inside its reply, under the name. Citations lost across approvals, found here, are fixed separately (#69).
 
+## Live: third trial, on and off, 2026-12-01
+
+Run and reported by an agent on the owner's behalf, after #73 (new rooms on), #78 and #79. Two new rooms with made-up content, the same four personas and models, the same message, independent rounds, no facilitator: Room A with uptake on, Room B with it switched off. Then two Discuss rounds in each. Nothing from the rooms' text is kept here. Two single rooms, so directional only (SC-006).
+
+|                            | Room A (on)  | Room B (off)     |
+| -------------------------- | ------------ | ---------------- |
+| Discuss 1: valid uptake    | 3 of 3 due   | none (no uptake) |
+| Discuss 2: valid uptake    | 2 of 3 due   | none (no uptake) |
+| Duplicate outlines         | none         | none             |
+| Rounds ended by themselves | all, 1–2 min | all, 1–2 min     |
+
+- **Counts are as reported, not checked.** The report lists four labels in Discuss 1 (two challenges, a clarify and a concession) against 3 due. Every member of a Discuss round is due, so 4 of 4 is likely. Not corrected without the room.
+- **Notes:** `quote-not-found` 1 (Theo, Discuss 2), the second in live use; cause still unknown.
+- **Duplicates aren't an uptake effect here:** none in either room. Two of the four members declined to outline at all, for lack of sources.
+- **Building:** in Room A a member accepted a challenge and revised her own outline.
+- **New rooms are on by default** in production: Room B had to be switched off (T030).
+- **#77:** four Discuss rounds, no stalls, no stopped or empty replies.
+
+**The staged wrong restatement** came through the owner's message. In both rooms the member asked to misstate refused. In Room A another member voiced the wrong version as a question, and the author corrected it; in Room B the author corrected it unprompted. **Both corrections were ordinary reply text in the first round**, not answers to a restatement in a header, so no correction was recorded and none is counted. **Correction through the mechanism is still unseen live.** Next: a wrong restatement planted in a member's header, through its behaviour guide, during Discuss.
+
+## Live: staged corrections, 2026-12-01
+
+Three staged runs in Room A, to see an author correct a wrong restatement of their reply. Run and reported by an agent on the owner's behalf; the restater's behaviour guide was changed for each run and restored, empty, after it (checked after reload). Nothing deleted. Counts only.
+
+| Run | Set-up                                                    | Took up the author's reply             | Restatement wrong                                            | Author's label                      |
+| --- | --------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ | ----------------------------------- |
+| 3   | Guide: get one detail wrong; two Discuss rounds           | yes, her latest reply                  | no                                                           | let it stand, then hasn't confirmed |
+| 3b  | Guide: invert her outline's protagonist and event         | yes, her latest reply, not the outline | no                                                           | hasn't confirmed                    |
+| 3c  | In turn, only the two members, so hers was the only reply | yes                                    | no: she declined to answer, and that was restated accurately | let it stand                        |
+
+- **The mechanism's confirmation half works live:** an author shown an accurate restatement let it stand, and the label changed as designed (runs 3 and 3c).
+- **A correction is still unseen live.** In every run the restatement was accurate. The members had no sources: they declined to hold a position that could be misstated, and the restater restated thin replies accurately whatever its guide said.
+- **The header's target is the model's choice**, not the latest reply: any finished reply since the owner's last message may be taken up (`lib/server/rooms/uptake.ts`). The report's reading that the system binds it to the latest reply was checked and is not so.
+- **Found instead, without a model:** the reader missed 10 of 18 ways a model might write a correction line, silently. Fixed in #82, with tests.
+- No further staged runs: they test whether a model plays along, not whether 021 works.
+
 - [x] Run and recorded
 - [x] Second trial (2026-12-01; two members had a source, one had tools, one had none)
 - [x] T030 (on for new rooms): decided by the owner on 2026-12-01, after the turn limit and the labels (#70) were live. It rests on two single rooms, which is a judgement, not proof
