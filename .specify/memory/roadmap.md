@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.38.0 → 1.38.1
+Bump rationale: PATCH. Entry 021 only: implemented → verified, owner approved 2026-12-02
+after /speckit-spec-status-verify-readiness (record consistent), with a caveat in its notes:
+the live correction its debrief asked for wasn't seen. Nothing else changes.
+
+Specs affected: 021
+Open questions added/resolved: none
+
+Previous revisions: 1.38.0 (2026-12-01). Before that:
 Version change: 1.37.2 → 1.38.0
 Bump rationale: MINOR. A new entry, 022 (read tools without a card in rooms, needs-info),
 owner approved 2026-12-01 after /speckit-spec-status-reconcile: its draft spec (#74) had
@@ -2806,7 +2815,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
-### 021 — Mandatory uptake in rooms [status: implemented]
+### 021 — Mandatory uptake in rooms [status: verified]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
   specific earlier reply, and that reply's author can correct a wrong restatement (#25).
@@ -2833,6 +2842,15 @@ owner approves another proposal (R15 still has no number), in approval order.
   The scripted room's results are written by its script, so they show the mechanism and not an
   effect (debrief D11). Before `verified`: a live comparison of on and off with the same task
   and models, and a staged wrong restatement that its author corrects. #25 stays open for it.
+  **Verified 2026-12-02, by the owner's decision, with a caveat.** The on and off comparison
+  ran on 2026-12-01: valid uptake on 5 of 6 due Discuss replies with it on, none with it off;
+  no duplicates in either room, so that isn't an uptake effect. "Let it stand" worked live.
+  **Caveat: the bar above wasn't met.** A correction has been seen only from a scripted model;
+  three staged live attempts produced no wrong restatement, as the members had no sources to
+  hold a position. Checking the reader without a model found it silently missed most ways a
+  correction line may be written; #82 reads them as models write them, with UP1 re-checked.
+  The owner's recorded review of #82 was suggested, not made. Record:
+  specs/021-mandatory-uptake/checklists/release-check.md (#81).
 
 ### 020 — Room conversation mechanics [status: specced]
 
@@ -3178,4 +3196,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.38.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-01
+**Version**: 1.38.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
