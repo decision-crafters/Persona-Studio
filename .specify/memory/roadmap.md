@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.39.1 → 1.39.2
+Bump rationale: PATCH. Entry 022 notes only: links Issue #83 (room replies stop without a
+cause), owner approved 2026-12-02 via /speckit-spec-status-issues (room stability focus).
+No status, scope or dependency changes.
+
+Specs affected: 022
+Open questions added/resolved: none
+
+Previous revisions: 1.39.1 (2026-12-02). Before that:
 Version change: 1.39.0 → 1.39.1
 Bump rationale: PATCH. Entry 022 only: specced → in-progress (C-07: spec, plan and tasks on
 main), owner approved 2026-12-02 after its PR1 debrief (finding F2). Clarifications #91,
@@ -3037,6 +3046,9 @@ owner approves another proposal (R15 still has no number), in approval order.
   (⚠️ proceed with updates). Before PR2 the owner decides U1 (rooms with a facilitator),
   A1 (resumed replies) and I1 (context bound). Not `verified` before PR4 opens the gate,
   the real-database race run (T026) and the owner's live rerun (SC-007).
+  Issue #83 (room replies stop without a cause): fixed by #85 (deployed 2026-12-02);
+  verification pending per `.specify/bugs/room-reply-stopped-cause/test.md`. 022's 180 s
+  guard (research R7) keeps automatic lookups from running a reply into the time limit.
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3258,4 +3270,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.39.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.39.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
