@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.40.0 → 1.40.1
+Bump rationale: PATCH. Entry 020 wording only: its description's "(#26)" now reads
+"(Issue #26)", linking the issue, owner approved 2026-12-02 via
+/speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 020
+Open questions added/resolved: none
+
+Previous revisions: 1.40.0 (2026-12-02). Before that:
 Version change: 1.39.2 → 1.40.0
 Bump rationale: MINOR. A new entry, 024 (room benchmark, needs-info), for Issue #87,
 owner approved 2026-12-02 via /speckit-spec-status-issues (room stability focus). No other
@@ -2894,7 +2903,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 - **Description:** after #25's mandatory uptake, rooms gain obligations, a visible ledger,
   nudges and a devil's advocate, a repair protocol, facilitation modes, phases with an
-  adaptive stop, and optional reactions (#26). Not an unguided debate mode.
+  adaptive stop, and optional reactions (Issue #26). Not an unguided debate mode.
 - **Outcome:** on a synthetic four-member outline scenario with scripted replies, the room
   produces no duplicate deliverables, every conclusion in the outcome draft is settled, every
   disputed claim is kept verbatim as dissent, and the run uses at most 1.5 times the tokens
@@ -3293,4 +3302,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.40.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
