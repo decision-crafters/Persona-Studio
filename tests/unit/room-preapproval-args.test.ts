@@ -50,4 +50,19 @@ describe("argumentsWithinLimit", () => {
     expect(argumentsWithinLimit(s(200))).toBe(true);
     expect(argumentsWithinLimit(s(201))).toBe(false);
   });
+
+  // The owner's #93 review: a deep input must give a card, never throw past the decision.
+  test("very deep nesting gets a card and never throws", () => {
+    let deep: unknown = [];
+    for (let i = 0; i < 200_000; i++) deep = [deep];
+    expect(() => argumentsWithinLimit({ q: deep })).not.toThrow();
+    expect(argumentsWithinLimit({ q: deep })).toBe(false);
+  });
+
+  test("a shallow input with many empty values passes; too many values gets a card", () => {
+    expect(argumentsWithinLimit({ a: [[], [], {}] })).toBe(true);
+    expect(
+      argumentsWithinLimit({ a: Array.from({ length: 5000 }, () => null) }),
+    ).toBe(false);
+  });
 });

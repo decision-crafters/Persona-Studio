@@ -1,4 +1,5 @@
 import type { ToolApprovalStatus } from "ai";
+import { ROOM_PREAPPROVAL_REASON } from "@/lib/chat/tool-view";
 
 /**
  * Tool classification and approval policy (research R8, T079), with the R3 rules from
@@ -367,38 +368,102 @@ export function uniqueSlugs(
 /** 022 Q4: the most text an automatic room call's arguments may carry. */
 export const ROOM_ARG_CHARS = 200;
 
+/** The most values (strings, numbers, objects, arrays…) an automatic call's input may hold. */
+export const ROOM_ARG_VALUES = 1000;
+
 /**
  * Whether a call's arguments are short enough to run without a card in a room (022 FR-007,
  * research R6): the longest text value and all of them together are within `limit`. Keys
  * count too, so a free-form object can't carry text in its keys; numbers and booleans count
  * by their text; null counts nothing. Longer gets a card, never trimmed.
+ *
+ * It walks the input without recursion and stops at the first sign of too much, so a very
+ * deep or very wide input gets a card instead of throwing (the owner's #93 review). More
+ * than `ROOM_ARG_VALUES` values of any kind, null included, is too much.
  */
 export function argumentsWithinLimit(
   input: unknown,
   limit: number = ROOM_ARG_CHARS,
 ): boolean {
   let total = 0;
-  let longest = 0;
+  let values = 0;
+  const stack: unknown[] = [input];
   const count = (text: string) => {
     total += text.length;
-    longest = Math.max(longest, text.length);
+    return text.length <= limit && total <= limit;
   };
-  const walk = (v: unknown): void => {
-    if (v === null || v === undefined) return;
-    if (typeof v === "string") return count(v);
-    if (
+  while (stack.length) {
+    const v = stack.pop();
+    if (++values > ROOM_ARG_VALUES) return false;
+    if (v === null || v === undefined) continue;
+    if (typeof v === "string") {
+      if (!count(v)) return false;
+    } else if (
       typeof v === "number" ||
       typeof v === "boolean" ||
       typeof v === "bigint"
-    )
-      return count(String(v));
-    if (Array.isArray(v)) return v.forEach(walk);
-    if (typeof v === "object")
+    ) {
+      if (!count(String(v))) return false;
+    } else if (Array.isArray(v)) {
+      for (const x of v) stack.push(x);
+    } else if (typeof v === "object") {
       for (const [k, x] of Object.entries(v)) {
-        count(k);
-        walk(x);
+        if (!count(k)) return false;
+        stack.push(x);
       }
-  };
-  walk(input);
-  return longest <= limit && total <= limit;
+    }
+  }
+  return true;
+}
+
+/** 022 Q1: at most 8 automatic calls a round, and 4 a reply. */
+export const ROOM_ROUND_CAP = 8;
+export const ROOM_REPLY_CAP = 4;
+/**
+ * 022 research R7: past this far into a turn's request, a call gets a card, so automatic
+ * calls can't carry a reply into the turn's time limit (280 s, #83). A resumed reply is a new
+ * request, with its own clock.
+ */
+export const ROOM_TIME_GUARD_MS = 180_000;
+
+/**
+ * Where a room turn's calls are made (022 research R3). Built in `runRoomTurn` from the round
+ * row only, never from the request.
+ */
+export type RoomContext = {
+  roomId: string;
+  roundId: string;
+  /** The reply the calls belong to; a resumed reply keeps it, and its count. */
+  messageId: string;
+  /** The round and turn may use the room's pre-approval (`coveredTurn`). */
+  covered: boolean;
+  /** When this turn's request started (ms), for the time guard. */
+  startedAt: number;
+};
+
+/**
+ * The approval decision for a call in a room (022 contract "The decision"). Approved without
+ * a card only when the gate is on, the turn is covered, the tool is an exposed read tool, its
+ * arguments are short, the request is under the time guard, and `reserve` (the server, under
+ * the round's lock: switch, entry, tool and server unchanged, round running, caps) has
+ * recorded the call as approved. Anything else is exactly `approvalFor`: a card, or denied. A
+ * check that throws gives a card, never approval.
+ */
+export async function roomApprovalFor(
+  t: PolicyTool | undefined,
+  ctx: RoomContext | undefined,
+  call: { input: unknown; now: number },
+  reviewed: boolean,
+  reserve: () => Promise<boolean>,
+): Promise<ToolApprovalStatus> {
+  if (!reviewed || !ctx?.covered || !t || t.kind !== "read" || !isExposed(t))
+    return approvalFor(t);
+  try {
+    if (!argumentsWithinLimit(call.input)) return approvalFor(t);
+    if (call.now - ctx.startedAt > ROOM_TIME_GUARD_MS) return approvalFor(t);
+    if (!(await reserve())) return approvalFor(t);
+  } catch {
+    return approvalFor(t);
+  }
+  return { type: "approved", reason: ROOM_PREAPPROVAL_REASON };
 }

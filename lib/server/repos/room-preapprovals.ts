@@ -1,16 +1,26 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
+import { READ_COMMITTED } from "../account/isolation";
 import type { Db } from "../db/client";
 import {
   personas,
   roomMembers,
   roomReadPreapprovals,
   roomReadPreapprovalTools,
+  roomRounds,
+  rooms,
   toolCalls,
   tools,
   toolSources,
 } from "../db/schema";
-import type { RoomToolRow, StoredEntry } from "../rooms/preapproval-rules";
+import { ROOM_REPLY_CAP, ROOM_ROUND_CAP } from "../mcp/policy";
+import {
+  eligibleForRoom,
+  entryMatches,
+  type RoomToolRow,
+  type StoredEntry,
+} from "../rooms/preapproval-rules";
+import { hashArgs, toolCallRowId } from "./tool-calls";
 
 /**
  * 022: a room's read tools without a card, owner-scoped (FR-001, FR-012, FR-014). The service
@@ -62,14 +72,35 @@ export async function getRoomPreapproval(
   };
 }
 
-/** Replaces the room's list with the one the owner confirmed, and turns the switch on. */
+/** A list the repo won't store: not the caller's room, member or tool. Nothing was written. */
+export class RoomPreapprovalRefused extends Error {}
+
+/**
+ * Replaces the room's list with the one the owner confirmed, and turns the switch on. The
+ * room must be the owner's, and each entry one of its members' own tools (the owner's #93
+ * review); otherwise it throws and stores nothing. Whether a tool is eligible is the
+ * service's check, against the server's own list.
+ */
 export async function replaceRoomPreapproval(
   db: Db,
   ownerId: string,
   roomId: string,
   entries: StoredEntry[],
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  await db.transaction(async (t) => {
+    const tx = t as unknown as Db;
+    const [room] = await tx
+      .select({ id: rooms.id })
+      .from(rooms)
+      .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)))
+      .for("update");
+    if (!room) throw new RoomPreapprovalRefused("Not this owner's room");
+    const held = await listRoomToolRows(tx, ownerId, roomId);
+    for (const e of entries)
+      if (
+        !held.some((r) => r.personaId === e.personaId && r.toolId === e.toolId)
+      )
+        throw new RoomPreapprovalRefused("Not a member's own tool");
     await tx
       .delete(roomReadPreapprovalTools)
       .where(
@@ -83,15 +114,155 @@ export async function replaceRoomPreapproval(
         .insert(roomReadPreapprovalTools)
         .values(entries.map((e) => ({ ...e, roomId, ownerId })));
     const now = new Date();
-    await tx
+    const [on] = await tx
       .insert(roomReadPreapprovals)
       .values({ roomId, ownerId, enabled: true, confirmedAt: now })
       .onConflictDoUpdate({
         target: roomReadPreapprovals.roomId,
         set: { enabled: true, confirmedAt: now },
         setWhere: eq(roomReadPreapprovals.ownerId, ownerId),
-      });
+      })
+      .returning({ roomId: roomReadPreapprovals.roomId });
+    if (!on) throw new RoomPreapprovalRefused("Not this owner's switch");
   });
+}
+
+/**
+ * Reserves one call in a covered room turn (022 contract "The decision", steps 2, 4, 5;
+ * research R2). In one READ COMMITTED transaction it locks the room, then the round (the
+ * order `endOverdueRound` uses), re-reads the switch, the entry, the tool and its server as
+ * they are now, and the round's status, counts the round's and the reply's calls the room
+ * decided, and inserts this call's row as `approved` with `decided_by = 'room'`. Returns true
+ * only when the row is this call's; false means a card.
+ *
+ * A retried request or a second tab sends the same call id: it finds its own row and counts
+ * once. Every reserved call counts, whatever happens to it after (a failed or timed-out call
+ * counts).
+ */
+export async function reserveRoomCall(
+  db: Db,
+  ownerId: string,
+  input: {
+    roomId: string;
+    roundId: string;
+    conversationId: string;
+    messageId: string;
+    personaId: string;
+    toolId: string;
+    toolCallId: string;
+    args: Record<string, unknown>;
+  },
+): Promise<boolean> {
+  const id = toolCallRowId(input.conversationId, input.toolCallId);
+  const argsHash = hashArgs(input.args);
+  return db.transaction(async (t) => {
+    const tx = t as unknown as Db;
+    const [room] = await tx
+      .select({ id: rooms.id })
+      .from(rooms)
+      .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, input.roomId)))
+      .for("update");
+    if (!room) return false;
+    const [round] = await tx
+      .select({ status: roomRounds.status })
+      .from(roomRounds)
+      .where(
+        and(
+          eq(roomRounds.ownerId, ownerId),
+          eq(roomRounds.roomId, input.roomId),
+          eq(roomRounds.id, input.roundId),
+        ),
+      )
+      .for("update");
+    if (round?.status !== "running") return false;
+
+    const [sw] = await tx
+      .select({ enabled: roomReadPreapprovals.enabled })
+      .from(roomReadPreapprovals)
+      .where(
+        and(
+          eq(roomReadPreapprovals.ownerId, ownerId),
+          eq(roomReadPreapprovals.roomId, input.roomId),
+        ),
+      );
+    if (!sw?.enabled) return false;
+    const [entry] = await tx
+      .select({
+        personaId: roomReadPreapprovalTools.personaId,
+        toolId: roomReadPreapprovalTools.toolId,
+        fingerprint: roomReadPreapprovalTools.fingerprint,
+        serverUrl: roomReadPreapprovalTools.serverUrl,
+      })
+      .from(roomReadPreapprovalTools)
+      .where(
+        and(
+          eq(roomReadPreapprovalTools.ownerId, ownerId),
+          eq(roomReadPreapprovalTools.roomId, input.roomId),
+          eq(roomReadPreapprovalTools.personaId, input.personaId),
+          eq(roomReadPreapprovalTools.toolId, input.toolId),
+        ),
+      );
+    if (!entry) return false;
+    const now = (await listRoomToolRows(tx, ownerId, input.roomId)).find(
+      (r) => r.personaId === input.personaId && r.toolId === input.toolId,
+    );
+    if (!now || !eligibleForRoom(now) || !entryMatches(now, entry))
+      return false;
+
+    const [existing] = await tx
+      .select({
+        decidedBy: toolCalls.decidedBy,
+        roomRoundId: toolCalls.roomRoundId,
+        argsHash: toolCalls.argsHash,
+        toolId: toolCalls.toolId,
+      })
+      .from(toolCalls)
+      .where(and(eq(toolCalls.ownerId, ownerId), eq(toolCalls.id, id)));
+    if (existing)
+      return (
+        existing.decidedBy === "room" &&
+        existing.roomRoundId === input.roundId &&
+        existing.toolId === input.toolId &&
+        existing.argsHash === argsHash
+      );
+
+    const counted = (extra?: ReturnType<typeof eq>) =>
+      tx
+        .select({ n: count() })
+        .from(toolCalls)
+        .where(
+          and(
+            eq(toolCalls.ownerId, ownerId),
+            eq(toolCalls.roomRoundId, input.roundId),
+            eq(toolCalls.decidedBy, "room"),
+            extra,
+          ),
+        );
+    const [inRound] = await counted();
+    if (inRound.n >= ROOM_ROUND_CAP) return false;
+    const [inReply] = await counted(eq(toolCalls.messageId, input.messageId));
+    if (inReply.n >= ROOM_REPLY_CAP) return false;
+
+    const [row] = await tx
+      .insert(toolCalls)
+      .values({
+        id,
+        ownerId,
+        conversationId: input.conversationId,
+        messageId: input.messageId,
+        personaId: input.personaId,
+        toolId: input.toolId,
+        args: input.args,
+        argsHash,
+        status: "approved",
+        decidedBy: "room",
+        roomRoundId: input.roundId,
+        decidedAt: new Date(),
+      })
+      .onConflictDoNothing()
+      .returning({ id: toolCalls.id });
+    return !!row;
+  }, READ_COMMITTED);
 }
 
 /** Turns the room's switch off; the list stays for the next confirmation (FR-012). */

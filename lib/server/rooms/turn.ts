@@ -37,6 +37,7 @@ import {
   type RoomViewRow,
 } from "./history-view";
 import { endOverdueRound } from "./overdue";
+import { coveredTurn } from "./preapproval-rules";
 import { completeRoundIfDone, isFinished, slotMessages } from "./rounds";
 import { slotReady } from "./speakers";
 import { createGoalMetTool } from "./runs/goal-tool";
@@ -84,6 +85,8 @@ export async function runRoomTurn(
   opts: { signal: AbortSignal; runTurn?: boolean; goalTool?: boolean },
 ): Promise<PersonaTurnResult | TurnError> {
   const { db, ownerId } = deps;
+  // 022 research R7: the time guard counts from this request's start.
+  const startedAt = Date.now();
   const parsed = inputSchema.safeParse(body);
   if (!parsed.success) return turnError(400, "invalid_input", "Invalid turn");
   const input = parsed.data;
@@ -239,19 +242,30 @@ export async function runRoomTurn(
       : {}),
   });
 
+  // A resumed reply keeps its id, so its earlier automatic calls still count (research R3).
+  const assistantId = resumingMessage?.id ?? generateId();
   const result = await runPersonaTurn(deps, {
     persona,
     conversation,
     model: resolved.model,
     modelId: resolved.modelId,
     history: resumingMessage ? [resumingMessage] : [],
-    assistantId: resumingMessage?.id ?? generateId(),
+    assistantId,
     resuming: !!resumingMessage,
     question: view.question,
     originMessageId: round.ownerMessageId,
     signal: opts.signal,
     modelHistory: view.messages,
     describeStop: true,
+    // 022 FR-003, FR-015: decided from the round as stored when it started, never the
+    // request. A run's turns are never covered.
+    roomContext: {
+      roomId: room.id,
+      roundId: round.id,
+      messageId: assistantId,
+      covered: !opts.runTurn && coveredTurn(round, input.turn),
+      startedAt,
+    },
     ...(view.due ? { whenUncovered: UNCOVERED_REQUEST } : {}),
     extraMetadata: {
       roomRoundId: round.id,

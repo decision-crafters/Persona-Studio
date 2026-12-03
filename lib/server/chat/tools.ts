@@ -17,12 +17,16 @@ import {
   isExposed,
   namespacedToolName,
   preapprovalApplies,
+  ROOM_READ_PREAPPROVAL_REVIEWED,
+  roomApprovalFor,
   SCHEDULE_PREAPPROVAL_REVIEWED,
   uniqueSlugs,
   type ApprovalDescriptor,
   type PolicyTool,
+  type RoomContext,
   type SchedulePreapproval,
 } from "../mcp/policy";
+import { reserveRoomCall } from "../repos/room-preapprovals";
 import { preapprovalsForConversation } from "../repos/schedules";
 import {
   claimCall,
@@ -48,6 +52,11 @@ import { nextLabel } from "./earlier-results";
  *   read tool the owner pre-approved for that run's schedule is approved without a card.
  *   The set comes from the run that owns this conversation, never from the request, and
  *   `execute` inserts its row as running, so only the inserting request runs it.
+ * - 022 (C-11 as amended, behind `ROOM_READ_PREAPPROVAL_REVIEWED`): in a covered room turn,
+ *   a read tool on the room's confirmed list is approved without a card once the server has
+ *   reserved the call (`reserveRoomCall`, under the round's lock and caps). The context
+ *   comes from the round row in `runRoomTurn`, never from the request. `execute` then claims
+ *   the reserved row like an owner-approved one; it never inserts one.
  * - Results go back to the model labelled as untrusted data with a citation label.
  * - Clients are opened per request and closed by `close()`.
  */
@@ -78,8 +87,9 @@ export type ChatTools = {
   entries: Map<string, ChatToolEntry>;
   sourceErrors: SourceError[];
   toolApproval: (opts: {
-    toolCall: { toolName: string };
-  }) => ToolApprovalStatus;
+    /** The call id and input are needed for a room's decision; without them, a card. */
+    toolCall: { toolName: string; toolCallId?: string; input?: unknown };
+  }) => ToolApprovalStatus | Promise<ToolApprovalStatus>;
   descriptor: (toolName: string) => ApprovalDescriptor | undefined;
   /** Tool results of this reply, for `[Tn]` citations: this request's and, when it
    * resumes, the earlier ones (`earlier-results.ts`). */
@@ -112,6 +122,8 @@ export async function loadChatTools(
     conversationId: string;
     /** The assistant message the calls belong to (for pre-approved rows). */
     messageId: string;
+    /** 022: the room turn's context, from the round row (research R3). */
+    room?: RoomContext;
   },
 ): Promise<ChatTools> {
   const rows = await listPersonaTools(db, ownerId, ctx.personaId);
@@ -333,6 +345,27 @@ export async function loadChatTools(
     labels,
     toolApproval: ({ toolCall }) => {
       const entry = entries.get(toolCall.toolName);
+      const room = ctx.room;
+      const callId = toolCall.toolCallId;
+      // A schedule's run is never a room's turn; a call with no id can't be reserved.
+      if (room && entry && !entry.preapproval && callId)
+        return roomApprovalFor(
+          entry.policy,
+          room,
+          { input: toolCall.input, now: Date.now() },
+          ROOM_READ_PREAPPROVAL_REVIEWED,
+          () =>
+            reserveRoomCall(db, ownerId, {
+              roomId: room.roomId,
+              roundId: room.roundId,
+              conversationId: ctx.conversationId,
+              messageId: room.messageId,
+              personaId: ctx.personaId,
+              toolId: entry.toolId,
+              toolCallId: callId,
+              args: (toolCall.input ?? {}) as Record<string, unknown>,
+            }),
+        );
       return chatApprovalFor(
         toolCall.toolName,
         entry?.policy,

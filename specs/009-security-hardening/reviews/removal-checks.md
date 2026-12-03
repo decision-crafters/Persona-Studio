@@ -625,3 +625,21 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | Row | Control disabled                                                         | Test                                                      | Result   |
 | --- | ------------------------------------------------------------------------ | --------------------------------------------------------- | -------- |
 | UP1 | Prose is never a header: an id is required (`lib/chat/uptake-header.ts`) | `unit/room-uptake.test.ts` (filter "prose is left alone") | 1 failed |
+
+### 2026-12-03, base `f62de9b`, branch `feat/022-pr2-room-decision`
+
+022 RP1–RP7 (PR2). Each control removed on its own, its named test run, the file restored and checked by SHA-256 (all matched). The gate was forced on in the tests through the module, as in the suite.
+
+| Row | Control disabled                                                                                | Test                                                                             | Result   |
+| --- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------- |
+| RP1 | The turn must be covered: `runRoomTurn` computes it from the round (`lib/server/rooms/turn.ts`) | `integration/rooms-preapproval-scope.test.ts` (filter "Discuss")                 | 1 failed |
+| RP1 | The decision requires a covered turn (`lib/server/mcp/policy.ts`)                               | `unit/room-preapproval-policy.test.ts` (filter "not covered")                    | 1 failed |
+| RP2 | Only read tools (`lib/server/mcp/policy.ts`)                                                    | `unit/room-preapproval-policy.test.ts` (filter "not read")                       | 1 failed |
+| RP3 | The entry must match the tool and server now (`lib/server/repos/room-preapprovals.ts`)          | `integration/rooms-preapproval-limits.test.ts` (filter "changed tool or server") | 1 failed |
+| RP4 | 8 a round (`lib/server/repos/room-preapprovals.ts`)                                             | `integration/rooms-preapproval-limits.test.ts` (filter "9th call in a round")    | 1 failed |
+| RP4 | 4 a reply (`lib/server/repos/room-preapprovals.ts`)                                             | `integration/rooms-preapproval-limits.test.ts` (filter "5th call in a reply")    | 1 failed |
+| RP5 | A call id already reserved is the same call only (`lib/server/repos/room-preapprovals.ts`)      | `integration/rooms-preapproval-limits.test.ts` (filter "retried request")        | 1 failed |
+| RP6 | The round must be running (`lib/server/repos/room-preapprovals.ts`)                             | `integration/rooms-preapproval-limits.test.ts` (filter "round has ended")        | 1 failed |
+| RP6 | The switch must be on (`lib/server/repos/room-preapprovals.ts`)                                 | `integration/rooms-preapproval-limits.test.ts` (filter "switch turned off")      | 1 failed |
+| RP7 | The gate (`lib/server/mcp/policy.ts`)                                                           | `unit/room-preapproval-policy.test.ts` (filter "gate off")                       | 1 failed |
+| RP7 | The gate, end to end (`lib/server/mcp/policy.ts`)                                               | `integration/rooms-preapproval.test.ts` (filter "gate off")                      | 1 failed |
