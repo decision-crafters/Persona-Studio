@@ -19,6 +19,8 @@ import {
   setRoomUptake,
 } from "@/lib/server/actions/rooms";
 import type { UptakeSwitch } from "@/lib/server/rooms/uptake";
+import type { RoomReadPreapprovalView } from "@/lib/server/rooms/preapproval";
+import { RoomToolPermissions } from "./room-tool-permissions";
 
 /**
  * 002 US5 (FR-002, FR-003): rename the room, choose its 2–5 members, or delete it after a
@@ -35,6 +37,7 @@ export function RoomSettings({
   uptake,
   uptakeSwitch,
   locked,
+  toolPermissions,
 }: {
   roomId: string;
   name: string;
@@ -44,6 +47,8 @@ export function RoomSettings({
   uptakeSwitch: UptakeSwitch;
   /** True while a round runs. */
   locked: boolean;
+  /** 022 FR-023; null or unavailable hides the section. */
+  toolPermissions?: RoomReadPreapprovalView | null;
 }) {
   const id = useId();
   const router = useRouter();
@@ -190,6 +195,13 @@ export function RoomSettings({
               " It is off everywhere for now. Turn it off here too, or this room resumes when it returns."}
           </p>
         </div>
+      )}
+      {toolPermissions && (
+        <RoomToolPermissions
+          key={toolPermissions.listVersion}
+          roomId={roomId}
+          view={toolPermissions}
+        />
       )}
       <Button
         type="button"

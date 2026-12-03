@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, eq } from "drizzle-orm";
 import { READ_COMMITTED } from "../account/isolation";
+import { logInfo } from "../log";
 import type { Db } from "../db/client";
 import {
   personas,
@@ -78,8 +79,8 @@ export class RoomPreapprovalRefused extends Error {}
 /**
  * Replaces the room's list with the one the owner confirmed, and turns the switch on. The
  * room must be the owner's, and each entry one of its members' own tools (the owner's #93
- * review); otherwise it throws and stores nothing. Whether a tool is eligible is the
- * service's check, against the server's own list.
+ * review), eligible, and as the tool is now (#104 review); otherwise it throws and stores
+ * nothing. The service builds the entries from the server's own rows.
  */
 export async function replaceRoomPreapproval(
   db: Db,
@@ -96,11 +97,16 @@ export async function replaceRoomPreapproval(
       .for("update");
     if (!room) throw new RoomPreapprovalRefused("Not this owner's room");
     const held = await listRoomToolRows(tx, ownerId, roomId);
-    for (const e of entries)
-      if (
-        !held.some((r) => r.personaId === e.personaId && r.toolId === e.toolId)
-      )
-        throw new RoomPreapprovalRefused("Not a member's own tool");
+    for (const e of entries) {
+      const now = held.find(
+        (r) => r.personaId === e.personaId && r.toolId === e.toolId,
+      );
+      if (!now) throw new RoomPreapprovalRefused("Not a member's own tool");
+      // The owner's #104 review: what is stored is the tool as it is now, under the room's
+      // lock; a tool that changed or stopped being eligible since it was read is refused.
+      if (!eligibleForRoom(now) || !entryMatches(now, e))
+        throw new RoomPreapprovalRefused("The tool changed");
+    }
     await tx
       .delete(roomReadPreapprovalTools)
       .where(
@@ -155,7 +161,8 @@ export async function reserveRoomCall(
 ): Promise<boolean> {
   const id = toolCallRowId(input.conversationId, input.toolCallId);
   const argsHash = hashArgs(input.args);
-  return db.transaction(async (t) => {
+  let inRoundNow = 0;
+  const reserved = await db.transaction(async (t) => {
     const tx = t as unknown as Db;
     const [room] = await tx
       .select({ id: rooms.id })
@@ -261,7 +268,41 @@ export async function reserveRoomCall(
       })
       .onConflictDoNothing()
       .returning({ id: toolCalls.id });
+    inRoundNow = inRound.n + 1;
     return !!row;
+  }, READ_COMMITTED);
+  // T032 (FR-017): one event per call reserved, ids and counts only.
+  if (reserved && inRoundNow)
+    logInfo("rooms.preapproval", "read tool ran without a card", {
+      roomId: input.roomId,
+      roundId: input.roundId,
+      personaId: input.personaId,
+      toolId: input.toolId,
+      inRound: inRoundNow,
+      perRound: ROOM_ROUND_CAP,
+    });
+  return reserved;
+}
+
+/**
+ * Takes the room's lock, the one `reserveRoomCall` holds while it checks the switch and the
+ * entry, so a change and a reservation can't interleave: once a change returns, no call is
+ * reserved under the old state (the owner's #104 review).
+ */
+async function underRoomLock(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+  change: (tx: Db) => Promise<void>,
+): Promise<void> {
+  await db.transaction(async (t) => {
+    const tx = t as unknown as Db;
+    const [room] = await tx
+      .select({ id: rooms.id })
+      .from(rooms)
+      .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)))
+      .for("update");
+    if (room) await change(tx);
   }, READ_COMMITTED);
 }
 
@@ -271,15 +312,17 @@ export async function turnOffRoomPreapproval(
   ownerId: string,
   roomId: string,
 ): Promise<void> {
-  await db
-    .update(roomReadPreapprovals)
-    .set({ enabled: false })
-    .where(
-      and(
-        eq(roomReadPreapprovals.ownerId, ownerId),
-        eq(roomReadPreapprovals.roomId, roomId),
-      ),
-    );
+  await underRoomLock(db, ownerId, roomId, async (tx) => {
+    await tx
+      .update(roomReadPreapprovals)
+      .set({ enabled: false })
+      .where(
+        and(
+          eq(roomReadPreapprovals.ownerId, ownerId),
+          eq(roomReadPreapprovals.roomId, roomId),
+        ),
+      );
+  });
 }
 
 export async function removeRoomPreapprovalEntry(
@@ -289,16 +332,18 @@ export async function removeRoomPreapprovalEntry(
   personaId: string,
   toolId: string,
 ): Promise<void> {
-  await db
-    .delete(roomReadPreapprovalTools)
-    .where(
-      and(
-        eq(roomReadPreapprovalTools.ownerId, ownerId),
-        eq(roomReadPreapprovalTools.roomId, roomId),
-        eq(roomReadPreapprovalTools.personaId, personaId),
-        eq(roomReadPreapprovalTools.toolId, toolId),
-      ),
-    );
+  await underRoomLock(db, ownerId, roomId, async (tx) => {
+    await tx
+      .delete(roomReadPreapprovalTools)
+      .where(
+        and(
+          eq(roomReadPreapprovalTools.ownerId, ownerId),
+          eq(roomReadPreapprovalTools.roomId, roomId),
+          eq(roomReadPreapprovalTools.personaId, personaId),
+          eq(roomReadPreapprovalTools.toolId, toolId),
+        ),
+      );
+  });
 }
 
 /** Every member's tools, as the server has them now, for the list and its review (R4). */
@@ -368,6 +413,34 @@ export async function listRoundAutoCalls(
         eq(toolCalls.ownerId, ownerId),
         eq(toolCalls.roomRoundId, roundId),
         eq(toolCalls.decidedBy, "room"),
+      ),
+    )
+    .orderBy(asc(toolCalls.decidedAt), asc(toolCalls.id));
+}
+
+/** Every call the room decided in this room, oldest first, with its round (FR-011). */
+export async function listRoomAutoCalls(
+  db: Db,
+  ownerId: string,
+  roomId: string,
+) {
+  return db
+    .select({
+      id: toolCalls.id,
+      roundId: roomRounds.id,
+      personaId: toolCalls.personaId,
+      toolId: toolCalls.toolId,
+      args: toolCalls.args,
+      status: toolCalls.status,
+    })
+    .from(toolCalls)
+    .innerJoin(roomRounds, eq(roomRounds.id, toolCalls.roomRoundId))
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        eq(toolCalls.decidedBy, "room"),
+        eq(roomRounds.ownerId, ownerId),
+        eq(roomRounds.roomId, roomId),
       ),
     )
     .orderBy(asc(toolCalls.decidedAt), asc(toolCalls.id));

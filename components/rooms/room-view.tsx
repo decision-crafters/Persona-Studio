@@ -38,6 +38,11 @@ import type {
 } from "@/lib/server/rooms/outcomes";
 import { OutcomePanel } from "./outcome-panel";
 import { RoomSettings } from "./room-settings";
+import { RoundPreapprovals } from "./round-preapprovals";
+import type {
+  RoomReadPreapprovalView,
+  RoundReadPreapprovals,
+} from "@/lib/server/rooms/preapproval";
 import { RunPanel } from "./run-panel";
 import { UptakeLabel } from "./uptake-label";
 import { DiscussSuggestion } from "./discuss-suggestion";
@@ -80,6 +85,12 @@ export type RoomViewData = {
   /** 003 US5: the room's runs, newest first, and which rounds belong to a run. */
   runs: RoomRunDTO[];
   runRounds: Record<string, { runId: string; position: number }>;
+  /** 022: "Tool permissions in this room"; null when it can't be read. */
+  toolPermissions?: RoomReadPreapprovalView | null;
+  /** 022 FR-011: each round's calls that ran without a card. */
+  preapprovedByRound?: Record<string, RoundReadPreapprovals>;
+  /** 022: the calls the server recorded as decided by the room (#104 review). */
+  roomDecidedCallIds?: string[];
 };
 
 type ActiveRound = {
@@ -154,6 +165,13 @@ export function RoomView({ room }: { room: RoomViewData }) {
   const history = room.history.filter(
     (m) => !round || m.metadata?.roomRoundId !== round.id || m.role === "user",
   );
+  // 022: a round's calls without a card are listed once, after its last message.
+  const lastOfRound = new Map<string, number>();
+  history.forEach((m, i) => {
+    const id = m.metadata?.roomRoundId;
+    if (id) lastOfRound.set(id, i);
+  });
+  const roomDecided = new Set(room.roomDecidedCallIds ?? []);
   // 003 US5 (#203): each run round is labelled once, at its first message.
   const runLabelAt = firstOfRunRounds(
     history.map((m) => m.metadata?.roomRoundId),
@@ -476,7 +494,12 @@ export function RoomView({ room }: { room: RoomViewData }) {
           const calls = toolCallsFromMessages([m], {
             conversationId: room.id,
             personaId: persona.id,
+            roomDecided,
           });
+          const preapproved =
+            roundId && lastOfRound.get(roundId) === i
+              ? room.preapprovedByRound?.[roundId]
+              : undefined;
           if (m.metadata?.notAnswered)
             return (
               <p key={m.id} id={`reply-${m.id}`} className="room-turn-label">
@@ -524,6 +547,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 onCitation={(c) => setCitation({ c, author: persona.name })}
                 onContext={() => {}}
               />
+              {preapproved && <RoundPreapprovals round={preapproved} />}
             </div>
           );
         })}
@@ -687,6 +711,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
         uptake={room.uptake}
         uptakeSwitch={room.uptakeSwitch}
         locked={locked}
+        toolPermissions={room.toolPermissions}
       />
 
       {/* 003 US4: run this room on a schedule. */}

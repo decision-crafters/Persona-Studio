@@ -179,6 +179,14 @@ export function ToolCallCard({
         <X size={13} aria-hidden />
         Expired, not run{at(call.decidedAt)}
       </>
+    ) : (call.decidedBy === "room" || call.decidedBy === "automatic") &&
+      call.status === "completed" ? (
+      // 022 FR-010: a room's read tool that ran without a card; the room's mark only for
+      // calls the server recorded as the room's.
+      <>
+        <Check size={13} aria-hidden />
+        {call.decisionNote} · completed
+      </>
     ) : call.decidedBy === "schedule" && call.status === "completed" ? (
       // 012 FR-021: a read tool the owner pre-approved for this schedule.
       <>
@@ -198,7 +206,9 @@ export function ToolCallCard({
     ) : call.status === "failed" ? (
       <>
         <CircleAlert size={13} aria-hidden />
-        {call.decidedBy === "schedule" ? (
+        {call.decidedBy === "schedule" ||
+        call.decidedBy === "room" ||
+        call.decidedBy === "automatic" ? (
           <>{call.decisionNote} · failed</>
         ) : call.approvalId ? (
           <>Approved by you{at(call.decidedAt)} · failed</>

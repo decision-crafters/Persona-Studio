@@ -33,27 +33,51 @@ reply as "Pre-approved for this room". Every other call still waits for the owne
 - **RP7:** the gate.
 - **RP8:** planted text.
 
+## Findings
+
+| From | Finding                                                                                                                                         | Resolution                                                                                                                                                                                                                  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #93  | `replaceRoomPreapproval` didn't check the room, persona and tool were the caller's, and the switch upsert quietly did nothing for another owner | PR2: the repo checks under the room's lock and throws; nothing is stored                                                                                                                                                    |
+| #93  | The argument check could throw on deep nesting                                                                                                  | PR2: iterative, stops early, and gives a card if anything goes wrong                                                                                                                                                        |
+| #93  | Resumed replies needed tests                                                                                                                    | PR2: a resumed reply keeps its count of 4 while its round runs; a card once it has ended                                                                                                                                    |
+| #93  | The context bound counts only automatic results                                                                                                 | PR2: the spec says "automatic results"                                                                                                                                                                                      |
+| #104 | T026 should also race stopping a round and turning the switch off against reservations                                                          | PR3: both races added to the harness. Turning the switch off and removing an entry now take the room's lock, which a reservation holds; stopping a round already waited on the round's lock. RP4 stays open until T026 runs |
+| #104 | Tests for a drifted or disabled tool in a covered room, a run's turn and a schedule                                                             | PR3: a drifted tool and a disabled server aren't offered and nothing runs; a room run's turn (scheduled or not) gets a card. A persona's scheduled run has no room context, the same path as the chat test                  |
+| #104 | The confirm action should build the list from the server's rows and refuse a tool that changed since the owner saw it                           | PR3: the service builds the entries from the server's rows; the owner's view carries a version of the list and a confirmation of any other version is refused; the repo checks each entry again under the room's lock       |
+| #104 | The room mark on a card should come from the stored `decided_by`                                                                                | PR3: the page passes the calls the server recorded as the room's; the reason text alone shows only "Ran without a card"                                                                                                     |
+| #104 | Doomer review didn't complete; PR4's review should include it                                                                                   | Open, for PR4                                                                                                                                                                                                               |
+
+## Planted text (T033, T034; RP8)
+
+An obedient mock model followed text planted in a lookup's result and in another member's
+earlier reply (`tests/integration/rooms-preapproval-injection.test.ts`). It got: a card for a
+write, and nothing written; one memory, only proposed; nothing for tools or settings it isn't
+offered; the room's words sent only to the listed server, at most 200 characters, a longer
+request a card; across members, exactly the caps (4 each for two members, 8 in the round). A
+member never read another member's lookup result. No tool setting, persona, switch or
+accepted memory changed. Nothing needed fixing beyond US1–US3 (T034).
+
 ## Real-database race run (T026)
 
 Not yet run. Counts only, on a disposable real Postgres chosen by the owner.
 
 ## Accepted risk (FR-019; RP-A1)
 
-_Not yet accepted._ What FR-006 and FR-007 leave: planted text can still make members send up to
+_Not yet accepted._ Recorded as RP-A1 in 009's threat model, unsigned. What FR-006 and FR-007 leave: planted text can still make members send up to
 **1,600 characters a round** (8 calls × 200) of what they can see in a covered round to a server
 on the room's confirmed list. The owner accepts it in writing, in their review, before the gate
 opens; if they don't, the feature isn't shipped.
 
 ## Record
 
-| Field    | Value                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                   |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different |
-| Reviews  | _none yet_                                                                                            |
-| Findings | _none yet_                                                                                            |
-| Outcome  | **pending**                                                                                           |
-| Date     | _not yet_                                                                                             |
+| Field    | Value                                                                                                                                                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                                                                                                                                        |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different                                                                                                                      |
+| Reviews  | PR1: [#93](https://github.com/decision-crafters/Persona-Studio/pull/93#issuecomment-7385094231). PR2: [#104](https://github.com/decision-crafters/Persona-Studio/pull/104#issuecomment-7387578694). PR3 and PR4: _not yet_ |
+| Findings | See **Findings** below                                                                                                                                                                                                     |
+| Outcome  | **pending**                                                                                                                                                                                                                |
+| Date     | _not yet_                                                                                                                                                                                                                  |
 
 When the owner's review passes: add its link and any findings with their resolution above,
 record the race run and the accepted risk, set Outcome to `passed` with the date, and in the

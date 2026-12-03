@@ -30,12 +30,13 @@ describe("room pre-approval race harness", () => {
     const results = await runRoomPreapprovalRaces([db, db], 1, (l) =>
       lines.push(l),
     );
-    expect(results).toHaveLength(Object.keys(RACES).length + 2);
+    expect(results).toHaveLength(Object.keys(RACES).length + 3);
     expect(results.filter((r) => r.outcome === "fail")).toEqual([]);
-    expect(results.slice(0, -2).map((r) => r.outcome)).toEqual(
+    expect(results.slice(0, -3).map((r) => r.outcome)).toEqual(
       Object.keys(RACES).map(() => "pass"),
     );
-    expect(results.slice(-2).map((r) => r.outcome)).toEqual([
+    expect(results.slice(-3).map((r) => r.outcome)).toEqual([
+      "inconclusive",
       "inconclusive",
       "inconclusive",
     ]);

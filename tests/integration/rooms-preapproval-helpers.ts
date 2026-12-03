@@ -102,10 +102,16 @@ export function lookupModel(
   });
 }
 
-/** A room of `names`, each holding `lookup_note` set to "Needs approval". */
-export async function setupLookupRoom(names: string[]) {
+/** A room of `names`, each holding `lookup_note` set to "Needs approval"; `notes` seeds the server. */
+export async function setupLookupRoom(
+  names: string[],
+  opts: { notes?: Record<string, string> } = {},
+) {
   const ctx = await setupRoom(names);
-  const fake = await startFakeMcpServer({ requireAuth: "Bearer room-test" });
+  const fake = await startFakeMcpServer({
+    requireAuth: "Bearer room-test",
+    ...(opts.notes ? { notes: opts.notes } : {}),
+  });
   const toolIds: Record<string, string> = {};
   for (const name of names) {
     const added = await addToolSource(ctx.db, ctx.ownerId, {

@@ -3,6 +3,7 @@ import { getDb } from "../db/client";
 import { withOwner } from "../require-owner";
 import * as core from "../rooms/service";
 import * as outcomes from "../rooms/outcomes";
+import * as preapproval from "../rooms/preapproval";
 
 /**
  * Room Server Actions (002 contracts/server-actions.md). Each re-checks the owner;
@@ -74,5 +75,46 @@ export async function setRoomMembers(input: {
 export async function deleteRoom(input: { roomId: string; confirm: true }) {
   return withOwner(async (o) =>
     core.deleteRoom(await getDb(), o.ownerId, input),
+  );
+}
+/** 022 US3 (contracts/room-preapproval.md): a room's read tools without a card. */
+export async function getRoomReadPreapproval(input: { roomId: string }) {
+  return withOwner(async (o) =>
+    preapproval.getRoomReadPreapproval(await getDb(), o.ownerId, input),
+  );
+}
+export async function confirmRoomReadPreapproval(input: {
+  roomId: string;
+  entries: { personaId: string; toolId: string }[];
+  listVersion: string;
+  confirm: true;
+}) {
+  return withOwner(async (o) =>
+    preapproval.confirmRoomReadPreapproval(await getDb(), o.ownerId, input),
+  );
+}
+export async function setRoomReadPreapproval(input: {
+  roomId: string;
+  on: false;
+}) {
+  return withOwner(async (o) =>
+    preapproval.setRoomReadPreapproval(await getDb(), o.ownerId, input),
+  );
+}
+export async function removeRoomReadPreapprovalEntry(input: {
+  roomId: string;
+  personaId: string;
+  toolId: string;
+}) {
+  return withOwner(async (o) =>
+    preapproval.removeRoomReadPreapprovalEntry(await getDb(), o.ownerId, input),
+  );
+}
+export async function getRoundReadPreapprovals(input: {
+  roomId: string;
+  roundId: string;
+}) {
+  return withOwner(async (o) =>
+    preapproval.getRoundReadPreapprovals(await getDb(), o.ownerId, input),
   );
 }

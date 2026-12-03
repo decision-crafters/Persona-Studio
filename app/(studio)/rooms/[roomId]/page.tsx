@@ -5,6 +5,10 @@ import { getOwner } from "@/lib/server/require-owner";
 import { getRoom } from "@/lib/server/rooms/service";
 import { listOutcomes } from "@/lib/server/rooms/outcomes";
 import { listRunRounds, listRuns } from "@/lib/server/rooms/runs/service";
+import {
+  getRoomReadPreapproval,
+  roomPreapprovedCalls,
+} from "@/lib/server/rooms/preapproval";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 
 /**
@@ -26,6 +30,11 @@ export default async function RoomPage({
   const outcomes = await listOutcomes(db, owner.ownerId, room.id);
   const runs = await listRuns(db, owner.ownerId, { roomId: room.id });
   const runRounds = await listRunRounds(db, owner.ownerId, room.id);
+  // 022: the room's tool permissions, and the calls that ran without a card.
+  const toolPermissions = await getRoomReadPreapproval(db, owner.ownerId, {
+    roomId: room.id,
+  });
+  const preapproved = await roomPreapprovedCalls(db, owner.ownerId, room.id);
   const history = room.messages.map((m): PersonaUIMessage => ({
     id: m.id,
     role: m.role,
@@ -60,6 +69,9 @@ export default async function RoomPage({
         run: runs.ok ? (runs.data.runs[0] ?? null) : null,
         runs: runs.ok ? runs.data.runs : [],
         runRounds,
+        toolPermissions: toolPermissions.ok ? toolPermissions.data : null,
+        preapprovedByRound: preapproved.byRound,
+        roomDecidedCallIds: preapproved.toolCallIds,
         authors: Object.fromEntries(
           room.messages.map((m) => [m.id, m.authorPersonaId]),
         ),
