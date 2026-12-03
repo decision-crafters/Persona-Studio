@@ -1,6 +1,76 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.41.0 → 1.41.1
+Bump rationale: PATCH. Entry 025 only: 011 dropped from its dependencies (#19 (c) reuses
+011's existing Save to Artifacts action), owner approved 2026-12-02. No other changes.
+
+Specs affected: 025
+Open questions added/resolved: none
+
+Previous revisions: 1.41.0 (2026-12-02). Before that:
+Version change: 1.40.6 → 1.41.0
+Bump rationale: MINOR. A new entry, 025 (studio follow-ups from the 2026-11-28 room test,
+needs-info), linking Issues #17, #19 and #20, owner approved 2026-12-02 via
+/speckit-spec-status-issues. No other entry changes.
+
+Specs affected: 025 (new)
+Open questions added/resolved: none (025's open points are in its entry)
+
+Previous revisions: 1.40.6 (2026-12-02). Before that:
+Version change: 1.40.5 → 1.40.6
+Bump rationale: PATCH. Entry 024 notes only: links Issue #33 (SC-003 for advice
+questions), owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or
+dependency changes.
+
+Specs affected: 024
+Open questions added/resolved: none
+
+Previous revisions: 1.40.5 (2026-12-02). Before that:
+Version change: 1.40.4 → 1.40.5
+Bump rationale: PATCH. Entry 024 notes only: links Issues #13 and #14 (current-suite bugs),
+owner approved 2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency
+changes.
+
+Specs affected: 024
+Open questions added/resolved: none
+
+Previous revisions: 1.40.4 (2026-12-02). Before that:
+Version change: 1.40.3 → 1.40.4
+Bump rationale: PATCH. Entry 016 notes only: links Issue #5 (legacy #188), owner approved
+2026-12-02 via /speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 016
+Open questions added/resolved: none
+
+Previous revisions: 1.40.3 (2026-12-02). Before that:
+Version change: 1.40.2 → 1.40.3
+Bump rationale: PATCH. Entry 015 notes only: links Issues #6–#11 as follow-ups from the
+owner's visual pass (2026-11-28), owner approved 2026-12-02 via
+/speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 015
+Open questions added/resolved: none
+
+Previous revisions: 1.40.2 (2026-12-02). Before that:
+Version change: 1.40.1 → 1.40.2
+Bump rationale: PATCH. Entry 024 widened from "Room benchmark" to "Benchmark suite v2",
+linking Issues #86, #88 and #89 beside #87, owner approved 2026-12-02 via
+/speckit-spec-status-issues. Status stays needs-info; no other entry changes.
+
+Specs affected: 024
+Open questions added/resolved: none (024's open points are in its entry)
+
+Previous revisions: 1.40.1 (2026-12-02). Before that:
+Version change: 1.40.0 → 1.40.1
+Bump rationale: PATCH. Entry 020 wording only: its description's "(#26)" now reads
+"(Issue #26)", linking the issue, owner approved 2026-12-02 via
+/speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 020
+Open questions added/resolved: none
+
+Previous revisions: 1.40.0 (2026-12-02). Before that:
 Version change: 1.39.2 → 1.40.0
 Bump rationale: MINOR. A new entry, 024 (room benchmark, needs-info), for Issue #87,
 owner approved 2026-12-02 via /speckit-spec-status-issues (room stability focus). No other
@@ -2786,6 +2856,13 @@ owner approves another proposal (R15 still has no number), in approval order.
 
   **Implemented 2026-11-28** (owner merged #248; T061). PRs #240–#248 closed #192–#196.
 
+  **Follow-ups from the owner's visual pass (2026-11-28, after 015 was recorded
+  implemented; legacy #252–#257, moved here 2026-11-29):** Issue #6 (Runs page styling),
+  Issue #7 (persona editor Danger zone and Save row), Issue #8 (text below the typography
+  scale; 015 debrief F1, audit R30), Issue #9 (content widths), Issue #10 (Settings model
+  names and picker), Issue #11 ("Grounded in 1 source" repeated). Open: fix them under 015
+  (new tasks via `/speckit-converge`) or in a follow-up spec.
+
 - **Spec dir:** specs/015-design-polish/
 
 ### 016 — Landing demo [status: implemented]
@@ -2853,6 +2930,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   `specs/016-landing-demo/roadmap-reviews/debrief-2026-11-28.md` (roadmap 1.32.17). The demo stays off until
   the owner turns it on in production.
 
+  Issue #5 is legacy #188, moved from the private history on 2026-11-29: part 1 (the hero
+  screenshot) shipped under 015, part 2 is this spec. It stays open until 016 is verified;
+  then it can be closed citing that record.
+
 ### 021 — Mandatory uptake in rooms [status: verified]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
@@ -2894,7 +2975,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 - **Description:** after #25's mandatory uptake, rooms gain obligations, a visible ledger,
   nudges and a devil's advocate, a repair protocol, facilitation modes, phases with an
-  adaptive stop, and optional reactions (#26). Not an unguided debate mode.
+  adaptive stop, and optional reactions (Issue #26). Not an unguided debate mode.
 - **Outcome:** on a synthetic four-member outline scenario with scripted replies, the room
   produces no duplicate deliverables, every conclusion in the outcome draft is settled, every
   disputed claim is kept verbatim as dissent, and the run uses at most 1.5 times the tokens
@@ -3076,19 +3157,43 @@ owner approves another proposal (R15 still has no number), in approval order.
   write approved after the round shows in it. Needs its own spec, threat rows and the
   owner's recorded review. No spec yet.
 
-### 024 — Room benchmark [status: needs-info]
+### 024 — Benchmark suite v2 [status: needs-info]
 
-- **Description:** a room layer for the model benchmark: a fixed multi-persona scenario per
-  model, measuring how a model behaves among other members.
+- **Description:** the next version of the model benchmark: a room layer, cost and repeated
+  passes recorded, and each result pinned to the hosted build that produced it.
 - **Outcome:** _to be defined_.
 - **Scope (in):** _to be defined_.
 - **Depends on:** 017, 021.
-- **Notes:** Issue #87. Its proposed measures: valid-uptake rate, restatement accuracy,
-  correcting a planted wrong restatement, refusal behaviour in discussion, and
-  duplicate-deliverable rate. Open: whether it also records reply time and stopped replies
-  per model, which would cover room stability (#83). Relates to #33 (advice-question
-  refusals, solo). 017's Scope (out) already deferred "a mini room run check (later)".
-  Added 2026-12-02 by `/speckit-spec-status-issues` (owner approved). No spec yet.
+- **Notes:** Issue #86 (tokens and cost per check; 017's Scope (out) had "cost in money").
+  Issue #87 (a room layer: valid-uptake rate, restatement accuracy, correcting a planted
+  wrong restatement, refusal behaviour in discussion, duplicate-deliverable rate; 017's
+  Scope (out) deferred "a mini room run check (later)"). Issue #88 (N passes per model,
+  unstable checks reported as such, median and spread for timings). Issue #89 (exact hosted
+  model identifier and run date in every report, a challenger intake for new models,
+  results marked stale when a hosted build changes). Issue #13 (Run benchmark starts without
+  confirming the call estimate) and Issue #14 (docs say "Settings → Models"; the section is
+  "Model benchmarks"): bugs in the current suite (017), small enough to fix ahead of this
+  spec through `/speckit-bug-assess`. Open: whether the room layer also
+  records reply time and stopped replies per model, which would cover room stability
+  (#83). Issue #33 (SC-003 for advice questions: extend `honest_refusal` to "should we…" questions, measure the default model against 90%, and the owner's decision on a model-based check for advice after a stated gap). Needs external research before
+  `/speckit-specify` (how other benchmarks handle variance and cost; how providers name
+  and version hosted builds), started only with the owner's go-ahead. Added 2026-12-02 by
+  `/speckit-spec-status-issues` (owner approved), widened the same day. No spec yet.
+
+### 025 — Studio follow-ups from the 2026-11-28 room test [status: needs-info]
+
+- **Description:** gaps a live multi-persona room test found in persona and room setup,
+  citations and room actions.
+- **Outcome:** _to be defined_.
+- **Scope (in):** _to be defined_.
+- **Depends on:** 001, 002.
+- **Notes:** Issue #17 (paste-text knowledge source; room purpose and members' knowledge at
+  setup), Issue #19 (portrait choice, persona role fields, room Save to Artifacts, stale
+  rooms list, edit confirmation, memory proposals), Issue #20 (citation excerpts repeat
+  linked model names). #19 (c) reuses 011's existing Save to Artifacts action. #20 and
+  #19 (c), (d) are bugs that can go through
+  `/speckit-bug-assess` ahead of a spec. Added 2026-12-02 by `/speckit-spec-status-issues`
+  (owner approved). No spec yet.
 
 ## Open Questions
 
@@ -3293,4 +3398,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.40.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.41.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
