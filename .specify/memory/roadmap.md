@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.41.1 → 1.41.2
+Bump rationale: PATCH. Entry 022 only, owner approved 2026-12-03: Scope (in) names the "Tool
+permissions in this room" section (spec US3-5, FR-023), which the owner asked for on
+2026-12-02 and tasks T028 and T030 already build, so the scope is recorded, not widened
+(debrief F3). Notes record the owner's answers to U1, A1 and I1. Status unchanged.
+
+Specs affected: 022
+Open questions added/resolved: none (022's U1, A1 and I1 were spec questions, answered in its
+Clarifications)
+
+Previous revisions: 1.41.1 (2026-12-02). Before that:
 Version change: 1.41.0 → 1.41.1
 Bump rationale: PATCH. Entry 025 only: 011 dropped from its dependencies (#19 (c) reuses
 011's existing Save to Artifacts action), owner approved 2026-12-02. No other changes.
@@ -3109,7 +3120,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   and one confirmation allows the list, fixed at that moment (a new member, tool or change
   needs confirming again). At most 8 a round and 4 a reply, 200 characters of arguments
   each (1,600 a round can leave). Off by default; behind a code gate opened by the owner's
-  recorded review and written risk acceptance (FR-018, FR-019).
+  recorded review and written risk acceptance (FR-018, FR-019). A "Tool permissions in
+  this room" section in room settings lists every member's tools, each with its own
+  setting and what it does in the room, and holds the switch (US3-5, FR-023; added
+  2026-12-03).
 - **Scope (out):** write and unknown tools in any form; Discuss and in-turn rounds; runs
   and schedules; chats; widening a persona's own tools.
 - **Depends on:** 002, 003, 009, 012, 021.
@@ -3133,8 +3147,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   No approval decision changes yet. The owner's recorded Q14 comment on #93 is still to
   be added. Debrief:
   [debrief-2026-12-02T1759](../../specs/022-room-read-preapproval/roadmap-reviews/debrief-2026-12-02T1759.md)
-  (⚠️ proceed with updates). Before PR2 the owner decides U1 (rooms with a facilitator),
-  A1 (resumed replies) and I1 (context bound). Not `verified` before PR4 opens the gate,
+  (⚠️ proceed with updates). ~~Before PR2 the owner decides U1 (rooms with a facilitator),
+  A1 (resumed replies) and I1 (context bound).~~ **Decided 2026-12-03:** the DC check room
+  has no facilitator, so its rerun (SC-007) is a valid check; a reply resumed after a card
+  may make the rest of its 4 while its round runs; the 4-per-reply cap (32,000 characters)
+  plus the 180 s guard is the context bound. Debrief F3 resolved (permissions section in
+  the spec and Scope (in)). Before PR2: the owner's Q14 comment on #93. Not `verified` before PR4 opens the gate,
   the real-database race run (T026) and the owner's live rerun (SC-007).
   Issue #83 (room replies stop without a cause): fixed by #85 (deployed 2026-12-02);
   verification pending per `.specify/bugs/room-reply-stopped-cause/test.md`. 022's 180 s
@@ -3398,4 +3416,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.41.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-02
+**Version**: 1.41.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03
