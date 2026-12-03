@@ -49,7 +49,7 @@ Answered by the owner, before PR2 (analysis findings U1, A1 and I1 of 2026-12-02
 - Q: Does the DC check room have a facilitator? → A: **No**. With no facilitator every member's turn in an independent round can be covered (FR-015), so the rerun of that room unchanged (SC-007) is a valid check of 022.
 - Q: May a reply that resumes after a card make more lookups without a card? → A: **Yes, within its 4**, while its round is still running. Calls made before the card count towards the 4 and the round's 8. A card waits once the round has ended or was stopped, including for a reply resumed after that. Replaces the reading of User Story 2, scenario 4, under which every call after a card got one.
 - Q: Where does the owner see which tools a room's members hold, and what each does in the room? → A: in a **"Tool permissions in this room"** section of room settings (User Story 3-5, FR-023). The owner asked for it on 2026-12-02; until now it was only in the tasks and the contract (analysis finding C1).
-- Q: What bounds how much a reply's automatic results add to its context? → A: **the reply cap**: at most 4 results of at most 8,000 characters each (32,000 in all), plus the 180-second guard on the turn's time. No per-model context setting in 022; raising the reply cap later needs one. Replaces the test "with a small-context model setting", which no setting exists for.
+- Q: What bounds how much a reply's automatic results add to its context? → A: **the reply cap**: at most 4 automatic results of at most 8,000 characters each (32,000 in all; results the owner approves on a card in the same reply add to it, as today), plus the 180-second guard on the turn's time. No per-model context setting in 022; raising the reply cap later needs one. Replaces the test "with a small-context model setting", which no setting exists for.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -122,7 +122,7 @@ The owner can see what left the studio, and stop it at once.
 - The facilitator opens or closes a covered round: members see its opening, and its closing sees every reply, so only its opening turn can be covered (FR-015).
 - A card in a covered round is answered after the owner pressed Discuss, or the style was changed: the reply keeps its own round's rules.
 - A persona is in two rooms: a pre-approval in one means nothing in the other.
-- A reply's automatic results would not fit its model's context, or would take it past the turn's time limit (280 s): the reply cap is the context bound (at most 4 results of 8,000 characters each, 32,000 in all), and past 180 seconds into the turn's request a call gets a card instead of running automatically. Both are tested. There is no per-model context check.
+- A reply's automatic results would not fit its model's context, or would take it past the turn's time limit (280 s): the reply cap is the context bound for automatic results (at most 4 of 8,000 characters each, 32,000 in all; results the owner approves on a card in the same reply add to it, as today), and past 180 seconds into the turn's request a call gets a card instead of running automatically. Both are tested. There is no per-model context check.
 
 ## Requirements _(mandatory)_
 

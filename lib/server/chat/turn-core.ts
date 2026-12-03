@@ -36,7 +36,7 @@ import { getConversation, upsertMessage } from "../repos/conversations";
 import { getPersona } from "../repos/personas";
 import { acceptedMemoryTexts } from "../repos/memory";
 import { createMemoryTool } from "../ai/memory-tool";
-import { chatApprovalFor } from "../mcp/policy";
+import { chatApprovalFor, type RoomContext } from "../mcp/policy";
 import { earlierResults } from "./earlier-results";
 import {
   insertPendingCall,
@@ -128,6 +128,8 @@ export type PersonaTurnInput = {
   };
   /** 003: built-in tools for this turn only (the facilitator's `report_goal_met`). */
   extraTools?: ToolSet;
+  /** 022: a room turn's context for read tools without a card (`runRoomTurn` only). */
+  roomContext?: RoomContext;
   /**
    * #83: a stopped reply records and logs why (room turns). Direct chat leaves it unset:
    * there the owner's own Stop also stops a reply.
@@ -211,6 +213,7 @@ export async function runPersonaTurn(
       personaName: persona.name,
       conversationId: conversation.id,
       messageId: assistantId,
+      ...(input.roomContext ? { room: input.roomContext } : {}),
     });
   } catch (e) {
     logError("chat.tools", e, { conversationId: conversation.id });
