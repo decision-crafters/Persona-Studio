@@ -126,8 +126,8 @@ Then SC-007: the owner reruns the DC check room unchanged (quickstart, by hand).
 - **Concurrency is only proved off PGlite.** The race script must run on a disposable real
   database before PR 4. Who runs it, and where, is the owner's call (019 used the owner).
 - **No per-model context check** (research R7). The 4-per-reply cap bounds it at 32,000
-  characters of results. Spec edge case wording ("a small-context model setting") needs the
-  owner's acceptance of the cap as the bound, or a separate change.
+  characters of results. The owner accepted the cap as the bound on 2026-12-03 (spec,
+  Clarifications); a per-model check would be a separate change.
 - **`toolApproval` becomes async.** Every chat turn passes through it. With no room context it
   must stay as fast and as exact as today (SC-006: every existing test unchanged).
 - **A reserved row whose call never runs** (the request dies between approval and execute)

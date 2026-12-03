@@ -42,6 +42,15 @@ Answered by the owner, after the DC check of 2026-12-02: one independent round, 
 - Q: How many lookups may run without a card in one independent round, and in one reply? → A: **8 a round and 4 a reply**. The round cap rises from 6 so that two researchers' 4 each fit; the reply cap stays at 4 because each lookup's result (up to 8,000 characters, `MAX_RESULT_CHARS`) goes into that reply's context, and nothing yet checks a reply against its model's context window. On the DC check this would have left 3 or 4 cards instead of 11 or 12. Raising the reply cap later needs a trial and a context check per model.
 - Q: Should a permission cover one tool, or more? → A: **one switch per room**. Turning it on lists every member's read-only tools set to "Needs approval", by member and server; one confirmation allows the whole list. It relaxes a member's own permissions and never widens them: Off stays off, a write or unknown tool always has its card, and no persona gains a tool it doesn't hold. The list is fixed when confirmed: a member who joins later, a new read tool, or a changed tool or server isn't covered until the owner confirms again, and the room says "Needs review". Replaces "one tool of one member".
 
+### Session 2026-12-03
+
+Answered by the owner, before PR2 (analysis findings U1, A1 and I1 of 2026-12-02).
+
+- Q: Does the DC check room have a facilitator? → A: **No**. With no facilitator every member's turn in an independent round can be covered (FR-015), so the rerun of that room unchanged (SC-007) is a valid check of 022.
+- Q: May a reply that resumes after a card make more lookups without a card? → A: **Yes, within its 4**, while its round is still running. Calls made before the card count towards the 4 and the round's 8. A card waits once the round has ended or was stopped, including for a reply resumed after that. Replaces the reading of User Story 2, scenario 4, under which every call after a card got one.
+- Q: Where does the owner see which tools a room's members hold, and what each does in the room? → A: in a **"Tool permissions in this room"** section of room settings (User Story 3-5, FR-023). The owner asked for it on 2026-12-02; until now it was only in the tasks and the contract (analysis finding C1).
+- Q: What bounds how much a reply's automatic results add to its context? → A: **the reply cap**: at most 4 results of at most 8,000 characters each (32,000 in all), plus the 180-second guard on the turn's time. No per-model context setting in 022; raising the reply cap later needs one. Replaces the test "with a small-context model setting", which no setting exists for.
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - A researcher looks things up without a card each time (Priority: P1)
@@ -71,7 +80,7 @@ Limits and changes put the card back, without the owner watching.
 1. **Given** 8 automatic calls in a round or 4 in a reply, **When** another is made, **Then** a card waits. Two replies calling at once in an independent round never get a ninth.
 2. **Given** arguments over the limit, **When** the call is made, **Then** a card waits.
 3. **Given** the tool's definition or its server changed since it was allowed, **When** it is called, **Then** a card waits and the setting says "Needs review".
-4. **Given** the round ended, was stopped, or a card in it is being answered later, **When** a call is made, **Then** a card waits.
+4. **Given** the round ended or was stopped, including for a reply resumed after that, **When** a call is made, **Then** a card waits. A reply resumed after a card while its round is still running keeps its count and may make the rest of its 4.
 5. **Given** the owner's tool limit is reached, **When** a call is made, **Then** it fails as today, and isn't retried.
 
 ---
@@ -88,6 +97,7 @@ The owner can see what left the studio, and stop it at once.
 2. **Given** a running round, **When** the owner turns a pre-approval or all of them off, **Then** the next call waits for a card. A call already sent isn't recalled.
 3. **Given** the owner is turning the switch on, **When** the list is shown, **Then** it names each member's read tools and their servers, says that whatever a member puts in a request is sent to that server and that other members' words may be in it, and needs one confirmation for the whole list.
 4. **Given** a member leaves the room, or the persona, tool or server is removed, **When** it comes back, **Then** nothing is pre-approved for it. **Given** a member joins, or a member gains a read tool, **Then** it isn't covered and the room says "Needs review" until the owner confirms again.
+5. **Given** a room with members who hold tools, **When** the owner opens its settings, **Then** a "Tool permissions in this room" section lists every member's tools with the member, tool, server, kind, the persona's own setting, and what the tool does in this room (runs without a card, card, Off or "Needs review"). Write, unknown and Off tools are shown but can't be switched. The room switch, its confirmation and removing one entry live in this section.
 
 ---
 
@@ -105,14 +115,14 @@ The owner can see what left the studio, and stop it at once.
 ### Edge Cases
 
 - A reply makes automatic calls and one that needs a card: those that may run do, and the reply waits for the card, as today.
-- A reply resumed after a card: its earlier automatic calls still count towards its limit, and stay citable (#69).
+- A reply resumed after a card: its earlier automatic calls still count towards its limit, and stay citable (#69). While its round is running it may make the rest of its 4 without a card.
 - Two tabs, or a retried request: each call runs at most once, and counts once.
 - The tool fails or times out: it counts.
 - Rooms is turned off, or the gate (FR-018) is: a card waits.
 - The facilitator opens or closes a covered round: members see its opening, and its closing sees every reply, so only its opening turn can be covered (FR-015).
 - A card in a covered round is answered after the owner pressed Discuss, or the style was changed: the reply keeps its own round's rules.
 - A persona is in two rooms: a pre-approval in one means nothing in the other.
-- A reply's automatic results would not fit its model's context, or would take it past the turn's time limit (280 s): the plan MUST say what happens (for example a card, or no more automatic calls in that reply), and it is tested with a small-context model setting. Results already count towards the 8,000-character cap each.
+- A reply's automatic results would not fit its model's context, or would take it past the turn's time limit (280 s): the reply cap is the context bound (at most 4 results of 8,000 characters each, 32,000 in all), and past 180 seconds into the turn's request a call gets a card instead of running automatically. Both are tested. There is no per-model context check.
 
 ## Requirements _(mandatory)_
 
@@ -151,6 +161,7 @@ The owner can see what left the studio, and stop it at once.
 - **FR-020**: Roadmap C-11 and threat row RM1 MUST be amended to say what is no longer held by a card, not left as they are.
 - **FR-021**: Threat rows with removal checks MUST be closed for: scope (another tool, member, room, round kind or style, run, chat), kind (write or unknown), a changed tool or server, the limits under concurrency, running twice, running after the round or after it was turned off, planted text, and the gate.
 - **FR-022**: Controls MUST be keyboard-operable, announced and pass the accessibility checks at 360 px. Tests use synthetic data and the fake MCP server only.
+- **FR-023**: Room settings MUST show a "Tool permissions in this room" section listing every member's tools, each with its own setting and what it does in this room, as in User Story 3-5. It changes no persona's own setting, and only read tools on the confirmed list can run without a card.
 
 ### Key Entities
 
