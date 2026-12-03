@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.42.0 → 1.42.1
+Bump rationale: PATCH. Maintenance refresh, owner approved 2026-12-03: 020 notes record
+that Issue #25 closed 2026-12-02 and shipped as 021 (recorded verified), next task T002,
+and that 020's early PRs overlap 022 PR4's room files; 022 notes record PR3 (#105) merged
+2026-12-03 and what remains before PR4 opens the gate; 001 notes link Issue #100; 021
+description uses the standard Issue #25 link. No status changes.
+
+Specs affected: 001, 020, 021, 022
+Open questions added/resolved: none
+
+Previous revisions: 1.42.0 (2026-12-03). Before that:
 Version change: 1.41.2 → 1.42.0
 Bump rationale: MINOR. A constraint amendment: C-11 gains a proposed amendment for 022
 (room read pre-approval), not in force until the owner's recorded Q14 review of PR2 and PR3
@@ -2111,6 +2122,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   001 is not proposed verified.~~ The owner accepted the scripted SC-001 time and closed F1,
   with V1's partial live run folded into that acceptance (debrief F2). SC-011 in `spec.md` is
   annotated as R12's (F3). 001 recorded verified (owner, 2026-11-13).
+  Issue #100 (Soul tab model label disagrees with the model that served the reply).
 
 ### Phase 2
 
@@ -2973,7 +2985,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 ### 021 — Mandatory uptake in rooms [status: verified]
 
 - **Description:** after a conversation's first round, each reply opens by taking up one
-  specific earlier reply, and that reply's author can correct a wrong restatement (#25).
+  specific earlier reply, and that reply's author can correct a wrong restatement (Issue #25).
 - **Outcome:** on a synthetic scripted outline room, ~~every later-round reply~~ every reply
   whose uptake is due has a valid uptake, a wrong restatement is corrected by its author, and
   no duplicate outline is produced; no header text ever becomes a citation. (Due: Discuss
@@ -3025,11 +3037,14 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Depends on:** 002, 003, 009, 021.
 - **Governed by:** C-01, C-03, C-06, C-13; constitution III and IX.
 - **Spec dir:** specs/020-room-conversation-mechanics/
-- **Notes:** Specced 2026-11-29 (#28) from #26; 54 tasks, PR1–PR9. **Can't start until #25
-  ships** (FR-001); #25 is an open issue, not a spec, so it isn't in Depends on. Owner
-  decisions 2026-11-29: on for new rooms, existing rooms unchanged (FR-003); an address only
-  creates an obligation (FR-010); reactions from each member's own model (FR-040). Amends 002
-  FR-015.
+- **Notes:** Specced 2026-11-29 (#28) from #26; 54 tasks, PR1–PR9. ~~**Can't start until #25
+  ships** (FR-001); #25 is an open issue, not a spec, so it isn't in Depends on.~~
+  **2026-12-03:** Issue #25 closed 2026-12-02 and shipped as 021, recorded verified.
+  Depends on already includes 021. Next task is T002. 020's early PRs touch the same room
+  files as 022 PR4 (`turn.ts`, `rounds.ts`, `room-view.tsx`), so start after 022 PR4 or
+  expect a rebase. Owner decisions 2026-11-29: on for new rooms, existing rooms unchanged
+  (FR-003); an address only creates an obligation (FR-010); reactions from each member's
+  own model (FR-040). Amends 002 FR-015.
 
 ### 019 — Owner account recovery [status: in-progress]
 
@@ -3169,23 +3184,28 @@ owner approves another proposal (R15 still has no number), in approval order.
   **In progress 2026-12-02:** clarifications merged in #91 (caps, one switch per room),
   plan and tasks (40, PR1–PR4) in #92, and PR1 (T001–T014: migration 0027, pure rules,
   owner-scoped repo, card mapping, gate `false` with its review record pending) in #93.
-  No approval decision changes yet. The owner's recorded Q14 comment on #93 is still to
-  be added. Debrief:
+  No approval decision changes yet. ~~The owner's recorded Q14 comment on #93 is still to
+  be added.~~ Debrief:
   [debrief-2026-12-02T1759](../../specs/022-room-read-preapproval/roadmap-reviews/debrief-2026-12-02T1759.md)
   (⚠️ proceed with updates). ~~Before PR2 the owner decides U1 (rooms with a facilitator),
   A1 (resumed replies) and I1 (context bound).~~ **Decided 2026-12-03:** the DC check room
   has no facilitator, so its rerun (SC-007) is a valid check; a reply resumed after a card
   may make the rest of its 4 while its round runs; the 4-per-reply cap (32,000 characters)
   plus the 180 s guard is the context bound. Debrief F3 resolved (permissions section in
-  the spec and Scope (in)). Before PR2: the owner's Q14 comment on #93. Not `verified` before PR4 opens the gate,
+  the spec and Scope (in)). ~~Before PR2: the owner's Q14 comment on #93.~~ Not `verified` before PR4 opens the gate,
   the real-database race run (T026) and the owner's live rerun (SC-007).
   Issue #83 (room replies stop without a cause): fixed by #85 (deployed 2026-12-02);
   verification pending per `.specify/bugs/room-reply-stopped-cause/test.md`. 022's 180 s
   guard (research R7) keeps automatic lookups from running a reply into the time limit.
   **2026-12-03:** PR1 (#93) and PR2 (#104, the decision path) merged after the owner's
-  recorded comments. PR3 adds the actions and the "Tool permissions in this room" UI (hidden
+  recorded comments. ~~PR3 adds the actions and the "Tool permissions in this room" UI (hidden
   while the gate is false), the per-round list, planted-text tests (RP8), the races the #104
-  review asked for, RM1 amended in 009's threat model, and the proposed C-11 amendment.
+  review asked for, RM1 amended in 009's threat model, and the proposed C-11 amendment.~~
+  PR3 (#105) merged 2026-12-03 with those contents. The gate stays
+  `ROOM_READ_PREAPPROVAL_REVIEWED = false`. Left before PR4 opens the gate: the owner's
+  written acceptance of RP-A1, T026 on a disposable real Postgres (RP4 still open), and
+  the Doomer review carried from #104. SC-007 (the owner reruns the check room unchanged)
+  is still required (T040, after PR4). Status unchanged (in-progress).
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3445,4 +3465,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.42.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03
+**Version**: 1.42.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03
