@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.41.2 → 1.42.0
+Bump rationale: MINOR. A constraint amendment: C-11 gains a proposed amendment for 022
+(room read pre-approval), not in force until the owner's recorded Q14 review of PR2 and PR3
+and written acceptance of RP-A1 (022 task T037, FR-020; recorded with 022 PR3 after the
+owner asked to proceed once #104 merged, 2026-12-03). Entry 022's notes record PR1 and PR2
+merged and PR3's contents. Status unchanged (in-progress).
+
+Specs affected: 022 (C-11)
+Open questions added/resolved: none
+
+Previous revisions: 1.41.2 (2026-12-03). Before that:
 Version change: 1.41.1 → 1.41.2
 Bump rationale: PATCH. Entry 022 only, owner approved 2026-12-03: Scope (in) names the "Tool
 permissions in this room" section (spec US3-5, FR-023), which the owner asked for on
@@ -2030,6 +2041,20 @@ owner approves another proposal (R15 still has no number), in approval order.
   `RESEARCH_READER_GRANT_REVIEWED` and `RESEARCH_FINDER_GRANT_REVIEWED`, each tied by a
   test to its review record in `specs/007-research-runs/reviews/` (all passed). Threat rows
   RR1 and RR7.
+  **Proposed amendment (spec 022, room read pre-approval; recorded 2026-12-03 with 022 PR3;
+  pending the owner's recorded Q14 review of PR2 and PR3 and written acceptance of RP-A1;
+  not yet in force):** in a room whose switch is on, read tools on the list the owner
+  confirmed for that room run without a card in independent rounds the owner starts (a
+  facilitator's opening included; not Discuss, in-turn rounds, a facilitator's closing,
+  members' replies after an opening, room runs, schedules or chats), at most 8 a round and
+  4 a reply, arguments of at most 200 characters, none after 180 s into the turn's request.
+  Each call is recorded (`decided_by = 'room'`, with its round) before it runs, listed per
+  round and marked "Pre-approved for this room". A tool that changed or stopped being an
+  eligible read tool, or a member that left, loses it; the room says Needs review. Turning
+  it off or removing an entry applies to the next call. Write and unknown tools always wait
+  for a card. Gated in code by `ROOM_READ_PREAPPROVAL_REVIEWED` (false), tied by a test to
+  `specs/022-room-read-preapproval/reviews/preapproval.md`. Threat rows RP1–RP8 and the
+  accepted risk RP-A1 (up to 1,600 characters a round to a listed server), not yet signed.
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -3157,6 +3182,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   Issue #83 (room replies stop without a cause): fixed by #85 (deployed 2026-12-02);
   verification pending per `.specify/bugs/room-reply-stopped-cause/test.md`. 022's 180 s
   guard (research R7) keeps automatic lookups from running a reply into the time limit.
+  **2026-12-03:** PR1 (#93) and PR2 (#104, the decision path) merged after the owner's
+  recorded comments. PR3 adds the actions and the "Tool permissions in this room" UI (hidden
+  while the gate is false), the per-round list, planted-text tests (RP8), the races the #104
+  review asked for, RM1 amended in 009's threat model, and the proposed C-11 amendment.
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3416,4 +3445,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.41.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03
+**Version**: 1.42.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03

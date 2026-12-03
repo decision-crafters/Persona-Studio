@@ -100,3 +100,9 @@ export function logWarn(scope: string, message: string, ctx?: LogContext) {
   // eslint-disable-next-line no-console
   console.warn(`[${scope}] ${redact(message)}${context(ctx)}`);
 }
+
+/** An event worth keeping, with ids and counts only (022 FR-017: never arguments or results). */
+export function logInfo(scope: string, message: string, ctx?: LogContext) {
+  // eslint-disable-next-line no-console
+  console.info(`[${scope}] ${redact(message)}${context(ctx)}`);
+}

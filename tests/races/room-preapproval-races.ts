@@ -7,9 +7,10 @@ import { createPersona } from "@/lib/server/repos/personas";
 import {
   replaceRoomPreapproval,
   reserveRoomCall,
+  turnOffRoomPreapproval,
 } from "@/lib/server/repos/room-preapprovals";
 import { getRoomConversation } from "@/lib/server/repos/rooms";
-import { startRound } from "@/lib/server/rooms/rounds";
+import { startRound, stopRound } from "@/lib/server/rooms/rounds";
 import { createRoom } from "@/lib/server/rooms/service";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
 import { exitCode, refusal, without, type RaceResult } from "./account-races";
@@ -197,10 +198,53 @@ async function sameCall(dbs: Db[]) {
   must(rows.length === 1, `${rows.length} rows for one call`);
 }
 
+/**
+ * The owner's #104 review: a change raced against reservations. Once turning the switch off
+ * (or stopping the round) has returned, no call carries a later decision time: each
+ * reservation either finished first, under the room's (or round's) lock, or saw the change.
+ */
+async function changeAgainst(dbs: Db[], change: (s: Seeded) => Promise<void>) {
+  const s = await seed(dbs[0]);
+  let doneAt = Infinity;
+  await Promise.all([
+    reserveAtOnce(dbs, s, 8, (i) => `m-${i % 2}`),
+    (async () => {
+      await change(s);
+      doneAt = Date.now();
+    })(),
+  ]);
+  const rows = await dbs[0]
+    .select({ decidedAt: schema.toolCalls.decidedAt })
+    .from(schema.toolCalls)
+    .where(
+      and(
+        eq(schema.toolCalls.ownerId, s.ownerId),
+        eq(schema.toolCalls.roomRoundId, s.roundId),
+        eq(schema.toolCalls.decidedBy, "room"),
+      ),
+    );
+  const late = rows.filter((r) => (r.decidedAt?.getTime() ?? 0) > doneAt);
+  must(late.length === 0, `${late.length} calls reserved after the change`);
+}
+
+const switchOff = (dbs: Db[]) =>
+  changeAgainst(dbs, (s) =>
+    turnOffRoomPreapproval(dbs[dbs.length - 1], s.ownerId, s.roomId),
+  );
+const roundStop = (dbs: Db[]) =>
+  changeAgainst(dbs, async (s) => {
+    await stopRound(dbs[dbs.length - 1], s.ownerId, {
+      roomId: s.roomId,
+      roundId: s.roundId,
+    });
+  });
+
 export const RACES: Record<string, (dbs: Db[]) => Promise<void>> = {
   "8 a round, across replies": roundCap,
   "4 a reply": replyCap,
   "the same call at once": sameCall,
+  "the switch turned off during reservations": switchOff,
+  "the round stopped during reservations": roundStop,
 };
 
 type Problem = { race: boolean; text: string };
@@ -216,7 +260,7 @@ async function attempt(run: () => Promise<void>): Promise<Problem | null> {
   }
 }
 
-/** Runs every race `rounds` times over the pools, then the two caps with the row locks removed. */
+/** Runs every race `rounds` times over the pools, then three of them with the row locks removed. */
 export async function runRoomPreapprovalRaces(
   dbs: Db[],
   rounds: number,
@@ -245,6 +289,7 @@ export async function runRoomPreapprovalRaces(
     for (const [name, race] of [
       ["the round's lock removed (8 a round)", roundCap],
       ["the round's lock removed (4 a reply)", replyCap],
+      ["the room's lock removed (switch turned off)", switchOff],
     ] as const) {
       const open = dbs.map((d) => without(d, "row"));
       let problem: Problem | null = null;

@@ -8,7 +8,10 @@ import {
   it,
   vi,
 } from "vitest";
+import { eq } from "drizzle-orm";
 import { loadChatTools } from "@/lib/server/chat/tools";
+import { tools, toolSources } from "@/lib/server/db/schema";
+import { runRoomTurn } from "@/lib/server/rooms/turn";
 import { createConversation } from "@/lib/server/repos/conversations";
 import { setFacilitator, setRoundStyle } from "@/lib/server/rooms/service";
 import { stopRound } from "@/lib/server/rooms/rounds";
@@ -24,9 +27,9 @@ import {
  * 022 T017 (SC-002; FR-003, FR-015, research R3): the same confirmed tool waits for a card
  * everywhere outside a covered turn: Discuss, an in-turn round, a facilitator's closing,
  * members' replies after a facilitator's opening, a chat, another room; another member's
- * tool, or one not on the list, waits too. With no list nothing differs. A room run's turns
- * are never covered (`runRoomTurn` passes `covered: false` for them; `coveredTurn` refuses a
- * round with a run, tested in tests/unit/room-preapproval-covered.test.ts).
+ * tool, or one not on the list, waits too. With no list nothing differs. A room run's turn,
+ * scheduled or not, is never covered; a persona's scheduled run has no room context, like a
+ * chat. A drifted tool or a disabled server on the list isn't offered at all.
  */
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/server/mcp/policy", async (importOriginal) => {
@@ -163,6 +166,98 @@ describe("where a room's pre-approval applies (SC-002)", () => {
       });
     }
   });
+
+  it("a room run's turn is never covered: a card (#104 review)", async () => {
+    // The 003 engine calls runRoomTurn with runTurn; a scheduled room run is one too.
+    // `coveredTurn` also refuses any round that belongs to a run (unit tests).
+    const room = roomCtx(ctx.db, ctx.ownerId, ctx.roomId, model());
+    const r = await room.start({
+      text: "Look it up",
+      addressed: [ctx.personas.Keeper],
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    started.push(r.data.roundId);
+    const cs = await chunksOfStream(
+      await runRoomTurn(
+        {
+          db: ctx.db,
+          ownerId: ctx.ownerId,
+          model: model(),
+          embed: async () => null,
+        },
+        {
+          roomId: ctx.roomId,
+          roundId: r.data.roundId,
+          personaId: ctx.personas.Keeper,
+          turn: "reply",
+        },
+        { signal: new AbortController().signal, runTurn: true },
+      ),
+    );
+    expect(cardsOf(cs)).toHaveLength(1);
+    expect(automaticOf(cs)).toEqual([]);
+    expect(await ctx.roomRows(r.data.roundId)).toEqual([]);
+  });
+
+  for (const [what, change, undo] of [
+    [
+      "a drifted tool",
+      () =>
+        ctx.db
+          .update(tools)
+          .set({ drifted: true })
+          .where(eq(tools.id, ctx.toolIds.Keeper)),
+      () =>
+        ctx.db
+          .update(tools)
+          .set({ drifted: false })
+          .where(eq(tools.id, ctx.toolIds.Keeper)),
+    ],
+    [
+      "a disabled server",
+      async () => {
+        const [t] = await ctx.db
+          .select({ s: tools.toolSourceId })
+          .from(tools)
+          .where(eq(tools.id, ctx.toolIds.Keeper));
+        await ctx.db
+          .update(toolSources)
+          .set({ enabled: false })
+          .where(eq(toolSources.id, t.s));
+      },
+      async () => {
+        const [t] = await ctx.db
+          .select({ s: tools.toolSourceId })
+          .from(tools)
+          .where(eq(tools.id, ctx.toolIds.Keeper));
+        await ctx.db
+          .update(toolSources)
+          .set({ enabled: true })
+          .where(eq(toolSources.id, t.s));
+      },
+    ],
+  ] as const)
+    it(`${what} on the list, in a covered turn: not offered, nothing runs (#104 review)`, async () => {
+      await change();
+      try {
+        const room = roomCtx(ctx.db, ctx.ownerId, ctx.roomId, model());
+        const r = await room.start({
+          text: "Look it up",
+          addressed: [ctx.personas.Keeper],
+        });
+        if (!r.ok) throw new Error(r.error.message);
+        started.push(r.data.roundId);
+        const before = ctx.lookups();
+        const cs = await chunksOfStream(
+          await room.turn(r.data.roundId, ctx.personas.Keeper),
+        );
+        expect(automaticOf(cs)).toEqual([]);
+        expect(ctx.lookups()).toBe(before);
+        expect(await ctx.roomRows(r.data.roundId)).toEqual([]);
+      } finally {
+        await undo();
+      }
+    });
 
   it("another room with the same members and no list: a card", async () => {
     const other = await setupLookupRoom(["Keeper", "Gardener"]);

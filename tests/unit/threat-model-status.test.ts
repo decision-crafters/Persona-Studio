@@ -114,10 +114,10 @@ describe("threat-model status (US1)", () => {
     // from 006 (Drive), RM1–RM8 from 002 (Rooms), RR1–RR12 from 007 (research runs),
     // RN1–RN8 from 003 (room runs), MB1–MB5 from 017 (model benchmarks), DM1–DM8
     // from 016 (the public demo sandbox), AC1–AC10 from 019 (account recovery),
-    // UP1–UP6 from 021 (mandatory uptake in rooms) and RP1–RP7 from 022 (room read
-    // pre-approval; RP8 comes with its PR3).
-    expect(r.rows.length).toBe(152);
-    expect(new Set(r.rows.map((x) => x.id)).size).toBe(152);
+    // UP1–UP6 from 021 (mandatory uptake in rooms) and RP1–RP8 from 022 (room read
+    // pre-approval).
+    expect(r.rows.length).toBe(153);
+    expect(new Set(r.rows.map((x) => x.id)).size).toBe(153);
     expect(r.rows.filter((x) => x.id.startsWith("RM"))).toHaveLength(8);
     expect(r.rows.filter((x) => /^RR\d+$/.test(x.id))).toHaveLength(12);
     expect(r.rows.filter((x) => x.id.startsWith("SR"))).toHaveLength(14);
@@ -126,7 +126,7 @@ describe("threat-model status (US1)", () => {
     expect(r.rows.filter((x) => /^DM\d+$/.test(x.id))).toHaveLength(8);
     expect(r.rows.filter((x) => /^AC\d+$/.test(x.id))).toHaveLength(10);
     expect(r.rows.filter((x) => /^UP\d+$/.test(x.id))).toHaveLength(6);
-    expect(r.rows.filter((x) => /^RP\d+$/.test(x.id))).toHaveLength(7);
+    expect(r.rows.filter((x) => /^RP\d+$/.test(x.id))).toHaveLength(8);
     expect(r.rows.every((x) => x.state !== "unknown")).toBe(true);
   });
 });

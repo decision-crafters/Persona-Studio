@@ -16,6 +16,7 @@ import {
   listRoomToolRows,
   replaceRoomPreapproval,
 } from "@/lib/server/repos/room-preapprovals";
+import { eligibleForRoom } from "@/lib/server/rooms/preapproval-rules";
 import { chunksOfStream, roomCtx, setupRoom } from "./rooms-helpers";
 import {
   automaticOf,
@@ -119,6 +120,39 @@ describe("read tools without a card in a room (SC-001)", () => {
     }
   });
 
+  it("logs one event per call, with ids and counts only (T032, FR-017)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const room = roomCtx(
+        ctx.db,
+        ctx.ownerId,
+        ctx.roomId,
+        lookupModel({ Keeper: 2 }, (_, i) => ({ title: `Secret plan ${i}` })),
+      );
+      const r = await room.start({
+        text: "Look it up",
+        addressed: [ctx.personas.Keeper],
+      });
+      if (!r.ok) throw new Error(r.error.message);
+      await chunksOfStream(
+        await room.turn(r.data.roundId, ctx.personas.Keeper),
+      );
+      const lines = info.mock.calls
+        .map((c) => String(c[0]))
+        .filter((l) => l.startsWith("[rooms.preapproval]"));
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toContain(`roundId=${r.data.roundId}`);
+      expect(lines[0]).toContain("inRound=1");
+      expect(lines[1]).toContain("inRound=2");
+      // Neither the arguments nor the fake server's results appear.
+      for (const l of lines) {
+        expect(l).not.toMatch(/Secret plan|title|Note|room-test/);
+      }
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("with the gate off, the same call waits for a card and nothing runs", async () => {
     flag.on = false;
     const room = roomCtx(
@@ -151,7 +185,10 @@ describe("replaceRoomPreapproval checks ownership", () => {
   it("refuses another owner's room, a non-member, or a tool that isn't the member's", async () => {
     const a = await setupLookupRoom(["Ada", "Bea"]);
     try {
-      const rows = await listRoomToolRows(a.db, a.ownerId, a.roomId);
+      // Each member's eligible lookup; a write tool would be refused for that reason alone.
+      const rows = (await listRoomToolRows(a.db, a.ownerId, a.roomId)).filter(
+        eligibleForRoom,
+      );
       const entry = {
         personaId: rows[0].personaId,
         toolId: rows[0].toolId,
@@ -185,6 +222,12 @@ describe("replaceRoomPreapproval checks ownership", () => {
       expect((await getRoomPreapproval(a.db, other, a.roomId)).enabled).toBe(
         false,
       );
+      // A tool that changed since it was read is refused (#104 review).
+      await expect(
+        replaceRoomPreapproval(a.db, a.ownerId, a.roomId, [
+          { ...entry, fingerprint: "an-older-definition" },
+        ]),
+      ).rejects.toThrow(/changed/);
       // The owner's own list for their own room is stored.
       await replaceRoomPreapproval(a.db, a.ownerId, a.roomId, [entry]);
       expect(

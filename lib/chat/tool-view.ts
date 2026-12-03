@@ -48,7 +48,16 @@ function status(part: ToolPart, streaming: boolean): ToolCall["status"] {
 
 export function toolCallFromPart(
   part: ToolPart,
-  ctx: { conversationId: string; personaId: string; streaming?: boolean },
+  ctx: {
+    conversationId: string;
+    personaId: string;
+    streaming?: boolean;
+    /**
+     * 022: the calls the server recorded as decided by the room (`tool_calls.decided_by`),
+     * by the model's call id. Only these show the room's mark (the owner's #104 review).
+     */
+    roomDecided?: ReadonlySet<string>;
+  },
 ): ToolCall {
   const approval = "approval" in part ? part.approval : undefined;
   const d = (approval?.descriptor ?? {}) as Partial<ApprovalDescriptor>;
@@ -73,6 +82,7 @@ export function toolCallFromPart(
             | { approved: boolean; reason?: string; isAutomatic?: boolean }
             | undefined,
           d as { decidedBy?: string },
+          !!ctx.roomDecided?.has(part.toolCallId),
         )),
   };
 }
@@ -80,20 +90,24 @@ export function toolCallFromPart(
 /**
  * 012: who decided a call. The approval deadline marks its descriptor (`decidedBy:
  * "deadline"`, see schedules/expire.ts); a schedule's pre-approval is an automatic
- * approval whose reason names the schedule, and a room's (022) one whose reason is
- * `ROOM_PREAPPROVAL_REASON`. Anything else was the owner on the card.
+ * approval whose reason names the schedule. A room's (022) is one the server lists as
+ * decided by the room (`roomDecided`); its reason text alone marks nothing. Anything else
+ * was the owner on the card.
  */
 function decision(
   approval:
     { approved: boolean; reason?: string; isAutomatic?: boolean } | undefined,
   d: { decidedBy?: string },
+  roomDecided: boolean,
 ): Pick<ToolCall, "decidedBy" | "decisionNote"> {
   if (!approval) return {};
+  if (roomDecided)
+    return { decidedBy: "room", decisionNote: ROOM_PREAPPROVAL_REASON };
   if (d.decidedBy === "deadline")
     return { decidedBy: "deadline", decisionNote: "Expired, not run" };
-  // 022: a room's pre-approval is automatic too, so it is told apart by its reason first.
+  // 022: the reason text alone never earns the room's mark; it isn't a schedule's either.
   if (approval.reason === ROOM_PREAPPROVAL_REASON)
-    return { decidedBy: "room", decisionNote: ROOM_PREAPPROVAL_REASON };
+    return { decidedBy: "automatic", decisionNote: "Ran without a card" };
   if (
     approval.isAutomatic ||
     /^Pre-approved by schedule /.test(approval.reason ?? "")
@@ -107,7 +121,16 @@ function decision(
 
 export function toolCallsFromMessages(
   messages: PersonaUIMessage[],
-  ctx: { conversationId: string; personaId: string; streaming?: boolean },
+  ctx: {
+    conversationId: string;
+    personaId: string;
+    streaming?: boolean;
+    /**
+     * 022: the calls the server recorded as decided by the room (`tool_calls.decided_by`),
+     * by the model's call id. Only these show the room's mark (the owner's #104 review).
+     */
+    roomDecided?: ReadonlySet<string>;
+  },
 ): ToolCall[] {
   const last = messages.at(-1);
   return messages.flatMap((m) =>

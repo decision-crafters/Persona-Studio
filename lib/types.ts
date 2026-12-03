@@ -136,7 +136,8 @@ export type ToolCall = {
    * 012: who decided the call: the owner on its card, a schedule's pre-approval, or the
    * approval deadline (expired, nothing ran). Absent in demo data.
    */
-  decidedBy?: "owner" | "schedule" | "room" | "deadline";
+  /** "automatic": approved without a card, by nothing the server lists (022). */
+  decidedBy?: "owner" | "schedule" | "room" | "deadline" | "automatic";
   /** The fixed reason shown for a schedule's or the deadline's decision. */
   decisionNote?: string;
 };

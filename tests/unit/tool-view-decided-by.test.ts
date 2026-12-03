@@ -37,26 +37,42 @@ describe("who decided a tool call", () => {
     });
   });
 
-  it("a room's pre-approval is labelled as the room's, not a schedule's (022)", () => {
-    const call = toolCallFromPart(
-      {
-        ...base,
-        state: "output-available",
-        output: { content: "Ferry at 07:40." },
-        approval: {
-          id: "a1",
-          approved: true,
-          reason: "Pre-approved for this room",
-          isAutomatic: true,
-        },
-      } as never,
-      ctx,
-    );
+  const roomPart = {
+    ...base,
+    state: "output-available",
+    output: { content: "Ferry at 07:40." },
+    approval: {
+      id: "a1",
+      approved: true,
+      reason: "Pre-approved for this room",
+      isAutomatic: true,
+    },
+  } as never;
+
+  it("a call the server recorded as the room's is labelled as the room's, not a schedule's (022)", () => {
+    const call = toolCallFromPart(roomPart, {
+      ...ctx,
+      roomDecided: new Set([(roomPart as { toolCallId: string }).toolCallId]),
+    });
     expect(call).toMatchObject({
       status: "completed",
       decidedBy: "room",
       decisionNote: "Pre-approved for this room",
     });
+  });
+
+  it("the room's reason text alone earns no mark, room's or schedule's (#104 review)", () => {
+    const call = toolCallFromPart(roomPart, ctx);
+    expect(call.status).toBe("completed");
+    expect(call).toMatchObject({
+      decidedBy: "automatic",
+      decisionNote: "Ran without a card",
+    });
+    const other = toolCallFromPart(roomPart, {
+      ...ctx,
+      roomDecided: new Set(["another-call"]),
+    });
+    expect(other.decidedBy).toBe("automatic");
   });
 
   it("an approval that expired at its deadline reads as expired, not declined by you", () => {

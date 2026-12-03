@@ -643,3 +643,18 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | RP6 | The switch must be on (`lib/server/repos/room-preapprovals.ts`)                                 | `integration/rooms-preapproval-limits.test.ts` (filter "switch turned off")      | 1 failed |
 | RP7 | The gate (`lib/server/mcp/policy.ts`)                                                           | `unit/room-preapproval-policy.test.ts` (filter "gate off")                       | 1 failed |
 | RP7 | The gate, end to end (`lib/server/mcp/policy.ts`)                                               | `integration/rooms-preapproval.test.ts` (filter "gate off")                      | 1 failed |
+
+### 2026-12-03, base `965c8b0`, branch `feat/022-pr3-room-ui`
+
+022 PR3: RP8, and controls added for RP1–RP3 and RP7 after the owner's #104 review. Each control removed on its own, its named test run, the file restored and checked by SHA-256 (all matched). The gate was forced on in the tests through the module. The room lock that turning the switch off now takes can't be shown on PGlite (one connection); `pnpm rooms:preapproval-races` checks it on a real Postgres (T026).
+
+| Row | Control disabled                                                                                         | Test                                                                                   | Result   |
+| --- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
+| RP1 | A room run's turn is never covered (`lib/server/rooms/turn.ts`)                                          | `integration/rooms-preapproval-scope.test.ts` (filter "room run's turn")               | 1 failed |
+| RP3 | A confirmation must be of the list the owner saw (`lib/server/rooms/preapproval.ts`)                     | `integration/rooms-preapproval-actions.test.ts` (filter "changed since the owner saw") | 1 failed |
+| RP3 | What is stored is the tool as it is now, under the room's lock (`lib/server/repos/room-preapprovals.ts`) | `integration/rooms-preapproval.test.ts` (filter "refuses another owner")               | 1 failed |
+| RP2 | Only members' eligible read tools can be confirmed (`lib/server/rooms/preapproval.ts`)                   | `integration/rooms-preapproval-actions.test.ts` (filter "refuses without confirm")     | 1 failed |
+| RP7 | Turning it on waits for the gate (`lib/server/rooms/preapproval.ts`)                                     | `integration/rooms-preapproval-actions.test.ts` (filter "with the gate off")           | 1 failed |
+| RP8 | The room's mark comes from the stored `decided_by`, not the reason text (`lib/chat/tool-view.ts`)        | `unit/tool-view-decided-by.test.ts` (filter "reason text alone")                       | 1 failed |
+| RP8 | Planted text is stopped at the caps across members: 4 a reply (`lib/server/repos/room-preapprovals.ts`)  | `integration/rooms-preapproval-injection.test.ts` (filter "stopped at the caps")       | 1 failed |
+| RP8 | The log carries ids and counts only (`lib/server/repos/room-preapprovals.ts`)                            | `integration/rooms-preapproval.test.ts` (filter "logs one event")                      | 1 failed |

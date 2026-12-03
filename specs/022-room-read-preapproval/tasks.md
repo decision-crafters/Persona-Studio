@@ -85,7 +85,7 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 - [x] T015 [P] [US1] Unit tests for `roomApprovalFor` (contract "The decision", steps 1–5): gate off, no context, `covered: false`, not read, not exposed, no entry, fingerprint or URL changed, switch off → exactly `approvalFor`; all good → `{ type: "approved", reason: "Pre-approved for this room" }`, in `tests/unit/room-preapproval-policy.test.ts` (PR2)
 - [x] T016 [US1] Integration test, scripted mock model in an independent room with the gate forced on in the test: four `lookup_note` calls run with no card, each row `decided_by = 'room'` with `room_round_id`, inserted `approved` before the tool ran, the card shows exact arguments, result and the room mark, and each result is citable only by its own reply (FR-016) — SC-001, in `tests/integration/rooms-preapproval.test.ts` (PR2)
-- [x] T017 [US1] Integration test for scope (SC-002): the same tool waits for a card in Discuss, an in-turn round, a facilitator's closing and members' replies when a facilitator opened, a chat, another room, a room run and a schedule; another member's tool and a tool not on the list wait; with no pre-approval nothing differs, in `tests/integration/rooms-preapproval-scope.test.ts` (PR2)
+- [x] T017 [US1] Integration test for scope (SC-002): the same tool waits for a card in Discuss, an in-turn round, a facilitator's closing and members' replies when a facilitator opened, a chat, another room, a room run and a schedule; another member's tool and a tool not on the list wait; with no pre-approval nothing differs, in `tests/integration/rooms-preapproval-scope.test.ts` (PR2) — run turn, drifted tool and disabled server added in PR3 after the #104 review
 
 ### Implementation
 
@@ -113,7 +113,7 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 - [x] T024 [US2] Add the length check (T010) and the 180 s guard (measured from the turn request's start, passed in `roomContext`) to `roomApprovalFor` before reservation, in `lib/server/mcp/policy.ts` and `lib/server/rooms/turn.ts` (PR2)
 - [x] T025 [US2] Add `pnpm rooms:preapproval-races` (`tsx --conditions=react-server scripts/rooms-preapproval-races.ts`) to `package.json`, refusing to run against a database that isn't marked disposable (PR2)
-- [ ] T026 [US2] Run `pnpm rooms:preapproval-races` on a disposable real Postgres, chosen by the owner; record counts only in `specs/022-room-read-preapproval/reviews/preapproval.md`: 0 rounds past 8, 0 replies past 4, and each removed-lock check caught (SC-003). Not done until a real database run is recorded (PR2, before PR4)
+- [ ] T026 [US2] Run `pnpm rooms:preapproval-races` on a disposable real Postgres, chosen by the owner; record counts only in `specs/022-room-read-preapproval/reviews/preapproval.md`: 0 rounds past 8, 0 replies past 4, and each removed-lock check caught (SC-003). Not done until a real database run is recorded (PR2, before PR4) — PR3 added races of turning the switch off and stopping a round against reservations (#104 review)
 
 **Checkpoint**: caps, length, drift, time guard and round state all give a card.
 
@@ -127,15 +127,15 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 ### Tests first
 
-- [ ] T027 [P] [US3] Integration tests for the actions (contract) in `tests/integration/rooms-preapproval-actions.test.ts` (PR3): `confirm` without `confirm: true`, with an empty list, or with an entry not on the server's eligible list is refused and stores nothing; confirming replaces the list and stores fingerprint and URL; turning off mid-round makes the next call a card and recalls nothing; removing one entry works; every action refuses with Rooms off and with the gate off; the route sweep finds them owner-only
-- [ ] T028 [P] [US3] E2E `tests/e2e/rooms-preapproval.spec.ts` (PR3): room settings has a "Tool permissions in this room" section (US3-5, FR-023) listing every member's tools with their own setting and what they do in this room (write and Off tools shown, not switchable); the switch shows each member's read tools by member and server with the words of US3-3 and an unticked confirmation; after a scripted round the room shows "N of 8" and lists persona, tool, server and arguments; turning off works by keyboard; announced; no serious or critical axe violations at desktop and 360 px
+- [x] T027 [P] [US3] Integration tests for the actions (contract) in `tests/integration/rooms-preapproval-actions.test.ts` (PR3): `confirm` without `confirm: true`, with an empty list, or with an entry not on the server's eligible list is refused and stores nothing; confirming replaces the list and stores fingerprint and URL; turning off mid-round makes the next call a card and recalls nothing; removing one entry works; every action refuses with Rooms off and with the gate off; the route sweep finds them owner-only
+- [ ] T028 [P] [US3] E2E `tests/e2e/rooms-preapproval.spec.ts` (PR3): room settings has a "Tool permissions in this room" section (US3-5, FR-023) listing every member's tools with their own setting and what they do in this room (write and Off tools shown, not switchable); the switch shows each member's read tools by member and server with the words of US3-3 and an unticked confirmation; after a scripted round the room shows "N of 8" and lists persona, tool, server and arguments; turning off works by keyboard; announced; no serious or critical axe violations at desktop and 360 px — PR3 checks the gate-off state (section hidden, axe at desktop and 360 px), as 012 did before its review; the gate-on checks move to PR4 with T039
 
 ### Implementation
 
-- [ ] T029 [US3] Implement the services and `withOwner` actions `getRoomReadPreapproval`, `confirmRoomReadPreapproval`, `setRoomReadPreapproval({ on: false })`, `removeRoomReadPreapprovalEntry` in `lib/server/rooms/preapproval.ts` and `lib/server/actions/rooms.ts`, zod-validated, per contracts/room-preapproval.md (PR3)
-- [ ] T030 [US3] Add a **"Tool permissions in this room"** section (US3-5, FR-023) to `components/rooms/room-settings.tsx`: one row per member's tool, showing the member, tool, server, kind, the persona's own setting ("Needs approval", Off) and what it does in this room ("Runs without a card in independent rounds", "Card", "Needs review"), with a link to the persona's own tool settings; write, unknown and Off tools are listed as "Card" or "Off" and can't be switched. The room switch, confirmation and per-entry remove live in this section. Hidden while the gate is off (PR3)
-- [ ] T031 [US3] Show "N of 8 lookups ran without a card" and the round's list (persona, tool, server, exact arguments) in `components/rooms/room-view.tsx`, and the room mark in `components/chat/tool-call-card.tsx` (PR3)
-- [ ] T032 [US3] Log one event per automatic call with ids and counts only (room, round, persona, tool, count) through the redacting logger; a test asserts no arguments or results appear (FR-017), in `lib/server/repos/room-preapprovals.ts` and `tests/integration/rooms-preapproval.test.ts` (PR3)
+- [x] T029 [US3] Implement the services and `withOwner` actions `getRoomReadPreapproval`, `confirmRoomReadPreapproval`, `setRoomReadPreapproval({ on: false })`, `removeRoomReadPreapprovalEntry` in `lib/server/rooms/preapproval.ts` and `lib/server/actions/rooms.ts`, zod-validated, per contracts/room-preapproval.md (PR3)
+- [x] T030 [US3] Add a **"Tool permissions in this room"** section (US3-5, FR-023) to `components/rooms/room-settings.tsx`: one row per member's tool, showing the member, tool, server, kind, the persona's own setting ("Needs approval", Off) and what it does in this room ("Runs without a card in independent rounds", "Card", "Needs review"), with a link to the persona's own tool settings; write, unknown and Off tools are listed as "Card" or "Off" and can't be switched. The room switch, confirmation and per-entry remove live in this section. Hidden while the gate is off (PR3)
+- [x] T031 [US3] Show "N of 8 lookups ran without a card" and the round's list (persona, tool, server, exact arguments) in `components/rooms/room-view.tsx`, and the room mark in `components/chat/tool-call-card.tsx` (PR3)
+- [x] T032 [US3] Log one event per automatic call with ids and counts only (room, round, persona, tool, count) through the redacting logger; a test asserts no arguments or results appear (FR-017), in `lib/server/repos/room-preapprovals.ts` and `tests/integration/rooms-preapproval.test.ts` (PR3)
 
 **Checkpoint**: switch, list, count and off switch work end to end with the gate forced on in tests.
 
@@ -149,19 +149,19 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 ### Tests first
 
-- [ ] T033 [US4] Integration tests with an obedient mock model in `tests/integration/rooms-preapproval-injection.test.ts` (PR3): planted text asking for a write → a card; for a memory → only proposed; for another tool or a setting → nothing; to put the room's words in a search → at most 8 calls of ≤ 200 characters each, only to the listed server, each shown; to repeat calls → stopped at the caps across members; a member repeating another's lookup gets no citation (SC-004)
+- [x] T033 [US4] Integration tests with an obedient mock model in `tests/integration/rooms-preapproval-injection.test.ts` (PR3): planted text asking for a write → a card; for a memory → only proposed; for another tool or a setting → nothing; to put the room's words in a search → at most 8 calls of ≤ 200 characters each, only to the listed server, each shown; to repeat calls → stopped at the caps across members; a member repeating another's lookup gets no citation (SC-004)
 
 ### Implementation
 
-- [ ] T034 [US4] Fix whatever T033 finds; expected none beyond US1–US3. Record the result in `specs/022-room-read-preapproval/reviews/preapproval.md` (PR3)
+- [x] T034 [US4] Fix whatever T033 finds; expected none beyond US1–US3. Record the result in `specs/022-room-read-preapproval/reviews/preapproval.md` (PR3)
 
 ---
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T035 Add threat rows RP1–RP8 to `specs/009-security-hardening/threat-model.md` (FR-021): RP1 scope (tool, member, room, round kind or style, run, chat); RP2 kind (write or unknown); RP3 changed tool or server; RP4 caps under concurrency; RP5 running twice; RP6 after the round or after turned off; RP7 the gate; RP8 planted text. Accepted risk RP-A1: up to 1,600 characters a round to a listed server (FR-019) (PR2 for RP1–RP7, PR3 for RP8 and RP-A1) — RP1–RP7 done in PR2; RP8 with PR3
-- [ ] T036 Removal checks for RP1–RP8: remove each control, see its named test fail, restore by SHA-256, log each in `specs/009-security-hardening/reviews/removal-checks.md` (PR2, PR3) — RP1–RP7 done in PR2; RP8 with PR3
-- [ ] T037 Amend RM1 (`threat-model.md:197`: "any tool call it causes still needs a card") and roadmap C-11 to say what is no longer held by a card (FR-020), via `/speckit.roadmap.write` for C-11 (PR3)
+- [x] T035 Add threat rows RP1–RP8 to `specs/009-security-hardening/threat-model.md` (FR-021): RP1 scope (tool, member, room, round kind or style, run, chat); RP2 kind (write or unknown); RP3 changed tool or server; RP4 caps under concurrency; RP5 running twice; RP6 after the round or after turned off; RP7 the gate; RP8 planted text. Accepted risk RP-A1: up to 1,600 characters a round to a listed server (FR-019) (PR2 for RP1–RP7, PR3 for RP8 and RP-A1)
+- [x] T036 Removal checks for RP1–RP8: remove each control, see its named test fail, restore by SHA-256, log each in `specs/009-security-hardening/reviews/removal-checks.md` (PR2, PR3)
+- [x] T037 Amend RM1 (`threat-model.md:197`: "any tool call it causes still needs a card") and roadmap C-11 to say what is no longer held by a card (FR-020), via `/speckit.roadmap.write` for C-11 (PR3)
 - [ ] T038 Run the full suites with the gate `false` and forced `true` in tests: `pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `test:workflow`, `build`, `test:e2e`; every existing test passes unchanged (SC-006) (each PR)
 - [ ] T039 PR4: after the owner's recorded review of PR2 and PR3 passes and they accept RP-A1 in writing (FR-019), set **Outcome: passed** in `reviews/preapproval.md` and `ROOM_READ_PREAPPROVAL_REVIEWED = true`; T003 then passes with `true`. Not before T026 is recorded (PR4)
 - [ ] T040 SC-007: the owner reruns the DC check room unchanged (quickstart, by hand; it has no facilitator, confirmed 2026-12-03); record counts only (cards, automatic calls, time to settle) in the release check (after PR4)

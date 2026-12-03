@@ -1,9 +1,12 @@
 # Contract: a room's read-tool pre-approval (022)
 
 Server Actions in `lib/server/actions/rooms.ts`, wrapped in `withOwner`, and found by the
-owner-only sweep (`tests/integration/route-sweep.test.ts`). Services take
-`(db, ownerId, input)` and validate with zod. All refuse with `404` when Rooms is off and with
-`409 "not_available"` while `ROOM_READ_PREAPPROVAL_REVIEWED` is false.
+owner-only sweep (`tests/integration/route-sweep.test.ts`). Services, in
+`lib/server/rooms/preapproval.ts`, take `(db, ownerId, input)` and validate with zod. All answer
+`not_found` when Rooms is off or the room isn't the owner's. While
+`ROOM_READ_PREAPPROVAL_REVIEWED` is false, the view says `available: false` and turning it on
+is refused with `forbidden`, as 012's pre-approval was. Turning it off and removing an entry
+are never refused by the gate, so the off switch always works (PR3, 2026-12-03).
 
 ## getRoomReadPreapproval({ roomId })
 
@@ -27,6 +30,13 @@ type RoomReadPreapproval = {
   needsReview: boolean;
   /** Today's eligible list. */
   entries: Entry[];
+  /** False until the owner's review passes; everything else is then empty. */
+  available: boolean;
+  /**
+   * A digest of the list as shown (each tool's definition and server; never the
+   * fingerprints themselves). A confirmation carries it back (#104 review).
+   */
+  listVersion: string;
   /** Every member's tools, for "Tool permissions in this room": read-only display. */
   permissions: {
     personaId: string;
@@ -44,11 +54,14 @@ type RoomReadPreapproval = {
 Eligible: each member's tools that are `read`, exposed, and set to "Needs approval". Write,
 unknown, disabled, drifted and Off tools never appear (FR-002).
 
-## confirmRoomReadPreapproval({ roomId, entries: { personaId, toolId }[], confirm: true })
+## confirmRoomReadPreapproval({ roomId, entries: { personaId, toolId }[], listVersion, confirm: true })
 
 - `confirm` must be `true`; the UI never preselects it (FR-013).
-- The server recomputes the eligible list. Any entry not on it is refused (`400`) and nothing
-  is stored. An empty list is refused.
+- The server recomputes the eligible list. If it isn't the list the owner saw (`listVersion`),
+  the confirmation is refused (`conflict`). Any entry not on it is refused (`invalid_input`) and
+  nothing is stored. An empty list is refused.
+- The stored entries are built from the server's rows, and the repo checks each again under
+  the room's lock; a tool that changed in between is refused (`conflict`).
 - Stores the list with each tool's fingerprint and source URL, replaces any earlier list,
   sets `enabled = true` and `confirmed_at = now`.
 
@@ -60,7 +73,14 @@ unknown, disabled, drifted and Off tools never appear (FR-002).
 
 ## removeRoomReadPreapprovalEntry({ roomId, personaId, toolId })
 
-- Removes one entry. Effective for the next call.
+- Removes one entry. Effective for the next call. Like turning off, it takes the room's lock,
+  so no call is reserved under the old list once it returns.
+
+## getRoundReadPreapprovals({ roomId, roundId })
+
+- A round's calls that ran without a card: `{ count, perRound, calls: { id, toolCallId,
+personaName, toolName, serverName, args, status }[] }` (FR-011). The room page loads the
+  same for every round, and marks a card as the room's only for these calls (#104 review).
 
 ## The decision (internal, `roomApprovalFor`)
 
