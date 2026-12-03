@@ -103,10 +103,9 @@ isStepCount(5)`, `lib/server/chat/turn-core.ts`).
      a call gets a card instead of running automatically. A card ends the request; the resumed
      reply gets a fresh 280 seconds. So an automatic chain can't by itself carry a reply into
      the time limit (#83).
-- **Spec follow-up**: the edge case says "tested with a small-context model setting". No such
-  setting exists. The plan tests the bound instead (a 5th call in a reply gets a card) and the
-  time guard (a call at 181 s gets a card). The owner decides whether that's enough or whether
-  a per-model setting is wanted.
+- **Spec follow-up, resolved 2026-12-03**: the owner accepted the cap as the bound. The spec's
+  edge case now names it, and the tests check the bound (a 5th call in a reply gets a card) and
+  the time guard (a call at 181 s gets a card). No per-model setting in 022.
 
 ## R8. How it shows
 
