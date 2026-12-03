@@ -113,7 +113,7 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 
 - [x] T024 [US2] Add the length check (T010) and the 180 s guard (measured from the turn request's start, passed in `roomContext`) to `roomApprovalFor` before reservation, in `lib/server/mcp/policy.ts` and `lib/server/rooms/turn.ts` (PR2)
 - [x] T025 [US2] Add `pnpm rooms:preapproval-races` (`tsx --conditions=react-server scripts/rooms-preapproval-races.ts`) to `package.json`, refusing to run against a database that isn't marked disposable (PR2)
-- [ ] T026 [US2] Run `pnpm rooms:preapproval-races` on a disposable real Postgres, chosen by the owner; record counts only in `specs/022-room-read-preapproval/reviews/preapproval.md`: 0 rounds past 8, 0 replies past 4, and each removed-lock check caught (SC-003). Not done until a real database run is recorded (PR2, before PR4) — PR3 added races of turning the switch off and stopping a round against reservations (#104 review)
+- [ ] T026 [US2] Run `pnpm rooms:preapproval-races` on a disposable real Postgres, chosen by the owner; record counts only in `specs/022-room-read-preapproval/reviews/preapproval.md`: 0 rounds past 8, 0 replies past 4, and each removed-lock check caught (SC-003). Not done until a real database run is recorded (PR2, before PR4) — PR3 added races of turning the switch off and stopping a round against reservations (#104 review) — after the #105 review, the switch-off and round-stop races check transaction order and one call after the change, not clocks
 
 **Checkpoint**: caps, length, drift, time guard and round state all give a card.
 
@@ -163,7 +163,7 @@ A single Next.js app at the repo root: server code in `lib/server/`, components 
 - [x] T036 Removal checks for RP1–RP8: remove each control, see its named test fail, restore by SHA-256, log each in `specs/009-security-hardening/reviews/removal-checks.md` (PR2, PR3)
 - [x] T037 Amend RM1 (`threat-model.md:197`: "any tool call it causes still needs a card") and roadmap C-11 to say what is no longer held by a card (FR-020), via `/speckit.roadmap.write` for C-11 (PR3)
 - [ ] T038 Run the full suites with the gate `false` and forced `true` in tests: `pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `test:workflow`, `build`, `test:e2e`; every existing test passes unchanged (SC-006) (each PR)
-- [ ] T039 PR4: after the owner's recorded review of PR2 and PR3 passes and they accept RP-A1 in writing (FR-019), set **Outcome: passed** in `reviews/preapproval.md` and `ROOM_READ_PREAPPROVAL_REVIEWED = true`; T003 then passes with `true`. Not before T026 is recorded (PR4)
+- [ ] T039 PR4: after the owner's recorded review of PR2 and PR3 passes and they accept RP-A1 in writing (FR-019), set **Outcome: passed** in `reviews/preapproval.md` and `ROOM_READ_PREAPPROVAL_REVIEWED = true`; T003 then passes with `true`. Not before T026 is recorded (PR4) — a unit test now keeps the gate shut until RP-A1's row is signed (#105 review)
 - [ ] T040 SC-007: the owner reruns the DC check room unchanged (quickstart, by hand; it has no facilitator, confirmed 2026-12-03); record counts only (cards, automatic calls, time to settle) in the release check (after PR4)
 
 ---

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/lib/server/db/client";
 import * as schema from "@/lib/server/db/schema";
 import { ROOM_REPLY_CAP, ROOM_ROUND_CAP } from "@/lib/server/mcp/policy";
@@ -199,45 +199,67 @@ async function sameCall(dbs: Db[]) {
 }
 
 /**
- * The owner's #104 review: a change raced against reservations. Once turning the switch off
- * (or stopping the round) has returned, no call carries a later decision time: each
- * reservation either finished first, under the room's (or round's) lock, or saw the change.
+ * The owner's #104 and #105 reviews: a change raced against reservations. Four calls race the
+ * change (under both caps, so neither cap can refuse anything here). Two checks, neither
+ * reading a clock:
+ * - every call reserved in the race was written by a transaction older than the change's
+ *   (Postgres hands out transaction ids in order, and a reservation holds the room's or the
+ *   round's lock from its read to its commit, so with the lock each one commits before the
+ *   change starts writing; without it, a call that read the old state and wrote after the
+ *   change shows a newer id);
+ * - once the change has returned, one more call, for a new reply, is refused.
  */
-async function changeAgainst(dbs: Db[], change: (s: Seeded) => Promise<void>) {
+/** The `x` column of a raw result, as transaction ids (either driver's result shape). */
+function xids(result: unknown): bigint[] {
+  const rows = Array.isArray(result)
+    ? result
+    : ((result as { rows?: unknown[] }).rows ?? []);
+  return rows.map((r) => BigInt(String((r as { x: unknown }).x)));
+}
+
+async function changeAgainst(
+  dbs: Db[],
+  change: (s: Seeded) => Promise<void>,
+  changedRow: (s: Seeded) => ReturnType<typeof sql>,
+) {
   const s = await seed(dbs[0]);
-  let doneAt = Infinity;
-  await Promise.all([
-    reserveAtOnce(dbs, s, 8, (i) => `m-${i % 2}`),
-    (async () => {
-      await change(s);
-      doneAt = Date.now();
-    })(),
-  ]);
-  const rows = await dbs[0]
-    .select({ decidedAt: schema.toolCalls.decidedAt })
-    .from(schema.toolCalls)
-    .where(
-      and(
-        eq(schema.toolCalls.ownerId, s.ownerId),
-        eq(schema.toolCalls.roomRoundId, s.roundId),
-        eq(schema.toolCalls.decidedBy, "room"),
-      ),
-    );
-  const late = rows.filter((r) => (r.decidedAt?.getTime() ?? 0) > doneAt);
-  must(late.length === 0, `${late.length} calls reserved after the change`);
+  await Promise.all([reserveAtOnce(dbs, s, 4, (i) => `m-${i % 2}`), change(s)]);
+  const changed = xids(await dbs[0].execute(changedRow(s)));
+  must(changed.length === 1, "the change wrote nothing");
+  const calls = xids(
+    await dbs[0].execute(
+      sql`SELECT xmin::text AS x FROM tool_calls
+        WHERE owner_id = ${s.ownerId} AND room_round_id = ${s.roundId}
+          AND decided_by = 'room'`,
+    ),
+  );
+  const late = calls.filter((x) => x > changed[0]);
+  must(late.length === 0, `${late.length} calls written after the change`);
+  const [after] = await reserveAtOnce(dbs, s, 1, () => "m-after");
+  must(!after, "a call was reserved after the change returned");
 }
 
 const switchOff = (dbs: Db[]) =>
-  changeAgainst(dbs, (s) =>
-    turnOffRoomPreapproval(dbs[dbs.length - 1], s.ownerId, s.roomId),
+  changeAgainst(
+    dbs,
+    (s) => turnOffRoomPreapproval(dbs[dbs.length - 1], s.ownerId, s.roomId),
+    (s) =>
+      sql`SELECT xmin::text AS x FROM room_read_preapprovals
+          WHERE owner_id = ${s.ownerId} AND room_id = ${s.roomId}`,
   );
 const roundStop = (dbs: Db[]) =>
-  changeAgainst(dbs, async (s) => {
-    await stopRound(dbs[dbs.length - 1], s.ownerId, {
-      roomId: s.roomId,
-      roundId: s.roundId,
-    });
-  });
+  changeAgainst(
+    dbs,
+    async (s) => {
+      await stopRound(dbs[dbs.length - 1], s.ownerId, {
+        roomId: s.roomId,
+        roundId: s.roundId,
+      });
+    },
+    (s) =>
+      sql`SELECT xmin::text AS x FROM room_rounds
+          WHERE owner_id = ${s.ownerId} AND id = ${s.roundId}`,
+  );
 
 export const RACES: Record<string, (dbs: Db[]) => Promise<void>> = {
   "8 a round, across replies": roundCap,
