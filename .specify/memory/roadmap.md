@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.42.3 → 1.42.4
+Bump rationale: PATCH. Entry 022: implemented → verified, the owner's decision in chat
+2026-12-04, after the debrief of 2026-12-04 (0 must-address). The owner accepted F2 (two
+quickstart expectations checked by tests only, not seen live) and F3 (the post-merge Q14
+review of #108, ordering noted). Verify-readiness: 40 of 40 tasks, no diagnostics,
+dependencies 002, 003, 009, 012 and 021 satisfied. F4 and F5 stay open outside 022.
+
+Specs affected: 022 (status, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.42.3 (2026-12-04). Before that:
 Version change: 1.42.2 → 1.42.3
 Bump rationale: PATCH. Wording only, entry 022: debrief 2026-12-04 finding F1
 (roadmap-stale), accepted by the owner 2026-12-04. Scope (in) named the switch "Read tools
@@ -3174,7 +3185,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
 
-### 022 — Read tools without a card in rooms [status: implemented]
+### 022 — Read tools without a card in rooms [status: verified]
 
 - **Description:** let read-only tools the owner chose run without an approval card in
   rooms. Write tools never.
@@ -3253,6 +3264,17 @@ owner approves another proposal (R15 still has no number), in approval order.
   [debrief-2026-12-04T0039](../../specs/022-room-read-preapproval/roadmap-reviews/debrief-2026-12-04T0039.md)
   (⚠️ proceed with updates, 0 must-address). F1 (the switch's name in Scope (in)) applied
   in 1.42.3.
+  **Verified 2026-12-04** (the owner's decision in chat, "i accept both"). **F2 accepted:**
+  the two quickstart expectations not observed live in T040 (a card for the first lookup
+  after turning off; a card past a cap) were checked by tests only, not seen live: the
+  gate-on e2e switch-off, `tests/integration/rooms-preapproval-limits.test.ts`, and T026 on
+  a real Postgres. **F3 accepted, ordering noted:** the gate PR #108 was merged before the
+  owner's Q14 comment, but everything required before the gate opened was recorded first
+  (Q14 reviews #104, #105 and #107; RP-A1 signed; T026 passed and RP4 closed), as with
+  002's post-merge review of #115. Verify-readiness: 40 of 40 tasks, no diagnostics,
+  dependencies 002, 003, 009, 012 and 021 satisfied. Open outside 022: F4 (saying why on a
+  card for a call over the argument limit; it changes approval cards, so it needs its own
+  Q14 review) and F5 (Issue #83's live evidence from T040, awaiting the owner's answer).
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3512,4 +3534,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.42.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.42.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
