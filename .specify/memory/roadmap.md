@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.42.1 → 1.42.2
+Bump rationale: PATCH. Entry 022: in-progress → implemented (owner approved 2026-12-04):
+all 40 tasks done, the gate opened by #108 (merged 2026-12-03; the owner's Q14 review of
+#108 came after the merge), T026 passed on a real Postgres, T040 recorded (#111). An
+already-recorded decision took effect, as for 012 at 1.15.7: C-11's amendment for 022 is
+in force since #108; the "proposed, not yet in force" wording is struck through. 022 notes
+record #107–#111 and the two quickstart expectations not observed live. Not verified: a
+`/speckit-roadmap-debrief` comes first.
+
+Specs affected: 022 (status, governed-by, notes); C-11
+Open questions added/resolved: none
+
+Previous revisions: 1.42.1 (2026-12-03). Before that:
 Version change: 1.42.0 → 1.42.1
 Bump rationale: PATCH. Maintenance refresh, owner approved 2026-12-03: 020 notes record
 that Issue #25 closed 2026-12-02 and shipped as 021 (recorded verified), next task T002,
@@ -2052,9 +2065,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   `RESEARCH_READER_GRANT_REVIEWED` and `RESEARCH_FINDER_GRANT_REVIEWED`, each tied by a
   test to its review record in `specs/007-research-runs/reviews/` (all passed). Threat rows
   RR1 and RR7.
-  **Proposed amendment (spec 022, room read pre-approval; recorded 2026-12-03 with 022 PR3;
-  pending the owner's recorded Q14 review of PR2 and PR3 and written acceptance of RP-A1;
-  not yet in force):** in a room whose switch is on, read tools on the list the owner
+  **Amendment (spec 022, room read pre-approval; recorded 2026-12-03 with 022 PR3; in force
+  since the gate PR #108 merged, 2026-12-03, after the owner's recorded Q14 reviews of PR2,
+  PR3 and the review points (#104, #105, #107), written acceptance of RP-A1 and T026; the
+  owner's review of #108 itself came after the merge):** ~~Proposed amendment (…; pending the
+  owner's recorded Q14 review of PR2 and PR3 and written acceptance of RP-A1; not yet in
+  force).~~ in a room whose switch is on, read tools on the list the owner
   confirmed for that room run without a card in independent rounds the owner starts (a
   facilitator's opening included; not Discuss, in-turn rounds, a facilitator's closing,
   members' replies after an opening, room runs, schedules or chats), at most 8 a round and
@@ -2063,9 +2079,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   round and marked "Pre-approved for this room". A tool that changed or stopped being an
   eligible read tool, or a member that left, loses it; the room says Needs review. Turning
   it off or removing an entry applies to the next call. Write and unknown tools always wait
-  for a card. Gated in code by `ROOM_READ_PREAPPROVAL_REVIEWED` (false), tied by a test to
-  `specs/022-room-read-preapproval/reviews/preapproval.md`. Threat rows RP1–RP8 and the
-  accepted risk RP-A1 (up to 1,600 characters a round to a listed server), not yet signed.
+  for a card. Gated in code by `ROOM_READ_PREAPPROVAL_REVIEWED` (~~false~~ `true` since #108), tied by a
+  test to `specs/022-room-read-preapproval/reviews/preapproval.md` (Outcome passed). Threat
+  rows RP1–RP8 (RP4 closed with T026) and the accepted risk RP-A1 (up to 1,600 characters a
+  round to a listed server), ~~not yet signed~~ signed by the owner 2026-12-03 (#107).
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -3146,7 +3163,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
 
-### 022 — Read tools without a card in rooms [status: in-progress]
+### 022 — Read tools without a card in rooms [status: implemented]
 
 - **Description:** let read-only tools the owner chose run without an approval card in
   rooms. Write tools never.
@@ -3167,7 +3184,7 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Scope (out):** write and unknown tools in any form; Discuss and in-turn rounds; runs
   and schedules; chats; widening a persona's own tools.
 - **Depends on:** 002, 003, 009, 012, 021.
-- **Governed by:** C-11 (needs an amendment); constitution IV; Q14.
+- **Governed by:** C-11 ~~(needs an amendment)~~ amendment in force since #108; constitution IV; Q14.
 - **Spec dir:** specs/022-room-read-preapproval/
 - **Notes:** Draft spec merged in #74 (2026-12-01), with the owner's answers to Q1–Q4,
   written for independent rounds only. Later that day the owner said that every room run
@@ -3201,11 +3218,25 @@ owner approves another proposal (R15 still has no number), in approval order.
   recorded comments. ~~PR3 adds the actions and the "Tool permissions in this room" UI (hidden
   while the gate is false), the per-round list, planted-text tests (RP8), the races the #104
   review asked for, RM1 amended in 009's threat model, and the proposed C-11 amendment.~~
-  PR3 (#105) merged 2026-12-03 with those contents. The gate stays
+  PR3 (#105) merged 2026-12-03 with those contents. ~~The gate stays
   `ROOM_READ_PREAPPROVAL_REVIEWED = false`. Left before PR4 opens the gate: the owner's
   written acceptance of RP-A1, T026 on a disposable real Postgres (RP4 still open), and
   the Doomer review carried from #104. SC-007 (the owner reruns the check room unchanged)
-  is still required (T040, after PR4). Status unchanged (in-progress).
+  is still required (T040, after PR4). Status unchanged (in-progress).~~
+  **Implemented 2026-12-04:** #107 (the #105 review points: race checks by transaction
+  order, the gate tied to RP-A1 being signed) merged after the owner's Q14 comment, which
+  also accepted RP-A1 in writing. T026 passed on a disposable, schema-only Neon branch
+  (every race held over 10 rounds; all three removed-lock checks caught; RP4 closed). The
+  gate PR #108 merged 2026-12-03 (`ROOM_READ_PREAPPROVAL_REVIEWED = true`, review record
+  Outcome passed); the owner's Q14 review of #108 came after the merge. Doomer failed
+  server-side (`agent_assessment_required`) on #104, #105, #107 and #108, so no Doomer
+  review; the owner's reviews stand alone. #110 tidied the record. T040 (SC-007) recorded in
+  #111 (`checklists/live-check.md`): on the DC deployment, 5 cards (Discuss 4, independent
+  1), 3 lookups without a card, every round settled by itself in 22 minutes (before 022: 11
+  approvals, 43 minutes, never settled). Two quickstart expectations weren't observed live
+  (a card for the first lookup after turning off; a card past a cap), because members made
+  too few lookups; the tests cover both. All 40 tasks done. Next: `/speckit-roadmap-debrief`
+  before `verified`.
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3465,4 +3496,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.42.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-03
+**Version**: 1.42.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
