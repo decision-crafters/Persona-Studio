@@ -2,10 +2,10 @@
 
 Read tools without a card in rooms are on (`ROOM_READ_PREAPPROVAL_REVIEWED = true` in
 `lib/server/mcp/policy.ts`) since the gate PR, [#108](https://github.com/decision-crafters/Persona-Studio/pull/108),
-because **Outcome** below says `passed`; setting the literal back to `false` turns it off in
-every room. A test
-(`tests/unit/mcp-policy.test.ts`) ties the literal to this record: it may be `true` only while
-the record says `passed`. Nothing in the environment, the database or content can switch it
+because **Outcome** below says `passed`. A test (`tests/unit/mcp-policy.test.ts`) ties the
+literal to this record: it must be `true` exactly while the record says `passed`. To turn it off
+in every room, set the literal to `false` and Outcome to something other than `passed` in the
+same PR; changing only one fails the test. Nothing in the environment, the database or content can switch it
 on. Only a PR that links the passed review may change it.
 
 ## Scope
