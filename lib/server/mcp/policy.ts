@@ -118,7 +118,7 @@ export const SCHEDULE_PREAPPROVAL_REVIEWED = true;
  * passed record may change it, and a test ties it to that record. Set to false again, it is
  * the off switch for every room.
  */
-export const ROOM_READ_PREAPPROVAL_REVIEWED = false;
+export const ROOM_READ_PREAPPROVAL_REVIEWED = true;
 
 /** A schedule's pre-approval of one tool, as stored and as the tool is defined now. */
 export type SchedulePreapproval = {

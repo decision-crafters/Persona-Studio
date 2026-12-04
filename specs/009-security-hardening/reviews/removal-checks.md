@@ -667,3 +667,13 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- |
 | RP7 | The gate opens only with RP-A1 signed (FR-019): gate set to `true` and the review outcome to passed, RP-A1 left unsigned (`lib/server/mcp/policy.ts`, `reviews/preapproval.md`) | `unit/mcp-policy.test.ts` ("until RP-A1 is accepted in writing")         | 1 failed |
 | RP1 | The round list answers only for the owner's room and round: both checks removed (`lib/server/rooms/preapproval.ts`)                                                             | `integration/rooms-preapproval-actions.test.ts` (filter "another owner") | 1 failed |
+
+### 2026-12-03, `main` at `9d8629b`, real Postgres (022 T026)
+
+022 RP4 on a real Postgres. The race script removes each lock itself, in its own transaction, and checks that the race then breaks; nothing in the repository was edited, so no file needed restoring. Run by the owner on a disposable, schema-only Neon branch (`pnpm rooms:preapproval-races`, exit "PASSED").
+
+| Row | Control disabled                                                             | Test                                                      | Result                                  |
+| --- | ---------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| RP4 | The round's lock, 8 a round (`lib/server/repos/room-preapprovals.ts`)        | `scripts/rooms-preapproval-races.ts` (removed-lock check) | caught: 12 calls in a round of 8        |
+| RP4 | The round's lock, 4 a reply (`lib/server/repos/room-preapprovals.ts`)        | `scripts/rooms-preapproval-races.ts` (removed-lock check) | caught: 8 calls in a reply of 4         |
+| RP4 | The room's lock, switch turned off (`lib/server/repos/room-preapprovals.ts`) | `scripts/rooms-preapproval-races.ts` (removed-lock check) | caught: 1 call written after the change |
