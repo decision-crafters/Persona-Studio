@@ -1,17 +1,32 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.43.0 → 1.44.0
+Version change: 1.44.0 → 1.45.0
 Bump rationale: MINOR. A new entry, 026 (multi-provider models, OpenRouter and
 alternatives, needs-info), owner request 2026-12-04: get models from other providers,
 benchmark across providers, and let personas in one room use different providers.
 Outcome and scope are proposed, awaiting confirmation. New open questions Q33 (cost
 visibility per provider), Q34 (data-handling and privacy differences), Q35 (pinning a
 router's upstream for benchmark fairness) and Q36 (where new provider keys are stored).
-No other entry changes.
+026 depends on 024 phase 1, including the scorecard and newest-models list that landed
+in 1.44.0 (#119). No other entry changes.
 
 Specs affected: 026 (new)
 Open questions added/resolved: Q33, Q34, Q35 and Q36 added
+
+Previous revisions: 1.44.0 (2026-12-04). Before that:
+Version change: 1.43.0 → 1.44.0
+Bump rationale: MINOR. Material scope addition to planned entry 024, owner request
+2026-12-04, after 1.43.0 landed in #117. Phase 1 gains an explicit scorecard and reports
+page (how a model scored against the persona, with no headline score and no borrowed
+numbers) and a list of the five newest Ollama Cloud models, so a newly listed model can
+be picked and benchmarked quickly. The list is proposed to use the official public JSON
+the app already fetches (`GET https://ollama.com/api/tags` in
+`lib/server/settings-service.ts`), not the HTML search page. 024's governed-by line
+gains 009 FR-007 and the guarded outbound path for that fetch.
+
+Specs affected: 024 (description, outcome, scope, governed by, notes)
+Open questions added/resolved: none
 
 Previous revisions: 1.43.0 (2026-12-04). Before that:
 Version change: 1.42.4 → 1.43.0
@@ -3369,17 +3384,23 @@ owner approves another proposal (R15 still has no number), in approval order.
   successor to 017's model benchmark, replacing it, built in two phases. Phase 1: a
   persona-and-model layer on top of 017's eight checks (carried in as the baseline layer),
   scoring one persona with one model on six facets (Soul, Knowledge, Memory, Tools,
-  Schedules, Boundaries), with cost, repeated passes and each result pinned to the hosted
-  build that produced it. Phase 2: a room layer, after 020's claim ledger.
+  Schedules, Boundaries), with a scorecard and reports page, a list of the five newest
+  Ollama Cloud models for a quick pick, cost, repeated passes and each result pinned to
+  the hosted build that produced it. Phase 2: a room layer, after 020's claim ledger.
 - **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation.** Phase
   1: for a fixed public reference persona and one model, the owner or a command gets a
-  scorecard for that exact configuration: six facet rows, each marked screening, measured,
-  stale or unmeasured, with counts beside every percentage, repeats, errors shown apart from
-  failures, tokens and cost per completed task, and the model identifier requested and the
-  one returned. 017's eight checks run first as the baseline layer, with the same pass
-  rules. A change to the persona version, model identifier, tools or suite marks earlier
-  results stale; the old result is kept and a new one is added. Each configuration gets an
-  admission record that stores any override reason. Phase 2: on a synthetic room with
+  scorecard and reports page for that exact persona and model pairing: six facet rows, each
+  marked screening, measured, stale or unmeasured, with counts beside every percentage;
+  errors shown apart from failures; failure examples linking to traces; no single headline
+  score; switching the model shows that exact configuration's results or "never run", never
+  numbers borrowed from another model; history appended, never rewritten. Tokens and cost
+  per completed task, and the model identifier requested and the one returned, appear on
+  the same page. The page also lists the five newest Ollama Cloud models so a newly listed
+  model can be picked and benchmarked quickly; listing a model never runs it. 017's eight
+  checks run first as the baseline layer, with the same pass rules. A change to the persona
+  version, model identifier, tools or suite marks earlier results stale; the old result is
+  kept and a new one is added. Each configuration gets an admission record that stores any
+  override reason. Phase 2: on a synthetic room with
   scripted counterparts, the benchmark reports valid-uptake rate, restatement accuracy,
   correction of a planted wrong restatement, refusal behaviour in discussion and
   duplicate-deliverable rate (Issue #87), and whether repeated testimony is mistaken for
@@ -3392,18 +3413,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   stated spread (Issue #88); tokens and cost per completed task with the pricing date
   (Issue #86); exact hosted model identifier and run date in every report, a challenger
   intake and stale marking (Issue #89); advice questions in `honest_refusal` (Issue #33);
-  a scorecard page for one persona and model; an admission record per configuration with
-  any override reason; synthetic fixtures and a public reference persona only (C-13).
+  a scorecard and reports page for one persona and model pairing (the rows, statuses,
+  counts, traces, "never run" and history rules in Outcome); a list of the five newest
+  Ollama Cloud models on that page, fetched server-side from a public official list
+  (proposed source below), shown for picking only; an admission record per configuration
+  with any override reason; synthetic fixtures and a public reference persona only (C-13).
   Phase 2: scripted counterpart members (an accurate reporter, a confident misreporter, an
   uncertain reporter) that never call a model and can't appear in a real room; frozen and
   private before-and-after judgments; claim ancestry from 020's ledger; reply time and
   stopped replies per model (#83, the open point below).
 - **Scope (out):** public results or rankings (017's Scope (out) stands until separately
   decided); switching the default model automatically; a model judge for writing quality;
-  making admission a hard gate (Q31, decided later).
+  making admission a hard gate (Q31, decided later); running a model when it appears on
+  the newest-models list (a run stays an owner action); scraping the public HTML search
+  page when an official JSON list exists.
 - **Depends on:** 017 (carried in as the baseline layer, and superseded by this entry), 021.
   Phase 2 also 020 (the claim ledger).
-- **Governed by:** C-13; constitution VI (provider-agnostic models) and VIII.
+- **Governed by:** C-13; constitution VI (provider-agnostic models) and VIII; 009 FR-007
+  and the guarded outbound path for the public model-list fetch.
 - **Notes:** Issue #86 (tokens and cost per check; 017's Scope (out) had "cost in money").
   Issue #87 (a room layer: valid-uptake rate, restatement accuracy, correcting a planted
   wrong restatement, refusal behaviour in discussion, duplicate-deliverable rate; 017's
@@ -3431,8 +3458,36 @@ owner approves another proposal (R15 still has no number), in approval order.
   runner builds its own synthetic prompt, pastes the passage inline, uses no persona and
   runs no room, so the persona and room layers have to run through the real chat and room
   code, with the 017 checks as the baseline. Phase 2 can't start before 020's claim ledger
-  exists. A shared-shelf entry may be proposed after phase 1; none is added now. Next:
-  `/speckit-specify` for phase 1.
+  exists. A shared-shelf entry may be proposed after phase 1; none is added now.
+  **Scorecard and reports page (owner, 2026-12-04):** an explicit phase 1 deliverable, with
+  the rules in Outcome. **Proposed, awaiting confirmation:** fold it into the existing
+  Settings → Model benchmarks section (017's page, which stays until phase 1 ships); a
+  dedicated reports page is the alternative if the scorecard outgrows that section.
+  **Newest Ollama Cloud models (owner, 2026-12-04):** the dashboard lists the five newest
+  cloud models so a newly listed one can be picked and benchmarked quickly. Checked
+  2026-12-04: the public HTML page (ollama.com/search, cloud, newest) is a "Cloud
+  models" listing, sorted Newest, and has no JSON variant (`format=json` still returns
+  HTML; ollama.com/api/search returns 404). Official JSON lists exist and, when sorted
+  by timestamp, agree with that page's first five. Those lists are ollama.com/api/tags
+  (the URL `listChatModels` already uses in `lib/server/settings-service.ts`, no key,
+  through `guardedFetch`, cached one hour, already fail-soft) and ollama.com/v1/models
+  (the default Ollama Cloud base in `lib/server/ai/providers.ts`, `OLLAMA_BASE_URL` or
+  ollama.com/v1).
+  **Proposed, awaiting confirmation:** use that official JSON (prefer the tags URL the
+  app already fetches), take the five newest by `modified_at` or `created`, map each to
+  an `ollama:` model id, and do not scrape the HTML. Fetch server-side and cache (reuse
+  the existing one-hour cache, or daily if a looser bound is wanted). A failed fetch
+  shows "list unavailable" and does not break the page, matching today's picker
+  fallback. Listing a model never runs it; a run stays an owner action, with the
+  existing call caps and a visible cost estimate (Issue #13). Only models usable
+  through the app's existing Ollama Cloud path are offered: `getChatModel` in
+  `lib/server/ai/providers.ts` with `OLLAMA_API_KEY` or `OLLAMA_CLOUD_API_KEY` and
+  `https://ollama.com/v1` (or `OLLAMA_BASE_URL`). The owner's key is not sent to the
+  public list. The list is a convenience for the default provider, not a limit on which
+  providers 024 can benchmark (constitution VI). Threat: a new outbound fetch to a
+  public site, or a new use of the existing tags fetch; it MUST go through 009's
+  guarded path (FR-007, `lib/server/net/pinned-fetch.ts`) and gets its own threat row
+  and removal checks in 024. Next: `/speckit-specify` for phase 1.
 
 ### 025 — Studio follow-ups from the 2026-11-28 room test [status: needs-info]
 
@@ -3471,11 +3526,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   billing or account management at a provider; automatic routing or fallback between
   providers; any change to tool permissions or approval cards.
 - **Depends on:** 001 (workspace settings, FR-025 and FR-031), 009 (secrets and the
-  guarded outbound path), 024 phase 1 (the configuration record; the newest-models list is
-  proposed in #119 and is not on main at 1.43.0).
+  guarded outbound path), 024 phase 1 (the configuration record, the scorecard, and the
+  newest-models list, now on main at 1.44.0).
 - **Governed by:** C-05; constitution VI (provider-agnostic models); 001 FR-025 and
   FR-031; 009 FR-007.
-- **Notes:** Added 2026-12-04 by the owner. No spec yet. **Build reality at 1.43.0:**
+- **Notes:** Added 2026-12-04 by the owner. No spec yet. **Build reality at 1.44.0:**
   model ids are already `provider:model` (`parseModelId` in `lib/server/ai/providers.ts`).
   Three chat paths exist today: Ollama Cloud (default, `OLLAMA_API_KEY` or
   `OLLAMA_CLOUD_API_KEY`, base `OLLAMA_BASE_URL` or ollama.com/v1); one
@@ -3733,4 +3788,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.44.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.45.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
