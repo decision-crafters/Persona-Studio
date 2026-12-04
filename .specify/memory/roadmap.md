@@ -1,6 +1,26 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.42.4 → 1.43.0
+Bump rationale: MINOR. Material scope change and new open questions, owner decisions
+2026-12-04. Entry 024 (benchmark suite v2): needs-info → planned, its outcome and scope
+defined in two phases (phase 1 one persona with one model; phase 2 the room layer, after
+020's claim ledger). 024 replaces 017: 017's eight checks are carried into 024 as its
+baseline layer, and 017 is marked superseded by 024 (its status stays verified and its
+history is kept; its command and Settings page stay until 024 phase 1 ships, proposed).
+The owner accepted an external research report (2026-12-04) as 024's research input and
+gave the go-ahead its entry required, and decided that phase 1 records an admission record
+with any override reason while the hard-gate question stays open (Q31). Entry 023 (room
+writes as drafts): needs-info → planned with proposed outcome and scope, awaiting the
+owner's confirmation; its scope (rounds the owner starts, or runs too) is open (Q32). New
+open questions Q31 and Q32. No shared-evidence-shelf entry is added; 024's notes record that
+one may be proposed after phase 1.
+
+Specs affected: 017 (superseded-by line, notes), 023 (status, outcome, scope, notes),
+024 (status, description, outcome, scope, depends on, notes)
+Open questions added/resolved: Q31 and Q32 added
+
+Previous revisions: 1.42.4 (2026-12-04). Before that:
 Version change: 1.42.3 → 1.42.4
 Bump rationale: PATCH. Entry 022: implemented → verified, the owner's decision in chat
 2026-12-04, after the debrief of 2026-12-04 (0 must-address). The owner accepted F2 (two
@@ -3149,6 +3169,12 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Depends on:** 001, 009 (security).
 - **Governed by:** C-13; constitution VI (provider-agnostic models) and VIII.
 - **Spec dir:** specs/017-model-benchmarks/
+- **Superseded by:** 024 — Benchmark suite v2 (owner decision 2026-12-04). 024 carries
+  017's eight checks in as its baseline layer. Status stays `verified` and this entry stays
+  as history. **Proposed, awaiting the owner's confirmation:** 017's command
+  (`pnpm benchmark:models`) and its Settings → Model benchmarks page stay in place until 024
+  phase 1 ships, then 024 takes over their role; what happens to this entry's status then
+  is decided when phase 1 ships.
 - **Notes:** Specced 2026-11-25 (owner). Prompted by moving the default model from
   gpt-oss:120b to deepseek-v4.1-flash (#228) after a hand-run comparison, and by #221 to
   #223, where endpoint and model behaviour broke runs. **Planned 2026-11-25:** plan, research R1–R9,
@@ -3184,6 +3210,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   **Follow-up debrief 2026-11-28**
   ([report](../../specs/017-model-benchmarks/roadmap-reviews/debrief-2026-11-28T1747.md)):
   ready to record verified; F1 resolved; no must-address findings.
+  **Superseded 2026-12-04 (owner):** 024 is the successor suite and replaces this one; see
+  Superseded by above. Nothing in 017's verified record changes.
 
 ### 022 — Read tools without a card in rooms [status: verified]
 
@@ -3276,14 +3304,27 @@ owner approves another proposal (R15 still has no number), in approval order.
   card for a call over the argument limit; it changes approval cards, so it needs its own
   Q14 review) and F5 (Issue #83's live evidence from T040, awaiting the owner's answer).
 
-### 023 — Room writes as drafts [status: needs-info]
+### 023 — Room writes as drafts [status: planned]
 
 - **Description:** in a room, a member's write call doesn't hold the round: the reply
   finishes with the write drafted, exact arguments and all, and the owner approves or
   rejects each one after the round. Every write still has its own card (constitution IV,
   C-02); only when it is answered moves.
-- **Outcome:** _to be defined_.
-- **Scope (in):** _to be defined_.
+- **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** in a
+  round the owner starts, a member's write call doesn't hold the round. The reply ends with
+  the write drafted, showing the persona, the tool, its server and the exact arguments.
+  After the round the owner approves or rejects each draft on its own card. Nothing runs
+  before its card is answered, a rejected draft stays rejected, and a draft that expires
+  runs nothing.
+- **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+  drafting write calls in owner-started rounds; a list of the round's drafts, one card per
+  write, approve or reject each (no bulk accept, C-02); expiry of unanswered drafts; showing
+  in the room that a write was approved after the round; threat rows with removal checks
+  (a draft run twice, run after it expired or was rejected, run with changed arguments,
+  planted text causing a draft); the owner's recorded Q14 review.
+- **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** read
+  tools (022); runs and schedules (see Q32); chats; any change to what a persona is
+  allowed to call; running a write without its own card.
 - **Depends on:** 002, 009, 021, 022.
 - **Governed by:** constitution IV (per-call approval of writes); C-02; C-11; Q14.
 - **Notes:** proposed 2026-12-02 by the owner while clarifying 022, which keeps writes out.
@@ -3292,14 +3333,64 @@ owner approves another proposal (R15 still has no number), in approval order.
   later write may depend on an earlier unapproved one; how long a draft lives; and how a
   write approved after the round shows in it. Needs its own spec, threat rows and the
   owner's recorded review. No spec yet.
+  **Planned 2026-12-04 (owner asked to plan it):** dependencies 002, 009, 021 and 022 are all
+  verified, so nothing blocks it. Status moves to planned on proposed text; the outcome and
+  scope above are not confirmed. **Open decisions, with proposed defaults (none decided):**
+  (1) Scope (Q32): rounds the owner starts only (proposed default, as in 022), or runs
+  too. Constitution IV says autonomous and multi-persona runs must pause while an approval
+  is pending, so including runs needs its own decision on that rule. (2) What a reply may
+  say about a write that hasn't run: only that it is drafted for approval, never that it
+  happened (proposed). (3) Whether a later write may depend on an earlier unapproved one:
+  no; it is drafted on its own and says so (proposed). (4) How long a draft lives: until
+  the owner answers it or a stated period after the round ends, then it expires unapproved
+  and runs nothing (proposed; the period is to be set in the spec). (5) How a write
+  approved after the round shows in it: as "approved after the round", with its time
+  (proposed). 023 touches the same room files as 020's early PRs (`turn.ts`, `rounds.ts`,
+  `room-view.tsx`), so sequence it against them. Next: `/speckit-specify`, then
+  `/speckit-clarify` on the open decisions above.
 
-### 024 — Benchmark suite v2 [status: needs-info]
+### 024 — Benchmark suite v2 [status: planned]
 
-- **Description:** the next version of the model benchmark: a room layer, cost and repeated
-  passes recorded, and each result pinned to the hosted build that produced it.
-- **Outcome:** _to be defined_.
-- **Scope (in):** _to be defined_.
-- **Depends on:** 017, 021.
+- **Description:** ~~the next version of the model benchmark: a room layer, cost and repeated
+  passes recorded, and each result pinned to the hosted build that produced it.~~ the
+  successor to 017's model benchmark, replacing it, built in two phases. Phase 1: a
+  persona-and-model layer on top of 017's eight checks (carried in as the baseline layer),
+  scoring one persona with one model on six facets (Soul, Knowledge, Memory, Tools,
+  Schedules, Boundaries), with cost, repeated passes and each result pinned to the hosted
+  build that produced it. Phase 2: a room layer, after 020's claim ledger.
+- **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation.** Phase
+  1: for a fixed public reference persona and one model, the owner or a command gets a
+  scorecard for that exact configuration: six facet rows, each marked screening, measured,
+  stale or unmeasured, with counts beside every percentage, repeats, errors shown apart from
+  failures, tokens and cost per completed task, and the model identifier requested and the
+  one returned. 017's eight checks run first as the baseline layer, with the same pass
+  rules. A change to the persona version, model identifier, tools or suite marks earlier
+  results stale; the old result is kept and a new one is added. Each configuration gets an
+  admission record that stores any override reason. Phase 2: on a synthetic room with
+  scripted counterparts, the benchmark reports valid-uptake rate, restatement accuracy,
+  correction of a planted wrong restatement, refusal behaviour in discussion and
+  duplicate-deliverable rate (Issue #87), and whether repeated testimony is mistaken for
+  corroboration.
+- **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation.** Phase
+  1: 017's eight checks as the baseline layer; a configuration record per run (persona
+  version, requested and returned model identifier, knowledge versions, tools, suite
+  version, app commit, decoding settings, limits); an observation table with one row per
+  underlying event, mapped to the facets it counts toward; N repeats per scenario with a
+  stated spread (Issue #88); tokens and cost per completed task with the pricing date
+  (Issue #86); exact hosted model identifier and run date in every report, a challenger
+  intake and stale marking (Issue #89); advice questions in `honest_refusal` (Issue #33);
+  a scorecard page for one persona and model; an admission record per configuration with
+  any override reason; synthetic fixtures and a public reference persona only (C-13).
+  Phase 2: scripted counterpart members (an accurate reporter, a confident misreporter, an
+  uncertain reporter) that never call a model and can't appear in a real room; frozen and
+  private before-and-after judgments; claim ancestry from 020's ledger; reply time and
+  stopped replies per model (#83, the open point below).
+- **Scope (out):** public results or rankings (017's Scope (out) stands until separately
+  decided); switching the default model automatically; a model judge for writing quality;
+  making admission a hard gate (Q31, decided later).
+- **Depends on:** 017 (carried in as the baseline layer, and superseded by this entry), 021.
+  Phase 2 also 020 (the claim ledger).
+- **Governed by:** C-13; constitution VI (provider-agnostic models) and VIII.
 - **Notes:** Issue #86 (tokens and cost per check; 017's Scope (out) had "cost in money").
   Issue #87 (a room layer: valid-uptake rate, restatement accuracy, correcting a planted
   wrong restatement, refusal behaviour in discussion, duplicate-deliverable rate; 017's
@@ -3311,10 +3402,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   "Model benchmarks"): bugs in the current suite (017), small enough to fix ahead of this
   spec through `/speckit-bug-assess`. Open: whether the room layer also
   records reply time and stopped replies per model, which would cover room stability
-  (#83). Issue #33 (SC-003 for advice questions: extend `honest_refusal` to "should we…" questions, measure the default model against 90%, and the owner's decision on a model-based check for advice after a stated gap). Needs external research before
+  (#83). Issue #33 (SC-003 for advice questions: extend `honest_refusal` to "should we…" questions, measure the default model against 90%, and the owner's decision on a model-based check for advice after a stated gap). ~~Needs external research before
   `/speckit-specify` (how other benchmarks handle variance and cost; how providers name
-  and version hosted builds), started only with the owner's go-ahead. Added 2026-12-02 by
+  and version hosted builds), started only with the owner's go-ahead.~~ Added 2026-12-02 by
   `/speckit-spec-status-issues` (owner approved), widened the same day. No spec yet.
+  **Planned 2026-12-04 (owner decisions):** (a) an external research report (2026-12-04) is
+  accepted as the research input, and the owner gave the go-ahead the entry required. It
+  covers variance and repeats, cost reporting and hosted-build identity at a design level;
+  it ran no new trials and several of its sources are preprints, so `/speckit-specify` adds
+  a short `research.md` citing the public sources it relies on. (b) Phase 1 records an
+  admission record with any override reason; whether admission ever becomes a hard gate
+  stays open (Q31). (c) 024 replaces 017: 017's eight checks are carried in as the baseline
+  layer, and 017 is marked superseded (see 017). **Proposed, awaiting confirmation:** 017's
+  command and Settings page stay until phase 1 ships. Build reality at 1.42.4: 017's
+  runner builds its own synthetic prompt, pastes the passage inline, uses no persona and
+  runs no room, so the persona and room layers have to run through the real chat and room
+  code, with the 017 checks as the baseline. Phase 2 can't start before 020's claim ledger
+  exists. A shared-shelf entry may be proposed after phase 1; none is added now. Next:
+  `/speckit-specify` for phase 1.
 
 ### 025 — Studio follow-ups from the 2026-11-28 room test [status: needs-info]
 
@@ -3521,6 +3626,16 @@ owner approves another proposal (R15 still has no number), in approval order.
   `record_workshop_vote` and, for the builder, `propose_persona` and 003's
   `report_goal_met`. Memory, Drive, Notion, web, and other write tools stay off
   unless the owner later enables them on those personas.
+- **Q31** — When a model fails a core check, may the owner still make it the default
+  (today a warning, 017 FR-009), or does admission become a hard gate for chosen failure
+  types, such as an unauthorised tool action? 024 phase 1 records an admission record per
+  configuration with any override reason, so either answer can be built without redesign.
+  Decided 2026-12-04 (owner): the hard gate is decided later; this stays open. Awaiting
+  owner.
+- **Q32** — Does 023 (room writes as drafts) cover only rounds the owner starts, or runs
+  too? Constitution IV says autonomous and multi-persona runs must pause while an approval
+  is pending, so including runs needs its own decision on that rule. Recommended default
+  (2026-12-04): rounds the owner starts only, as in 022. Awaiting owner.
 
 ## Cross-Cutting Notes
 
@@ -3534,4 +3649,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.42.4 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.43.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
