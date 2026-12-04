@@ -203,4 +203,41 @@ describe("room read pre-approval gate (022)", () => {
     const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
     expect(ROOM_READ_PREAPPROVAL_REVIEWED).toBe(passed);
   });
+
+  /**
+   * The owner's #105 review (FR-019): the gate may open only once RP-A1, the risk of up to
+   * 1,600 characters a round reaching a listed server, is accepted in writing. A signed row
+   * ends with the owner and a date, as SR-A2's does ("Owner (…), 2026-11-12, …").
+   */
+  const rpA1Signed = (threatModel: string) => {
+    const row = threatModel.split("\n").find((l) => /^\|\s*RP-A1\s*\|/.test(l));
+    if (!row) return false;
+    const cells = row.split("|").map((c) => c.trim());
+    const signedBy = cells[cells.length - 2] ?? "";
+    return /^Owner\b.*\b\d{4}-\d{2}-\d{2}\b/.test(signedBy);
+  };
+
+  test("reads RP-A1's signature only from a signed row", () => {
+    const row = (by: string) => `| RP-A1 | risk | reason | reopens | ${by} |`;
+    expect(rpA1Signed(row("Owner (A), 2026-12-04, PR #1 Q14 review"))).toBe(
+      true,
+    );
+    expect(
+      rpA1Signed(row("_Not yet accepted: the owner, in writing (FR-019)_")),
+    ).toBe(false);
+    expect(rpA1Signed(row("Owner, someday"))).toBe(false);
+    expect(rpA1Signed("| RP1 | x | y | z | Owner (A), 2026-12-04 |")).toBe(
+      false,
+    );
+  });
+
+  test("the gate stays shut until RP-A1 is accepted in writing", () => {
+    const model = readFileSync(
+      "specs/009-security-hardening/threat-model.md",
+      "utf8",
+    );
+    if (ROOM_READ_PREAPPROVAL_REVIEWED) expect(rpA1Signed(model)).toBe(true);
+    // The row must exist, signed or not, so the gate can't open by its deletion.
+    expect(model).toMatch(/^\|\s*RP-A1\s*\|/m);
+  });
 });

@@ -12,6 +12,10 @@ import type {
   RoomReadPreapprovalView,
   RoomToolPermission,
 } from "@/lib/server/rooms/preapproval";
+import {
+  initialSelection,
+  selectionToSend,
+} from "@/lib/rooms/preapproval-selection";
 
 /**
  * 022 US3 (FR-001, FR-012, FR-013, FR-023): "Tool permissions in this room". Every member's
@@ -40,9 +44,12 @@ export function RoomToolPermissions({
 }) {
   const id = useId();
   const router = useRouter();
+  // Not reset when the list changes: a refused confirmation keeps its message and the
+  // owner's ticks (#105 review). A tool new since then is not ticked for them.
   const [picked, setPicked] = useState<string[]>(() =>
-    view.entries.map((e) => `${e.personaId}:${e.toolId}`),
+    initialSelection(view.entries),
   );
+  const toSend = selectionToSend(picked, view.entries);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,11 +66,11 @@ export function RoomToolPermissions({
     setNotice(null);
     try {
       const r = await fn();
+      // Either way the confirmation is unticked: after a refusal the list may have changed,
+      // and the owner confirms what they now see.
+      setConfirmed(false);
       if (!r.ok) setError(r.error.message);
-      else {
-        setNotice(done);
-        setConfirmed(false);
-      }
+      else setNotice(done);
       router.refresh();
     } catch {
       setError("Something went wrong. Try again.");
@@ -187,16 +194,13 @@ export function RoomToolPermissions({
           <Button
             type="button"
             className="w-fit"
-            disabled={busy || !confirmed || picked.length === 0}
+            disabled={busy || !confirmed || toSend.length === 0}
             onClick={() =>
               void run(
                 () =>
                   confirmRoomReadPreapproval({
                     roomId,
-                    entries: picked.map((k) => {
-                      const [personaId, toolId] = k.split(":");
-                      return { personaId, toolId };
-                    }),
+                    entries: toSend,
                     listVersion: view.listVersion,
                     confirm: true,
                   }),

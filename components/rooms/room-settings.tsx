@@ -197,11 +197,7 @@ export function RoomSettings({
         </div>
       )}
       {toolPermissions && (
-        <RoomToolPermissions
-          key={toolPermissions.listVersion}
-          roomId={roomId}
-          view={toolPermissions}
-        />
+        <RoomToolPermissions roomId={roomId} view={toolPermissions} />
       )}
       <Button
         type="button"

@@ -19,7 +19,7 @@ import {
   removeRoomReadPreapprovalEntry,
   setRoomReadPreapproval,
 } from "@/lib/server/rooms/preapproval";
-import { stopRound } from "@/lib/server/rooms/rounds";
+import { startRound, stopRound } from "@/lib/server/rooms/rounds";
 import { setRoomsEnabled } from "@/lib/server/settings-service";
 import { chunksOfStream, roomCtx } from "./rooms-helpers";
 import {
@@ -368,6 +368,88 @@ describe("a room's tool permissions (US3)", () => {
         on: false,
       });
       expect(off).toMatchObject({ ok: false, error: { code: "not_found" } });
+
+      // The owner's #105 review: confirm, remove and the round list too. The other owner's
+      // room is on, with a round, so a change would show.
+      const theirs = await getRoomReadPreapproval(other.db, other.ownerId, {
+        roomId: other.roomId,
+      });
+      if (!theirs.ok) throw new Error(theirs.error.message);
+      const entries = theirs.data.entries.map((e) => ({
+        personaId: e.personaId,
+        toolId: e.toolId,
+      }));
+      const on = await confirmRoomReadPreapproval(other.db, other.ownerId, {
+        roomId: other.roomId,
+        entries,
+        listVersion: theirs.data.listVersion,
+        confirm: true,
+      });
+      expect(on.ok).toBe(true);
+      const before = await getRoomPreapproval(
+        other.db,
+        other.ownerId,
+        other.roomId,
+      );
+      const round = await startRound(other.db, other.ownerId, {
+        roomId: other.roomId,
+        kind: "message",
+        message: { id: `u-${randomBytes(4).toString("hex")}`, text: "Hi" },
+      });
+      if (!round.ok) throw new Error(round.error.message);
+      try {
+        const confirm = await confirmRoomReadPreapproval(
+          other.db,
+          ctx.ownerId,
+          {
+            roomId: other.roomId,
+            entries,
+            listVersion: theirs.data.listVersion,
+            confirm: true,
+          },
+        );
+        expect(confirm).toMatchObject({
+          ok: false,
+          error: { code: "not_found" },
+        });
+        const remove = await removeRoomReadPreapprovalEntry(
+          other.db,
+          ctx.ownerId,
+          { roomId: other.roomId, ...entries[0] },
+        );
+        expect(remove).toMatchObject({
+          ok: false,
+          error: { code: "not_found" },
+        });
+        const list = await getRoundReadPreapprovals(other.db, ctx.ownerId, {
+          roomId: other.roomId,
+          roundId: round.data.roundId,
+        });
+        expect(list).toMatchObject({
+          ok: false,
+          error: { code: "not_found" },
+        });
+        // And my room can't be given their tools.
+        const mine = await view();
+        const borrowed = await confirmRoomReadPreapproval(ctx.db, ctx.ownerId, {
+          roomId: ctx.roomId,
+          entries,
+          listVersion: mine.listVersion,
+          confirm: true,
+        });
+        expect(borrowed.ok).toBe(false);
+        expect(
+          await getRoomPreapproval(ctx.db, ctx.ownerId, ctx.roomId),
+        ).toMatchObject({ enabled: false });
+        expect(
+          await getRoomPreapproval(other.db, other.ownerId, other.roomId),
+        ).toEqual(before);
+      } finally {
+        await stopRound(other.db, other.ownerId, {
+          roomId: other.roomId,
+          roundId: round.data.roundId,
+        });
+      }
     } finally {
       await other.fake.close();
     }

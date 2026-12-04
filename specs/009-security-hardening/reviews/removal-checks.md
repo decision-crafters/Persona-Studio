@@ -658,3 +658,12 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | RP8 | The room's mark comes from the stored `decided_by`, not the reason text (`lib/chat/tool-view.ts`)        | `unit/tool-view-decided-by.test.ts` (filter "reason text alone")                       | 1 failed |
 | RP8 | Planted text is stopped at the caps across members: 4 a reply (`lib/server/repos/room-preapprovals.ts`)  | `integration/rooms-preapproval-injection.test.ts` (filter "stopped at the caps")       | 1 failed |
 | RP8 | The log carries ids and counts only (`lib/server/repos/room-preapprovals.ts`)                            | `integration/rooms-preapproval.test.ts` (filter "logs one event")                      | 1 failed |
+
+### 2026-12-03, base `af280bf`, branch `feat/022-pr4a-review-points`
+
+022, the owner's #105 review points. Each control removed, its named test run, the file restored and checked by SHA-256 (matched). The race checks' new form (transaction order, one call after the change) can't be shown on PGlite (one connection); `pnpm rooms:preapproval-races` checks it on a real Postgres (T026).
+
+| Row | Control disabled                                                                                                                                                                | Test                                                                     | Result   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- |
+| RP7 | The gate opens only with RP-A1 signed (FR-019): gate set to `true` and the review outcome to passed, RP-A1 left unsigned (`lib/server/mcp/policy.ts`, `reviews/preapproval.md`) | `unit/mcp-policy.test.ts` ("until RP-A1 is accepted in writing")         | 1 failed |
+| RP1 | The round list answers only for the owner's room and round: both checks removed (`lib/server/rooms/preapproval.ts`)                                                             | `integration/rooms-preapproval-actions.test.ts` (filter "another owner") | 1 failed |
