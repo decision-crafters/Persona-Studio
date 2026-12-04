@@ -63,25 +63,42 @@ accepted memory changed. Nothing needed fixing beyond US1–US3 (T034).
 
 ## Real-database race run (T026)
 
-Not yet run. Counts only, on a disposable real Postgres chosen by the owner.
+**Passed**, 2026-12-03. The owner ran `pnpm rooms:preapproval-races` from `main` at `9d8629b`
+on a disposable, schema-only Neon branch of a project they chose (pooled connection, default
+isolation read committed); the script deleted its rows and the branch expires by itself. Counts
+only:
+
+| Race                                            | Rounds | Result                                                           |
+| ----------------------------------------------- | ------ | ---------------------------------------------------------------- |
+| 8 a round, across replies                       | 10     | 0 rounds past 8                                                  |
+| 4 a reply                                       | 10     | 0 replies past 4                                                 |
+| The same call at once                           | 10     | written once each                                                |
+| The switch turned off during reservations       | 10     | every reserved call older than the change; the next call refused |
+| The round stopped during reservations           | 10     | every reserved call older than the change; the next call refused |
+| Removed-lock check: the round's lock, 8 a round | 1      | caught: 12 calls in a round of 8                                 |
+| Removed-lock check: the round's lock, 4 a reply | 1      | caught: 8 calls in a reply of 4                                  |
+| Removed-lock check: the room's lock, switch off | 1      | caught: 1 call written after the change                          |
+
+Exit: "PASSED: every cap held, and the round's lock is shown to matter." RP4 is closed in 009's
+threat model.
 
 ## Accepted risk (FR-019; RP-A1)
 
-_Not yet accepted._ Recorded as RP-A1 in 009's threat model, unsigned. What FR-006 and FR-007 leave: planted text can still make members send up to
+**Accepted** by the owner in writing: "I accept RP-A1: in a room with read tools on its confirmed list, planted text can make members send up to 1,600 characters a round (8 calls of 200) to a server on that list." Owner (Tosin Akinosho), 2026-12-03, [#107 Q14 review](https://github.com/decision-crafters/Persona-Studio/pull/107#issuecomment-7396892725). Signed in RP-A1's row in 009's threat model. What FR-006 and FR-007 leave: planted text can still make members send up to
 **1,600 characters a round** (8 calls × 200) of what they can see in a covered round to a server
 on the room's confirmed list. The owner accepts it in writing, in their review, before the gate
 opens; if they don't, the feature isn't shipped.
 
 ## Record
 
-| Field    | Value                                                                                                                                                                                                                                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                                                                                                                                                                                                                                   |
-| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different                                                                                                                                                                                                                 |
-| Reviews  | PR1: [#93](https://github.com/decision-crafters/Persona-Studio/pull/93#issuecomment-7385094231). PR2: [#104](https://github.com/decision-crafters/Persona-Studio/pull/104#issuecomment-7387578694). PR3: [#105](https://github.com/decision-crafters/Persona-Studio/pull/105#issuecomment-7389286548). PR4: _not yet_ |
-| Findings | See **Findings** below                                                                                                                                                                                                                                                                                                |
-| Outcome  | **pending**                                                                                                                                                                                                                                                                                                           |
-| Date     | _not yet_                                                                                                                                                                                                                                                                                                             |
+| Field    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Author   | Claude Code (Opus 5.5), an agent, working in the owner's repository                                                                                                                                                                                                                                                                                                                                                                         |
+| Reviewer | The owner, by a recorded GitHub comment review, per Q14. The author is an agent, so they're different                                                                                                                                                                                                                                                                                                                                       |
+| Reviews  | PR1: [#93](https://github.com/decision-crafters/Persona-Studio/pull/93#issuecomment-7385094231). PR2: [#104](https://github.com/decision-crafters/Persona-Studio/pull/104#issuecomment-7387578694). PR3: [#105](https://github.com/decision-crafters/Persona-Studio/pull/105#issuecomment-7389286548). #105 review points: [#107](https://github.com/decision-crafters/Persona-Studio/pull/107#issuecomment-7396892725). Gate PR: _not yet_ |
+| Findings | See **Findings** below                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Outcome  | **passed**                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Date     | 2026-12-03                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 When the owner's review passes: add its link and any findings with their resolution above,
 record the race run and the accepted risk, set Outcome to `passed` with the date, and in the
