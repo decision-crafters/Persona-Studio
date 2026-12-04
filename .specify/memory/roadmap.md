@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.42.2 → 1.42.3
+Bump rationale: PATCH. Wording only, entry 022: debrief 2026-12-04 finding F1
+(roadmap-stale), accepted by the owner 2026-12-04. Scope (in) named the switch "Read tools
+without a card in this room"; what was built is the Turn on / Turn off switch in the "Tool
+permissions in this room" section. The old name is struck through. Notes record the
+debrief. Status unchanged (implemented).
+
+Specs affected: 022 (Scope (in) wording, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.42.2 (2026-12-04). Before that:
 Version change: 1.42.1 → 1.42.2
 Bump rationale: PATCH. Entry 022: in-progress → implemented (owner approved 2026-12-04):
 all 40 tasks done, the gate opened by #108 (merged 2026-12-03; the owner's Q14 review of
@@ -3172,7 +3183,9 @@ owner approves another proposal (R15 still has no number), in approval order.
   and the owner can turn it off at once. ~~The owner first chooses the scope: the owner's
   independent rounds (the draft spec, Q3), or room runs.~~ Chosen 2026-12-01: independent
   rounds only, not runs.
-- **Scope (in):** one switch per room, "Read tools without a card in this room"; turning it
+- **Scope (in):** one switch per room, ~~"Read tools without a card in this room"~~ the
+  Turn on / Turn off switch in room settings' "Tool permissions in this room" section, its
+  status shown as "Read tools without a card: On/Off" (debrief 2026-12-04, F1); turning it
   on lists every member's read-only tools set to "Needs approval", by member and server,
   and one confirmation allows the list, fixed at that moment (a new member, tool or change
   needs confirming again). At most 8 a round and 4 a reply, 200 characters of arguments
@@ -3235,8 +3248,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   1), 3 lookups without a card, every round settled by itself in 22 minutes (before 022: 11
   approvals, 43 minutes, never settled). Two quickstart expectations weren't observed live
   (a card for the first lookup after turning off; a card past a cap), because members made
-  too few lookups; the tests cover both. All 40 tasks done. Next: `/speckit-roadmap-debrief`
-  before `verified`.
+  too few lookups; the tests cover both. All 40 tasks done. ~~Next: `/speckit-roadmap-debrief`
+  before `verified`.~~ **Debrief 2026-12-04:**
+  [debrief-2026-12-04T0039](../../specs/022-room-read-preapproval/roadmap-reviews/debrief-2026-12-04T0039.md)
+  (⚠️ proceed with updates, 0 must-address). F1 (the switch's name in Scope (in)) applied
+  in 1.42.3.
 
 ### 023 — Room writes as drafts [status: needs-info]
 
@@ -3496,4 +3512,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.42.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.42.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04

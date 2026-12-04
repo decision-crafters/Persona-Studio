@@ -19,12 +19,13 @@ Synthetic data, the mock model (`AI_PROVIDER=mock`) and the fake MCP server
 ## By hand (after the gate opens; SC-007)
 
 1. Rerun the DC check room unchanged: three members, two with read-only Notion tools.
-2. Room settings → "Read tools without a card in this room" → check the list names each
-   member's tools and servers → confirm.
+2. Room settings → "Tool permissions in this room" → check the list names each member's
+   tools and servers → tick "I understand, run these without a card" → **Turn on**. The
+   status reads "Read tools without a card: On".
 3. Send one message (an independent round). Expect: Ellis's and Ruth's first 4 lookups each
    run without a card, marked "Pre-approved for this room"; the room shows "8 of 8"; any
    further lookup shows a card.
 4. Press Discuss. Expect every lookup there to show a card.
-5. Turn the switch off mid-round. Expect the next lookup to show a card.
+5. Press **Turn off** mid-round (the status reads "Read tools without a card: Off"). Expect the next lookup to show a card.
 6. Record counts only (cards, automatic calls, time to settle) in the release check; no room
    text.
