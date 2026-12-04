@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.43.0 → 1.44.0
+Bump rationale: MINOR. A new entry, 026 (multi-provider models, OpenRouter and
+alternatives, needs-info), owner request 2026-12-04: get models from other providers,
+benchmark across providers, and let personas in one room use different providers.
+Outcome and scope are proposed, awaiting confirmation. New open questions Q33 (cost
+visibility per provider), Q34 (data-handling and privacy differences), Q35 (pinning a
+router's upstream for benchmark fairness) and Q36 (where new provider keys are stored).
+No other entry changes.
+
+Specs affected: 026 (new)
+Open questions added/resolved: Q33, Q34, Q35 and Q36 added
+
+Previous revisions: 1.43.0 (2026-12-04). Before that:
 Version change: 1.42.4 → 1.43.0
 Bump rationale: MINOR. Material scope change and new open questions, owner decisions
 2026-12-04. Entry 024 (benchmark suite v2): needs-info → planned, its outcome and scope
@@ -3436,6 +3449,65 @@ owner approves another proposal (R15 still has no number), in approval order.
   `/speckit-bug-assess` ahead of a spec. Added 2026-12-02 by `/speckit-spec-status-issues`
   (owner approved). No spec yet.
 
+### 026 — Multi-provider models (OpenRouter and alternatives) [status: needs-info]
+
+- **Description:** add first-class support for OpenRouter and other alternative model
+  providers, so the owner can get their models, benchmark them alongside the default
+  provider, and give each persona its own provider and model — including in one room.
+- **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** the
+  owner can connect OpenRouter (and later other listed providers) with a key that is never
+  shown, pick models from a merged picker, and assign a different provider and model to
+  each persona. 024 scores stay tied to provider plus model, so results from one provider
+  are never shown as another provider's. In a room, members can each run on their own
+  provider.
+- **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** a
+  provider registry, with OpenRouter first; other OpenAI-compatible endpoints as
+  candidates, not committed. Owner-supplied keys per provider, stored like existing keys
+  and never shown (001 FR-025). A merged model picker across configured providers. Model
+  identity recorded as provider plus model, feeding 024's configuration record. A
+  per-persona provider and model choice. 024's benchmark runnable against any configured
+  provider, and 024's newest-models list optionally per provider.
+- **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+  billing or account management at a provider; automatic routing or fallback between
+  providers; any change to tool permissions or approval cards.
+- **Depends on:** 001 (workspace settings, FR-025 and FR-031), 009 (secrets and the
+  guarded outbound path), 024 phase 1 (the configuration record; the newest-models list is
+  proposed in #119 and is not on main at 1.43.0).
+- **Governed by:** C-05; constitution VI (provider-agnostic models); 001 FR-025 and
+  FR-031; 009 FR-007.
+- **Notes:** Added 2026-12-04 by the owner. No spec yet. **Build reality at 1.43.0:**
+  model ids are already `provider:model` (`parseModelId` in `lib/server/ai/providers.ts`).
+  Three chat paths exist today: Ollama Cloud (default, `OLLAMA_API_KEY` or
+  `OLLAMA_CLOUD_API_KEY`, base `OLLAMA_BASE_URL` or ollama.com/v1); one
+  OpenAI-compatible endpoint, deployer-configured (`OPENAI_COMPATIBLE_BASE_URL`,
+  `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_NAME`), whose comment already names
+  OpenRouter as an example; and other vendors through the AI Gateway
+  (`AI_GATEWAY_API_KEY`). The picker in `lib/server/settings-service.ts`
+  (`listChatModels`) already merges those lists, grouped by provider
+  (`components/model-picker.tsx`). A persona can already choose its own model
+  (`personas.chat_model` in `lib/server/db/schema.ts`, falling back to
+  `workspace_settings.default_chat_model` or the deployment default), so a room can
+  already mix models if the providers are configured. What is missing is a first-class
+  registry (more than one named alternative at a time), an OpenRouter provider of its
+  own, and owner-managed keys in the app rather than deployment env only. Settings shows
+  whether a key is set, never its value (`components/settings-panel.tsx`). Model keys
+  today live in the deployment environment, not in the database; tool-source keys are
+  stored encrypted. **OpenRouter (checked 2026-12-04):** its public model list
+  (openrouter.ai, `/api/v1/models`, no key) returns OpenAI-style JSON (`data` of
+  `{id, name, …}`; 470 models on this check). Its chat completions path on the same
+  host exists and returns 401 without a key, which matches an OpenAI-compatible chat
+  endpoint. It can reuse the existing OpenAI-compatible client path; a first-class
+  `openrouter:` prefix would still be needed so 024 can tell providers apart. **Open questions (see also Q33–Q36):** cost
+  visibility per provider; data-handling and privacy differences between providers (the
+  owner chooses, with a note on the persona); whether a router's own routing (OpenRouter)
+  should be pinned to a single upstream for benchmark fairness; and key storage
+  (deployment env, as model keys are today, or encrypted in the app, as tool-source
+  credentials are). **Threat:** each new outbound host (model list or chat) MUST go
+  through 009's guarded path (FR-007, `lib/server/net/pinned-fetch.ts`) and gets its own
+  threat row and removal checks. Keys are secrets: never shown, never logged, never sent
+  to a persona (FR-025). Next: `/speckit-specify` after the owner confirms the proposed
+  outcome and scope and answers Q33–Q36.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -3636,6 +3708,18 @@ owner approves another proposal (R15 still has no number), in approval order.
   too? Constitution IV says autonomous and multi-persona runs must pause while an approval
   is pending, so including runs needs its own decision on that rule. Recommended default
   (2026-12-04): rounds the owner starts only, as in 022. Awaiting owner.
+- **Q33** — Should 026 show cost (or an estimate) per provider when picking a model or
+  reading a 024 scorecard? Awaiting owner.
+- **Q34** — How should 026 present data-handling and privacy differences between
+  providers? Recommended default (2026-12-04): the owner chooses the provider, and a short
+  note on the persona records that choice; the product does not rate providers. Awaiting
+  owner.
+- **Q35** — When 024 benchmarks a model reached through a router (OpenRouter first),
+  should the request be pinned to a single upstream so the same run is comparable, or may
+  the router's own routing stand? Awaiting owner.
+- **Q36** — Where are new provider keys stored? Today model keys are deployment
+  environment variables, and Settings shows only whether they are set (001 FR-025).
+  Tool-source keys are stored encrypted in the database. Awaiting owner.
 
 ## Cross-Cutting Notes
 
@@ -3649,4 +3733,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.43.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.44.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
