@@ -2,7 +2,7 @@
 
 The owner's DC deployment, with the real model and the members' read-only Notion tools, for quickstart "Live check". Counts only; no room text.
 
-**Status: passed (2026-12-03).** SC-007 asks for one live round by the owner, recorded with counts only. Two checks weren't exercised, because the members didn't make enough lookups to reach them (see **Not exercised**); the tests cover both.
+**Status: SC-007 met (2026-12-03); two quickstart expectations not observed live.** SC-007 asks for one live round by the owner, recorded with counts only, and this is it. Two of the quickstart's by-hand expectations weren't observed, because the members made too few lookups: a card for the first lookup after turning off (step 5), and a card for a lookup past a cap (step 3). They stay open as live checks; the tests cover both (see **Not exercised**). The owner closed T040 on this record.
 
 ## Setup
 
@@ -33,5 +33,5 @@ Ellis's card in round 2 came with no reason on the page. Its arguments were abou
 
 ## Not exercised
 
-- **The first lookup after turning off gets a card:** no member made a lookup after the switch-off. Covered by the gate-on e2e test (`tests/e2e/rooms-preapproval.spec.ts`: turned off by keyboard, the next lookup shows a card) and by `integration/rooms-preapproval-limits.test.ts` ("switch turned off").
-- **The caps (4 a reply, 8 a round):** at most 2 lookups in any reply or round. Covered by `integration/rooms-preapproval-limits.test.ts`, the planted-text test, and the real-Postgres race run (T026, in `reviews/preapproval.md`).
+- **The first lookup after turning off gets a card:** no member made a lookup after the switch-off. Covered by the gate-on e2e test (`tests/e2e/rooms-preapproval.spec.ts`: turned off by keyboard, the next lookup shows a card) and by `tests/integration/rooms-preapproval-limits.test.ts` ("switch turned off").
+- **The caps (4 a reply, 8 a round):** at most 2 lookups in any reply; the independent rounds, the only ones the caps apply to, had 2 and 1 (Discuss had 4, all with a card). Covered by `tests/integration/rooms-preapproval-limits.test.ts`, the planted-text test, and the real-Postgres race run (T026, in `reviews/preapproval.md`).
