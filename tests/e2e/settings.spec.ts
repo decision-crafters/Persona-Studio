@@ -49,6 +49,14 @@ test("settings: provider status, default model, persona model, hidden later phas
   await expect(
     account.getByRole("button", { name: "Send a test message" }),
   ).toHaveCount(0);
+  // Tool approvals: read-only counts. Other specs share this database, so it may have calls.
+  const approvals = page.getByRole("region", { name: "Tool approvals" });
+  await expect(approvals).toContainText(
+    "This only counts; it changes nothing.",
+  );
+  await expect(approvals).toContainText(
+    /No tool calls in the last 30 days\.|repeat reads?/,
+  );
   await account.getByRole("button", { name: "Sign out" }).focus();
   await expect(account.getByRole("button", { name: "Sign out" })).toBeFocused();
   const size = page.viewportSize()!;
