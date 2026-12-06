@@ -3603,10 +3603,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   cards; 009 for the threat model and guarded outbound path; 012 for schedule
   pre-approval, the first exception to C-11; 022 for room read pre-approval, its limits
   and display. **Evidence first:** a read-only "Tool approvals" section on Settings,
-  counting cards and repeat reads per conversation and room run. **Why:** by the code at 1.45.0, a five-member
-  room (`MAX_MEMBERS = 5`, `lib/server/rooms/service.ts`) with up to 5 model steps a reply
-  (`turn-core.ts`) can produce about 44 cards in an independent round, a Discuss and
-  another independent round, and up to about 100 in a five-round room run. 022 covers
+  counting cards and repeat reads per conversation and room run. **Why:** an estimate, not a limit. A room has up to five members
+  (`MAX_MEMBERS = 5`, `lib/server/rooms/service.ts`). Assuming each member makes 4 lookups
+  a reply, a room produces about 44 cards over an independent round, a Discuss and
+  another independent round, and about 100 in a five-round room run. The code doesn't
+  enforce that assumption: the 5 model steps a reply (`turn-core.ts`) limit steps, not
+  calls, and one step can make several calls. The code has no cap on cards (Q38). 022 covers
   only independent rounds the owner started, at most 8 a round and 4 a reply
   (`coveredTurn` in `lib/server/rooms/preapproval-rules.ts`); Discuss, closings and runs
   always get cards. Cards approved by habit stop protecting the owner. **Risk:** in a
@@ -3833,7 +3835,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   other members' replies (the planted-text risk 022 avoided), or chat conversations first
   and runs after? Awaiting owner.
 - **Q38** — What call cap should one 027 grant have, and does a grant cover one persona or
-  every member of a room using that tool? Awaiting owner.
+  every member of a room using that tool? Also: should there be a cap on cards? None
+  exists today; a reply's 5 model steps limit steps, not calls. Awaiting owner.
 
 ## Cross-Cutting Notes
 
