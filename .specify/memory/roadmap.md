@@ -1,6 +1,19 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.46.0 → 1.47.0
+Bump rationale: MINOR. Owner answers in chat 2026-12-06 for entry 027 (still needs-info):
+Q37 resolved (room runs in scope from the start, a grant scoped to one run and one
+persona); Q38 resolved (25 calls per grant, per persona, per tool, per session,
+re-grantable; no global cap on cards for now). A material scope addition: a room has its
+own session, ending after a stretch with no rounds or on End session. New open question
+Q39 (whether a direct chat's session also ends on idle). 027's notes record the first
+Settings → Tool approvals counts.
+
+Specs affected: 027 (scope, notes)
+Open questions added/resolved: Q37 and Q38 resolved; Q39 added
+
+Previous revisions: 1.46.0 (2026-12-06). Before that:
 Version change: 1.45.0 → 1.46.0
 Bump rationale: MINOR. A new entry, 027 (approve a read tool for the rest of the session,
 needs-info), owner request in chat 2026-12-06: reads may need approving once per session,
@@ -3589,9 +3602,17 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
   - reads only;
   - one tool on one server for one persona in one session, ending with the session;
+  - **sessions (owner, 2026-12-06):** a room run is always its own session. A room also has
+    its own session ("a room should have a session"): it starts with the owner's first
+    message and ends after a stretch with no rounds (proposed: 30 minutes idle) or when
+    the owner presses **End session**. A direct chat's session is Q39;
+  - room runs in scope from the start (Q37, resolved): a grant covers one run and one
+    persona, never the room's life, never every member;
   - granted on the card itself, never on by default;
-  - capped: a call count, and the 200-character argument limit as in 022; past the cap
-    the card returns;
+  - capped: ~~a call count~~ **25 calls per grant, per persona, per tool, per session**
+    (Q38, resolved), and the 200-character argument limit as in 022; past the cap the
+    card returns and can be granted again, so the cap is a checkpoint, not a wall. No
+    global cap on cards for now;
   - a visible list of what is allowed and what ran, with **Stop allowing**;
   - a gate literal in code, off until the owner's recorded review passes (Q14).
 - **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
@@ -3615,9 +3636,19 @@ owner approves another proposal (R15 still has no number), in approval order.
   room run, later calls see other members' replies, so text planted in one tool result
   could steer later lookup arguments and send other members' words to the tool's server.
   That is why 022 left runs and Discuss out. The caps, the argument limit and Stop
-  allowing reduce that risk; they don't remove it (Q37). Next: the measurement, then
-  `/speckit-specify` after the owner confirms the outcome and scope and answers Q37 and
-  Q38.
+  allowing reduce that risk; they don't remove it (Q37). **Owner answers, 2026-12-06:**
+  Q37: runs from the start. Per-persona scoping stops one member's approval from covering
+  another member, but the persona still reads the other members' replies, so its own
+  arguments can be steered; the argument limit, the cap and Stop allowing bound that, and
+  the owner's Q14 review accepts it explicitly. Q38: 25 calls per grant, re-grantable; no
+  global cap on cards for now (Settings → Tool approvals can revisit it with data). A room
+  gets its own session (see scope). **First counts (Settings → Tool approvals, after
+  #125):** on the dev instance, last 30 days: 8 cards, all approved, 4 of them repeat
+  reads (half); 0 calls without a card; two tools from one source (Context7); one room and
+  one chat. That shows the rate, not the scale. The owner reports far larger counts from
+  rooms on the DC instance (117, 53 and 14 cards in three rooms), which this section
+  hasn't measured there yet. Next: the measurement, then
+  `/speckit-specify` after the owner confirms the outcome and scope and answers Q39.
 
 ## Open Questions
 
@@ -3833,10 +3864,17 @@ owner approves another proposal (R15 still has no number), in approval order.
   Tool-source keys are stored encrypted in the database. Awaiting owner.
 - **Q37** — Should 027 cover room runs from the start, given that later calls in a run see
   other members' replies (the planted-text risk 022 avoided), or chat conversations first
-  and runs after? Awaiting owner.
+  and runs after? ~~Awaiting owner.~~ **Resolved (owner, 2026-12-06):** runs from the
+  start, a grant scoped to one run and one persona, with the argument limit, the cap and
+  Stop allowing; the remaining risk is accepted in the owner's Q14 review.
 - **Q38** — What call cap should one 027 grant have, and does a grant cover one persona or
   every member of a room using that tool? Also: should there be a cap on cards? None
-  exists today; a reply's 5 model steps limit steps, not calls. Awaiting owner.
+  exists today; a reply's 5 model steps limit steps, not calls. ~~Awaiting owner.~~
+  **Resolved (owner, 2026-12-06):** 25 calls per grant, per persona, per tool, per
+  session, re-grantable at the cap; no global cap on cards for now.
+- **Q39** — Does a direct chat's 027 session also end after the same idle stretch as a
+  room's, or last the whole conversation? A direct conversation is long-lived too.
+  Recommended default (2026-12-06): the same idle rule. Awaiting owner.
 
 ## Cross-Cutting Notes
 
@@ -3850,4 +3888,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.46.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
+**Version**: 1.47.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
