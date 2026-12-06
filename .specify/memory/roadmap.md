@@ -1,6 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.45.0 → 1.46.0
+Bump rationale: MINOR. A new entry, 027 (approve a read tool for the rest of the session,
+needs-info), owner request in chat 2026-12-06: reads may need approving once per session,
+in a chat conversation or a room run, because a five-member room can produce dozens of
+cards. Outcome and scope are proposed, awaiting confirmation. New open questions Q37
+(room runs in scope, or chat first) and Q38 (the call cap per grant, and per persona or
+per room). No other entry changes.
+
+Specs affected: 027 (new)
+Open questions added/resolved: Q37 and Q38 added
+
+Previous revisions: 1.45.0 (2026-12-04). Before that:
 Version change: 1.44.0 → 1.45.0
 Bump rationale: MINOR. A new entry, 026 (multi-provider models, OpenRouter and
 alternatives, needs-info), owner request 2026-12-04: get models from other providers,
@@ -3563,6 +3575,48 @@ owner approves another proposal (R15 still has no number), in approval order.
   to a persona (FR-025). Next: `/speckit-specify` after the owner confirms the proposed
   outcome and scope and answers Q33–Q36.
 
+### 027 — Approve a read tool for the rest of the session [status: needs-info]
+
+- **Description:** let the owner approve a read tool once for the rest of a session (a chat
+  conversation or a room run), so repeated lookups stop asking. Owner request in chat
+  2026-12-06: "there is an argument reads may need to be auto approved", "approve for
+  the remainder of the session so it works in the chat session or in the room run".
+- **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** on a
+  read tool's card the owner can choose "Approve, and allow this tool for the rest of
+  this conversation" (or "this room run"). Later calls to that tool in that session run
+  without a card, within limits, and the session shows what is allowed and what ran.
+  Write tools always get a card.
+- **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+  - reads only;
+  - one tool on one server for one persona in one session, ending with the session;
+  - granted on the card itself, never on by default;
+  - capped: a call count, and the 200-character argument limit as in 022; past the cap
+    the card returns;
+  - a visible list of what is allowed and what ran, with **Stop allowing**;
+  - a gate literal in code, off until the owner's recorded review passes (Q14).
+- **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+  write tools; any grant that outlives its session; a bulk "approve all".
+- **Depends on:** 003, 009, 012, 022.
+- **Governed by:** C-11 (needs an amendment, as 012 and 022 had); constitution; the 009
+  threat model (new rows, removal checks); Q14 (the owner's recorded review).
+- **Notes:** Added 2026-12-06. No spec yet. **Dependencies:** 003 for tool sources and
+  cards; 009 for the threat model and guarded outbound path; 012 for schedule
+  pre-approval, the first exception to C-11; 022 for room read pre-approval, its limits
+  and display. **Evidence first:** a read-only "Tool approvals" section on Settings,
+  counting cards and repeat reads per conversation and room run. **Why:** by the code at 1.45.0, a five-member
+  room (`MAX_MEMBERS = 5`, `lib/server/rooms/service.ts`) with up to 5 model steps a reply
+  (`turn-core.ts`) can produce about 44 cards in an independent round, a Discuss and
+  another independent round, and up to about 100 in a five-round room run. 022 covers
+  only independent rounds the owner started, at most 8 a round and 4 a reply
+  (`coveredTurn` in `lib/server/rooms/preapproval-rules.ts`); Discuss, closings and runs
+  always get cards. Cards approved by habit stop protecting the owner. **Risk:** in a
+  room run, later calls see other members' replies, so text planted in one tool result
+  could steer later lookup arguments and send other members' words to the tool's server.
+  That is why 022 left runs and Discuss out. The caps, the argument limit and Stop
+  allowing reduce that risk; they don't remove it (Q37). Next: the measurement, then
+  `/speckit-specify` after the owner confirms the outcome and scope and answers Q37 and
+  Q38.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -3775,6 +3829,11 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Q36** — Where are new provider keys stored? Today model keys are deployment
   environment variables, and Settings shows only whether they are set (001 FR-025).
   Tool-source keys are stored encrypted in the database. Awaiting owner.
+- **Q37** — Should 027 cover room runs from the start, given that later calls in a run see
+  other members' replies (the planted-text risk 022 avoided), or chat conversations first
+  and runs after? Awaiting owner.
+- **Q38** — What call cap should one 027 grant have, and does a grant cover one persona or
+  every member of a room using that tool? Awaiting owner.
 
 ## Cross-Cutting Notes
 
@@ -3788,4 +3847,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.45.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-04
+**Version**: 1.46.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
