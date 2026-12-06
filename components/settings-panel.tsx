@@ -24,6 +24,7 @@ import type {
 import { ModelOptions } from "@/components/model-picker";
 import { AccountEmail } from "@/components/settings/account-email";
 import { ModelsBenchmark } from "@/components/settings/models-benchmark";
+import { ToolApprovals } from "@/components/settings/tool-approvals";
 
 /**
  * G10 / 001 T106 (FR-030, FR-031, FR-025): provider status (configured or missing, never
@@ -306,6 +307,9 @@ export function SettingsPanel() {
           <span id={`${id}-rooms-switch`}>Rooms</span>
         </span>
       </section>
+
+      {/* Settings → Tool approvals: read-only counts (roadmap 027's evidence). */}
+      <ToolApprovals />
 
       {/* 016: Settings → Public demo (off by default). */}
       {settings && (

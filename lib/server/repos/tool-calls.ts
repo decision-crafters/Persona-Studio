@@ -1,9 +1,16 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import type { Db } from "../db/client";
-import { toolCalls } from "../db/schema";
+import {
+  conversations,
+  rooms,
+  toolCalls,
+  toolSources,
+  tools,
+} from "../db/schema";
 import { canonicalJson } from "../mcp/fingerprint";
+import type { ApprovalRow } from "../approvals/summary";
 
 /**
  * Owner-scoped tool calls and approvals (T077; FR-022, FR-023, SC-004).
@@ -212,4 +219,68 @@ export async function finishCall(
     )
     .returning();
   return row ?? null;
+}
+
+/**
+ * Settings → Tool approvals: the owner's calls in conversations active since `since`, with
+ * each tool's name, server and kind (null once the tool is removed). Names and states only:
+ * a call's arguments and results are never selected.
+ */
+export async function listApprovalRows(
+  db: Db,
+  ownerId: string,
+  since: Date,
+): Promise<ApprovalRow[]> {
+  const rows = await db
+    .select({
+      callId: toolCalls.id,
+      conversationId: toolCalls.conversationId,
+      conversationTitle: conversations.title,
+      conversationKind: conversations.kind,
+      conversationPersonaId: conversations.personaId,
+      roomId: conversations.roomId,
+      roomName: rooms.name,
+      personaId: toolCalls.personaId,
+      toolId: toolCalls.toolId,
+      toolName: tools.name,
+      serverName: toolSources.name,
+      toolKind: tools.kind,
+      status: toolCalls.status,
+      decidedBy: toolCalls.decidedBy,
+      hasCard: isNotNull(toolCalls.approvalId),
+      decidedAt: toolCalls.decidedAt,
+    })
+    .from(toolCalls)
+    .innerJoin(
+      conversations,
+      and(
+        eq(conversations.id, toolCalls.conversationId),
+        eq(conversations.ownerId, ownerId),
+      ),
+    )
+    .leftJoin(
+      rooms,
+      and(eq(rooms.id, conversations.roomId), eq(rooms.ownerId, ownerId)),
+    )
+    .leftJoin(
+      tools,
+      and(eq(tools.id, toolCalls.toolId), eq(tools.ownerId, ownerId)),
+    )
+    .leftJoin(
+      toolSources,
+      and(
+        eq(toolSources.id, tools.toolSourceId),
+        eq(toolSources.ownerId, ownerId),
+      ),
+    )
+    .where(
+      and(
+        eq(toolCalls.ownerId, ownerId),
+        gte(conversations.lastMessageAt, since),
+      ),
+    );
+  return rows.map((r) => ({
+    ...r,
+    hasCard: Boolean(r.hasCard),
+  }));
 }
