@@ -23,15 +23,18 @@ Approved without a card only when: the gate is on; `t` is an exposed read tool;
 `argumentsWithinLimit(input)` (022's 200 characters); and `reserve()` returned `reserved`.
 Otherwise exactly `approvalFor(t)`. A check that throws gives a card, never approval.
 
-`ReserveResult` is `reserved` or one of `no_grant`, `stopped`, `session_closed`,
+`ReserveResult` is `reserved`, `replayed`, or one of `no_grant`, `stopped`, `session_closed`,
 `tool_changed`, `allowance_used`, `copied_passage`; the last two feed the card's
 `grantOffer` and `earlyReason`.
 
 ## Ordering in `toolApproval` (`lib/server/chat/tools.ts`)
 
 1. A tool with a schedule pre-approval (`entry.preapproval`): unchanged (012).
-2. A room turn covered by 022: `roomApprovalFor` first; approved → done.
-3. Any chat or room turn with a call id: `sessionApprovalFor`.
+2. A call 022 covers (the turn is covered, the room's switch is on and this persona's tool is
+   on its confirmed list): `roomApprovalFor` decides it, **terminally**. Approved, or a card
+   past 022's caps, argument limit or time guard; the session grant is never tried for it
+   (FR-005).
+3. Any other chat or room turn with a call id: `sessionApprovalFor`.
 4. Otherwise `chatApprovalFor` / `approvalFor`: a card or denied.
 
 ## Reservation (`reserveGrantedCall`, `lib/server/repos/session-grants.ts`)
@@ -41,9 +44,12 @@ In one READ COMMITTED transaction: find the open session for the conversation (o
 closing it if idle; lock the grant row `for update`; check not stopped, tool unchanged and
 eligible, `calls_used < allowance`, no copied passage in `args` against the session's text;
 insert the `tool_calls` row (`approved`, `decided_by = 'session'`, `session_grant_id`);
-`calls_used += 1`; bump the session's activity. Idempotent per `(conversation, toolCallId)`:
-an existing row decided by the same grant with the same args hash returns `reserved`
-without counting again (FR-013).
+`calls_used += 1`; bump the session's activity; return `reserved`. Per
+`(conversation, toolCallId)`: an existing row decided by the same grant with the same args
+hash returns `replayed`, without counting again. **Only a fresh `reserved` lets the call be
+sent**: `execute` claims the row by moving it from `approved` to `running` in one update and
+sends only if that update changed a row. A `replayed` call whose row is already `running`,
+`completed` or `failed` is never sent again; it is answered from the stored row (FR-013).
 
 ## Granting (`grantOnDecision`, called by `turn-prep`)
 
@@ -59,11 +65,18 @@ type ApprovalDecision = {
 ```
 
 With `grant: true` and `approved: true`, in the transaction that decides the card: re-check
-the gate, the tool (exposed read, "Needs approval", unchanged), the session (open or created
-now), `grants_made < 3`, and that the card wasn't an early card (`copied_passage` or over the
-argument limit). Then upsert the grant: `grants_made += 1`, `allowance = GRANT_STEPS[n-1]`,
-record fingerprint and server, `calls_used += 1`, and set the card call's
-`session_grant_id`. If any check fails, the card is decided as a plain approval and the
+the gate, the tool (exposed read, "Needs approval"), the session (open or created now), and
+that the card wasn't an early card (`copied_passage` or over the argument limit). Then, under
+the grant row's lock, one of three cases:
+
+- **No grant yet**: insert it with `grants_made = 1`, `allowance = 25`.
+- **Allowance used** (`calls_used = allowance`) and `grants_made < 3`: `grants_made += 1`,
+  `allowance = GRANT_STEPS[grants_made - 1]`.
+- **Tool or server changed while calls remain** (`calls_used < allowance`): leave
+  `grants_made` and `allowance` unchanged; no `grants_made < 3` check applies.
+
+In every case: record the current fingerprint and server, `calls_used += 1` for the card's
+call, and set its `session_grant_id`. A grant with `calls_used = allowance = 100` is refused. If any check fails, the card is decided as a plain approval and the
 response says the grant wasn't made. `grant: true` with `approved: false` is rejected (400).
 
 ## Card descriptor (`ApprovalDescriptor`)
@@ -73,11 +86,11 @@ Gains `grantOffer: { allowance: number } | null` and `earlyReason?: 'copied_pass
 
 ## Server Actions (`lib/server/actions/session-grants.ts`, `withOwner`)
 
-| Action                                  | Result                                                                                                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `listSessionGrants({ conversationId })` | the open session (or none): its kind, when it ends if idle, and each grant's persona, tool, server display name, calls used, allowance, stopped |
-| `stopSessionGrant({ grantId })`         | sets `stopped_at`, reason `owner`; next call gets a card                                                                                        |
-| `endGrantSession({ conversationId })`   | sets the open own session's `ended_at`, reason `owner`; a run's session ends with the run                                                       |
+| Action                                  | Result                                                                                                                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listSessionGrants({ conversationId })` | the open session (or none): its kind, when it ends if idle, and each grant's persona, tool, server display name, calls used, allowance, stopped                                           |
+| `stopSessionGrant({ grantId })`         | sets `stopped_at`, reason `owner`; next call gets a card                                                                                                                                  |
+| `endGrantSession({ conversationId })`   | ends **every** open session of the conversation in one action: its own session and, during a room run, the run's session (`ended_at`, reason `owner`); the next call gets a card (FR-016) |
 
 All three are discovered by the owner-only route sweep (`tests/integration/route-sweep.test.ts`).
 
