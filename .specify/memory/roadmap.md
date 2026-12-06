@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.47.0 → 1.47.1
+Bump rationale: PATCH. A status transition: 027 planned → specced, with its Spec dir
+(specs/027-session-read-grants/: spec, plan, research, data model, contract, quickstart,
+47 tasks; written 2026-12-06).
+
+Specs affected: 027 (status, spec dir, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.47.0 (2026-12-06). Before that:
 Version change: 1.46.0 → 1.47.0
 Bump rationale: MINOR. Owner answers in chat 2026-12-06 for entry 027, which moves
 needs-info → planned (outcome and scope confirmed; Q37–Q40 resolved):
@@ -3591,7 +3600,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   to a persona (FR-025). Next: `/speckit-specify` after the owner confirms the proposed
   outcome and scope and answers Q33–Q36.
 
-### 027 — Approve a read tool for the rest of the session [status: planned]
+### 027 — Approve a read tool for the rest of the session [status: specced]
 
 - **Description:** let the owner approve a read tool once for the rest of a session (a chat
   conversation or a room run), so repeated lookups stop asking. Owner request in chat
@@ -3629,7 +3638,8 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Depends on:** 003, 009, 012, 022.
 - **Governed by:** C-11 (needs an amendment, as 012 and 022 had); constitution; the 009
   threat model (new rows, removal checks); Q14 (the owner's recorded review).
-- **Notes:** Added 2026-12-06. No spec yet. **Dependencies:** 003 for tool sources and
+- **Spec dir:** specs/027-session-read-grants/
+- **Notes:** Added 2026-12-06. ~~No spec yet.~~ **Dependencies:** 003 for tool sources and
   cards; 009 for the threat model and guarded outbound path; 012 for schedule
   pre-approval, the first exception to C-11; 022 for room read pre-approval, its limits
   and display. **Evidence first:** a read-only "Tool approvals" section on Settings,
@@ -3659,7 +3669,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   one chat. That shows the rate, not the scale. The owner reports far larger counts from
   rooms on the DC instance (117, 53 and 14 cards in three rooms), which this section
   hasn't measured there yet. Next: the measurement, then
-  ~~`/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.~~ **Outcome and scope confirmed and Q37–Q40 resolved (owner, 2026-12-06); status planned.** Next: `/speckit-specify`.
+  ~~`/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.~~ **Outcome and scope confirmed and Q37–Q40 resolved (owner, 2026-12-06); status planned.** ~~Next: `/speckit-specify`.~~ **Specced 2026-12-06:** spec, plan (four
+  PRs, gate `SESSION_READ_GRANT_REVIEWED`), 47 tasks; two assumptions in the spec for
+  `/speckit-clarify` (the 8-word passage, the card's call counting in the allowance). Next:
+  the owner's review of the docs PR, then implementation PR1.
 
 ## Open Questions
 
@@ -3911,4 +3924,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.47.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
+**Version**: 1.47.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
