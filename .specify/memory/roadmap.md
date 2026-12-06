@@ -2,17 +2,19 @@
 SYNC IMPACT REPORT
 ==================
 Version change: 1.46.0 → 1.47.0
-Bump rationale: MINOR. Owner answers in chat 2026-12-06 for entry 027 (still needs-info):
+Bump rationale: MINOR. Owner answers in chat 2026-12-06 for entry 027, which moves
+needs-info → planned (outcome and scope confirmed; Q37–Q40 resolved):
 Q37 resolved (room runs in scope from the start, a grant scoped to one run and one
 persona); Q38 resolved: an escalating cap driven by the owner's re-grants (25 calls,
 then 50, at most 100 per persona, per tool, per session; no global cap on cards for now). A material scope addition: a room has its
 own session, ending after a stretch with no rounds or on End session. New open question
-Q39 (whether a direct chat's session also ends on idle) and Q40 (whether to add checks
-that bring the card back before the cap). 027's notes record the first
+Q39 (a direct chat's session also ends on idle: resolved, yes) and Q40 (checks that bring
+the card back before the cap: resolved, the copied-passage check adopted, the burst check
+not now). 027's notes record the first
 Settings → Tool approvals counts.
 
-Specs affected: 027 (scope, notes)
-Open questions added/resolved: Q37 and Q38 resolved; Q39 and Q40 added
+Specs affected: 027 (status, outcome, scope, notes)
+Open questions added/resolved: Q37, Q38, Q39 and Q40 resolved (Q39 and Q40 added and resolved)
 
 Previous revisions: 1.46.0 (2026-12-06). Before that:
 Version change: 1.45.0 → 1.46.0
@@ -3589,24 +3591,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   to a persona (FR-025). Next: `/speckit-specify` after the owner confirms the proposed
   outcome and scope and answers Q33–Q36.
 
-### 027 — Approve a read tool for the rest of the session [status: needs-info]
+### 027 — Approve a read tool for the rest of the session [status: planned]
 
 - **Description:** let the owner approve a read tool once for the rest of a session (a chat
   conversation or a room run), so repeated lookups stop asking. Owner request in chat
   2026-12-06: "there is an argument reads may need to be auto approved", "approve for
   the remainder of the session so it works in the chat session or in the room run".
-- **Outcome:** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:** on a
+- **Outcome:** ~~_to be defined_.~~ ~~Proposed, awaiting the owner's confirmation.~~ **Confirmed by the owner, 2026-12-06:** on a
   read tool's card the owner can choose "Approve, and allow this tool for the rest of
   this conversation" (or "this room run"). Later calls to that tool in that session run
   without a card, within limits, and the session shows what is allowed and what ran.
   Write tools always get a card.
-- **Scope (in):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+- **Scope (in):** ~~_to be defined_.~~ ~~Proposed, awaiting the owner's confirmation.~~ **Confirmed by the owner, 2026-12-06:**
   - reads only;
   - one tool on one server for one persona in one session, ending with the session;
   - **sessions (owner, 2026-12-06):** a room run is always its own session. A room also has
     its own session ("a room should have a session"): it starts with the owner's first
     message and ends after a stretch with no rounds (proposed: 30 minutes idle) or when
-    the owner presses **End session**. A direct chat's session is Q39;
+    the owner presses **End session**. A direct chat's session follows the same rule: it ends after the same idle stretch or on **End session** (Q39, resolved);
   - room runs in scope from the start (Q37, resolved): a grant covers one run and one
     persona, never the room's life, never every member;
   - granted on the card itself, never on by default;
@@ -3616,9 +3618,13 @@ owner approves another proposal (R15 still has no number), in approval order.
     grants again, the next grant allows 50; at most 100 calls per persona, per tool, per
     session, after which every call gets a card for the rest of the session. The
     200-character argument limit applies as in 022. No global cap on cards for now;
+  - **the copied-passage check (Q40, resolved):** a call whose arguments contain a long
+    passage copied from another member's reply or a tool result in this session gets a
+    card, whatever is left of the cap. A fixed check with a minimum passage length, so a
+    test can switch it off for its removal check. The burst check is not adopted now;
   - a visible list of what is allowed and what ran, with **Stop allowing**;
   - a gate literal in code, off until the owner's recorded review passes (Q14).
-- **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
+- **Scope (out):** ~~_to be defined_.~~ ~~Proposed, awaiting the owner's confirmation.~~ **Confirmed by the owner, 2026-12-06:**
   write tools; any grant that outlives its session; a bulk "approve all".
 - **Depends on:** 003, 009, 012, 022.
 - **Governed by:** C-11 (needs an amendment, as 012 and 022 had); constitution; the 009
@@ -3653,7 +3659,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   one chat. That shows the rate, not the scale. The owner reports far larger counts from
   rooms on the DC instance (117, 53 and 14 cards in three rooms), which this section
   hasn't measured there yet. Next: the measurement, then
-  `/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.
+  ~~`/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.~~ **Outcome and scope confirmed and Q37–Q40 resolved (owner, 2026-12-06); status planned.** Next: `/speckit-specify`.
 
 ## Open Questions
 
@@ -3882,12 +3888,16 @@ owner approves another proposal (R15 still has no number), in approval order.
   cap on cards for now.
 - **Q39** — Does a direct chat's 027 session also end after the same idle stretch as a
   room's, or last the whole conversation? A direct conversation is long-lived too.
-  Recommended default (2026-12-06): the same idle rule. Awaiting owner.
+  Recommended default (2026-12-06): the same idle rule. ~~Awaiting owner.~~ **Resolved
+  (owner, 2026-12-06):** yes, the same idle rule, or End session.
 - **Q40** — Should 027 add checks that bring the card back before the cap is reached?
   Proposed (2026-12-06), not decided: a call whose arguments contain a long passage
   copied from another member's reply or a tool result (the planted-text pattern from
   Q37), and a burst of calls (for example more than 10 a minute). Each is a fixed check
-  a test can switch off, so it can carry a removal check. Awaiting owner.
+  a test can switch off, so it can carry a removal check. ~~Awaiting owner.~~ **Resolved
+  (owner, 2026-12-06, following Claude's recommendation):** adopt the copied-passage
+  check; the burst check is not adopted now, to revisit with the Settings → Tool
+  approvals data.
 
 ## Cross-Cutting Notes
 
