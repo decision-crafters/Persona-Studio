@@ -4,14 +4,15 @@ SYNC IMPACT REPORT
 Version change: 1.46.0 → 1.47.0
 Bump rationale: MINOR. Owner answers in chat 2026-12-06 for entry 027 (still needs-info):
 Q37 resolved (room runs in scope from the start, a grant scoped to one run and one
-persona); Q38 resolved (25 calls per grant, per persona, per tool, per session,
-re-grantable; no global cap on cards for now). A material scope addition: a room has its
+persona); Q38 resolved: an escalating cap driven by the owner's re-grants (25 calls,
+then 50, at most 100 per persona, per tool, per session; no global cap on cards for now). A material scope addition: a room has its
 own session, ending after a stretch with no rounds or on End session. New open question
-Q39 (whether a direct chat's session also ends on idle). 027's notes record the first
+Q39 (whether a direct chat's session also ends on idle) and Q40 (whether to add checks
+that bring the card back before the cap). 027's notes record the first
 Settings → Tool approvals counts.
 
 Specs affected: 027 (scope, notes)
-Open questions added/resolved: Q37 and Q38 resolved; Q39 added
+Open questions added/resolved: Q37 and Q38 resolved; Q39 and Q40 added
 
 Previous revisions: 1.46.0 (2026-12-06). Before that:
 Version change: 1.45.0 → 1.46.0
@@ -3609,10 +3610,12 @@ owner approves another proposal (R15 still has no number), in approval order.
   - room runs in scope from the start (Q37, resolved): a grant covers one run and one
     persona, never the room's life, never every member;
   - granted on the card itself, never on by default;
-  - capped: ~~a call count~~ **25 calls per grant, per persona, per tool, per session**
-    (Q38, resolved), and the 200-character argument limit as in 022; past the cap the
-    card returns and can be granted again, so the cap is a checkpoint, not a wall. No
-    global cap on cards for now;
+  - capped: ~~a call count~~ ~~25 calls per grant, per persona, per tool, per session~~
+    **an escalating cap, driven by the owner's re-grants, never by the model** (Q38,
+    resolved): the first grant allows 25 calls; when the card returns and the owner
+    grants again, the next grant allows 50; at most 100 calls per persona, per tool, per
+    session, after which every call gets a card for the rest of the session. The
+    200-character argument limit applies as in 022. No global cap on cards for now;
   - a visible list of what is allowed and what ran, with **Stop allowing**;
   - a gate literal in code, off until the owner's recorded review passes (Q14).
 - **Scope (out):** ~~_to be defined_.~~ **Proposed, awaiting the owner's confirmation:**
@@ -3640,7 +3643,9 @@ owner approves another proposal (R15 still has no number), in approval order.
   Q37: runs from the start. Per-persona scoping stops one member's approval from covering
   another member, but the persona still reads the other members' replies, so its own
   arguments can be steered; the argument limit, the cap and Stop allowing bound that, and
-  the owner's Q14 review accepts it explicitly. Q38: 25 calls per grant, re-grantable; no
+  the owner's Q14 review accepts it explicitly. Q38: ~~25 calls per grant, re-grantable~~ an
+  escalating cap, 25 then 50, at most 100 per persona, per tool, per session ("i like 1
+  but we can start it at 25 because over 25 to 50 and or 100 is a lot of calls"); no
   global cap on cards for now (Settings → Tool approvals can revisit it with data). A room
   gets its own session (see scope). **First counts (Settings → Tool approvals, after
   #125):** on the dev instance, last 30 days: 8 cards, all approved, 4 of them repeat
@@ -3648,7 +3653,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   one chat. That shows the rate, not the scale. The owner reports far larger counts from
   rooms on the DC instance (117, 53 and 14 cards in three rooms), which this section
   hasn't measured there yet. Next: the measurement, then
-  `/speckit-specify` after the owner confirms the outcome and scope and answers Q39.
+  `/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.
 
 ## Open Questions
 
@@ -3870,11 +3875,19 @@ owner approves another proposal (R15 still has no number), in approval order.
 - **Q38** — What call cap should one 027 grant have, and does a grant cover one persona or
   every member of a room using that tool? Also: should there be a cap on cards? None
   exists today; a reply's 5 model steps limit steps, not calls. ~~Awaiting owner.~~
-  **Resolved (owner, 2026-12-06):** 25 calls per grant, per persona, per tool, per
-  session, re-grantable at the cap; no global cap on cards for now.
+  **Resolved (owner, 2026-12-06):** ~~25 calls per grant, per persona, per tool, per
+  session, re-grantable at the cap~~ an escalating cap driven by the owner's re-grants:
+  the first grant allows 25 calls, a second grant 50, and at most 100 per persona, per
+  tool, per session; then every call gets a card for the rest of the session. No global
+  cap on cards for now.
 - **Q39** — Does a direct chat's 027 session also end after the same idle stretch as a
   room's, or last the whole conversation? A direct conversation is long-lived too.
   Recommended default (2026-12-06): the same idle rule. Awaiting owner.
+- **Q40** — Should 027 add checks that bring the card back before the cap is reached?
+  Proposed (2026-12-06), not decided: a call whose arguments contain a long passage
+  copied from another member's reply or a tool result (the planted-text pattern from
+  Q37), and a burst of calls (for example more than 10 a minute). Each is a fixed check
+  a test can switch off, so it can carry a removal check. Awaiting owner.
 
 ## Cross-Cutting Notes
 
