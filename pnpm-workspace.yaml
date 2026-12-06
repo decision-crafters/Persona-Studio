@@ -39,3 +39,7 @@ auditConfig:
     # injection via backslashes before a double quote), fixed in 7.1.0 like the first. Same
     # exception. Until 2026-12-13: then the override to 7.1.2 fixes both.
     - GHSA-m6qr-m48x-3xhh
+    # Owner, 2026-12-06: a third Windows-only cross-spawn advisory (high, command injection
+    # when the command isn't a plain program name or path), fixed in 7.1.1. Same exception.
+    # Until 2026-12-13: then the override to 7.1.2 fixes all three.
+    - GHSA-w3gc-668g-rf8f
