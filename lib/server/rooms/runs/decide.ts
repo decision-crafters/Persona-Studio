@@ -26,10 +26,16 @@ const decideSchema = z.object({
   runId: z.string().min(1),
   approvals: z
     .array(
-      z.object({
-        approvalId: z.string().min(1).max(200),
-        approved: z.boolean(),
-      }),
+      z
+        .object({
+          approvalId: z.string().min(1).max(200),
+          approved: z.boolean(),
+          /** 027: allow this read tool for the rest of the run; only with an approval. */
+          grant: z.boolean().optional(),
+        })
+        .refine((a) => !(a.grant && !a.approved), {
+          message: "A grant needs an approval",
+        }),
     )
     .min(1)
     .max(10),

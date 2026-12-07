@@ -144,7 +144,7 @@ export function roomCtx(
       roundId: string,
       personaId: string,
       turn: TurnKind = "reply",
-      approvals?: { approvalId: string; approved: boolean }[],
+      approvals?: { approvalId: string; approved: boolean; grant?: boolean }[],
     ) =>
       runRoomTurn(
         deps,

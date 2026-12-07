@@ -475,6 +475,11 @@ export type RoomContext = {
   covered: boolean;
   /** When this turn's request started (ms), for the time guard. */
   startedAt: number;
+  /**
+   * 027 research R3: the room run this turn belongs to, read from the round row, never the
+   * request. A run's turns use the run's session; others use the room's own session.
+   */
+  runId?: string | null;
 };
 
 /**

@@ -16,7 +16,7 @@ import {
 
 /** What the owner's decision sends to a paused run (only after the server checked it). */
 export type ApprovalPayload = {
-  approvals: { approvalId: string; approved: boolean }[];
+  approvals: { approvalId: string; approved: boolean; grant?: boolean }[];
 };
 
 /**

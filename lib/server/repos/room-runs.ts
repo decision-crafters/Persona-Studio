@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { roomRounds, roomRuns, rooms, runs } from "../db/schema";
+import { grantSessions, roomRounds, roomRuns, rooms, runs } from "../db/schema";
+import { SESSION_READ_GRANT_REVIEWED } from "../mcp/policy";
 import type { RunEndReason } from "../rooms/runs/plan";
 import type { RunLimits } from "../rooms/runs/limits";
 
@@ -205,6 +206,18 @@ export async function endRoomRun(
       )
       .returning({ roomId: roomRuns.roomId });
     if (!ended.length) return false;
+    // 027 T026: the run's session (its grants) ends with the run. Gate off: untouched.
+    if (SESSION_READ_GRANT_REVIEWED)
+      await tx
+        .update(grantSessions)
+        .set({ endedAt: new Date(), endReason: "run_ended" })
+        .where(
+          and(
+            eq(grantSessions.ownerId, ownerId),
+            eq(grantSessions.roomRunId, runId),
+            isNull(grantSessions.endedAt),
+          ),
+        );
     await tx
       .update(runs)
       .set({

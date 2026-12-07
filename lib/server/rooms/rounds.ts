@@ -19,6 +19,7 @@ import {
   listMembers,
   type RoundRow,
 } from "../repos/rooms";
+import { noteRoomActivity } from "../grants/service";
 import { endOverdueRound } from "./overdue";
 import { roomsEnabled } from "./service";
 import { planSpeakers, type Slot } from "./speakers";
@@ -171,6 +172,8 @@ export async function startRound(
   });
   if (!started)
     return conflict("round_running", "Wait for the current round to finish");
+  // 027: a run's rounds belong to the run's own session.
+  if (!run) await noteRoomActivity(db, ownerId, roomId);
   return ok({ roundId, style, speakers, uptake });
 }
 
@@ -198,6 +201,7 @@ export async function stopRound(
     .set({ status: "stopped", finishedAt: new Date() })
     .where(and(eq(roomRounds.id, round.id), eq(roomRounds.status, "running")));
   await releaseRoom(db, ownerId, round.roomId, round.id);
+  if (!round.runId) await noteRoomActivity(db, ownerId, round.roomId);
   return ok({ status: "stopped" });
 }
 
@@ -260,5 +264,7 @@ export async function completeRoundIfDone(
     .set({ status: "complete", finishedAt: new Date() })
     .where(and(eq(roomRounds.id, round.id), eq(roomRounds.status, "running")))
     .returning({ id: roomRounds.id });
-  if (done.length) await releaseRoom(db, ownerId, roomId, round.id);
+  if (!done.length) return;
+  await releaseRoom(db, ownerId, roomId, round.id);
+  if (!round.runId) await noteRoomActivity(db, ownerId, roomId);
 }

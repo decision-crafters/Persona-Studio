@@ -21,7 +21,7 @@ export async function memberTurnDurable(
   runId: string,
   roundId: string,
   slot: number,
-  approvals?: { approvalId: string; approved: boolean }[],
+  approvals?: { approvalId: string; approved: boolean; grant?: boolean }[],
 ) {
   "use step";
   return (await import("./steps")).memberTurn(runId, roundId, slot, approvals);

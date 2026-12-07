@@ -116,15 +116,15 @@ own session; 022 decides first.
 
 **Tests first**
 
-- [ ] T023 [P] [US2] PR2b: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool (FR-003, FR-004, FR-005)
+- [x] T023 [P] [US2] PR2b: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool (FR-003, FR-004, FR-005)
 
 **Implementation**
 
-- [ ] T024 [US2] PR2b: `RoomContext` gains `runId`, read from the round row in `lib/server/rooms/turn.ts` and typed in `lib/server/mcp/policy.ts`, never from the request (research R3)
-- [ ] T025 [US2] PR2b: Room branch in `toolApproval` in `lib/server/chat/tools.ts`: `roomApprovalFor` first when covered; if not approved, `sessionApprovalFor` with the run's or the room's session; then `approvalFor` (research R4)
-- [ ] T026 [US2] PR2b: Activity: bump the room's own session on a round's start and end, and end a run's session when the run ends, in `lib/server/grants/service.ts`, called from the round and run code in `lib/server/rooms/`
+- [x] T024 [US2] PR2b: `RoomContext` gains `runId`, read from the round row in `lib/server/rooms/turn.ts` and typed in `lib/server/mcp/policy.ts`, never from the request (research R3)
+- [x] T025 [US2] PR2b: Room branch in `toolApproval` in `lib/server/chat/tools.ts`: `roomApprovalFor` first when covered; if not approved, `sessionApprovalFor` with the run's or the room's session; then `approvalFor` (research R4)
+- [x] T026 [US2] PR2b: Activity: bump the room's own session on a round's start and end, and end a run's session when the run ends, in `lib/server/grants/service.ts`, called from the round and run code in `lib/server/rooms/`
 - [ ] T027 [US2] PR3: Send `grant: true` with an approval from `lib/chat/use-room-turn.ts`
-- [ ] T028 [US2] PR2b: Carry the grant through a run's approvals: `decideRoomRunApproval` input in `lib/server/actions/room-runs.ts` and the zod schema in `lib/server/rooms/runs/decide.ts` accept `grant?: boolean`; the workflow payload in `lib/server/rooms/runs/workflow.ts`, `workflow-steps.ts` and `steps.ts` carries `{ approvalId, approved, grant? }` to the resumed turn, which passes it to `grantOnDecision` beside `decideCall`; integration test in `tests/integration/session-grants-rooms.test.ts` that a grant made on a paused run's card covers the run's later calls and ends with the run
+- [x] T028 [US2] PR2b: Carry the grant through a run's approvals: `decideRoomRunApproval` input in `lib/server/actions/room-runs.ts` and the zod schema in `lib/server/rooms/runs/decide.ts` accept `grant?: boolean`; the workflow payload in `lib/server/rooms/runs/workflow.ts`, `workflow-steps.ts` and `steps.ts` carries `{ approvalId, approved, grant? }` to the resumed turn, which passes it to `grantOnDecision` beside `decideCall`; integration test in `tests/integration/session-grants-rooms.test.ts` that a grant made on a paused run's card covers the run's later calls and ends with the run
 
 **Checkpoint**: T023 passes; every existing room and 022 test passes unchanged.
 
