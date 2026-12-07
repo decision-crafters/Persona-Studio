@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { READ_COMMITTED } from "../account/isolation";
 import type { Db } from "../db/client";
 import {
@@ -9,13 +9,16 @@ import {
   messages,
   roomRounds,
   roomRuns,
+  runs,
   sessionReadGrants,
   toolCalls,
   tools,
   toolSources,
 } from "../db/schema";
+import { copiesPassage, passageSet } from "../grants/passage";
 import {
   grantOffer,
+  passageWindowStart,
   sessionOpen,
   type GrantRow,
   type SessionState,
@@ -284,6 +287,80 @@ export async function touchOwnSession(
     );
 }
 
+/**
+ * 027 data-model.md "Passage window": where a session's text starts, for a session not yet
+ * started. A run's start for a run's session; for an own session, the previous own session's
+ * last activity, or the conversation's start. Over-covers rather than under-covers.
+ */
+async function windowStartFor(
+  db: Db,
+  ownerId: string,
+  scope: { conversationId: string; roomRunId: string | null },
+  now: Date,
+): Promise<Date> {
+  if (scope.roomRunId) {
+    const [run] = await db
+      .select({ startedAt: runs.startedAt, createdAt: runs.createdAt })
+      .from(runs)
+      .where(and(eq(runs.ownerId, ownerId), eq(runs.id, scope.roomRunId)));
+    return passageWindowStart({
+      run: { startedAt: run?.startedAt ?? run?.createdAt ?? now },
+      previousOwnSession: null,
+      conversationStartedAt: now,
+    });
+  }
+  const [previous] = await db
+    .select({ lastActivityAt: grantSessions.lastActivityAt })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.conversationId, scope.conversationId),
+        isNull(grantSessions.roomRunId),
+        sql`${grantSessions.endedAt} is not null`,
+      ),
+    )
+    .orderBy(desc(grantSessions.lastActivityAt))
+    .limit(1);
+  const [conversation] = await db
+    .select({ createdAt: conversations.createdAt })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.id, scope.conversationId),
+      ),
+    );
+  return passageWindowStart({
+    run: null,
+    previousOwnSession: previous ?? null,
+    conversationStartedAt: conversation?.createdAt ?? now,
+  });
+}
+
+/**
+ * 027 T034 (FR-011, research R6): whether `args` repeat 8 consecutive words from the session's
+ * text: other members' replies and every tool result since `from`. The owner's words, and the
+ * persona's own replies, don't count.
+ */
+async function copiesSessionPassage(
+  db: Db,
+  ownerId: string,
+  input: {
+    conversationId: string;
+    personaId: string;
+    from: Date;
+    args: unknown;
+  },
+): Promise<boolean> {
+  const texts = await sessionText(db, ownerId, {
+    conversationId: input.conversationId,
+    from: input.from,
+    excludePersonaId: input.personaId,
+  });
+  return copiesPassage(input.args, passageSet(texts));
+}
+
 /** Where a grant lives: a chat's or a room's own session, or a room run's (PR2b). */
 export type GrantScope = { conversationId: string; roomRunId: string | null };
 
@@ -329,7 +406,7 @@ async function openOrStartSession(
       ownerId,
       conversationId: scope.conversationId,
       roomRunId: scope.roomRunId,
-      startedAt: now,
+      startedAt: await windowStartFor(db, ownerId, scope, now),
       lastActivityAt: now,
     })
     .onConflictDoNothing()
@@ -365,6 +442,17 @@ export async function grantOnDecision(
   const tool = await toolNow(db, ownerId, input.toolId);
   if (!tool || tool.personaId !== input.personaId) return false;
   if (!argumentsWithinLimit(input.args)) return false;
+  // An early card (a copied passage) can't make or raise a grant, or start a session.
+  const open = await currentSession(db, ownerId, input, now);
+  if (
+    await copiesSessionPassage(db, ownerId, {
+      conversationId: input.conversationId,
+      personaId: input.personaId,
+      from: open?.startedAt ?? (await windowStartFor(db, ownerId, input, now)),
+      args: input.args,
+    })
+  )
+    return false;
   const session = await openOrStartSession(db, ownerId, input, now);
   if (!session) return false;
   const [locked] = await db
@@ -528,6 +616,16 @@ export async function reserveGrantedCall(
         existing.argsHash === argsHash
         ? "replayed"
         : "no_grant";
+    // The copied-passage check comes first: "whatever is left of the allowance" (FR-011).
+    if (
+      await copiesSessionPassage(tx, ownerId, {
+        conversationId: input.conversationId,
+        personaId: input.personaId,
+        from: session.startedAt,
+        args: input.args,
+      })
+    )
+      return "copied_passage";
     if (grant.callsUsed >= grant.allowance) return "allowance_used";
 
     const [row] = await tx
@@ -590,7 +688,7 @@ export async function cardGrantOffer(
   },
 ): Promise<{
   grantOffer: { allowance: number } | null;
-  earlyReason?: "too_long" | "allowance_used";
+  earlyReason?: "too_long" | "copied_passage" | "allowance_used";
 }> {
   if (!input.reviewed) return { grantOffer: null };
   const tool = await toolNow(db, ownerId, input.toolId);
@@ -608,12 +706,26 @@ export async function cardGrantOffer(
       ? { grantOffer: null, earlyReason: "too_long" }
       : { grantOffer: null };
   }
-  const session = await currentSession(
-    db,
-    ownerId,
-    input,
-    input.now ?? new Date(),
-  );
+  const now = input.now ?? new Date();
+  const session = await currentSession(db, ownerId, input, now);
+  const copied = await copiesSessionPassage(db, ownerId, {
+    conversationId: input.conversationId,
+    personaId: input.personaId,
+    from: session?.startedAt ?? (await windowStartFor(db, ownerId, input, now)),
+    args: input.args,
+  });
+  if (copied) {
+    const eligible = grantOffer({
+      reviewed: true,
+      tool,
+      current,
+      grant: null,
+      early: false,
+    });
+    return eligible
+      ? { grantOffer: null, earlyReason: "copied_passage" }
+      : { grantOffer: null };
+  }
   const grant = session
     ? await getGrant(db, ownerId, {
         sessionId: session.id,
