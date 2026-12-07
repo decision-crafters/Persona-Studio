@@ -130,6 +130,8 @@ export type PersonaTurnInput = {
   extraTools?: ToolSet;
   /** 022: a room turn's context for read tools without a card (`runRoomTurn` only). */
   roomContext?: RoomContext;
+  /** 027: this turn may use the owner's session grants (direct chat only in PR2a). */
+  sessionGrants?: { roomRunId: string | null };
   /**
    * #83: a stopped reply records and logs why (room turns). Direct chat leaves it unset:
    * there the owner's own Stop also stops a reply.
@@ -214,6 +216,7 @@ export async function runPersonaTurn(
       conversationId: conversation.id,
       messageId: assistantId,
       ...(input.roomContext ? { room: input.roomContext } : {}),
+      ...(input.sessionGrants ? { sessionGrants: input.sessionGrants } : {}),
     });
   } catch (e) {
     logError("chat.tools", e, { conversationId: conversation.id });
@@ -226,6 +229,8 @@ export async function runPersonaTurn(
       toolApproval: ({ toolCall }) =>
         chatApprovalFor(toolCall.toolName, undefined),
       descriptor: () => undefined,
+      cardDescriptor: async () => undefined,
+      sessionDecided: new Set(),
       close: async () => {},
     };
   }
@@ -422,9 +427,27 @@ export async function runPersonaTurn(
               });
               chunk = {
                 ...chunk,
-                approvalDescriptor: chatTools.descriptor(call.toolName),
+                approvalDescriptor: await chatTools.cardDescriptor(
+                  call.toolName,
+                  call.input,
+                ),
               };
             }
+          }
+          // 027 T021 (research R8): a call a session grant approved carries its real
+          // descriptor, so it never falls back to "write" (#118).
+          if (
+            chunk.type === "tool-approval-request" &&
+            chunk.isAutomatic &&
+            chatTools.sessionDecided.has(chunk.toolCallId)
+          ) {
+            const call = inputs.get(chunk.toolCallId);
+            const d = call && chatTools.descriptor(call.toolName);
+            if (d)
+              chunk = {
+                ...chunk,
+                approvalDescriptor: { ...d, decidedBy: "session" },
+              };
           }
           writer.write(chunk);
           // The proposal card follows the tool output that created its row.

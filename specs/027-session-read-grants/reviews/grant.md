@@ -16,12 +16,14 @@ persona, per tool, per session, with arguments of at most 200 characters and no 
 passage from another member's reply or a tool result. Each is recorded on `tool_calls` with
 `decided_by = 'session'` before it is sent, and shown as "Allowed for this session".
 
-| PR  | Part                                                                                         | Touches approval / memory / tools?      |
-| --- | -------------------------------------------------------------------------------------------- | --------------------------------------- |
-| PR1 | Schema, migration, pure rules, repo reads, `tool-view` and summary mapping                   | schema and pure rules; no behaviour     |
-| PR2 | Granting at the decision, reservation, allowance, passage check, scope; race script; SG1–SG8 | **yes, tool permission (needs review)** |
-| PR3 | Actions and UI, injection tests (SG9), threat model, C-11 and RM1 amended                    | **yes (needs review)**                  |
-| PR4 | Sets this record to `passed` and the literal to `true`                                       | **yes (opens the gate)**                |
+| PR   | Part                                                                                      | Touches approval / memory / tools?      |
+| ---- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
+| PR1  | Schema, migration, pure rules, repo reads, `tool-view` and summary mapping                | schema and pure rules; no behaviour     |
+| PR2a | Chat: granting at the decision, reservation, the card's offer, scope                      | **yes, tool permission (needs review)** |
+| PR2b | Rooms and runs: the room's and the run's sessions, after 022                              | **yes, tool permission (needs review)** |
+| PR2c | Escalation, race script, argument and passage limits, Stop allowing, End session; SG1–SG8 | **yes, tool permission (needs review)** |
+| PR3  | Actions and UI, injection tests (SG9), threat model, C-11 and RM1 amended                 | **yes (needs review)**                  |
+| PR4  | Sets this record to `passed` and the literal to `true`                                    | **yes (opens the gate)**                |
 
 ## Record
 

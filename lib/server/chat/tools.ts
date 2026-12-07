@@ -20,6 +20,8 @@ import {
   ROOM_READ_PREAPPROVAL_REVIEWED,
   roomApprovalFor,
   SCHEDULE_PREAPPROVAL_REVIEWED,
+  SESSION_READ_GRANT_REVIEWED,
+  sessionApprovalFor,
   uniqueSlugs,
   type ApprovalDescriptor,
   type PolicyTool,
@@ -27,6 +29,7 @@ import {
   type SchedulePreapproval,
 } from "../mcp/policy";
 import { reserveRoomCall } from "../repos/room-preapprovals";
+import { cardGrantOffer, reserveGrantedCall } from "../repos/session-grants";
 import { preapprovalsForConversation } from "../repos/schedules";
 import {
   claimCall,
@@ -57,6 +60,10 @@ import { nextLabel } from "./earlier-results";
  *   reserved the call (`reserveRoomCall`, under the round's lock and caps). The context
  *   comes from the round row in `runRoomTurn`, never from the request. `execute` then claims
  *   the reserved row like an owner-approved one; it never inserts one.
+ * - 027 (behind `SESSION_READ_GRANT_REVIEWED`): in a turn that asked for session grants (a
+ *   direct chat; never a schedule's run), a read tool the owner allowed for the session on a
+ *   card is approved without a card once the server has reserved the call under the grant
+ *   (`reserveGrantedCall`). `execute` claims the reserved row like an owner-approved one.
  * - Results go back to the model labelled as untrusted data with a citation label.
  * - Clients are opened per request and closed by `close()`.
  */
@@ -91,6 +98,16 @@ export type ChatTools = {
     toolCall: { toolName: string; toolCallId?: string; input?: unknown };
   }) => ToolApprovalStatus | Promise<ToolApprovalStatus>;
   descriptor: (toolName: string) => ApprovalDescriptor | undefined;
+  /**
+   * 027 T012b: a card's descriptor, with what it offers when session grants apply (research
+   * R7). With the gate off, or in a turn without session grants, the plain `descriptor`.
+   */
+  cardDescriptor: (
+    toolName: string,
+    input: unknown,
+  ) => Promise<ApprovalDescriptor | undefined>;
+  /** 027: call ids this request approved under a session grant. */
+  sessionDecided: Set<string>;
   /** Tool results of this reply, for `[Tn]` citations: this request's and, when it
    * resumes, the earlier ones (`earlier-results.ts`). */
   executed: ToolResultForCitation[];
@@ -124,6 +141,11 @@ export async function loadChatTools(
     messageId: string;
     /** 022: the room turn's context, from the round row (research R3). */
     room?: RoomContext;
+    /**
+     * 027: this turn may use the owner's session grants (direct chat only in PR2a). Set by
+     * the caller, never from the request; a schedule's run leaves it unset.
+     */
+    sessionGrants?: { roomRunId: string | null };
   },
 ): Promise<ChatTools> {
   const rows = await listPersonaTools(db, ownerId, ctx.personaId);
@@ -337,12 +359,26 @@ export async function loadChatTools(
     }
   }
 
+  const sessionDecided = new Set<string>();
+  const descriptorOf = (toolName: string): ApprovalDescriptor | undefined => {
+    const e = entries.get(toolName);
+    return e
+      ? {
+          personaId: ctx.personaId,
+          personaName: ctx.personaName,
+          toolName: e.toolName,
+          toolSourceName: e.sourceName,
+          kind: e.policy.kind,
+        }
+      : undefined;
+  };
   return {
     tools,
     entries,
     sourceErrors,
     executed,
     labels,
+    sessionDecided,
     toolApproval: ({ toolCall }) => {
       const entry = entries.get(toolCall.toolName);
       const room = ctx.room;
@@ -366,6 +402,28 @@ export async function loadChatTools(
               args: (toolCall.input ?? {}) as Record<string, unknown>,
             }),
         );
+      // 027: the owner's session grant, in a turn that asked for it (contract "Ordering").
+      const grants = ctx.sessionGrants;
+      if (grants && !room && entry && !entry.preapproval && callId)
+        return sessionApprovalFor(
+          entry.policy,
+          { input: toolCall.input },
+          SESSION_READ_GRANT_REVIEWED,
+          () =>
+            reserveGrantedCall(db, ownerId, {
+              conversationId: ctx.conversationId,
+              roomRunId: grants.roomRunId,
+              messageId: ctx.messageId,
+              personaId: ctx.personaId,
+              toolId: entry.toolId,
+              toolCallId: callId,
+              args: (toolCall.input ?? {}) as Record<string, unknown>,
+            }),
+        ).then((status) => {
+          if (typeof status === "object" && status?.type === "approved")
+            sessionDecided.add(callId);
+          return status;
+        });
       return chatApprovalFor(
         toolCall.toolName,
         entry?.policy,
@@ -377,17 +435,35 @@ export async function loadChatTools(
           : undefined,
       );
     },
-    descriptor: (toolName) => {
-      const e = entries.get(toolName);
-      return e
-        ? {
+    descriptor: descriptorOf,
+    cardDescriptor: async (toolName, input) => {
+      const base = descriptorOf(toolName);
+      const entry = entries.get(toolName);
+      const grants = ctx.sessionGrants;
+      // The gate off: the card is exactly what it was, and nothing reads the 0028 tables.
+      if (
+        !base ||
+        !entry ||
+        !grants ||
+        ctx.room ||
+        !SESSION_READ_GRANT_REVIEWED
+      )
+        return base;
+      try {
+        return {
+          ...base,
+          ...(await cardGrantOffer(db, ownerId, {
+            reviewed: SESSION_READ_GRANT_REVIEWED,
+            conversationId: ctx.conversationId,
+            roomRunId: grants.roomRunId,
             personaId: ctx.personaId,
-            personaName: ctx.personaName,
-            toolName: e.toolName,
-            toolSourceName: e.sourceName,
-            kind: e.policy.kind,
-          }
-        : undefined;
+            toolId: entry.toolId,
+            args: input,
+          })),
+        };
+      } catch {
+        return { ...base, grantOffer: null };
+      }
     },
     close: async () => {
       await Promise.all(clients.map((c) => c.close().catch(() => {})));

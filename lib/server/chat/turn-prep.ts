@@ -15,6 +15,9 @@ import {
 import { upsertMessage } from "../repos/conversations";
 import { getPersona } from "../repos/personas";
 import { decideCall, getCallByApproval, hashArgs } from "../repos/tool-calls";
+import { grantOnDecision } from "../repos/session-grants";
+import { logError } from "../log";
+import { SESSION_READ_GRANT_REVIEWED } from "../mcp/policy";
 import { resolveChatModelId, workspaceRow } from "../settings-service";
 import type { PersonaUIMessage } from "@/lib/chat/types";
 import type { ChatDeps } from "./turn-core";
@@ -100,10 +103,22 @@ export async function recordApprovals(
     conversationId: string;
     personaId: string;
     last: PersonaUIMessage;
-    approvals: { approvalId: string; approved: boolean; reason?: string }[];
+    approvals: {
+      approvalId: string;
+      approved: boolean;
+      reason?: string;
+      grant?: boolean;
+    }[];
+    /**
+     * 027: where a grant the owner chooses lives. Unset (a turn without session grants), a
+     * requested grant is never made and the card stays a plain approval.
+     */
+    grants?: { roomRunId: string | null };
   },
 ): Promise<{ ok: true; updated: PersonaUIMessage } | TurnError> {
   const { conversationId, personaId, last, approvals } = input;
+  if (approvals.some((a) => a.grant && !a.approved))
+    return turnError(400, "invalid_input", "A grant needs an approval");
   const decisions = new Map(approvals.map((a) => [a.approvalId, a]));
   if (decisions.size !== approvals.length)
     return turnError(400, "invalid_input", "Each approval may appear once");
@@ -119,6 +134,10 @@ export async function recordApprovals(
       "invalid_input",
       "Answer every pending approval in this reply",
     );
+  const rows = new Map<
+    string,
+    NonNullable<Awaited<ReturnType<typeof getCallByApproval>>>
+  >();
   for (const [approvalId] of decisions) {
     const part = last.parts.find(
       (p): p is ToolPart =>
@@ -135,13 +154,48 @@ export async function recordApprovals(
       row.argsHash !== hashArgs(part.input)
     )
       return turnError(409, "conflict", "This approval is no longer pending");
+    rows.set(approvalId, row);
   }
   const decidedAt = new Date().toISOString();
+  const granted = new Map<string, boolean>();
   for (const a of decisions.values()) {
-    const decided = await decideCall(db, ownerId, {
-      conversationId: conversationId,
-      approvalId: a.approvalId,
-      approved: a.approved,
+    const row = rows.get(a.approvalId)!;
+    const part = last.parts.find(
+      (p): p is ToolPart =>
+        p.type === "dynamic-tool" &&
+        p.state === "approval-requested" &&
+        p.approval.id === a.approvalId,
+    )!;
+    // 027 (contract "Granting"): the card and its grant are decided in one transaction;
+    // a grant that fails any check leaves the card a plain approval.
+    const decided = await db.transaction(async (t) => {
+      const tx = t as unknown as Db;
+      const d = await decideCall(tx, ownerId, {
+        conversationId: conversationId,
+        approvalId: a.approvalId,
+        approved: a.approved,
+      });
+      if (!d || !a.grant) return d;
+      let made = false;
+      if (input.grants && SESSION_READ_GRANT_REVIEWED)
+        try {
+          made = await tx.transaction((s) =>
+            grantOnDecision(s as unknown as Db, ownerId, {
+              reviewed: SESSION_READ_GRANT_REVIEWED,
+              conversationId,
+              roomRunId: input.grants!.roomRunId,
+              personaId: row.personaId,
+              toolId: row.toolId,
+              callRowId: row.id,
+              args: part.input,
+            }),
+          );
+        } catch (e) {
+          logError("grants.decide", e, { conversationId });
+          made = false;
+        }
+      granted.set(a.approvalId, made);
+      return d;
     });
     if (!decided)
       return turnError(409, "conflict", "This approval is no longer pending");
@@ -165,6 +219,13 @@ export async function recordApprovals(
           ...((p.approval.descriptor as object | undefined) ?? {}),
           decidedAt,
           decidedBy: "you",
+          ...(a.grant
+            ? {
+                grant: granted.get(p.approval.id)
+                  ? ("made" as const)
+                  : ("not_made" as const),
+              }
+            : {}),
         },
       },
     } satisfies ToolPart;
