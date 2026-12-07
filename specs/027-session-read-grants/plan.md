@@ -101,7 +101,7 @@ lib/server/grants/rules.ts                         # pure: session open or idle,
 lib/server/repos/session-grants.ts                 # owner-scoped; currentSession, grantOnDecision, reserveGrantedCall, stop, end
 lib/server/grants/service.ts                       # list for a conversation, stop allowing, end session, activity
 lib/server/chat/turn-prep.ts                       # decisions accept `grant`; grantOnDecision with decideCall
-lib/server/chat/tools.ts, chat/turn-core.ts        # toolApproval: 022 first, then the session grant; descriptor.grantOffer
+lib/server/chat/tools.ts, chat/turn-core.ts        # toolApproval: 022 alone for its calls, then the session grant; descriptor.grantOffer
 lib/server/rooms/turn.ts                           # roomContext gains runId (from the round row)
 lib/server/actions/session-grants.ts               # list, stop allowing, end session (withOwner)
 lib/chat/tool-view.ts                              # decidedBy 'session', "Allowed for this session", real kind and server

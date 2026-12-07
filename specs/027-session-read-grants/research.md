@@ -23,8 +23,9 @@ considered. Code references are to `main` at 23b2c5d.
   or a room's session is open while `ended_at` is null and either its last activity is less
   than 30 minutes old or (in a room) a round is running. A room run's session is keyed by the
   run and is open while the run hasn't ended. Activity is bumped on the owner's message, a
-  round's start and end, and each granted call. A check that finds a session idle sets
-  `ended_at` and `end_reason = 'idle'` before answering.
+  round's start and end, a turn's start and end, and each tool call. The idle rule applies
+  only to own sessions; a run's session ends exactly when its run does. A check that finds a
+  session closed sets `ended_at` and the reason before answering (data-model.md, "Open").
 - **Rationale**: serverless (constitution VII): no timer has to fire. "Starts with the owner's
   first message" (spec, Terms) needs no row until something depends on it. A running round
   counts as activity, so a long round waiting on cards doesn't end a session under the owner
@@ -46,9 +47,13 @@ considered. Code references are to `main` at 23b2c5d.
 
 ## R4. Order of decisions in a room
 
-- **Decision**: in `toolApproval` (`lib/server/chat/tools.ts:346`), a room call tries 022 first
-  when its turn is covered; if 022 doesn't approve it, the session grant is tried; if neither,
-  `approvalFor` (a card). A schedule's pre-approval keeps its own branch, unchanged.
+- **Decision**: in `toolApproval` (`lib/server/chat/tools.ts:346`), a call 022 covers (covered
+  turn, switch on, this persona's tool on the confirmed list) is decided by 022 alone: approved,
+  or a card past its caps, argument limit or time guard. The session grant is tried only for
+  calls 022 doesn't cover; then `approvalFor` (a card). A schedule's pre-approval keeps its
+  own branch, unchanged. _Corrected 2026-12-06 after CodeRabbit's review of #130: falling
+  through to the grant would have let a grant approve a fifth call in a reply that 022's cap
+  sent to a card._
 - **Rationale**: FR-005: 022 decides what it covers, under its limits, and doesn't use the
   grant's allowance. Trying 022 first keeps every existing 022 test unchanged.
 - **Alternatives**: grant first (would drain the allowance on calls 022 would have run).
@@ -73,7 +78,8 @@ considered. Code references are to `main` at 23b2c5d.
   spacing) into words; build the set of 8-word sequences from the session's other members'
   replies and from every tool result in the session; reject the call if any of its argument
   string values contains one. The session's text is read from the session's conversation:
-  messages and `tool_calls` results since the session started (a run: since the run started).
+  messages and `tool_calls` results from the session's actual start (data-model.md, "Passage
+  window"), which may be before its first grant.
   The owner's messages are left out. Exported so a removal check can switch it off.
 - **Rationale**: the planted-text pattern is copying a reply's or result's words into a
   request (RM1, Q37). Eight words keeps identifiers and URLs, single tokens, out (spec,
