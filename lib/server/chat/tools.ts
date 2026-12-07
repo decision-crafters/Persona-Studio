@@ -28,7 +28,7 @@ import {
   type RoomContext,
   type SchedulePreapproval,
 } from "../mcp/policy";
-import { reserveRoomCall } from "../repos/room-preapprovals";
+import { reserveRoomCall, roomCoversTool } from "../repos/room-preapprovals";
 import { cardGrantOffer, reserveGrantedCall } from "../repos/session-grants";
 import { preapprovalsForConversation } from "../repos/schedules";
 import {
@@ -383,47 +383,67 @@ export async function loadChatTools(
       const entry = entries.get(toolCall.toolName);
       const room = ctx.room;
       const callId = toolCall.toolCallId;
+      const grants = ctx.sessionGrants;
       // A schedule's run is never a room's turn; a call with no id can't be reserved.
-      if (room && entry && !entry.preapproval && callId)
-        return roomApprovalFor(
-          entry.policy,
+      const roomDecides = () =>
+        roomApprovalFor(
+          entry!.policy,
           room,
           { input: toolCall.input, now: Date.now() },
           ROOM_READ_PREAPPROVAL_REVIEWED,
           () =>
             reserveRoomCall(db, ownerId, {
-              roomId: room.roomId,
-              roundId: room.roundId,
+              roomId: room!.roomId,
+              roundId: room!.roundId,
               conversationId: ctx.conversationId,
-              messageId: room.messageId,
+              messageId: room!.messageId,
               personaId: ctx.personaId,
-              toolId: entry.toolId,
-              toolCallId: callId,
+              toolId: entry!.toolId,
+              toolCallId: callId!,
               args: (toolCall.input ?? {}) as Record<string, unknown>,
             }),
         );
       // 027: the owner's session grant, in a turn that asked for it (contract "Ordering").
-      const grants = ctx.sessionGrants;
-      if (grants && !room && entry && !entry.preapproval && callId)
-        return sessionApprovalFor(
-          entry.policy,
+      const sessionDecides = (roomRunId: string | null) =>
+        sessionApprovalFor(
+          entry!.policy,
           { input: toolCall.input },
           SESSION_READ_GRANT_REVIEWED,
           () =>
             reserveGrantedCall(db, ownerId, {
               conversationId: ctx.conversationId,
-              roomRunId: grants.roomRunId,
-              messageId: ctx.messageId,
+              roomRunId,
+              messageId: room?.messageId ?? ctx.messageId,
+              roomRoundId: room?.roundId ?? null,
               personaId: ctx.personaId,
-              toolId: entry.toolId,
-              toolCallId: callId,
+              toolId: entry!.toolId,
+              toolCallId: callId!,
               args: (toolCall.input ?? {}) as Record<string, unknown>,
             }),
         ).then((status) => {
           if (typeof status === "object" && status?.type === "approved")
-            sessionDecided.add(callId);
+            sessionDecided.add(callId!);
           return status;
         });
+      if (room && entry && !entry.preapproval && callId) {
+        // Gate off, or no grants asked for: exactly 022's decision, as before.
+        if (!grants || !SESSION_READ_GRANT_REVIEWED) return roomDecides();
+        // A call 022 covers is decided by 022 alone (FR-005, research R4); any other call
+        // in the room may use the grant of the room's session, or the run's.
+        return (async () => {
+          const covered =
+            room.covered &&
+            ROOM_READ_PREAPPROVAL_REVIEWED &&
+            (await roomCoversTool(db, ownerId, {
+              roomId: room.roomId,
+              personaId: ctx.personaId,
+              toolId: entry.toolId,
+            }).catch(() => true));
+          return covered ? roomDecides() : sessionDecides(grants.roomRunId);
+        })();
+      }
+      if (grants && entry && !entry.preapproval && callId)
+        return sessionDecides(grants.roomRunId);
       return chatApprovalFor(
         toolCall.toolName,
         entry?.policy,
@@ -441,13 +461,7 @@ export async function loadChatTools(
       const entry = entries.get(toolName);
       const grants = ctx.sessionGrants;
       // The gate off: the card is exactly what it was, and nothing reads the 0028 tables.
-      if (
-        !base ||
-        !entry ||
-        !grants ||
-        ctx.room ||
-        !SESSION_READ_GRANT_REVIEWED
-      )
+      if (!base || !entry || !grants || !SESSION_READ_GRANT_REVIEWED)
         return base;
       try {
         return {

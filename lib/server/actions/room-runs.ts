@@ -41,7 +41,7 @@ export async function getRoomRun(input: { runId: string }) {
 /** 003 US2: the owner's decision on a paused run's cards (from the room or the inbox). */
 export async function decideRoomRunApproval(input: {
   runId: string;
-  approvals: { approvalId: string; approved: boolean }[];
+  approvals: { approvalId: string; approved: boolean; grant?: boolean }[];
 }) {
   return withOwner(async (o) =>
     decideService.decideRunApproval(await getDb(), o.ownerId, input),

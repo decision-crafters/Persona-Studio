@@ -145,6 +145,40 @@ export async function replaceRoomPreapproval(
  * once. Every reserved call counts, whatever happens to it after (a failed or timed-out call
  * counts).
  */
+/**
+ * 027 contract "Ordering": does 022 cover this persona's tool in this room (the switch is on
+ * and the tool is on the confirmed list)? Read without locks; `reserveRoomCall` re-checks
+ * under the round's lock, and a covered call it refuses gets a card, never the session grant.
+ */
+export async function roomCoversTool(
+  db: Db,
+  ownerId: string,
+  input: { roomId: string; personaId: string; toolId: string },
+): Promise<boolean> {
+  const [sw] = await db
+    .select({ enabled: roomReadPreapprovals.enabled })
+    .from(roomReadPreapprovals)
+    .where(
+      and(
+        eq(roomReadPreapprovals.ownerId, ownerId),
+        eq(roomReadPreapprovals.roomId, input.roomId),
+      ),
+    );
+  if (!sw?.enabled) return false;
+  const [entry] = await db
+    .select({ toolId: roomReadPreapprovalTools.toolId })
+    .from(roomReadPreapprovalTools)
+    .where(
+      and(
+        eq(roomReadPreapprovalTools.ownerId, ownerId),
+        eq(roomReadPreapprovalTools.roomId, input.roomId),
+        eq(roomReadPreapprovalTools.personaId, input.personaId),
+        eq(roomReadPreapprovalTools.toolId, input.toolId),
+      ),
+    );
+  return !!entry;
+}
+
 export async function reserveRoomCall(
   db: Db,
   ownerId: string,

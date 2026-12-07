@@ -255,6 +255,35 @@ const asGrantRow = (g: SessionGrantRow): GrantRow => ({
   stopped: g.stoppedAt !== null,
 });
 
+/**
+ * 027 T026: a room's round started or ended. Bumps the activity of the conversation's own
+ * session, if one is open (a session past its idle time is ended, never revived).
+ */
+export async function touchOwnSession(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  const open = await currentSession(
+    db,
+    ownerId,
+    { conversationId, roomRunId: null },
+    now,
+  );
+  if (!open) return;
+  await db
+    .update(grantSessions)
+    .set({ lastActivityAt: now })
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.id, open.id),
+        isNull(grantSessions.endedAt),
+      ),
+    );
+}
+
 /** Where a grant lives: a chat's or a room's own session, or a room run's (PR2b). */
 export type GrantScope = { conversationId: string; roomRunId: string | null };
 
@@ -268,6 +297,17 @@ async function openOrStartSession(
   scope: GrantScope,
   now: Date,
 ): Promise<GrantSessionRow | null> {
+  if (scope.roomRunId) {
+    // Lock the run's row, the one `endRoomRun` ends: no session starts for an ended run.
+    const [run] = await db
+      .select({ endedAt: roomRuns.endedAt })
+      .from(roomRuns)
+      .where(
+        and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, scope.roomRunId)),
+      )
+      .for("update");
+    if (!run || run.endedAt) return null;
+  }
   const open = await currentSession(db, ownerId, scope, now);
   if (open) return open;
   if (scope.roomRunId) {
@@ -434,6 +474,8 @@ export async function reserveGrantedCall(
     toolId: string;
     toolCallId: string;
     args: Record<string, unknown>;
+    /** In a room, the round the call was made in (022's caps count only its own rows). */
+    roomRoundId?: string | null;
     now?: Date;
   },
 ): Promise<ReserveResult> {
@@ -502,6 +544,7 @@ export async function reserveGrantedCall(
         status: "approved",
         decidedBy: "session",
         sessionGrantId: grant.id,
+        roomRoundId: input.roomRoundId ?? null,
         decidedAt: now,
       })
       .onConflictDoNothing()

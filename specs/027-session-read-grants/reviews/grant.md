@@ -27,12 +27,16 @@ passage from another member's reply or a tool result. Each is recorded on `tool_
 
 ## Record
 
-| Field   | Value                                                                                                                                                             |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Outcome | **pending**                                                                                                                                                       |
-| Owner   |                                                                                                                                                                   |
-| Date    |                                                                                                                                                                   |
-| Reviews | PR1 (#132, schema and pure rules, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817 |
+| Field   | Value                                                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Outcome | **pending**                                                                                                                                                                          |
+| Owner   |                                                                                                                                                                                      |
+| Date    |                                                                                                                                                                                      |
+| Reviews | PR1 (#132, schema and pure rules, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817                    |
+|         | PR2a (#134, granting and reservation in direct chat, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/134#issuecomment-7470314587 |
+
+Dates in this record are UTC (a review posted on the evening of Dec 6, Eastern time, is
+dated 2026-12-07).
 
 FR-024's accepted risk (threat row SG-A1), to be signed by the owner before the gate opens:
 planted text can still steer up to 100 calls per persona, per tool, per session, each with up to

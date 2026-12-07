@@ -19,6 +19,7 @@ import {
   listMembers,
   type RoundRow,
 } from "../repos/rooms";
+import { noteRoomActivity } from "../grants/service";
 import { endOverdueRound } from "./overdue";
 import { roomsEnabled } from "./service";
 import { planSpeakers, type Slot } from "./speakers";
@@ -117,6 +118,10 @@ export async function startRound(
   const roundId = randomUUID();
   const now = new Date();
   let uptake = false;
+  // 027: a round's start is activity in the room's own session (a run's rounds belong to the
+  // run's session). Checked before the round runs: a session already idle is ended here,
+  // never renewed by the running round.
+  if (!run) await noteRoomActivity(db, ownerId, roomId);
   const started = await db.transaction(async (tx) => {
     const claimed = await tx
       .update(rooms)
@@ -193,6 +198,9 @@ export async function stopRound(
   );
   if (!round) return fail("not_found", "Round not found");
   if (round.status === "complete") return ok({ status: "complete" });
+  // 027: record the end while the round still runs, so the session isn't read as idle.
+  if (!round.runId && round.status === "running")
+    await noteRoomActivity(db, ownerId, round.roomId);
   await db
     .update(roomRounds)
     .set({ status: "stopped", finishedAt: new Date() })
@@ -255,10 +263,13 @@ export async function completeRoundIfDone(
   if (!conversation) return;
   const rows = await listMessages(db, ownerId, conversation.id);
   if (!slotMessages(round, rows).every(isFinished)) return;
+  // 027: record the end while the round still runs, so the session isn't read as idle.
+  if (!round.runId) await noteRoomActivity(db, ownerId, roomId);
   const done = await db
     .update(roomRounds)
     .set({ status: "complete", finishedAt: new Date() })
     .where(and(eq(roomRounds.id, round.id), eq(roomRounds.status, "running")))
     .returning({ id: roomRounds.id });
-  if (done.length) await releaseRoom(db, ownerId, roomId, round.id);
+  if (!done.length) return;
+  await releaseRoom(db, ownerId, roomId, round.id);
 }

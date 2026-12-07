@@ -195,7 +195,7 @@ export async function memberTurn(
   roundId: string,
   slot: number,
   /** The owner's decisions on this turn's pending cards (US2): the turn continues. */
-  approvals?: { approvalId: string; approved: boolean }[],
+  approvals?: { approvalId: string; approved: boolean; grant?: boolean }[],
 ): Promise<TurnResult> {
   const { db, ownerId, row } = await engineRun(runId);
   const roomId = row.roomRun.roomId;

@@ -65,11 +65,17 @@ const inputSchema = z.object({
   turn: z.enum(["open", "reply", "close"]),
   approvals: z
     .array(
-      z.object({
-        approvalId: z.string().min(1).max(200),
-        approved: z.boolean(),
-        reason: z.string().max(500).optional(),
-      }),
+      z
+        .object({
+          approvalId: z.string().min(1).max(200),
+          approved: z.boolean(),
+          reason: z.string().max(500).optional(),
+          /** 027: allow this read tool for the rest of the session; only with an approval. */
+          grant: z.boolean().optional(),
+        })
+        .refine((a) => !(a.grant && !a.approved), {
+          message: "A grant needs an approval",
+        }),
     )
     .min(1)
     .max(10)
@@ -148,6 +154,8 @@ export async function runRoomTurn(
       personaId: persona.id,
       last,
       approvals: input.approvals,
+      // 027: the room's own session, or the run's; from the round row, never the request.
+      grants: { roomRunId: round.runId ?? null },
     });
     if (!recorded.ok) return recorded;
     resumingMessage = recorded.updated;
@@ -265,7 +273,9 @@ export async function runRoomTurn(
       messageId: assistantId,
       covered: !opts.runTurn && coveredTurn(round, input.turn),
       startedAt,
+      runId: round.runId ?? null,
     },
+    sessionGrants: { roomRunId: round.runId ?? null },
     ...(view.due ? { whenUncovered: UNCOVERED_REQUEST } : {}),
     extraMetadata: {
       roomRoundId: round.id,
