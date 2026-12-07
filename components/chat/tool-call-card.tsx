@@ -145,6 +145,7 @@ export function ToolCallCard({
             below. If you approve, it runs once.
           </p>
         )}
+        {call.earlyNote && <p role="note">{call.earlyNote}</p>}
         <ArgsTable args={call.args} />
         <div className="mt-4 flex gap-2">
           <Button size="sm" onClick={() => onDecide(call.id, "approve")}>

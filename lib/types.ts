@@ -141,6 +141,8 @@ export type ToolCall = {
     "owner" | "schedule" | "room" | "session" | "deadline" | "automatic";
   /** The fixed reason shown for a schedule's or the deadline's decision. */
   decisionNote?: string;
+  /** 027: why a waiting card came back under a session grant (FR-010, FR-011). */
+  earlyNote?: string;
 };
 export type Room = {
   id: string;

@@ -13,6 +13,17 @@ export const ROOM_PREAPPROVAL_REASON = "Pre-approved for this room";
  */
 export const SESSION_GRANT_REASON = "Allowed for this session";
 
+/** 027: what a card says when a session grant sent the call back to you (FR-010, FR-011). */
+export const EARLY_NOTES: Record<
+  NonNullable<ApprovalDescriptor["earlyReason"]>,
+  string
+> = {
+  copied_passage:
+    "This request repeats words from another reply or a tool result.",
+  too_long: "This request is too long to run without your approval.",
+  allowance_used: "This tool has used its calls for this session.",
+};
+
 /**
  * Maps AI SDK dynamic tool parts onto the `ToolCall` view model the approval card
  * renders (T084). The card's persona, tool and source come from the server's
@@ -84,7 +95,9 @@ export function toolCallFromPart(
     ...(part.state === "output-error" ? { error: part.errorText } : {}),
     ...(d.decidedAt ? { decidedAt: d.decidedAt } : {}),
     ...(part.state === "approval-requested"
-      ? {}
+      ? d.earlyReason && EARLY_NOTES[d.earlyReason]
+        ? { earlyNote: EARLY_NOTES[d.earlyReason] }
+        : {}
       : decision(
           approval as
             | { approved: boolean; reason?: string; isAutomatic?: boolean }

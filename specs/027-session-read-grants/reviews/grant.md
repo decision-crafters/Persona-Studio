@@ -16,24 +16,26 @@ persona, per tool, per session, with arguments of at most 200 characters and no 
 passage from another member's reply or a tool result. Each is recorded on `tool_calls` with
 `decided_by = 'session'` before it is sent, and shown as "Allowed for this session".
 
-| PR   | Part                                                                                      | Touches approval / memory / tools?      |
-| ---- | ----------------------------------------------------------------------------------------- | --------------------------------------- |
-| PR1  | Schema, migration, pure rules, repo reads, `tool-view` and summary mapping                | schema and pure rules; no behaviour     |
-| PR2a | Chat: granting at the decision, reservation, the card's offer, scope                      | **yes, tool permission (needs review)** |
-| PR2b | Rooms and runs: the room's and the run's sessions, after 022                              | **yes, tool permission (needs review)** |
-| PR2c | Escalation, race script, argument and passage limits, Stop allowing, End session; SG1–SG8 | **yes, tool permission (needs review)** |
-| PR3  | Actions and UI, injection tests (SG9), threat model, C-11 and RM1 amended                 | **yes (needs review)**                  |
-| PR4  | Sets this record to `passed` and the literal to `true`                                    | **yes (opens the gate)**                |
+| PR   | Part                                                                           | Touches approval / memory / tools?      |
+| ---- | ------------------------------------------------------------------------------ | --------------------------------------- |
+| PR1  | Schema, migration, pure rules, repo reads, `tool-view` and summary mapping     | schema and pure rules; no behaviour     |
+| PR2a | Chat: granting at the decision, reservation, the card's offer, scope           | **yes, tool permission (needs review)** |
+| PR2b | Rooms and runs: the room's and the run's sessions, after 022                   | **yes, tool permission (needs review)** |
+| PR2c | Argument limit and copied-passage check under a grant; the card's early reason | **yes, tool permission (needs review)** |
+| PR2d | Escalation, race script, Stop allowing, End session, idle end; SG1–SG8         | **yes, tool permission (needs review)** |
+| PR3  | Actions and UI, injection tests (SG9), threat model, C-11 and RM1 amended      | **yes (needs review)**                  |
+| PR4  | Sets this record to `passed` and the literal to `true`                         | **yes (opens the gate)**                |
 
 ## Record
 
-| Field   | Value                                                                                                                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Outcome | **pending**                                                                                                                                                                          |
-| Owner   |                                                                                                                                                                                      |
-| Date    |                                                                                                                                                                                      |
-| Reviews | PR1 (#132, schema and pure rules, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817                    |
-|         | PR2a (#134, granting and reservation in direct chat, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/134#issuecomment-7470314587 |
+| Field   | Value                                                                                                                                                                                                                                                                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Outcome | **pending**                                                                                                                                                                                                                                                                                                                                                                    |
+| Owner   |                                                                                                                                                                                                                                                                                                                                                                                |
+| Date    |                                                                                                                                                                                                                                                                                                                                                                                |
+| Reviews | PR1 (#132, schema and pure rules, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817                                                                                                                                                                                                              |
+|         | PR2a (#134, granting and reservation in direct chat, gate off): owner's Q14 review, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/134#issuecomment-7470314587                                                                                                                                                                                           |
+|         | PR2b (#135, rooms and room runs, gate off): owner's Q14 review, changes requested, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/135#issuecomment-7488591141; approved at `479c7ed`, 2026-12-07, https://github.com/decision-crafters/Persona-Studio/pull/135#issuecomment-7489732316. Open item: the copied-passage check (PR2c) before the gate opens |
 
 Dates in this record are UTC (a review posted on the evening of Dec 6, Eastern time, is
 dated 2026-12-07).
