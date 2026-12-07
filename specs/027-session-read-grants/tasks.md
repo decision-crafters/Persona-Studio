@@ -116,7 +116,7 @@ own session; 022 decides first.
 
 **Tests first**
 
-- [x] T023 [P] [US2] PR2b: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool (FR-003, FR-004, FR-005)
+- [x] T023 [P] [US2] PR2b: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool; a coverage check that throws sends the call to 022, never to the grant (FR-003, FR-004, FR-005)
 
 **Implementation**
 

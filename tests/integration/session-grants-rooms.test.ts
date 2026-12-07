@@ -59,6 +59,21 @@ vi.mock("@/lib/server/mcp/policy", async (importOriginal) => {
     },
   };
 });
+// The 022 coverage check, made to throw in one test (it must fail closed: to 022, never a grant).
+const cover = vi.hoisted(() => ({ throws: false }));
+vi.mock("@/lib/server/repos/room-preapprovals", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/lib/server/repos/room-preapprovals")
+    >();
+  return {
+    ...real,
+    roomCoversTool: async (...a: Parameters<typeof real.roomCoversTool>) => {
+      if (cover.throws) throw new Error("coverage check failed");
+      return real.roomCoversTool(...a);
+    },
+  };
+});
 // A run's turns pick their model on the server; the run test gives them the lookup script.
 const runModel = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/lib/server/ai/providers", async (importOriginal) => {
@@ -109,11 +124,12 @@ describe("session grants in a room (US2)", () => {
   let ctx: Ctx;
   const started: string[] = [];
   beforeAll(async () => {
-    ctx = await setupLookupRoom(["Ada", "Bea"]);
+    ctx = await setupLookupRoom(["Ada", "Bea", "Cy"]);
   });
   afterAll(() => ctx.fake.close());
   afterEach(async () => {
     flag.on = true;
+    cover.throws = false;
     for (const roundId of started.splice(0))
       await stopRound(ctx.db, ctx.ownerId, { roomId: ctx.roomId, roundId });
   });
@@ -149,11 +165,12 @@ describe("session grants in a room (US2)", () => {
         await room.turn(r.data.roundId, s.personaId, s.turn),
       );
       const cards = cardsOf(cs) as Card[];
-      if (cards.length && decide) {
-        const more = await decide(name(s.personaId), cards);
-        if (more) cs = [...cs, ...more];
-      }
+      const more =
+        cards.length && decide ? await decide(name(s.personaId), cards) : null;
+      if (more) cs = [...cs, ...more];
       turns.push({ name: name(s.personaId), turn: s.turn, chunks: cs });
+      // A card left waiting holds the later speakers of a sequential round.
+      if (cards.length && !more) break;
     }
     return { roundId: r.data.roundId, room, turns };
   };
@@ -269,6 +286,66 @@ describe("session grants in a room (US2)", () => {
     expect(after.callsUsed).toBe(before.callsUsed);
   });
 
+  it("a covered call past 022's round cap (the 9th) gets a card even with a grant", async () => {
+    const [before] = await grantsOf(ctx, "Ada");
+    const room = roomCtx(
+      ctx.db,
+      ctx.ownerId,
+      ctx.roomId,
+      lookupModel({ Bea: 4, Cy: 4, Ada: 1 }),
+    );
+    const r = await room.start({
+      text: "Look it up",
+      addressed: ["Bea", "Cy", "Ada"].map((n) => ctx.personas[n]),
+    });
+    if (!r.ok) throw new Error(r.error.message);
+    started.push(r.data.roundId);
+    for (const n of ["Bea", "Cy"]) {
+      const cs = await chunksOfStream(
+        await room.turn(r.data.roundId, ctx.personas[n]),
+      );
+      expect(automaticOf(cs)).toHaveLength(4);
+    }
+    const ada = await chunksOfStream(
+      await room.turn(r.data.roundId, ctx.personas.Ada),
+    );
+    expect(cardsOf(ada)).toHaveLength(1);
+    expect(automaticOf(ada)).toEqual([]);
+    expect(await ctx.roomRows(r.data.roundId)).toHaveLength(8);
+    const [after] = await grantsOf(ctx, "Ada");
+    expect(after.callsUsed).toBe(before.callsUsed);
+  });
+
+  it("if the coverage check throws, the call goes to 022 (a card here), never to the grant", async () => {
+    // Ada's tool off 022's list: the check would say "not covered" and the grant would run it.
+    await ctx.confirm(["Bea", "Cy"]);
+    try {
+      const turn = async () => {
+        const { turns } = await play(lookupModel({ Ada: 1 }), {
+          who: ["Ada"],
+        });
+        await stopRound(ctx.db, ctx.ownerId, {
+          roomId: ctx.roomId,
+          roundId: started.pop()!,
+        });
+        return turns[0].chunks;
+      };
+      cover.throws = true;
+      const failed = await turn();
+      expect(cardsOf(failed)).toHaveLength(1);
+      expect(automaticOf(failed)).toEqual([]);
+      cover.throws = false;
+      const granted = (await turn()) as Auto[];
+      expect(automaticOf(granted)).toHaveLength(1);
+      expect(
+        (automaticOf(granted)[0] as Auto).approvalDescriptor,
+      ).toMatchObject({ decidedBy: "session" });
+    } finally {
+      cover.throws = false;
+      await ctx.confirm();
+    }
+  });
+
   it("the facilitator's closing turn, which 022 never covers, uses the facilitator's grant", async () => {
     await setFacilitator(ctx.db, ctx.ownerId, {
       roomId: ctx.roomId,
@@ -373,6 +450,9 @@ describe("session grants in a room run (US2)", () => {
       toolId: ctx.toolIds.Lu,
       permission: "off",
     });
+  });
+  afterEach(() => {
+    runModel.current = null;
   });
   afterAll(() => ctx.fake.close());
 
@@ -491,7 +571,6 @@ describe("session grants in a room run (US2)", () => {
       .where(eq(grantSessions.id, runSession!.id));
     expect(ended.endReason).toBe("run_ended");
     expect(await currentSession(ctx.db, ctx.ownerId, runScope)).toBeNull();
-    runModel.current = null;
 
     // A grant decided after its run has ended starts no session for that run.
     const late = await startRun(
