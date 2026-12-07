@@ -48,6 +48,7 @@ describe("session read grant tables (027 T006)", () => {
   let ownerId: string;
   let roomId: string;
   let personaId: string;
+  let otherPersonaId: string;
   let toolId: string;
   let conversationId: string;
 
@@ -85,6 +86,7 @@ describe("session read grant tables (027 T006)", () => {
     ownerId = room.ownerId;
     roomId = room.roomId;
     personaId = room.personas.Ada;
+    otherPersonaId = room.personas.Bo;
     toolId = await addTool(db, ownerId, personaId);
     conversationId = (await getRoomConversation(db, ownerId, roomId))!.id;
   });
@@ -121,6 +123,10 @@ describe("session read grant tables (027 T006)", () => {
       { callsUsed: 26 },
       { allowance: 101, callsUsed: 1 },
       { allowance: 30 },
+      // Each step has its own allowance (CodeRabbit, #132).
+      { grantsMade: 1, allowance: 100, callsUsed: 100 },
+      { grantsMade: 2, allowance: 25 },
+      { grantsMade: 3, allowance: 75 },
       { grantsMade: 0 },
       { grantsMade: 4 },
       { callsUsed: -1 },
@@ -131,6 +137,49 @@ describe("session read grant tables (027 T006)", () => {
     await db
       .insert(sessionReadGrants)
       .values(grant(s.id, { grantsMade: 3, allowance: 100, callsUsed: 100 }));
+  });
+
+  it("accepts each step with its own allowance", async () => {
+    const s = session();
+    await db.insert(grantSessions).values(s);
+    await db
+      .insert(sessionReadGrants)
+      .values(grant(s.id, { grantsMade: 1, allowance: 25, callsUsed: 25 }));
+    const bo = await addTool(db, ownerId, personaId);
+    await db.insert(sessionReadGrants).values(
+      grant(s.id, {
+        toolId: bo,
+        grantsMade: 2,
+        allowance: 75,
+        callsUsed: 26,
+      }),
+    );
+  });
+
+  it("stores each stop reason, and only with a stop time", async () => {
+    const s = session();
+    await db.insert(grantSessions).values(s);
+    for (const stopReason of ["owner", "left"] as const) {
+      const g = grant(s.id, {
+        toolId: await addTool(db, ownerId, personaId),
+        stoppedAt: new Date(),
+        stopReason,
+      });
+      await db.insert(sessionReadGrants).values(g);
+      const [row] = await db
+        .select()
+        .from(sessionReadGrants)
+        .where(eq(sessionReadGrants.id, g.id));
+      expect(row.stopReason).toBe(stopReason);
+    }
+    await expect(
+      db.insert(sessionReadGrants).values(
+        grant(s.id, {
+          toolId: await addTool(db, ownerId, personaId),
+          stopReason: "owner",
+        }),
+      ),
+    ).rejects.toThrow();
   });
 
   it("one grant per session, persona and tool", async () => {
@@ -153,7 +202,7 @@ describe("session read grant tables (027 T006)", () => {
     await db.insert(grantSessions).values(session());
   });
 
-  it("a run's session sits beside the room's own, one open per run, and goes with the run", async () => {
+  it("a run's session sits beside the room's own; one session per run, even after it ends; goes with the run", async () => {
     const runId = randomUUID();
     await db
       .insert(runs)
@@ -168,6 +217,14 @@ describe("session read grant tables (027 T006)", () => {
     await db.insert(grantSessions).values(session());
     const runSession = session({ roomRunId: runId });
     await db.insert(grantSessions).values(runSession);
+    await expect(
+      db.insert(grantSessions).values(session({ roomRunId: runId })),
+    ).rejects.toThrow();
+    // Owner, 2026-12-06: End session during a run ends grants for the rest of the run.
+    await db
+      .update(grantSessions)
+      .set({ endedAt: new Date(), endReason: "owner" })
+      .where(eq(grantSessions.id, runSession.id));
     await expect(
       db.insert(grantSessions).values(session({ roomRunId: runId })),
     ).rejects.toThrow();
@@ -210,10 +267,13 @@ describe("session read grant tables (027 T006)", () => {
     expect(call.sessionGrantId).toBeNull();
   });
 
-  it("goes with its persona, and with its conversation", async () => {
+  it("goes with its persona, whoever owns the tool", async () => {
+    // The tool belongs to another member, so only the grant's own persona key can remove it.
     const s = session();
     await db.insert(grantSessions).values(s);
-    const g = grant(s.id);
+    const g = grant(s.id, {
+      toolId: await addTool(db, ownerId, otherPersonaId),
+    });
     await db.insert(sessionReadGrants).values(g);
     await db.delete(personas).where(eq(personas.id, personaId));
     expect(
@@ -222,9 +282,22 @@ describe("session read grant tables (027 T006)", () => {
         .from(sessionReadGrants)
         .where(eq(sessionReadGrants.id, g.id)),
     ).toEqual([]);
+  });
+
+  it("goes with its conversation, grants included", async () => {
+    const s = session();
+    await db.insert(grantSessions).values(s);
+    const g = grant(s.id);
+    await db.insert(sessionReadGrants).values(g);
     await db.delete(conversations).where(eq(conversations.id, conversationId));
     expect(
       await db.select().from(grantSessions).where(eq(grantSessions.id, s.id)),
+    ).toEqual([]);
+    expect(
+      await db
+        .select()
+        .from(sessionReadGrants)
+        .where(eq(sessionReadGrants.id, g.id)),
     ).toEqual([]);
   });
 });

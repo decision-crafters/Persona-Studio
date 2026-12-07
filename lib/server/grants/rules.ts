@@ -72,7 +72,7 @@ export type GrantOffer = {
 /**
  * The grant a read tool's card may offer (027 FR-001, FR-002, FR-008; research R7). Display
  * only: the server re-checks everything when the owner decides. Nothing for a tool that isn't
- * an exposed read tool, with the gate off, on an early card (too long, or a copied passage),
+ * an exposed read tool set to "Needs approval", with the gate off, on an early card (too long, or a copied passage),
  * for a stopped grant, or once 100 calls are used.
  */
 export function grantOffer(input: {
@@ -85,7 +85,14 @@ export function grantOffer(input: {
 }): GrantOffer | null {
   const { tool, current, grant } = input;
   if (!input.reviewed || input.early) return null;
-  if (!tool || tool.kind !== "read" || !isExposed(tool)) return null;
+  // FR-002: only a read tool set to "Needs approval"; an automatic one never has a card.
+  if (
+    !tool ||
+    tool.kind !== "read" ||
+    tool.permission !== "approval" ||
+    !isExposed(tool)
+  )
+    return null;
   if (!current.fingerprint) return null;
   if (!grant) return { kind: "first", allowance: allowanceAfter(1) };
   if (grant.stopped) return null;

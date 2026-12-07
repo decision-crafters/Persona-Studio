@@ -11,19 +11,19 @@ import { PASSAGE_WORDS } from "@/lib/server/mcp/policy";
 const MAX_DEPTH = 32;
 const MAX_VALUES = 1000;
 
-const EDGE_PUNCTUATION = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+const NOT_A_LETTER_OR_DIGIT = /[^\p{L}\p{N}]+/gu;
 
 /**
- * Words as the check compares them: split on spacing, lowercased, punctuation stripped from
- * each word's ends. A URL or an id stays one word, so copying one from a result is never a
- * passage on its own.
+ * Words as the check compares them: split on spacing, lowercased, every punctuation mark
+ * removed ("don't" and "dont" match; FR-011). A URL or an id stays one word, so copying one
+ * from a result is never a passage on its own.
  */
 export function normalizeWords(text: string): string[] {
   return text
     .normalize("NFKC")
     .toLowerCase()
     .split(/\s+/u)
-    .map((w) => w.replace(EDGE_PUNCTUATION, ""))
+    .map((w) => w.replace(NOT_A_LETTER_OR_DIGIT, ""))
     .filter(Boolean);
 }
 

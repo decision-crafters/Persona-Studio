@@ -1,5 +1,5 @@
 {
-  "id": "e4b7bac1-e351-40e3-94af-ea8f73a77b3a",
+  "id": "6aa6d3b5-97a4-426b-a80b-d8c6c6dc28a5",
   "prevId": "465855b6-c91a-439d-9005-a4ab35bfe8e0",
   "version": "7",
   "dialect": "postgresql",
@@ -3184,8 +3184,8 @@
           "method": "btree",
           "with": {}
         },
-        "grant_sessions_open_run_uq": {
-          "name": "grant_sessions_open_run_uq",
+        "grant_sessions_run_uq": {
+          "name": "grant_sessions_run_uq",
           "columns": [
             {
               "expression": "owner_id",
@@ -3201,7 +3201,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"grant_sessions\".\"ended_at\" is null and \"grant_sessions\".\"room_run_id\" is not null",
+          "where": "\"grant_sessions\".\"room_run_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8447,11 +8447,7 @@
       "checkConstraints": {
         "session_read_grants_steps": {
           "name": "session_read_grants_steps",
-          "value": "\"session_read_grants\".\"grants_made\" between 1 and 3"
-        },
-        "session_read_grants_allowance": {
-          "name": "session_read_grants_allowance",
-          "value": "\"session_read_grants\".\"allowance\" in (25, 75, 100)"
+          "value": "(\"session_read_grants\".\"grants_made\", \"session_read_grants\".\"allowance\") in ((1, 25), (2, 75), (3, 100))"
         },
         "session_read_grants_used": {
           "name": "session_read_grants_used",

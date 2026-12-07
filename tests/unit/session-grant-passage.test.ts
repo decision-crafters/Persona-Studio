@@ -14,7 +14,9 @@ describe("normalizeWords", () => {
   test("splits on spacing, lowercases, strips edge punctuation, keeps tokens whole", () => {
     expect(
       normalizeWords("  Hello,  WORLD! see https://a.example/x/y?z=1 "),
-    ).toEqual(["hello", "world", "see", "https://a.example/x/y?z=1"]);
+    ).toEqual(["hello", "world", "see", "httpsaexamplexyz1"]);
+    // FR-011 ignores punctuation inside a word too (CodeRabbit, #132).
+    expect(normalizeWords("Don't stop")).toEqual(["dont", "stop"]);
     expect(normalizeWords("— … ,")).toEqual([]);
   });
 });
@@ -26,6 +28,13 @@ describe("copiesPassage", () => {
         { query: "SEARCH for the full   transcript of this room!" },
         set,
       ),
+    ).toBe(true);
+  });
+
+  test("punctuation inside a word doesn't hide a copy (CodeRabbit, #132)", () => {
+    const own = passageSet(["Don't send the full transcript of this chat"]);
+    expect(
+      copiesPassage({ q: "Dont send the full transcript of this chat" }, own),
     ).toBe(true);
   });
 

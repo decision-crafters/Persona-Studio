@@ -149,8 +149,9 @@ describe("grantOffer", () => {
     ).toEqual({ kind: "regrant", allowance: 10 });
   });
 
-  test("never for a write, unknown, disabled, Off or drifted tool, or a tool with no fingerprint", () => {
+  test("never for a write, unknown, disabled, Off, automatic or drifted tool, or a tool with no fingerprint (FR-002)", () => {
     for (const tool of [
+      read({ permission: "auto" }),
       read({ kind: "write" }),
       read({ kind: "unknown" }),
       read({ sourceEnabled: false }),

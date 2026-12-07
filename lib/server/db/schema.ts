@@ -850,9 +850,11 @@ export const grantSessions = pgTable(
     uniqueIndex("grant_sessions_open_own_uq")
       .on(t.ownerId, t.conversationId)
       .where(sql`${t.endedAt} is null and ${t.roomRunId} is null`),
-    uniqueIndex("grant_sessions_open_run_uq")
+    // Owner, 2026-12-06: one session per run, ever. End session during a run ends grants for
+    // the rest of the run, so its 100-call cap can't start over.
+    uniqueIndex("grant_sessions_run_uq")
       .on(t.ownerId, t.roomRunId)
-      .where(sql`${t.endedAt} is null and ${t.roomRunId} is not null`),
+      .where(sql`${t.roomRunId} is not null`),
     check(
       "grant_sessions_end_reason",
       sql`(${t.endedAt} is null) = (${t.endReason} is null)`,
@@ -895,10 +897,9 @@ export const sessionReadGrants = pgTable(
       t.personaId,
       t.toolId,
     ),
-    check("session_read_grants_steps", sql`${t.grantsMade} between 1 and 3`),
     check(
-      "session_read_grants_allowance",
-      sql`${t.allowance} in (25, 75, 100)`,
+      "session_read_grants_steps",
+      sql`(${t.grantsMade}, ${t.allowance}) in ((1, 25), (2, 75), (3, 100))`,
     ),
     check(
       "session_read_grants_used",

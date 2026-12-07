@@ -28,8 +28,7 @@ CREATE TABLE "session_read_grants" (
 	"stop_reason" "session_grant_stop",
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "session_read_grants_steps" CHECK ("session_read_grants"."grants_made" between 1 and 3),
-	CONSTRAINT "session_read_grants_allowance" CHECK ("session_read_grants"."allowance" in (25, 75, 100)),
+	CONSTRAINT "session_read_grants_steps" CHECK (("session_read_grants"."grants_made", "session_read_grants"."allowance") in ((1, 25), (2, 75), (3, 100))),
 	CONSTRAINT "session_read_grants_used" CHECK ("session_read_grants"."calls_used" between 0 and "session_read_grants"."allowance"),
 	CONSTRAINT "session_read_grants_fingerprint" CHECK ("session_read_grants"."fingerprint" <> ''),
 	CONSTRAINT "session_read_grants_stop_reason" CHECK (("session_read_grants"."stopped_at" is null) = ("session_read_grants"."stop_reason" is null))
@@ -44,7 +43,7 @@ ALTER TABLE "session_read_grants" ADD CONSTRAINT "session_read_grants_session_id
 ALTER TABLE "session_read_grants" ADD CONSTRAINT "session_read_grants_persona_id_personas_id_fk" FOREIGN KEY ("persona_id") REFERENCES "public"."personas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session_read_grants" ADD CONSTRAINT "session_read_grants_tool_id_tools_id_fk" FOREIGN KEY ("tool_id") REFERENCES "public"."tools"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "grant_sessions_open_own_uq" ON "grant_sessions" USING btree ("owner_id","conversation_id") WHERE "grant_sessions"."ended_at" is null and "grant_sessions"."room_run_id" is null;--> statement-breakpoint
-CREATE UNIQUE INDEX "grant_sessions_open_run_uq" ON "grant_sessions" USING btree ("owner_id","room_run_id") WHERE "grant_sessions"."ended_at" is null and "grant_sessions"."room_run_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "grant_sessions_run_uq" ON "grant_sessions" USING btree ("owner_id","room_run_id") WHERE "grant_sessions"."room_run_id" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "session_read_grants_uq" ON "session_read_grants" USING btree ("owner_id","session_id","persona_id","tool_id");--> statement-breakpoint
 ALTER TABLE "tool_calls" ADD CONSTRAINT "tool_calls_session_grant_id_session_read_grants_id_fk" FOREIGN KEY ("session_grant_id") REFERENCES "public"."session_read_grants"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "tool_calls_session_grant_idx" ON "tool_calls" USING btree ("session_grant_id") WHERE "tool_calls"."session_grant_id" is not null;

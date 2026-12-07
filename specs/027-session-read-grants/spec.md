@@ -21,7 +21,7 @@ Today every tool call waits for the owner's card, read or write (roadmap C-11). 
 ## Terms
 
 - **Session**: the span a grant lives in.
-  - A **room run** is always its own session, from its start to its end.
+  - A **room run** is always its own session, from its start to its end. A run has one session only: if the owner presses **End session** during a run, grants end for the rest of that run, and its later cards offer no grant.
   - Outside runs, a **room** has its own session. It starts with the owner's first message and ends after 30 minutes with no rounds, or when the owner presses **End session**.
   - A **direct chat** has its own session, by the same rule: it starts with the owner's first message and ends after 30 minutes with no messages, or on **End session**.
 - **Grant**: the owner's choice, on a read tool's card, to allow that tool for the rest of the session. One tool on one server, for one persona, in one session.
@@ -38,6 +38,7 @@ Answered by the owner in chat and recorded in roadmap 027 (#129).
 - Q38: What cap? → A: **an escalating cap driven by the owner's re-grants, never by the model**: 25 calls, then 50, at most 100 per persona, per tool, per session; after that every call gets a card for the rest of the session. No global cap on cards for now. Replaces a fixed 25 per grant: "i like 1 but we can start it at 25 because over 25 to 50 and or 100 is a lot of calls".
 - The owner added: "a room should have a session", ending after a stretch with no rounds or on End session. A room run is always its own session.
 - Q39: Does a direct chat's session also end after the same idle stretch? → A: **yes**, or on End session.
+- From CodeRabbit's review of PR #132: after End session during a room run, can the owner grant again in the same run, starting the cap over? → A: **No, one session per run** (owner, 2026-12-06). Later reads in that run still get cards, which offer no grant, so the cap of 100 per persona, per tool holds for the whole run.
 - Q40: Checks that bring the card back before the cap? → A: **the copied-passage check is adopted** (following Claude's recommendation); the burst check is not adopted now, to revisit with the Tool approvals data.
 
 ## User Scenarios & Testing _(mandatory)_
