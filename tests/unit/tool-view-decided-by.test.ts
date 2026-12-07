@@ -75,6 +75,42 @@ describe("who decided a tool call", () => {
     expect(other.decidedBy).toBe("automatic");
   });
 
+  const sessionPart = {
+    ...base,
+    state: "output-available",
+    output: { content: "Ferry at 07:40." },
+    approval: {
+      id: "a1",
+      approved: true,
+      reason: "Allowed for this session",
+      isAutomatic: true,
+    },
+  } as never;
+
+  it("a call the server recorded as run under a session grant is labelled so (027)", () => {
+    const call = toolCallFromPart(sessionPart, {
+      ...ctx,
+      sessionDecided: new Set([
+        (sessionPart as { toolCallId: string }).toolCallId,
+      ]),
+    });
+    expect(call).toMatchObject({
+      status: "completed",
+      decidedBy: "session",
+      decisionNote: "Allowed for this session",
+    });
+  });
+
+  it("the session's reason text alone earns no mark (027, as 022's #104 review)", () => {
+    for (const sessionDecided of [undefined, new Set(["another-call"])])
+      expect(
+        toolCallFromPart(sessionPart, { ...ctx, sessionDecided }),
+      ).toMatchObject({
+        decidedBy: "automatic",
+        decisionNote: "Ran without a card",
+      });
+  });
+
   it("an approval that expired at its deadline reads as expired, not declined by you", () => {
     const call = toolCallFromPart(
       {

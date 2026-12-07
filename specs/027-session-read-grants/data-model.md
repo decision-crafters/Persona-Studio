@@ -18,8 +18,9 @@ first in indexes and repo calls). No secrets: no `*_ciphertext` column, nothing 
 | `end_reason`       | enum `grant_session_end`: `idle`, `owner`, `run_ended` | null while open                                                   |
 
 Indexes: `(owner_id, conversation_id) where ended_at is null and room_run_id is null`
-unique (one open own session per conversation); `(owner_id, room_run_id)` unique where not
-null.
+unique (one open own session per conversation); `(owner_id, room_run_id) where room_run_id is not null`
+unique (one session per run, ever: End session during a run ends grants for the rest of the
+run, so its cap can't start over; owner, 2026-12-06).
 
 **Open** (rules, pure), by kind:
 
@@ -40,24 +41,24 @@ a tool result read before the first grant is in the window (FR-011).
 
 ## `session_read_grants`
 
-| Column                     | Type                                       | Notes                                   |
-| -------------------------- | ------------------------------------------ | --------------------------------------- |
-| `id`                       | text, pk                                   |                                         |
-| `owner_id`                 | text, not null                             |                                         |
-| `session_id`               | text, not null, → grant_sessions (cascade) |                                         |
-| `persona_id`               | text, not null, → personas (cascade)       |                                         |
-| `tool_id`                  | text, not null, → tools (cascade)          | a tool belongs to one server            |
-| `fingerprint`              | text, not null                             | the tool's definition when last granted |
-| `server_url`               | text, not null                             | its server's address when last granted  |
-| `grants_made`              | smallint, not null, 1–3                    |                                         |
-| `allowance`                | smallint, not null                         | cumulative: 25, 75, 100                 |
-| `calls_used`               | smallint, not null, 0–100                  | includes the card's call of each grant  |
-| `stopped_at`               | timestamptz, null                          |                                         |
-| `stop_reason`              | enum `session_grant_stop`: `owner`, `left` |                                         |
-| `created_at`, `updated_at` | timestamptz                                |                                         |
+| Column                     | Type                                             | Notes                                   |
+| -------------------------- | ------------------------------------------------ | --------------------------------------- |
+| `id`                       | text, pk                                         |                                         |
+| `owner_id`                 | text, not null                                   |                                         |
+| `session_id`               | text, not null, → grant_sessions (cascade)       |                                         |
+| `persona_id`               | text, not null, → personas (cascade)             |                                         |
+| `tool_id`                  | text, not null, → tools (cascade)                | a tool belongs to one server            |
+| `fingerprint`              | text, not null                                   | the tool's definition when last granted |
+| `server_url`               | text, not null                                   | its server's address when last granted  |
+| `grants_made`              | smallint, not null, 1–3; paired with `allowance` |                                         |
+| `allowance`                | smallint, not null                               | cumulative: 25, 75, 100                 |
+| `calls_used`               | smallint, not null, 0–100                        | includes the card's call of each grant  |
+| `stopped_at`               | timestamptz, null                                |                                         |
+| `stop_reason`              | enum `session_grant_stop`: `owner`, `left`       |                                         |
+| `created_at`, `updated_at` | timestamptz                                      |                                         |
 
 Unique `(owner_id, session_id, persona_id, tool_id)`. Check constraints:
-`calls_used <= allowance`, `allowance <= 100`.
+`0 <= calls_used <= allowance`; `(grants_made, allowance)` is one of `(1, 25)`, `(2, 75)`, `(3, 100)`.
 
 **Allowance steps** (rules, pure): `grants_made` 1 → 25, 2 → 75, 3 → 100. A grant is
 offered when there is no grant yet; when `calls_used = allowance` and `grants_made < 3`

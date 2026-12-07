@@ -197,6 +197,13 @@
       "when": 1796233907348,
       "tag": "0027_room_read_preapproval",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796604766458,
+      "tag": "0028_session_read_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -87,6 +87,17 @@ describe("summarizeApprovals", () => {
     expect(s.totals.repeatReads).toBe(0);
   });
 
+  it("counts calls a session grant ran apart from cards; the card that made the grant is still a card (027)", () => {
+    const s = summarizeApprovals([
+      row({ decidedBy: "owner" }),
+      row({ hasCard: false, decidedBy: "session", status: "completed" }),
+      row({ hasCard: false, decidedBy: "session", status: "approved" }),
+    ]);
+    expect(s.totals).toMatchObject({ cards: 1, approved: 1, withoutCard: 2 });
+    expect(s.withoutCardBy).toEqual({ room: 0, schedule: 0, session: 2 });
+    expect(s.totals.repeatReads).toBe(0);
+  });
+
   it("counts calls that ran without a card apart from cards, by who allowed them", () => {
     const s = summarizeApprovals([
       row(),
@@ -95,7 +106,7 @@ describe("summarizeApprovals", () => {
       row({ hasCard: false, decidedBy: "schedule", status: "running" }),
     ]);
     expect(s.totals).toMatchObject({ cards: 1, withoutCard: 3 });
-    expect(s.withoutCardBy).toEqual({ room: 2, schedule: 1 });
+    expect(s.withoutCardBy).toEqual({ room: 2, schedule: 1, session: 0 });
     // A call without a card is never a repeat card, and doesn't make the next card one.
     expect(s.totals.repeatReads).toBe(0);
   });
@@ -172,7 +183,7 @@ describe("summarizeApprovals", () => {
         repeatReads: 0,
         withoutCard: 0,
       },
-      withoutCardBy: { room: 0, schedule: 0 },
+      withoutCardBy: { room: 0, schedule: 0, session: 0 },
       byConversation: [],
       byTool: [],
     });

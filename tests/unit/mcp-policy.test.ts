@@ -7,6 +7,7 @@ import {
   scheduleApprovalFor,
   SCHEDULE_PREAPPROVAL_REVIEWED,
   ROOM_READ_PREAPPROVAL_REVIEWED,
+  SESSION_READ_GRANT_REVIEWED,
   classifyTool,
   isExposed,
   namespacedToolName,
@@ -202,6 +203,23 @@ describe("room read pre-approval gate (022)", () => {
     );
     const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
     expect(ROOM_READ_PREAPPROVAL_REVIEWED).toBe(passed);
+  });
+
+  /**
+   * 027 T003 (FR-023): the session read grant gate is a literal tied to its review record. It
+   * may be true only while specs/027-session-read-grants/reviews/grant.md says passed.
+   */
+  test("the session read grant gate matches its review record", () => {
+    const src = readFileSync("lib/server/mcp/policy.ts", "utf8");
+    expect(src).toMatch(
+      /^export const SESSION_READ_GRANT_REVIEWED = (true|false);$/m,
+    );
+    const record = readFileSync(
+      "specs/027-session-read-grants/reviews/grant.md",
+      "utf8",
+    );
+    const passed = /^\| Outcome\s*\|\s*\*\*passed\*\*\s*\|/m.test(record);
+    expect(SESSION_READ_GRANT_REVIEWED).toBe(passed);
   });
 
   /**

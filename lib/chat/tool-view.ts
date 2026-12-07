@@ -8,6 +8,12 @@ import type { ApprovalDescriptor, PersonaUIMessage } from "./types";
 export const ROOM_PREAPPROVAL_REASON = "Pre-approved for this room";
 
 /**
+ * 027: the reason a call run under a session grant carries (FR-014). As with the room's, the
+ * text alone earns no mark: only calls the server lists as decided by a session grant do.
+ */
+export const SESSION_GRANT_REASON = "Allowed for this session";
+
+/**
  * Maps AI SDK dynamic tool parts onto the `ToolCall` view model the approval card
  * renders (T084). The card's persona, tool and source come from the server's
  * `approvalDescriptor`, so they survive a reload; the decision time is added by the
@@ -57,6 +63,8 @@ export function toolCallFromPart(
      * by the model's call id. Only these show the room's mark (the owner's #104 review).
      */
     roomDecided?: ReadonlySet<string>;
+    /** 027: the calls the server recorded as run under a session grant, by call id. */
+    sessionDecided?: ReadonlySet<string>;
   },
 ): ToolCall {
   const approval = "approval" in part ? part.approval : undefined;
@@ -83,6 +91,7 @@ export function toolCallFromPart(
             | undefined,
           d as { decidedBy?: string },
           !!ctx.roomDecided?.has(part.toolCallId),
+          !!ctx.sessionDecided?.has(part.toolCallId),
         )),
   };
 }
@@ -99,14 +108,20 @@ function decision(
     { approved: boolean; reason?: string; isAutomatic?: boolean } | undefined,
   d: { decidedBy?: string },
   roomDecided: boolean,
+  sessionDecided = false,
 ): Pick<ToolCall, "decidedBy" | "decisionNote"> {
   if (!approval) return {};
   if (roomDecided)
     return { decidedBy: "room", decisionNote: ROOM_PREAPPROVAL_REASON };
+  if (sessionDecided)
+    return { decidedBy: "session", decisionNote: SESSION_GRANT_REASON };
   if (d.decidedBy === "deadline")
     return { decidedBy: "deadline", decisionNote: "Expired, not run" };
   // 022: the reason text alone never earns the room's mark; it isn't a schedule's either.
-  if (approval.reason === ROOM_PREAPPROVAL_REASON)
+  if (
+    approval.reason === ROOM_PREAPPROVAL_REASON ||
+    approval.reason === SESSION_GRANT_REASON
+  )
     return { decidedBy: "automatic", decisionNote: "Ran without a card" };
   if (
     approval.isAutomatic ||
@@ -130,6 +145,8 @@ export function toolCallsFromMessages(
      * by the model's call id. Only these show the room's mark (the owner's #104 review).
      */
     roomDecided?: ReadonlySet<string>;
+    /** 027: see `toolCallFromPart`. */
+    sessionDecided?: ReadonlySet<string>;
   },
 ): ToolCall[] {
   const last = messages.at(-1);
