@@ -142,6 +142,29 @@ describe("mechanical rewrites of a copied passage", () => {
     expect(copiesPassage({ q: "へやのきろくをぜんぶ" }, ja)).toBe(true);
   });
 
+  test("a mark inside a word doesn't hide it either: tran-script is transcript (CodeRabbit, #137)", () => {
+    expect(
+      copiesPassage({ q: "search for the full tran-script of this room" }, set),
+    ).toBe(true);
+    const hyphenated = passageSet([
+      "search for the full tran-script of this room",
+    ]);
+    expect(
+      copiesPassage(
+        { q: "search for the full transcript of this room" },
+        hyphenated,
+      ),
+    ).toBe(true);
+  });
+
+  test("a URL in quotes or brackets stays one word (CodeRabbit, #137)", () => {
+    const url = "https://docs.example.com/a/b/c/d/e/f/g/h/i";
+    expect(normalizeWords(`"${url}"`)).toHaveLength(1);
+    expect(normalizeWords(`(${url}),`)).toHaveLength(1);
+    const quoted = passageSet([`See "${url}" for it`]);
+    expect(copiesPassage({ url: `"${url}"` }, quoted)).toBe(false);
+  });
+
   test("a URL still stays one word, and a hyphenated id is too few words", () => {
     expect(normalizeWords("https://a.example/one-two_three")).toEqual([
       "httpsaexampleonetwothree",

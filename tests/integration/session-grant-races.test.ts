@@ -3,6 +3,7 @@ import { getDb } from "@/lib/server/db/client";
 import { accountEvents, deployment, user } from "@/lib/server/db/schema";
 import { tablesWithRows } from "../races/account-races";
 import {
+  committedIn,
   exitCode,
   RACES,
   refusal,
@@ -56,5 +57,25 @@ describe("session grant race harness", () => {
     await expect(runSessionGrantRaces([db, db], 1, () => {})).rejects.toThrow(
       /holds data/,
     );
+  });
+});
+
+/** How the harness reads a snapshot (CodeRabbit, #137). */
+describe("committedIn", () => {
+  it("below the snapshot's xmin: committed", () => {
+    expect(committedIn("100:110:", "99")).toBe(true);
+  });
+  it("between xmin and xmax, not in progress: committed", () => {
+    expect(committedIn("100:110:103,105", "104")).toBe(true);
+  });
+  it("in progress, or from xmax on: not committed", () => {
+    expect(committedIn("100:110:103,105", "103")).toBe(false);
+    expect(committedIn("100:110:", "110")).toBe(false);
+    expect(committedIn("100:110:", "120")).toBe(false);
+  });
+  it("takes the snapshot's epoch", () => {
+    const epoch = 2 ** 32;
+    expect(committedIn(`${epoch + 100}:${epoch + 110}:`, "99")).toBe(true);
+    expect(committedIn(`${epoch + 100}:${epoch + 110}:`, "112")).toBe(false);
   });
 });

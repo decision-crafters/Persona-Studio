@@ -81,10 +81,12 @@ considered. Code references are to `main` at 23b2c5d.
   messages and `tool_calls` results from the session's actual start (data-model.md, "Passage
   window"), which may be before its first grant.
   The owner's messages are left out. Exported so a removal check can switch it off.
-  After the owner's #136 review (PR2d): any mark between letters splits words (commas,
-  underscores, hyphens, slashes, dots), apostrophes join them, and a URL stays one word;
-  zero-width characters are read both as a space and as nothing; object keys are read as well
-  as values; each Chinese or Japanese character counts as a word. What it still misses is
+  After the owner's #136 review and CodeRabbit's of #137 (PR2d): words are compared in two
+  readings, on both sides: split at any mark between letters (commas, underscores, hyphens,
+  slashes, dots, zero-width characters), and with marks inside a word dropped, so
+  `tran-script` still matches `transcript`. Apostrophes join; a URL stays one word, even in
+  quotes; object keys are read as well as values; each Chinese or Japanese character counts as
+  a word. What it still misses is
   recorded in threat row SG8.
 - **Rationale**: the planted-text pattern is copying a reply's or result's words into a
   request (RM1, Q37). Eight words keeps identifiers and URLs, single tokens, out (spec,

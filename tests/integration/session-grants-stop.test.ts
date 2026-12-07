@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import {
   grantSessions,
+  roomMembers,
   sessionReadGrants,
   toolSources,
   tools,
@@ -44,6 +45,19 @@ vi.mock("@/lib/server/mcp/policy", async (importOriginal) => {
     ...real,
     get SESSION_READ_GRANT_REVIEWED() {
       return flag.on;
+    },
+  };
+});
+// A switch to make the leave-room stop fail (CodeRabbit, #137).
+const leave = vi.hoisted(() => ({ fails: false }));
+vi.mock("@/lib/server/repos/session-grants", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/lib/server/repos/session-grants")>();
+  return {
+    ...real,
+    stopLeftMembers: async (...a: Parameters<typeof real.stopLeftMembers>) => {
+      if (leave.fails) throw new Error("stop failed");
+      return real.stopLeftMembers(...a);
     },
   };
 });
@@ -391,6 +405,27 @@ describe("a member who leaves a room (FR-017)", () => {
     ).toBe(true);
     expect(await row(cy)).toMatchObject({ stopReason: "left" });
     expect((await row(ada)).stoppedAt).toBeNull();
+
+    // If stopping Ada's grant fails, Ada stays a member: the two go together.
+    leave.fails = true;
+    try {
+      await expect(
+        setRoomMembers(db, ownerId, {
+          roomId,
+          personaIds: [personas.Bo, personas.Cy],
+        }),
+      ).rejects.toThrow("stop failed");
+    } finally {
+      leave.fails = false;
+    }
+    expect((await row(ada)).stoppedAt).toBeNull();
+    const members = await db
+      .select({ personaId: roomMembers.personaId })
+      .from(roomMembers)
+      .where(eq(roomMembers.roomId, roomId));
+    expect(members.map((m) => m.personaId).sort()).toEqual(
+      [personas.Ada, personas.Bo].sort(),
+    );
 
     // Cy rejoins: the grant stays stopped.
     await setRoomMembers(db, ownerId, {

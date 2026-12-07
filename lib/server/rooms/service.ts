@@ -10,7 +10,7 @@ import {
   type MessageMetadataJson,
 } from "../db/schema";
 import { fail, ok, type ActionResult } from "../actions/result";
-import { noteMembersLeft } from "../grants/service";
+import { stopGrantsOfLeavers } from "../grants/service";
 import { workspaceRow } from "../settings-service";
 import {
   getRoomConversation,
@@ -445,14 +445,14 @@ export async function setRoomMembers(
           : {}),
       })
       .where(and(eq(rooms.ownerId, ownerId), eq(rooms.id, roomId)));
+    // 027 FR-017: a member who left loses their session grants here, in the same transaction.
+    await stopGrantsOfLeavers(
+      tx as unknown as Db,
+      ownerId,
+      roomId,
+      current.map((m) => m.personaId).filter((id) => !personaIds.includes(id)),
+    );
   });
-  // 027 FR-017: a member who left loses their session grants in this room.
-  await noteMembersLeft(
-    db,
-    ownerId,
-    roomId,
-    current.map((m) => m.personaId).filter((id) => !personaIds.includes(id)),
-  );
   return ok({ personaIds });
 }
 

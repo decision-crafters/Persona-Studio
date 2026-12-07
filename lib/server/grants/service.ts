@@ -52,25 +52,22 @@ export async function noteChatActivity(
 
 /**
  * 027 T038 (FR-017): members left a room. Their grants in the room's open sessions stop with
- * `stop_reason = 'left'`. A failure is logged; the members still change.
+ * `stop_reason = 'left'`. Called inside the membership change's transaction, so the two
+ * succeed or fail together (CodeRabbit, #137): a failure here undoes the change.
  */
-export async function noteMembersLeft(
-  db: Db,
+export async function stopGrantsOfLeavers(
+  tx: Db,
   ownerId: string,
   roomId: string,
   personaIds: string[],
 ): Promise<void> {
   if (!SESSION_READ_GRANT_REVIEWED || !personaIds.length) return;
-  try {
-    const conversation = await getRoomConversation(db, ownerId, roomId);
-    if (conversation)
-      await stopLeftMembers(db, ownerId, {
-        conversationId: conversation.id,
-        personaIds,
-      });
-  } catch (e) {
-    logError("grants.left", e, { roomId });
-  }
+  const conversation = await getRoomConversation(tx, ownerId, roomId);
+  if (conversation)
+    await stopLeftMembers(tx, ownerId, {
+      conversationId: conversation.id,
+      personaIds,
+    });
 }
 
 /** 027 T038 (FR-016): Stop allowing, for PR3's Server Action. Owner-scoped. */

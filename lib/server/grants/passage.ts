@@ -18,39 +18,44 @@ const APOSTROPHES = /['\u2019\u02BC]/gu;
 const URL_LIKE = /^(?:[a-z][a-z0-9+.-]*:\/\/|www\.)/i;
 /** Chinese and Japanese text has no spaces: each character counts as a word. */
 const CJK = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu;
-/** Zero-width and invisible joiners (owner's #136 review). */
-const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
-const HAS_ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF\u00AD]/u;
+
+/** Marks around a token, such as the quotes or brackets around a URL. */
+const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
 
 /**
- * Words as the check compares them (FR-011; the owner's #136 review): split on spacing and on
- * any mark between letters (commas, underscores, hyphens, slashes, dots), lowercased, with
- * apostrophes dropped ("don't" and "dont" match). A URL stays one word. Each Chinese or
- * Japanese character is a word.
+ * Words as the check compares them (FR-011; the owner's #136 review), lowercased, with
+ * apostrophes dropped ("don't" and "dont" match). A URL stays one word, even in quotes or
+ * brackets. Each Chinese or Japanese character is a word. Two readings:
+ * - split (the default): spacing and any mark between letters (commas, underscores, hyphens,
+ *   slashes, dots) separate words, so "search,for,the" is three words;
+ * - joined: only spacing separates words, and marks inside a word are dropped, so
+ *   "tran-script" is "transcript" (CodeRabbit, #137).
+ * The check compares both readings on both sides, so each only adds matches. A zero-width
+ * character is a mark like any other: it splits words in the first reading and vanishes
+ * inside a word in the second (the owner's #136 review).
  */
-export function normalizeWords(text: string): string[] {
+export function normalizeWords(text: string, joined = false): string[] {
   return text
     .normalize("NFKC")
     .toLowerCase()
     .split(/\s+/u)
-    .flatMap((token) =>
-      URL_LIKE.test(token)
-        ? [token.replace(NOT_A_LETTER_OR_DIGIT, "")]
-        : token
-            .replace(APOSTROPHES, "")
-            .replace(CJK, " $1 ")
-            .split(NOT_A_LETTER_OR_DIGIT),
-    )
+    .flatMap((token) => {
+      if (URL_LIKE.test(token.replace(EDGES, "")))
+        return [token.replace(NOT_A_LETTER_OR_DIGIT, "")];
+      const parts = token.replace(APOSTROPHES, "").replace(CJK, " $1 ");
+      return joined
+        ? parts.split(/\s+/u).map((w) => w.replace(NOT_A_LETTER_OR_DIGIT, ""))
+        : parts.split(NOT_A_LETTER_OR_DIGIT);
+    })
     .filter(Boolean);
 }
 
-/**
- * The readings of an argument value the check tries: zero-width characters as spaces (they
- * may join words) and removed (they may split one).
- */
-function readings(value: string): string[] {
-  if (!HAS_ZERO_WIDTH.test(value)) return [value];
-  return [value.replace(ZERO_WIDTH, " "), value.replace(ZERO_WIDTH, "")];
+/** A text's 8-word runs under both readings. */
+function runs(text: string, n: number): string[] {
+  return [
+    ...windows(normalizeWords(text), n),
+    ...windows(normalizeWords(text, true), n),
+  ];
 }
 
 function windows(words: string[], n: number): string[] {
@@ -66,8 +71,7 @@ export function passageSet(
   n: number = PASSAGE_WORDS,
 ): Set<string> {
   const set = new Set<string>();
-  for (const t of texts)
-    for (const w of windows(normalizeWords(t), n)) set.add(w);
+  for (const t of texts) for (const w of runs(t, n)) set.add(w);
   return set;
 }
 
@@ -89,13 +93,7 @@ export function copiesPassage(
     const { value, depth } = stack.pop()!;
     if (++seen > MAX_VALUES || depth > MAX_DEPTH) return true;
     if (typeof value === "string") {
-      if (
-        set.size &&
-        readings(value).some((r) =>
-          windows(normalizeWords(r), n).some((w) => set.has(w)),
-        )
-      )
-        return true;
+      if (set.size && runs(value, n).some((w) => set.has(w))) return true;
     } else if (Array.isArray(value)) {
       for (const v of value) stack.push({ value: v, depth: depth + 1 });
     } else if (value && typeof value === "object") {

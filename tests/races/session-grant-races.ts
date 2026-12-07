@@ -219,7 +219,7 @@ async function escalateTwice(dbs: Db[]) {
     return { id, args };
   };
   const cards = [await card(), await card()];
-  await Promise.all(
+  const made = await Promise.all(
     cards.map((c, i) =>
       dbs[i % dbs.length].transaction((tx) =>
         grantOnDecision(tx as unknown as Db, s.ownerId, {
@@ -239,64 +239,109 @@ async function escalateTwice(dbs: Db[]) {
     g.grantsMade === 2 && g.allowance === 75,
     `${g.grantsMade} grants, an allowance of ${g.allowance}`,
   );
+  // CodeRabbit, #137: one decision wins; the other leaves its card plain. A lost update shows
+  // as two wins with one count.
+  const wins = made.filter(Boolean).length;
+  must(wins === 1, `${wins} decisions made the grant`);
+  const rows = await grantedCards(dbs[0], s, m.grantId);
+  must(rows === 1, `${rows} cards under the grant`);
+  must(g.callsUsed === 26, `${g.callsUsed} calls counted, not 26`);
 }
 
-/** The `x` column of a raw result, as transaction ids (either driver's result shape). */
-function xids(result: unknown): bigint[] {
+async function grantedCards(db: Db, s: Seeded, grantId: string) {
+  return (
+    await db
+      .select({ id: schema.toolCalls.id })
+      .from(schema.toolCalls)
+      .where(
+        and(
+          eq(schema.toolCalls.ownerId, s.ownerId),
+          eq(schema.toolCalls.sessionGrantId, grantId),
+          eq(schema.toolCalls.status, "pending"),
+        ),
+      )
+  ).length;
+}
+
+/** The first row's `s` column of a raw result (either driver's result shape). */
+function firstText(result: unknown): string {
   const rows = Array.isArray(result)
     ? result
     : ((result as { rows?: unknown[] }).rows ?? []);
-  return rows.map((r) => BigInt(String((r as { x: unknown }).x)));
+  return String((rows[0] as { s?: unknown } | undefined)?.s ?? "");
 }
 
 /**
- * As 022's: a change raced against four reservations. Every call reserved in the race was
- * written by a transaction older than the change's, and once the change has returned, one
- * more call is refused. No clock is read.
+ * Whether a row's 32-bit `xmin` had committed in a snapshot (`pg_current_snapshot()`, as
+ * text "xmin:xmax:xip,…", 64-bit). The row's id takes the epoch nearest the snapshot's.
+ */
+export function committedIn(snapshot: string, xmin: string): boolean {
+  const [lo, hi, list] = snapshot.split(":");
+  const smin = BigInt(lo);
+  const smax = BigInt(hi);
+  const inProgress = new Set((list ?? "").split(",").filter(Boolean));
+  const span = BigInt(2 ** 32);
+  // The epoch that puts the row's id nearest the snapshot's xmax.
+  let x = (smax / span) * span + BigInt(xmin);
+  if (x - smax > span / BigInt(2)) x -= span;
+  else if (smax - x > span / BigInt(2)) x += span;
+  if (x < smin) return true;
+  return x < smax && !inProgress.has(x.toString());
+}
+
+/**
+ * As 022's, a change raced against four reservations, but judged by what had committed when
+ * the change took effect (CodeRabbit, #137), not by comparing transaction ids. Inside the
+ * change's transaction, right after its write, it takes a snapshot. Every call reserved in the
+ * race must be visible in it: committed before the change took hold of the row it changed.
+ * A call that read the old state and committed after is late. Once the change has returned,
+ * one more call is refused. No clock is read.
  */
 async function changeAgainst(
   dbs: Db[],
-  change: (s: Seeded) => Promise<unknown>,
-  changedRow: (s: Seeded) => ReturnType<typeof sql>,
+  change: (tx: Db, s: Seeded) => Promise<boolean>,
 ) {
   const s = await seed(dbs[0], 1, 0);
   const [m] = s.members;
-  await Promise.all([reserveAtOnce(dbs, s, m, 4), change(s)]);
-  const changed = xids(await dbs[0].execute(changedRow(s)));
-  must(changed.length === 1, "the change wrote nothing");
-  const calls = xids(
-    await dbs[0].execute(
-      sql`SELECT xmin::text AS x FROM tool_calls
+  let snapshot = "";
+  let wrote = false;
+  await Promise.all([
+    reserveAtOnce(dbs, s, m, 4),
+    dbs[dbs.length - 1].transaction(async (t) => {
+      const tx = t as unknown as Db;
+      wrote = await change(tx, s);
+      snapshot = firstText(
+        await tx.execute(sql`SELECT pg_current_snapshot()::text AS s`),
+      );
+    }),
+  ]);
+  must(wrote, "the change wrote nothing");
+  const calls = await dbs[0].execute(
+    sql`SELECT xmin::text AS s FROM tool_calls
         WHERE owner_id = ${s.ownerId} AND session_grant_id = ${m.grantId}`,
-    ),
   );
-  const late = calls.filter((x) => x > changed[0]);
-  must(late.length === 0, `${late.length} calls written after the change`);
+  const rows = Array.isArray(calls)
+    ? calls
+    : ((calls as { rows?: unknown[] }).rows ?? []);
+  const late = rows.filter(
+    (r) => !committedIn(snapshot, String((r as { s: unknown }).s)),
+  );
+  must(late.length === 0, `${late.length} calls committed after the change`);
   const [after] = await reserveAtOnce(dbs, s, m, 1);
   must(after !== "reserved", "a call was reserved after the change returned");
 }
 
 const stopDuring = (dbs: Db[]) =>
-  changeAgainst(
-    dbs,
-    (s) =>
-      stopGrant(dbs[dbs.length - 1], s.ownerId, {
-        grantId: s.members[0].grantId,
-      }),
-    (s) =>
-      sql`SELECT xmin::text AS x FROM session_read_grants
-          WHERE owner_id = ${s.ownerId} AND id = ${s.members[0].grantId}`,
+  changeAgainst(dbs, (tx, s) =>
+    stopGrant(tx, s.ownerId, { grantId: s.members[0].grantId }),
   );
 const endDuring = (dbs: Db[]) =>
   changeAgainst(
     dbs,
-    (s) =>
-      endOpenSessions(dbs[dbs.length - 1], s.ownerId, {
+    async (tx, s) =>
+      (await endOpenSessions(tx, s.ownerId, {
         conversationId: s.conversationId,
-      }),
-    (s) =>
-      sql`SELECT xmin::text AS x FROM grant_sessions
-          WHERE owner_id = ${s.ownerId} AND id = ${s.sessionId}`,
+      })) > 0,
   );
 
 export const RACES: Record<string, (dbs: Db[]) => Promise<void>> = {
