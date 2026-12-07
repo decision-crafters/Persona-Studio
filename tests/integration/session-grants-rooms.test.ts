@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -15,7 +15,10 @@ import {
   toolCalls,
 } from "@/lib/server/db/schema";
 import { getRoomConversation, getRoundRow } from "@/lib/server/repos/rooms";
-import { currentSession } from "@/lib/server/repos/session-grants";
+import {
+  currentSession,
+  grantOnDecision,
+} from "@/lib/server/repos/session-grants";
 import { stopRound } from "@/lib/server/rooms/rounds";
 import { setFacilitator, setRoundStyle } from "@/lib/server/rooms/service";
 import { markAwaiting } from "@/lib/server/rooms/runs/approvals";
@@ -305,6 +308,56 @@ describe("session grants in a room (US2)", () => {
     expect(cardsOf(bea.chunks)).toHaveLength(1);
     expect(await grantsOf(ctx, "Bea")).toEqual([]);
   });
+  it("a round's end keeps the room's session; a session already idle isn't renewed by a new round", async () => {
+    const conversation = await getRoomConversation(
+      ctx.db,
+      ctx.ownerId,
+      ctx.roomId,
+    );
+    const own = () =>
+      ctx.db
+        .select()
+        .from(grantSessions)
+        .where(
+          and(
+            eq(grantSessions.ownerId, ctx.ownerId),
+            eq(grantSessions.conversationId, conversation!.id),
+            isNull(grantSessions.roomRunId),
+          ),
+        );
+    const age = (minutes: number) =>
+      ctx.db
+        .update(grantSessions)
+        .set({ lastActivityAt: new Date(Date.now() - minutes * 60_000) })
+        .where(
+          and(
+            eq(grantSessions.conversationId, conversation!.id),
+            isNull(grantSessions.endedAt),
+          ),
+        );
+    expect((await own()).filter((x) => !x.endedAt)).toHaveLength(1);
+
+    // A long round: by its end, the last activity is over 30 minutes old.
+    const room = roomCtx(ctx.db, ctx.ownerId, ctx.roomId, lookupModel({}));
+    const r = await room.start({ kind: "discuss" });
+    if (!r.ok) throw new Error(r.error.message);
+    await age(31);
+    await stopRound(ctx.db, ctx.ownerId, {
+      roomId: ctx.roomId,
+      roundId: r.data.roundId,
+    });
+    const [kept] = (await own()).filter((x) => !x.endedAt);
+    expect(kept).toBeTruthy();
+    expect(Date.now() - kept.lastActivityAt.getTime()).toBeLessThan(60_000);
+
+    // Idle for 31 minutes with no round: the next round ends it, never renews it.
+    await age(31);
+    const next = await room.start({ kind: "discuss" });
+    if (!next.ok) throw new Error(next.error.message);
+    started.push(next.data.roundId);
+    expect((await own()).filter((x) => !x.endedAt)).toEqual([]);
+    expect((await own()).find((x) => x.id === kept.id)?.endReason).toBe("idle");
+  });
 });
 
 describe("session grants in a room run (US2)", () => {
@@ -439,5 +492,32 @@ describe("session grants in a room run (US2)", () => {
     expect(ended.endReason).toBe("run_ended");
     expect(await currentSession(ctx.db, ctx.ownerId, runScope)).toBeNull();
     runModel.current = null;
+
+    // A grant decided after its run has ended starts no session for that run.
+    const late = await startRun(
+      ctx.db,
+      ctx.ownerId,
+      { roomId: ctx.roomId, goal: "Check the note", limits: { rounds: 1 } },
+      noEngine,
+    );
+    if (!late.ok) throw new Error(late.error.message);
+    await endRun(late.data.runId, "stopped");
+    expect(
+      await grantOnDecision(ctx.db, ctx.ownerId, {
+        reviewed: true,
+        conversationId: conversation!.id,
+        roomRunId: late.data.runId,
+        personaId: ctx.personas.Kit,
+        toolId: ctx.toolIds.Kit,
+        callRowId: "no-such-call",
+        args: { title: "Note 0" },
+      }),
+    ).toBe(false);
+    expect(
+      await ctx.db
+        .select()
+        .from(grantSessions)
+        .where(eq(grantSessions.roomRunId, late.data.runId)),
+    ).toEqual([]);
   });
 });

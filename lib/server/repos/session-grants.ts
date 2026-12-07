@@ -297,6 +297,17 @@ async function openOrStartSession(
   scope: GrantScope,
   now: Date,
 ): Promise<GrantSessionRow | null> {
+  if (scope.roomRunId) {
+    // Lock the run's row, the one `endRoomRun` ends: no session starts for an ended run.
+    const [run] = await db
+      .select({ endedAt: roomRuns.endedAt })
+      .from(roomRuns)
+      .where(
+        and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, scope.roomRunId)),
+      )
+      .for("update");
+    if (!run || run.endedAt) return null;
+  }
   const open = await currentSession(db, ownerId, scope, now);
   if (open) return open;
   if (scope.roomRunId) {
