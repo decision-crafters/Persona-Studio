@@ -1,5 +1,8 @@
 import type { ToolApprovalStatus } from "ai";
-import { ROOM_PREAPPROVAL_REASON } from "@/lib/chat/tool-view";
+import {
+  ROOM_PREAPPROVAL_REASON,
+  SESSION_GRANT_REASON,
+} from "@/lib/chat/tool-view";
 
 /**
  * Tool classification and approval policy (research R8, T079), with the R3 rules from
@@ -357,6 +360,8 @@ export type ApprovalDescriptor = {
   /** 027: see `ApprovalDescriptor` in lib/chat/types.ts (display only). */
   grantOffer?: { allowance: number } | null;
   earlyReason?: "copied_passage" | "too_long" | "allowance_used";
+  /** 027: set on a call a session grant approved (research R8). */
+  decidedBy?: "session";
 };
 
 export function slugifySource(name: string): string {
@@ -497,4 +502,36 @@ export async function roomApprovalFor(
     return approvalFor(t);
   }
   return { type: "approved", reason: ROOM_PREAPPROVAL_REASON };
+}
+
+/**
+ * 027 T020 (contract "The decision"): a call under the owner's session grant runs without a
+ * card only when the gate is on, the tool is an exposed read tool set to "Needs approval",
+ * its arguments are within 022's limit, and the server reserved the call under the grant's
+ * lock (`reserveGrantedCall`). A replayed reservation (the same call id and arguments, already
+ * recorded) is approved too: its row is answered from what ran, or claimed once, never sent
+ * twice. Anything else, or a check that throws, is exactly `approvalFor`: a card.
+ */
+export async function sessionApprovalFor(
+  t: PolicyTool | undefined,
+  call: { input: unknown },
+  reviewed: boolean,
+  reserve: () => Promise<string>,
+): Promise<ToolApprovalStatus> {
+  if (
+    !reviewed ||
+    !t ||
+    t.kind !== "read" ||
+    t.permission !== "approval" ||
+    !isExposed(t)
+  )
+    return approvalFor(t);
+  try {
+    if (!argumentsWithinLimit(call.input)) return approvalFor(t);
+    const r = await reserve();
+    if (r !== "reserved" && r !== "replayed") return approvalFor(t);
+  } catch {
+    return approvalFor(t);
+  }
+  return { type: "approved", reason: SESSION_GRANT_REASON };
 }

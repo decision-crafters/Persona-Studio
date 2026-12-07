@@ -1,5 +1,7 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
+import { READ_COMMITTED } from "../account/isolation";
 import type { Db } from "../db/client";
 import {
   conversations,
@@ -9,13 +11,22 @@ import {
   roomRuns,
   sessionReadGrants,
   toolCalls,
+  tools,
+  toolSources,
 } from "../db/schema";
-import { sessionOpen, type SessionState } from "../grants/rules";
+import {
+  grantOffer,
+  sessionOpen,
+  type GrantRow,
+  type SessionState,
+} from "../grants/rules";
+import { argumentsWithinLimit, type PolicyTool } from "../mcp/policy";
+import { hashArgs, toolCallRowId } from "./tool-calls";
 
 /**
- * 027: owner-scoped reads for session read grants (data-model.md). PR1 has reads only; the
- * writes that make, raise, reserve and stop grants come with the decision path (PR2), behind
- * `SESSION_READ_GRANT_REVIEWED`.
+ * 027: owner-scoped reads and writes for session read grants (data-model.md; contract
+ * "Granting" and "Reservation"). Every write is reached only behind
+ * `SESSION_READ_GRANT_REVIEWED`, so with the gate off nothing here touches the 0028 tables.
  */
 
 export type GrantSessionRow = typeof grantSessions.$inferSelect;
@@ -196,4 +207,386 @@ export async function sessionText(
       if (p?.type === "text" && typeof p.text === "string") out.push(p.text);
   for (const r of results) strings(r.result, out);
   return out;
+}
+
+/** A tool as it is now, with its server's address, for the checks at every grant and call. */
+export type ToolNow = PolicyTool & {
+  toolId: string;
+  personaId: string;
+  fingerprint: string | null;
+  serverUrl: string;
+};
+
+async function toolNow(
+  db: Db,
+  ownerId: string,
+  toolId: string,
+): Promise<ToolNow | null> {
+  const [row] = await db
+    .select({ tool: tools, source: toolSources })
+    .from(tools)
+    .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+    .where(
+      and(
+        eq(tools.ownerId, ownerId),
+        eq(tools.id, toolId),
+        eq(toolSources.ownerId, ownerId),
+      ),
+    );
+  if (!row) return null;
+  return {
+    toolId: row.tool.id,
+    personaId: row.source.personaId,
+    kind: row.tool.kind,
+    permission: row.tool.permission,
+    drifted: row.tool.drifted,
+    sourceEnabled: row.source.enabled,
+    fingerprint: row.tool.fingerprint,
+    serverUrl: row.source.url,
+  };
+}
+
+const asGrantRow = (g: SessionGrantRow): GrantRow => ({
+  grantsMade: g.grantsMade,
+  allowance: g.allowance,
+  callsUsed: g.callsUsed,
+  fingerprint: g.fingerprint,
+  serverUrl: g.serverUrl,
+  stopped: g.stoppedAt !== null,
+});
+
+/** Where a grant lives: a chat's or a room's own session, or a room run's (PR2b). */
+export type GrantScope = { conversationId: string; roomRunId: string | null };
+
+/**
+ * The open session for `scope`, or a new one started now. A run has one session only
+ * (owner, 2026-12-06): once its session has ended, none is started again for that run.
+ */
+async function openOrStartSession(
+  db: Db,
+  ownerId: string,
+  scope: GrantScope,
+  now: Date,
+): Promise<GrantSessionRow | null> {
+  const open = await currentSession(db, ownerId, scope, now);
+  if (open) return open;
+  if (scope.roomRunId) {
+    const [any] = await db
+      .select({ id: grantSessions.id })
+      .from(grantSessions)
+      .where(
+        and(
+          eq(grantSessions.ownerId, ownerId),
+          eq(grantSessions.roomRunId, scope.roomRunId),
+        ),
+      );
+    if (any) return null;
+  }
+  const [row] = await db
+    .insert(grantSessions)
+    .values({
+      id: randomUUID(),
+      ownerId,
+      conversationId: scope.conversationId,
+      roomRunId: scope.roomRunId,
+      startedAt: now,
+      lastActivityAt: now,
+    })
+    .onConflictDoNothing()
+    .returning();
+  // Another request started it first: use theirs.
+  return row ?? (await currentSession(db, ownerId, scope, now));
+}
+
+/**
+ * 027 T017 (contract "Granting"): makes or raises the grant the owner chose on a card, in the
+ * caller's transaction, after the card was decided as approved. Re-checks everything: the
+ * gate, the tool as it is now (an exposed read tool set to "Needs approval", unchanged), that
+ * the card wasn't an early one (arguments over the limit), and the session. Then, under the
+ * grant row's lock, the first grant (25), an escalation, or a re-grant after a change, as
+ * `grantOffer` says; the card's own call counts. Returns false, changing nothing, when any
+ * check fails: the card stays a plain approval.
+ */
+export async function grantOnDecision(
+  db: Db,
+  ownerId: string,
+  input: GrantScope & {
+    reviewed: boolean;
+    personaId: string;
+    toolId: string;
+    /** The decided card's `tool_calls` row. */
+    callRowId: string;
+    args: unknown;
+    now?: Date;
+  },
+): Promise<boolean> {
+  if (!input.reviewed) return false;
+  const now = input.now ?? new Date();
+  const tool = await toolNow(db, ownerId, input.toolId);
+  if (!tool || tool.personaId !== input.personaId) return false;
+  if (!argumentsWithinLimit(input.args)) return false;
+  const session = await openOrStartSession(db, ownerId, input, now);
+  if (!session) return false;
+  const [locked] = await db
+    .select()
+    .from(sessionReadGrants)
+    .where(
+      and(
+        eq(sessionReadGrants.ownerId, ownerId),
+        eq(sessionReadGrants.sessionId, session.id),
+        eq(sessionReadGrants.personaId, input.personaId),
+        eq(sessionReadGrants.toolId, input.toolId),
+      ),
+    )
+    .for("update");
+  const offer = grantOffer({
+    reviewed: true,
+    tool,
+    current: { fingerprint: tool.fingerprint, serverUrl: tool.serverUrl },
+    grant: locked ? asGrantRow(locked) : null,
+    early: false,
+  });
+  if (!offer || !tool.fingerprint) return false;
+  let grantId: string;
+  if (!locked) {
+    grantId = randomUUID();
+    const [made] = await db
+      .insert(sessionReadGrants)
+      .values({
+        id: grantId,
+        ownerId,
+        sessionId: session.id,
+        personaId: input.personaId,
+        toolId: input.toolId,
+        fingerprint: tool.fingerprint,
+        serverUrl: tool.serverUrl,
+        grantsMade: 1,
+        allowance: offer.allowance,
+        callsUsed: 1,
+      })
+      .onConflictDoNothing()
+      .returning({ id: sessionReadGrants.id });
+    // Another decision made it between our read and insert: leave this card plain.
+    if (!made) return false;
+  } else {
+    grantId = locked.id;
+    const escalate = offer.kind === "escalate";
+    await db
+      .update(sessionReadGrants)
+      .set({
+        grantsMade: escalate ? locked.grantsMade + 1 : locked.grantsMade,
+        allowance: escalate
+          ? locked.allowance + offer.allowance
+          : locked.allowance,
+        callsUsed: locked.callsUsed + 1,
+        fingerprint: tool.fingerprint,
+        serverUrl: tool.serverUrl,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(sessionReadGrants.ownerId, ownerId),
+          eq(sessionReadGrants.id, locked.id),
+        ),
+      );
+  }
+  await db
+    .update(toolCalls)
+    .set({ sessionGrantId: grantId })
+    .where(
+      and(eq(toolCalls.ownerId, ownerId), eq(toolCalls.id, input.callRowId)),
+    );
+  await db
+    .update(grantSessions)
+    .set({ lastActivityAt: now })
+    .where(
+      and(eq(grantSessions.ownerId, ownerId), eq(grantSessions.id, session.id)),
+    );
+  return true;
+}
+
+/** Why a granted call was or wasn't reserved (contract "Reservation"). */
+export type ReserveResult =
+  | "reserved"
+  | "replayed"
+  | "no_grant"
+  | "stopped"
+  | "session_closed"
+  | "tool_changed"
+  | "allowance_used"
+  | "copied_passage";
+
+/**
+ * 027 T019 (FR-013; contract "Reservation"): reserves one call under the persona's grant
+ * for this tool in the open session, in one READ COMMITTED transaction holding the grant
+ * row's lock: not stopped, the tool unchanged and still eligible, calls left. Inserts the
+ * call's row as `approved` with `decided_by = 'session'` before anything is sent, counts it
+ * and bumps the session's activity. The same call id with the same arguments under the same
+ * grant is `replayed` and counts once; `execute` then answers it from its row or claims it,
+ * so it is sent at most once.
+ */
+export async function reserveGrantedCall(
+  db: Db,
+  ownerId: string,
+  input: GrantScope & {
+    messageId: string;
+    personaId: string;
+    toolId: string;
+    toolCallId: string;
+    args: Record<string, unknown>;
+    now?: Date;
+  },
+): Promise<ReserveResult> {
+  const now = input.now ?? new Date();
+  const id = toolCallRowId(input.conversationId, input.toolCallId);
+  const argsHash = hashArgs(input.args);
+  return db.transaction(async (t) => {
+    const tx = t as unknown as Db;
+    const session = await currentSession(tx, ownerId, input, now);
+    if (!session) return "no_grant";
+    const [grant] = await tx
+      .select()
+      .from(sessionReadGrants)
+      .where(
+        and(
+          eq(sessionReadGrants.ownerId, ownerId),
+          eq(sessionReadGrants.sessionId, session.id),
+          eq(sessionReadGrants.personaId, input.personaId),
+          eq(sessionReadGrants.toolId, input.toolId),
+        ),
+      )
+      .for("update");
+    if (!grant) return "no_grant";
+    if (grant.stoppedAt) return "stopped";
+    const tool = await toolNow(tx, ownerId, input.toolId);
+    if (
+      !tool ||
+      tool.personaId !== input.personaId ||
+      tool.kind !== "read" ||
+      tool.permission !== "approval" ||
+      !tool.sourceEnabled ||
+      tool.drifted ||
+      !tool.fingerprint ||
+      tool.fingerprint !== grant.fingerprint ||
+      tool.serverUrl !== grant.serverUrl
+    )
+      return "tool_changed";
+
+    const [existing] = await tx
+      .select({
+        decidedBy: toolCalls.decidedBy,
+        sessionGrantId: toolCalls.sessionGrantId,
+        argsHash: toolCalls.argsHash,
+      })
+      .from(toolCalls)
+      .where(and(eq(toolCalls.ownerId, ownerId), eq(toolCalls.id, id)));
+    if (existing)
+      return existing.decidedBy === "session" &&
+        existing.sessionGrantId === grant.id &&
+        existing.argsHash === argsHash
+        ? "replayed"
+        : "no_grant";
+    if (grant.callsUsed >= grant.allowance) return "allowance_used";
+
+    const [row] = await tx
+      .insert(toolCalls)
+      .values({
+        id,
+        ownerId,
+        conversationId: input.conversationId,
+        messageId: input.messageId,
+        personaId: input.personaId,
+        toolId: input.toolId,
+        args: input.args,
+        argsHash,
+        status: "approved",
+        decidedBy: "session",
+        sessionGrantId: grant.id,
+        decidedAt: now,
+      })
+      .onConflictDoNothing()
+      .returning({ id: toolCalls.id });
+    if (!row) return "no_grant";
+    await tx
+      .update(sessionReadGrants)
+      .set({ callsUsed: grant.callsUsed + 1, updatedAt: now })
+      .where(
+        and(
+          eq(sessionReadGrants.ownerId, ownerId),
+          eq(sessionReadGrants.id, grant.id),
+        ),
+      );
+    await tx
+      .update(grantSessions)
+      .set({ lastActivityAt: now })
+      .where(
+        and(
+          eq(grantSessions.ownerId, ownerId),
+          eq(grantSessions.id, session.id),
+        ),
+      );
+    return "reserved";
+  }, READ_COMMITTED);
+}
+
+/**
+ * 027 T012b (research R7): what a read tool's card offers, for its descriptor. Display only:
+ * `grantOnDecision` re-checks everything. `early` is set when the call came back with a card
+ * although its tool has a grant (or would get one): arguments over the limit, or the
+ * allowance used with no step left.
+ */
+export async function cardGrantOffer(
+  db: Db,
+  ownerId: string,
+  input: GrantScope & {
+    reviewed: boolean;
+    personaId: string;
+    toolId: string;
+    args: unknown;
+    now?: Date;
+  },
+): Promise<{
+  grantOffer: { allowance: number } | null;
+  earlyReason?: "too_long" | "allowance_used";
+}> {
+  if (!input.reviewed) return { grantOffer: null };
+  const tool = await toolNow(db, ownerId, input.toolId);
+  if (!tool || tool.personaId !== input.personaId) return { grantOffer: null };
+  const current = { fingerprint: tool.fingerprint, serverUrl: tool.serverUrl };
+  if (!argumentsWithinLimit(input.args)) {
+    const eligible = grantOffer({
+      reviewed: true,
+      tool,
+      current,
+      grant: null,
+      early: false,
+    });
+    return eligible
+      ? { grantOffer: null, earlyReason: "too_long" }
+      : { grantOffer: null };
+  }
+  const session = await currentSession(
+    db,
+    ownerId,
+    input,
+    input.now ?? new Date(),
+  );
+  const grant = session
+    ? await getGrant(db, ownerId, {
+        sessionId: session.id,
+        personaId: input.personaId,
+        toolId: input.toolId,
+      })
+    : null;
+  const offer = grantOffer({
+    reviewed: true,
+    tool,
+    current,
+    grant: grant ? asGrantRow(grant) : null,
+    early: false,
+  });
+  if (offer) return { grantOffer: { allowance: offer.allowance } };
+  if (grant && !grant.stoppedAt && grant.callsUsed >= grant.allowance)
+    return { grantOffer: null, earlyReason: "allowance_used" };
+  return { grantOffer: null };
 }

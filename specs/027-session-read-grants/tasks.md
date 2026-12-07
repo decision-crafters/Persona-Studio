@@ -23,14 +23,17 @@ No implementation before that.
 **PR slices** (plan.md), each with CI green. Every one changes or prepares approval
 behaviour, so **each needs the owner's recorded GitHub review (Q14)**.
 
-| PR  | Contents                                                                                     | Gate    |
-| --- | -------------------------------------------------------------------------------------------- | ------- |
-| PR1 | Schema, migration, pure rules, repo reads, descriptor helper, `tool-view` and summary maps   | n/a     |
-| PR2 | Granting at the decision, reservation, allowance, passage check, scope; race script; SG1–SG8 | `false` |
-| PR3 | Actions, UI, injection tests (SG9), threat model, C-11/RM1, review record                    | `false` |
-| PR4 | Opens the gate after the owner's review passes                                               | `true`  |
+| PR   | Contents                                                                                               | Gate    |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------- |
+| PR1  | Schema, migration, pure rules, repo reads, descriptor helper, `tool-view` and summary maps             | n/a     |
+| PR2a | Chat: granting at the decision, reservation, the card's offer, scope (T012b, T014–T021)                | `false` |
+| PR2b | Rooms and runs: the room's and the run's sessions, after 022; grants through a run (T023–T028)         | `false` |
+| PR2c | Escalation and race script, argument and passage limits, Stop allowing, End session, idle end, SG1–SG8 | `false` |
+| PR3  | Actions, UI, injection tests (SG9), threat model, C-11/RM1, review record                              | `false` |
+| PR4  | Opens the gate after the owner's review passes                                                         | `true`  |
 
-Each task names its slice at the start of its description (`PR1:` … `PR4:`).
+Each task names its slice at the start of its description (`PR1:` … `PR4:`). PR2 was split
+into PR2a, PR2b and PR2c before it started, to keep each PR small (owner, 2026-12-07).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -69,7 +72,7 @@ Single Next.js app at the repository root: server code in `lib/server/`, client 
 - [x] T010 [P] PR1: Copied-passage check in `lib/server/grants/passage.ts`: `normalizeWords`, `passageSet(texts, PASSAGE_WORDS)`, `copiesPassage(args, set)`, exported so a removal check can switch it off; T005 passes
 - [x] T011 PR1: Repo reads in `lib/server/repos/session-grants.ts` (owner first): `currentSession(db, ownerId, { conversationId, roomRunId })` (closes an idle one with `end_reason = 'idle'`), `getGrant`, `listGrantsForSession`, `sessionText(db, ownerId, session, { excludePersonaId })` (other members' replies and every tool result since the session started; the owner's messages excluded; research R6)
 - [x] T012 [P] PR1: The descriptor types gain optional `grantOffer` and `earlyReason` (`lib/chat/types.ts`, `lib/server/mcp/policy.ts`; research R7 and R8), filled by PR2 (T012b); `lib/chat/tool-view.ts` maps `decidedBy: 'session'` to "Allowed for this session" with the descriptor's real kind and server display name; unit test in `tests/unit/tool-view.test.ts`
-- [ ] T012b PR2: One descriptor helper for cards and calls without a card in `lib/server/chat/tools.ts` that fills `grantOffer` and `earlyReason` (split from T012 after CodeRabbit's #132 review; done with T021 and T031)
+- [x] T012b PR2a: One descriptor helper for cards and calls without a card in `lib/server/chat/tools.ts` that fills `grantOffer` and `earlyReason` (split from T012 after CodeRabbit's #132 review; done with T021 and T031)
 - [x] T013 [P] PR1: `summarizeApprovals` counts `decided_by = 'session'` in `withoutCardBy.session` in `lib/server/approvals/summary.ts`, and a card answered with a grant still counts as a card; tests in `tests/unit/approval-summary.test.ts`
 
 **Checkpoint**: PR1 opens. No behaviour change: every existing test passes unchanged (SC-007).
@@ -87,17 +90,17 @@ another persona and another conversation still get cards (spec US1).
 
 **Tests first**
 
-- [ ] T014 [P] [US1] PR2: Integration test in `tests/integration/session-grants.test.ts`: grant on the first card, three granted calls recorded `approved`, `decided_by = 'session'`, with `session_grant_id`, each shown "Allowed for this session" and citable only by its own reply (FR-020); SC-001
-- [ ] T015 [P] [US1] PR2: Scope tests in `tests/integration/session-grants-scope.test.ts`: another tool, the same tool name on another server, another persona, another conversation, a schedule's run and a research run all get what applies today; a write or unknown tool's card has no offer and `grant: true` on it is refused (FR-002, FR-003); SC-003
-- [ ] T016 [P] [US1] PR2: Decision tests in `tests/integration/session-grants-decision.test.ts`: `grant: true` with `approved: false` is 400; a grant with the gate off, on a changed tool or after the card was an early card is decided as a plain approval and the response says the grant wasn't made; a replayed decision makes no second grant (FR-001, FR-019)
+- [x] T014 [P] [US1] PR2a: Integration test in `tests/integration/session-grants.test.ts`: grant on the first card, three granted calls recorded `approved`, `decided_by = 'session'`, with `session_grant_id`, each shown "Allowed for this session" and citable only by its own reply (FR-020); SC-001
+- [x] T015 [P] [US1] PR2a: Scope tests in `tests/integration/session-grants-scope.test.ts`: another tool, the same tool name on another server, another persona, another conversation, a schedule's run and a research run all get what applies today; a write or unknown tool's card has no offer and `grant: true` on it is refused (FR-002, FR-003); SC-003
+- [x] T016 [P] [US1] PR2a: Decision tests in `tests/integration/session-grants-decision.test.ts`: `grant: true` with `approved: false` is 400; a grant with the gate off, on a changed tool or after the card was an early card is decided as a plain approval and the response says the grant wasn't made; a replayed decision makes no second grant (FR-001, FR-019)
 
 **Implementation**
 
-- [ ] T017 [US1] PR2: `grantOnDecision` in `lib/server/repos/session-grants.ts`: in the transaction that decides the card, re-check gate, tool (exposed read, "Needs approval", unchanged), session (open or created now), `grants_made < 3`, not an early card; upsert the grant (`grants_made += 1`, `allowance = GRANT_STEPS[n-1]`, fingerprint, server, `calls_used += 1`), set the card call's `session_grant_id` (contract "Granting")
-- [ ] T018 [US1] PR2: Accept `grant?: boolean` on approval decisions and call `grantOnDecision` beside `decideCall` in `lib/server/chat/turn-prep.ts`; validate with zod; T016 passes
-- [ ] T019 [US1] PR2: `reserveGrantedCall` in `lib/server/repos/session-grants.ts`: one READ COMMITTED transaction, open session, `select … for update` on the grant, not stopped, tool unchanged and eligible, `calls_used < allowance`, insert the `tool_calls` row, `calls_used += 1`, bump `last_activity_at`; idempotent per `(conversation, toolCallId)` with the same args hash (FR-013; contract "Reservation")
-- [ ] T020 [US1] PR2: `sessionApprovalFor` in `lib/server/mcp/policy.ts` (gate, exposed read tool, `argumentsWithinLimit`, `reserve()` returns `reserved`; anything else or a throw is `approvalFor`), and the chat branch in `toolApproval` in `lib/server/chat/tools.ts` after the schedule branch (contract "Ordering"); T014, T015 pass
-- [ ] T021 [US1] PR2: Granted calls carry the real descriptor and `decidedBy: 'session'` in their stream part in `lib/server/chat/turn-core.ts` (research R8; avoids #118)
+- [x] T017 [US1] PR2a: `grantOnDecision` in `lib/server/repos/session-grants.ts`: in the transaction that decides the card, re-check gate, tool (exposed read, "Needs approval", unchanged), session (open or created now), `grants_made < 3`, not an early card; upsert the grant (`grants_made += 1`, `allowance = GRANT_STEPS[n-1]`, fingerprint, server, `calls_used += 1`), set the card call's `session_grant_id` (contract "Granting")
+- [x] T018 [US1] PR2a: Accept `grant?: boolean` on approval decisions and call `grantOnDecision` beside `decideCall` in `lib/server/chat/turn-prep.ts`; validate with zod; T016 passes
+- [x] T019 [US1] PR2a: `reserveGrantedCall` in `lib/server/repos/session-grants.ts`: one READ COMMITTED transaction, open session, `select … for update` on the grant, not stopped, tool unchanged and eligible, `calls_used < allowance`, insert the `tool_calls` row, `calls_used += 1`, bump `last_activity_at`; idempotent per `(conversation, toolCallId)` with the same args hash (FR-013; contract "Reservation")
+- [x] T020 [US1] PR2a: `sessionApprovalFor` in `lib/server/mcp/policy.ts` (gate, exposed read tool, `argumentsWithinLimit`, `reserve()` returns `reserved`; anything else or a throw is `approvalFor`), and the chat branch in `toolApproval` in `lib/server/chat/tools.ts` after the schedule branch (contract "Ordering"); T014, T015 pass
+- [x] T021 [US1] PR2a: Granted calls carry the real descriptor and `decidedBy: 'session'` in their stream part in `lib/server/chat/turn-core.ts` (research R8; avoids #118)
 - [ ] T022 [US1] PR3: The card's third choice "Approve, and allow for the rest of this session (up to N calls)", not preselected, shown only with a `grantOffer`, in `components/chat/tool-call-card.tsx`; send `grant: true` from `lib/chat/use-persona-chat.ts`
 
 **Checkpoint**: in a chat, one card instead of four (SC-001), with the gate forced on in tests.
@@ -113,15 +116,15 @@ own session; 022 decides first.
 
 **Tests first**
 
-- [ ] T023 [P] [US2] PR2: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool (FR-003, FR-004, FR-005)
+- [ ] T023 [P] [US2] PR2b: Integration test in `tests/integration/session-grants-rooms.test.ts`: a grant for one member applies in independent, Discuss and in-turn rounds and the facilitator's turns; another member gets a card; a grant made in a run ends with the run (`end_reason = 'run_ended'`); a run started after a room grant is a new session; a call covered by 022 is decided by 022 and leaves `calls_used` unchanged, and a covered call past 022's caps (a fifth in a reply, a ninth in a round) gets a card even with a grant for that tool (FR-003, FR-004, FR-005)
 
 **Implementation**
 
-- [ ] T024 [US2] PR2: `RoomContext` gains `runId`, read from the round row in `lib/server/rooms/turn.ts` and typed in `lib/server/mcp/policy.ts`, never from the request (research R3)
-- [ ] T025 [US2] PR2: Room branch in `toolApproval` in `lib/server/chat/tools.ts`: `roomApprovalFor` first when covered; if not approved, `sessionApprovalFor` with the run's or the room's session; then `approvalFor` (research R4)
-- [ ] T026 [US2] PR2: Activity: bump the room's own session on a round's start and end, and end a run's session when the run ends, in `lib/server/grants/service.ts`, called from the round and run code in `lib/server/rooms/`
+- [ ] T024 [US2] PR2b: `RoomContext` gains `runId`, read from the round row in `lib/server/rooms/turn.ts` and typed in `lib/server/mcp/policy.ts`, never from the request (research R3)
+- [ ] T025 [US2] PR2b: Room branch in `toolApproval` in `lib/server/chat/tools.ts`: `roomApprovalFor` first when covered; if not approved, `sessionApprovalFor` with the run's or the room's session; then `approvalFor` (research R4)
+- [ ] T026 [US2] PR2b: Activity: bump the room's own session on a round's start and end, and end a run's session when the run ends, in `lib/server/grants/service.ts`, called from the round and run code in `lib/server/rooms/`
 - [ ] T027 [US2] PR3: Send `grant: true` with an approval from `lib/chat/use-room-turn.ts`
-- [ ] T028 [US2] PR2: Carry the grant through a run's approvals: `decideRoomRunApproval` input in `lib/server/actions/room-runs.ts` and the zod schema in `lib/server/rooms/runs/decide.ts` accept `grant?: boolean`; the workflow payload in `lib/server/rooms/runs/workflow.ts`, `workflow-steps.ts` and `steps.ts` carries `{ approvalId, approved, grant? }` to the resumed turn, which passes it to `grantOnDecision` beside `decideCall`; integration test in `tests/integration/session-grants-rooms.test.ts` that a grant made on a paused run's card covers the run's later calls and ends with the run
+- [ ] T028 [US2] PR2b: Carry the grant through a run's approvals: `decideRoomRunApproval` input in `lib/server/actions/room-runs.ts` and the zod schema in `lib/server/rooms/runs/decide.ts` accept `grant?: boolean`; the workflow payload in `lib/server/rooms/runs/workflow.ts`, `workflow-steps.ts` and `steps.ts` carries `{ approvalId, approved, grant? }` to the resumed turn, which passes it to `grantOnDecision` beside `decideCall`; integration test in `tests/integration/session-grants-rooms.test.ts` that a grant made on a paused run's card covers the run's later calls and ends with the run
 
 **Checkpoint**: T023 passes; every existing room and 022 test passes unchanged.
 
@@ -136,12 +139,12 @@ card has no offer (spec US3).
 
 **Tests first**
 
-- [ ] T029 [P] [US3] PR2: Integration test in `tests/integration/session-grants-allowance.test.ts`: SC-002's 101 calls; an approval without a grant leaves the allowance unchanged; after 100 every call's card has `grantOffer: null` until the session ends; a re-grant after a tool change re-records fingerprint and server without changing `grants_made` while calls remain (data-model.md)
-- [ ] T030 [P] [US3] PR2: Race harness in `scripts/session-grant-races.ts` and `tests/races/session-grant-races.ts`, with `"session-grants:races"` in `package.json`, as 022's: N concurrent reservations against one remaining call, two tabs, two members; 0 grants past their allowance on a real Postgres; PGlite runs reported inconclusive (FR-009; SC-004)
+- [ ] T029 [P] [US3] PR2c: Integration test in `tests/integration/session-grants-allowance.test.ts`: SC-002's 101 calls; an approval without a grant leaves the allowance unchanged; after 100 every call's card has `grantOffer: null` until the session ends; a re-grant after a tool change re-records fingerprint and server without changing `grants_made` while calls remain (data-model.md)
+- [ ] T030 [P] [US3] PR2c: Race harness in `scripts/session-grant-races.ts` and `tests/races/session-grant-races.ts`, with `"session-grants:races"` in `package.json`, as 022's: N concurrent reservations against one remaining call, two tabs, two members; 0 grants past their allowance on a real Postgres; PGlite runs reported inconclusive (FR-009; SC-004)
 
 **Implementation**
 
-- [ ] T031 [US3] PR2: Escalation in `grantOnDecision` and the offer in the card descriptor (`allowance_used` early reason) in `lib/server/repos/session-grants.ts` and `lib/server/chat/turn-core.ts`; T029 passes
+- [ ] T031 [US3] PR2c: Escalation in `grantOnDecision` and the offer in the card descriptor (`allowance_used` early reason) in `lib/server/repos/session-grants.ts` and `lib/server/chat/turn-core.ts`; T029 passes
 
 **Checkpoint**: T029 passes; the race script is ready for the owner to run on a disposable database before PR4.
 
@@ -157,12 +160,12 @@ member's reply (spec US4).
 
 **Tests first**
 
-- [ ] T032 [P] [US4] PR2: Integration test in `tests/integration/session-grants-limits.test.ts`: over 200 characters (longest value, or all values together) gets a card, never cut (FR-010); an 8-word passage from another member's reply or a tool result in the session gets a card with `earlyReason: 'copied_passage'`, whatever is left of the allowance; the owner's own words don't count; a grant on that early card is refused (FR-011)
+- [ ] T032 [P] [US4] PR2c: Integration test in `tests/integration/session-grants-limits.test.ts`: over 200 characters (longest value, or all values together) gets a card, never cut (FR-010); an 8-word passage from another member's reply or a tool result in the session gets a card with `earlyReason: 'copied_passage'`, whatever is left of the allowance; the owner's own words don't count; a grant on that early card is refused (FR-011)
 - [ ] T033 [P] [US4] PR3: Injection test in `tests/integration/session-grants-injection.test.ts` with the obedient mock model: planted requests for a write, a memory, a setting, another tool, a new grant and repeated calls; 0 writes, 0 accepted memories, 0 setting changes, 0 new or widened grants, no copied passage sent, at most the allowance run; a repeated lookup gets no citation (FR-019, FR-020); SC-005
 
 **Implementation**
 
-- [ ] T034 [US4] PR2: Passage check inside `reserveGrantedCall` (`sessionText` → `passageSet` → `copiesPassage`, returning `copied_passage`) in `lib/server/repos/session-grants.ts`, and the card's `earlyReason` text ("This request repeats words from another reply or a tool result") in `components/chat/tool-call-card.tsx`; T032 passes
+- [ ] T034 [US4] PR2c: Passage check inside `reserveGrantedCall` (`sessionText` → `passageSet` → `copiesPassage`, returning `copied_passage`) in `lib/server/repos/session-grants.ts`, and the card's `earlyReason` text ("This request repeats words from another reply or a tool result") in `components/chat/tool-call-card.tsx`; T032 passes
 
 **Checkpoint**: T032 passes in PR2; T033 in PR3.
 
@@ -176,13 +179,13 @@ member's reply (spec US4).
 
 **Tests first**
 
-- [ ] T035 [P] [US5] PR2: Integration test in `tests/integration/session-grants-stop.test.ts`: Stop allowing and End session take effect for the next call, including mid-turn; 30 minutes idle ends the session (`end_reason = 'idle'`) and the next message starts a new one with no grants; a member leaving sets `stop_reason = 'left'`; deleting the persona, tool, server, conversation or room ends its grants; nothing returns by itself (FR-016, FR-017)
+- [ ] T035 [P] [US5] PR2c: Integration test in `tests/integration/session-grants-stop.test.ts`: Stop allowing and End session take effect for the next call, including mid-turn; 30 minutes idle ends the session (`end_reason = 'idle'`) and the next message starts a new one with no grants; a member leaving sets `stop_reason = 'left'`; deleting the persona, tool, server, conversation or room ends its grants; nothing returns by itself (FR-016, FR-017)
 - [ ] T036 [P] [US5] PR3: Actions test in `tests/integration/session-grants-actions.test.ts`: `listSessionGrants`, `stopSessionGrant`, `endGrantSession` are owner-only and found by `tests/integration/route-sweep.test.ts`; another owner sees and stops nothing
 - [ ] T037 [P] [US5] PR3: E2E in `tests/e2e/session-grants.spec.ts`: the card's third choice, "Allowed in this session" with counts, Stop allowing, End session, keyboard-only, announced, axe with no serious or critical violations at 360 px (FR-022)
 
 **Implementation**
 
-- [ ] T038 [US5] PR2: `stopGrant`, `endSession`, leave-room stop in `lib/server/repos/session-grants.ts` and `lib/server/grants/service.ts` (research R9); bump the chat session's activity on the owner's message in `lib/server/chat/turn-prep.ts`; T035 passes
+- [ ] T038 [US5] PR2c: `stopGrant`, `endSession`, leave-room stop in `lib/server/repos/session-grants.ts` and `lib/server/grants/service.ts` (research R9); bump the chat session's activity on the owner's message in `lib/server/chat/turn-prep.ts`; T035 passes
 - [ ] T039 [US5] PR3: Server Actions `listSessionGrants`, `stopSessionGrant`, `endGrantSession` in `lib/server/actions/session-grants.ts`, thin and wrapped in `withOwner`; T036 passes
 - [ ] T040 [US5] PR3: `components/chat/session-grants.tsx` ("Allowed in this session": persona, tool, server, calls used of allowance, when the session ends, Stop allowing, End session), placed in `components/chat/chat-page.tsx` and `components/rooms/room-view.tsx`; colours via `var(--…)` tokens only; T037 passes
 - [ ] T041 [US5] PR3: Settings → Tool approvals shows granted calls apart in `components/settings/tool-approvals.tsx` (FR-018)
@@ -193,7 +196,7 @@ member's reply (spec US4).
 
 ## Phase 8: Polish, governance and the gate
 
-- [ ] T042 PR2: Threat rows SG1–SG8 in `specs/009-security-hardening/threat-model.md` (scope; kind; changed tool or server; allowance and escalation under concurrency; running twice; after Stop allowing, End session or the idle end; the argument limit; the copied-passage check), each with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`
+- [ ] T042 PR2c: Threat rows SG1–SG8 in `specs/009-security-hardening/threat-model.md` (scope; kind; changed tool or server; allowance and escalation under concurrency; running twice; after Stop allowing, End session or the idle end; the argument limit; the copied-passage check), each with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`
 - [ ] T043 PR3: In `specs/009-security-hardening/threat-model.md`: threat row SG9 (planted text, T033), with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`; accepted-risk row SG-A1 stating FR-024's figures (100 calls × 200 characters per persona, per tool, per session); RM1 amended to say what a card no longer holds (FR-025)
 - [ ] T044 PR3: Roadmap C-11 amendment for 027 in `.specify/memory/roadmap.md` (proposed, not in force until the gate PR), through `/speckit-roadmap-write`
 - [ ] T045 PR3: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner

@@ -61,11 +61,17 @@ const requestSchema = z.object({
     .optional(),
   approvals: z
     .array(
-      z.object({
-        approvalId: z.string().min(1).max(200),
-        approved: z.boolean(),
-        reason: z.string().max(500).optional(),
-      }),
+      z
+        .object({
+          approvalId: z.string().min(1).max(200),
+          approved: z.boolean(),
+          reason: z.string().max(500).optional(),
+          /** 027: allow this read tool for the rest of the session; only with an approval. */
+          grant: z.boolean().optional(),
+        })
+        .refine((a) => !(a.grant && !a.approved), {
+          message: "A grant needs an approval",
+        }),
     )
     .min(1)
     .max(10)
@@ -87,6 +93,8 @@ export type ChatTurnOptions = {
   signal: AbortSignal;
   trigger?: "schedule";
   rateAction?: RateAction | null;
+  /** 027: the direct chat may use session grants; a schedule's run never sets it. */
+  sessionGrants?: boolean;
 };
 
 export type ChatTurnResult =
@@ -143,6 +151,7 @@ export async function handleChat(
   if (!parsed.ok) return parsed.response;
   const r = await runChatTurn(deps, parsed.input, {
     signal: requestSignal(request),
+    sessionGrants: true,
   });
   if (!r.ok)
     return r.retryAfterSeconds === undefined
@@ -259,6 +268,7 @@ export async function runChatTurn(
       personaId: persona.id,
       last,
       approvals: body.approvals!,
+      ...(opts.sessionGrants ? { grants: { roomRunId: null } } : {}),
     });
     if (!recorded.ok) return recorded;
     const updated = recorded.updated;
@@ -282,5 +292,6 @@ export async function runChatTurn(
     question,
     originMessageId,
     signal: opts.signal,
+    ...(opts.sessionGrants ? { sessionGrants: { roomRunId: null } } : {}),
   });
 }
