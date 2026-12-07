@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.47.1 → 1.48.0
+Bump rationale: MINOR. A new decision within 027's scope, owner in chat 2026-12-06 after
+CodeRabbit's review of #132: one session per run (End session during a room run ends
+grants for the rest of that run, so the cap of 100 per persona, per tool holds for the
+whole run). Plus a status transition: 027 specced → in-progress (PR1 merged 2026-12-07 as
+#132, with the owner's Q14 review; the gate stays false).
+
+Specs affected: 027 (status, scope, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.47.1 (2026-12-06). Before that:
 Version change: 1.47.0 → 1.47.1
 Bump rationale: PATCH. A status transition: 027 planned → specced, with its Spec dir
 (specs/027-session-read-grants/: spec, plan, research, data model, contract, quickstart,
@@ -3600,7 +3611,7 @@ owner approves another proposal (R15 still has no number), in approval order.
   to a persona (FR-025). Next: `/speckit-specify` after the owner confirms the proposed
   outcome and scope and answers Q33–Q36.
 
-### 027 — Approve a read tool for the rest of the session [status: specced]
+### 027 — Approve a read tool for the rest of the session [status: in-progress]
 
 - **Description:** let the owner approve a read tool once for the rest of a session (a chat
   conversation or a room run), so repeated lookups stop asking. Owner request in chat
@@ -3618,6 +3629,10 @@ owner approves another proposal (R15 still has no number), in approval order.
     its own session ("a room should have a session"): it starts with the owner's first
     message and ends after a stretch with no rounds (proposed: 30 minutes idle) or when
     the owner presses **End session**. A direct chat's session follows the same rule: it ends after the same idle stretch or on **End session** (Q39, resolved);
+  - **one session per run** (owner, 2026-12-06, from CodeRabbit's review of #132): End
+    session during a room run ends grants for the rest of that run; later cards in the run
+    offer no grant, so the cap of 100 per persona, per tool holds for the whole run. The
+    database refuses a second session for a run;
   - room runs in scope from the start (Q37, resolved): a grant covers one run and one
     persona, never the room's life, never every member;
   - granted on the card itself, never on by default;
@@ -3671,8 +3686,13 @@ owner approves another proposal (R15 still has no number), in approval order.
   hasn't measured there yet. Next: the measurement, then
   ~~`/speckit-specify` after the owner confirms the outcome and scope and answers Q39 and Q40.~~ **Outcome and scope confirmed and Q37–Q40 resolved (owner, 2026-12-06); status planned.** ~~Next: `/speckit-specify`.~~ **Specced 2026-12-06:** spec, plan (four
   PRs, gate `SESSION_READ_GRANT_REVIEWED`), 47 tasks; two assumptions in the spec for
-  `/speckit-clarify` (the 8-word passage, the card's call counting in the allowance). Next:
-  the owner's review of the docs PR, then implementation PR1.
+  `/speckit-clarify` (the 8-word passage, the card's call counting in the allowance). ~~Next:
+  the owner's review of the docs PR, then implementation PR1.~~ **PR1 merged 2026-12-07
+  (#132, merge 064d874: schema, migration 0028, pure rules, repo reads; the gate
+  `SESSION_READ_GRANT_REVIEWED` is still false), with the owner's Q14 review:
+  https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817;
+  status in-progress.** Next: PR2 (granting at the decision, reservation, allowance,
+  passage check), which needs its own Q14 review.
 
 ## Open Questions
 
@@ -3924,4 +3944,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.47.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-06
+**Version**: 1.48.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-07
