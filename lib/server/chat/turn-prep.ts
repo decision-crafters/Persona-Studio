@@ -177,7 +177,12 @@ export async function recordApprovals(
       });
       if (!d || !a.grant) return d;
       let made = false;
-      if (input.grants && SESSION_READ_GRANT_REVIEWED)
+      // An early card stays one: the reason the server recorded on the stored card holds,
+      // even if the session it was judged against has since ended (contract "Granting").
+      const early = !!(
+        part.approval?.descriptor as { earlyReason?: unknown } | undefined
+      )?.earlyReason;
+      if (input.grants && SESSION_READ_GRANT_REVIEWED && !early)
         try {
           made = await tx.transaction((s) =>
             grantOnDecision(s as unknown as Db, ownerId, {

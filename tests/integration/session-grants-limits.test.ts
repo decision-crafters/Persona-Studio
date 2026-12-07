@@ -1,7 +1,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
+import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { grantSessions, toolCalls } from "@/lib/server/db/schema";
 import { stopRound } from "@/lib/server/rooms/rounds";
 import { chunksOfStream, roomCtx, type Chunk } from "./rooms-helpers";
 import { setupLookupRoom } from "./rooms-preapproval-helpers";
@@ -173,6 +175,47 @@ describe("limits and copied passages under a grant, in a chat (US4)", () => {
     expect(same).toMatchObject({ grantsMade: 1, allowance: 25, callsUsed: 1 });
     const rows = await ctx.calls(conversationId);
     expect(rows.filter((r) => r.decidedBy === "session")).toEqual([]);
+  });
+
+  it("an early card stays early after its session goes idle: a grant on it is refused", async () => {
+    const { model, conversationId, cs } = await granted({
+      calls: [LONG_TITLE, LONG_TITLE],
+    });
+    const [early] = cardsOf(cs) as Card[];
+    expect(early.approvalDescriptor).toMatchObject({
+      earlyReason: "copied_passage",
+    });
+    // The owner comes back later: the copied result was read 35 minutes ago, the session's
+    // last activity was 31 minutes ago, so the session is idle and a new one would start its
+    // window after the copied result.
+    const ago = (m: number) => new Date(Date.now() - m * 60_000);
+    await ctx.db
+      .update(toolCalls)
+      .set({ decidedAt: ago(36), startedAt: ago(35), finishedAt: ago(35) })
+      .where(eq(toolCalls.conversationId, conversationId));
+    await ctx.db
+      .update(grantSessions)
+      .set({ startedAt: ago(40), lastActivityAt: ago(31) })
+      .where(eq(grantSessions.conversationId, conversationId));
+    const before = await ctx.grants();
+    const after = await ctx.answer(
+      "Wren",
+      conversationId,
+      [{ approvalId: early.approvalId, approved: true, grant: true }],
+      model,
+    );
+    expect(after.res.ok).toBe(true);
+    expect(await ctx.grants()).toEqual(before);
+    const open = await ctx.db
+      .select()
+      .from(grantSessions)
+      .where(
+        and(
+          eq(grantSessions.conversationId, conversationId),
+          isNull(grantSessions.endedAt),
+        ),
+      );
+    expect(open).toEqual([]);
   });
 
   it("a tool result read before the first grant is in the window", async () => {
