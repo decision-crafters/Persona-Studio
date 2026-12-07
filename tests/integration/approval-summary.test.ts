@@ -145,7 +145,7 @@ describe("approval summary", () => {
       });
     const s = await getApprovalSummary(room.db, room.ownerId, NOW);
     expect(s.totals).toMatchObject({ cards: 0, withoutCard: 2 });
-    expect(s.withoutCardBy).toEqual({ room: 2, schedule: 0 });
+    expect(s.withoutCardBy).toEqual({ room: 2, schedule: 0, session: 0 });
     expect(s.byConversation).toEqual([
       expect.objectContaining({
         title: "Test room",

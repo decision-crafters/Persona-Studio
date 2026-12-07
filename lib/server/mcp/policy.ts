@@ -120,6 +120,34 @@ export const SCHEDULE_PREAPPROVAL_REVIEWED = true;
  */
 export const ROOM_READ_PREAPPROVAL_REVIEWED = true;
 
+/**
+ * The session read grant gate (027 FR-023; amends C-11 and threat row RM1; Q14). With it on, a
+ * read tool's card may offer "Approve, and allow for the rest of this session", and calls the
+ * grant covers run without a card within its allowance. Off until the owner's recorded review in
+ * specs/027-session-read-grants/reviews/grant.md says "passed" and the owner has accepted
+ * FR-024's risk in writing.
+ *
+ * A literal in code on purpose, like the gates above: only a reviewed PR that links the passed
+ * record may change it, and a test ties it to that record. Set to false again, it is the off
+ * switch for every chat and room.
+ */
+export const SESSION_READ_GRANT_REVIEWED = false;
+
+/**
+ * 027 FR-008: the cumulative allowance after each grant the owner makes for one persona's tool
+ * in one session: 25, then 50 more, then the rest of 100. Each grant counts its card's call.
+ */
+export const GRANT_STEPS = [25, 75, 100] as const;
+
+/** 027 FR-004: a chat's or a room's own session ends after this long with no activity. */
+export const GRANT_IDLE_MS = 30 * 60_000;
+
+/**
+ * 027 FR-011: a granted call whose arguments repeat this many consecutive words from another
+ * member's reply or a tool result in the session gets a card.
+ */
+export const PASSAGE_WORDS = 8;
+
 /** A schedule's pre-approval of one tool, as stored and as the tool is defined now. */
 export type SchedulePreapproval = {
   scheduleName: string;
@@ -326,6 +354,9 @@ export type ApprovalDescriptor = {
   toolName: string;
   toolSourceName: string;
   kind: ToolKind;
+  /** 027: see `ApprovalDescriptor` in lib/chat/types.ts (display only). */
+  grantOffer?: { allowance: number } | null;
+  earlyReason?: "copied_passage" | "too_long" | "allowance_used";
 };
 
 export function slugifySource(name: string): string {

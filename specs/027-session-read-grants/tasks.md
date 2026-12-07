@@ -47,8 +47,8 @@ Single Next.js app at the repository root: server code in `lib/server/`, client 
 
 ## Phase 1: Setup
 
-- [ ] T001 PR1: Add `SESSION_READ_GRANT_REVIEWED = false`, `GRANT_STEPS = [25, 75, 100] as const`, `GRANT_IDLE_MS = 30 * 60_000` and `PASSAGE_WORDS = 8` with doc comments citing 027 FR-008, FR-011 and FR-023 in `lib/server/mcp/policy.ts`
-- [ ] T002 [P] PR1: Create the empty review record `specs/027-session-read-grants/reviews/grant.md` with `Status: pending` (the gate test reads it), modelled on `specs/022-room-read-preapproval/reviews/preapproval.md`
+- [x] T001 PR1: Add `SESSION_READ_GRANT_REVIEWED = false`, `GRANT_STEPS = [25, 75, 100] as const`, `GRANT_IDLE_MS = 30 * 60_000` and `PASSAGE_WORDS = 8` with doc comments citing 027 FR-008, FR-011 and FR-023 in `lib/server/mcp/policy.ts`
+- [x] T002 [P] PR1: Create the empty review record `specs/027-session-read-grants/reviews/grant.md` with `Status: pending` (the gate test reads it), modelled on `specs/022-room-read-preapproval/reviews/preapproval.md`
 
 ---
 
@@ -56,20 +56,20 @@ Single Next.js app at the repository root: server code in `lib/server/`, client 
 
 **Tests first**
 
-- [ ] T003 [P] PR1: Gate test in `tests/unit/mcp-policy.test.ts`: `SESSION_READ_GRANT_REVIEWED` is `false` while `specs/027-session-read-grants/reviews/grant.md` doesn't say `passed`, as 022's
-- [ ] T004 [P] PR1: Unit tests for the pure rules in `tests/unit/session-grant-rules.test.ts`: session open or closed (ended; run ended; idle `now - last_activity_at >= 30 min`; open while a room round is running); allowance steps (`grants_made` 1 → 25, 2 → 75, 3 → 100); grant offer (null when `grants_made = 3` and `calls_used = allowance`, null for write, unknown, disabled or Off tools, otherwise `{ allowance: 25 | 50 | 25 }`)
-- [ ] T005 [P] PR1: Unit tests for the copied-passage check in `tests/unit/session-grant-passage.test.ts`: an 8-word run copied from a source text is found ignoring case, punctuation and spacing; 7 words isn't; a URL or a 36-character id isn't; a passage split across two argument values isn't (documented limit); non-string values are ignored
-- [ ] T006 [P] PR1: Schema test in `tests/integration/session-grants-schema.test.ts`: tables, enums, unique `(owner_id, session_id, persona_id, tool_id)`, check constraints "`calls_used <= allowance`" and "`allowance <= 100`", one open own session per conversation, cascades from conversation, persona, tool and room run, `tool_calls.session_grant_id` set null on grant delete
+- [x] T003 [P] PR1: Gate test in `tests/unit/mcp-policy.test.ts`: `SESSION_READ_GRANT_REVIEWED` is `false` while `specs/027-session-read-grants/reviews/grant.md` doesn't say `passed`, as 022's
+- [x] T004 [P] PR1: Unit tests for the pure rules in `tests/unit/session-grant-rules.test.ts`: session open or closed (ended; run ended; idle `now - last_activity_at >= 30 min`; open while a room round is running); allowance steps (`grants_made` 1 → 25, 2 → 75, 3 → 100); grant offer (null when `grants_made = 3` and `calls_used = allowance`, null for write, unknown, disabled or Off tools, otherwise `{ allowance: 25 | 50 | 25 }`)
+- [x] T005 [P] PR1: Unit tests for the copied-passage check in `tests/unit/session-grant-passage.test.ts`: an 8-word run copied from a source text is found ignoring case, punctuation and spacing; 7 words isn't; a URL or a 36-character id isn't; a passage split across two argument values isn't (documented limit); non-string values are ignored
+- [x] T006 [P] PR1: Schema test in `tests/integration/session-grants-schema.test.ts`: tables, enums, unique `(owner_id, session_id, persona_id, tool_id)`, check constraints "`calls_used <= allowance`" and "`allowance <= 100`", one open own session per conversation, cascades from conversation, persona, tool and room run, `tool_calls.session_grant_id` set null on grant delete
 
 **Implementation**
 
-- [ ] T007 PR1: Schema in `lib/server/db/schema.ts` per data-model.md: `grantSessions` (`conversation_id` not null → conversations cascade; `room_run_id` null → room_runs cascade; `started_at`, `last_activity_at` not null; `ended_at` null; `end_reason` enum `grant_session_end`: `idle`, `owner`, `run_ended`), `sessionReadGrants` (`grants_made` smallint 1–3, `allowance` smallint "cumulative: 25, 75, 100", `calls_used` smallint 0–100, `fingerprint` and `server_url` not null, `stopped_at` null, `stop_reason` enum `session_grant_stop`: `owner`, `left`), `tool_call_decided_by` gains `session`, `toolCalls.sessionGrantId` with a partial index where not null
-- [ ] T008 PR1: Run `pnpm db:generate`, name the file `drizzle/0028_session_read_grants.sql`, keep the journal tag in sync; T006 passes
-- [ ] T009 [P] PR1: Pure rules in `lib/server/grants/rules.ts`: `sessionOpen`, `allowanceAfter`, `grantOffer`; T004 passes
-- [ ] T010 [P] PR1: Copied-passage check in `lib/server/grants/passage.ts`: `normalizeWords`, `passageSet(texts, PASSAGE_WORDS)`, `copiesPassage(args, set)`, exported so a removal check can switch it off; T005 passes
-- [ ] T011 PR1: Repo reads in `lib/server/repos/session-grants.ts` (owner first): `currentSession(db, ownerId, { conversationId, roomRunId })` (closes an idle one with `end_reason = 'idle'`), `getGrant`, `listGrantsForSession`, `sessionText(db, ownerId, session, { excludePersonaId })` (other members' replies and every tool result since the session started; the owner's messages excluded; research R6)
-- [ ] T012 [P] PR1: One descriptor helper for cards and calls without a card in `lib/server/chat/tools.ts` (`descriptor` gains `grantOffer` and `earlyReason`, research R7 and R8); `lib/chat/tool-view.ts` maps `decidedBy: 'session'` to "Allowed for this session" with the descriptor's real kind and server display name; unit test in `tests/unit/tool-view.test.ts`
-- [ ] T013 [P] PR1: `summarizeApprovals` counts `decided_by = 'session'` in `withoutCardBy.session` in `lib/server/approvals/summary.ts`, and a card answered with a grant still counts as a card; tests in `tests/unit/approval-summary.test.ts`
+- [x] T007 PR1: Schema in `lib/server/db/schema.ts` per data-model.md: `grantSessions` (`conversation_id` not null → conversations cascade; `room_run_id` null → room_runs cascade; `started_at`, `last_activity_at` not null; `ended_at` null; `end_reason` enum `grant_session_end`: `idle`, `owner`, `run_ended`), `sessionReadGrants` (`grants_made` smallint 1–3, `allowance` smallint "cumulative: 25, 75, 100", `calls_used` smallint 0–100, `fingerprint` and `server_url` not null, `stopped_at` null, `stop_reason` enum `session_grant_stop`: `owner`, `left`), `tool_call_decided_by` gains `session`, `toolCalls.sessionGrantId` with a partial index where not null
+- [x] T008 PR1: Run `pnpm db:generate`, name the file `drizzle/0028_session_read_grants.sql`, keep the journal tag in sync; T006 passes
+- [x] T009 [P] PR1: Pure rules in `lib/server/grants/rules.ts`: `sessionOpen`, `allowanceAfter`, `grantOffer`; T004 passes
+- [x] T010 [P] PR1: Copied-passage check in `lib/server/grants/passage.ts`: `normalizeWords`, `passageSet(texts, PASSAGE_WORDS)`, `copiesPassage(args, set)`, exported so a removal check can switch it off; T005 passes
+- [x] T011 PR1: Repo reads in `lib/server/repos/session-grants.ts` (owner first): `currentSession(db, ownerId, { conversationId, roomRunId })` (closes an idle one with `end_reason = 'idle'`), `getGrant`, `listGrantsForSession`, `sessionText(db, ownerId, session, { excludePersonaId })` (other members' replies and every tool result since the session started; the owner's messages excluded; research R6)
+- [x] T012 [P] PR1: One descriptor helper for cards and calls without a card in `lib/server/chat/tools.ts` (`descriptor` gains `grantOffer` and `earlyReason`, research R7 and R8); `lib/chat/tool-view.ts` maps `decidedBy: 'session'` to "Allowed for this session" with the descriptor's real kind and server display name; unit test in `tests/unit/tool-view.test.ts`
+- [x] T013 [P] PR1: `summarizeApprovals` counts `decided_by = 'session'` in `withoutCardBy.session` in `lib/server/approvals/summary.ts`, and a card answered with a grant still counts as a card; tests in `tests/unit/approval-summary.test.ts`
 
 **Checkpoint**: PR1 opens. No behaviour change: every existing test passes unchanged (SC-007).
 

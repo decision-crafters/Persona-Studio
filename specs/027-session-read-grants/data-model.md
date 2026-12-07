@@ -18,8 +18,8 @@ first in indexes and repo calls). No secrets: no `*_ciphertext` column, nothing 
 | `end_reason`       | enum `grant_session_end`: `idle`, `owner`, `run_ended` | null while open                                                   |
 
 Indexes: `(owner_id, conversation_id) where ended_at is null and room_run_id is null`
-unique (one open own session per conversation); `(owner_id, room_run_id)` unique where not
-null.
+unique (one open own session per conversation); `(owner_id, room_run_id) where ended_at is null and room_run_id is not null`
+unique (one open session per run; End session during a run lets a later grant open another).
 
 **Open** (rules, pure), by kind:
 

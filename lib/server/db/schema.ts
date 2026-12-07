@@ -245,7 +245,17 @@ export const toolCallDecidedBy = pgEnum("tool_call_decided_by", [
   "schedule",
   /** 022: a room's confirmed read tool, in a covered round (FR-009). */
   "room",
+  /** 027: a session read grant the owner made on a card (FR-013). */
+  "session",
 ]);
+/** 027: why a session ended (data-model.md). */
+export const grantSessionEnd = pgEnum("grant_session_end", [
+  "idle",
+  "owner",
+  "run_ended",
+]);
+/** 027: why a grant stopped before its session ended. */
+export const sessionGrantStop = pgEnum("session_grant_stop", ["owner", "left"]);
 export const scheduleProposalAction = pgEnum("schedule_proposal_action", [
   "create",
   "update",
@@ -813,6 +823,95 @@ export const messages = pgTable(
     index("messages_owner_idx").on(t.ownerId, t.conversationId),
   ],
 );
+/**
+ * 027: a session that read grants live in (spec, Terms; data-model.md): a chat's or a room's
+ * own session, or a room run's (`room_run_id`). Created by the first grant in it; closed
+ * lazily by the rules in `lib/server/grants/rules.ts`, never by a timer. `started_at` is the
+ * span's actual start, which the copied-passage check reads from.
+ */
+export const grantSessions = pgTable(
+  "grant_sessions",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    roomRunId: text("room_run_id").references(
+      (): AnyPgColumn => roomRuns.runId,
+      { onDelete: "cascade" },
+    ),
+    startedAt: ts("started_at").notNull(),
+    lastActivityAt: ts("last_activity_at").notNull(),
+    endedAt: ts("ended_at"),
+    endReason: grantSessionEnd("end_reason"),
+  },
+  (t) => [
+    uniqueIndex("grant_sessions_open_own_uq")
+      .on(t.ownerId, t.conversationId)
+      .where(sql`${t.endedAt} is null and ${t.roomRunId} is null`),
+    uniqueIndex("grant_sessions_open_run_uq")
+      .on(t.ownerId, t.roomRunId)
+      .where(sql`${t.endedAt} is null and ${t.roomRunId} is not null`),
+    check(
+      "grant_sessions_end_reason",
+      sql`(${t.endedAt} is null) = (${t.endReason} is null)`,
+    ),
+  ],
+);
+
+/**
+ * 027: the owner's grant of one tool, for one persona, in one session (FR-003). The
+ * allowance is cumulative (25, 75, 100) and counts each grant's card call; the database
+ * holds its limits (FR-008). The tool's fingerprint and its server's address when last
+ * granted are compared at every call (FR-006).
+ */
+export const sessionReadGrants = pgTable(
+  "session_read_grants",
+  {
+    id: text("id").primaryKey(),
+    ownerId: ownerId(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => grantSessions.id, { onDelete: "cascade" }),
+    personaId: personaId(),
+    toolId: text("tool_id")
+      .notNull()
+      .references(() => tools.id, { onDelete: "cascade" }),
+    fingerprint: text("fingerprint").notNull(),
+    serverUrl: text("server_url").notNull(),
+    grantsMade: smallint("grants_made").notNull(),
+    allowance: smallint("allowance").notNull(),
+    callsUsed: smallint("calls_used").notNull(),
+    stoppedAt: ts("stopped_at"),
+    stopReason: sessionGrantStop("stop_reason"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("session_read_grants_uq").on(
+      t.ownerId,
+      t.sessionId,
+      t.personaId,
+      t.toolId,
+    ),
+    check("session_read_grants_steps", sql`${t.grantsMade} between 1 and 3`),
+    check(
+      "session_read_grants_allowance",
+      sql`${t.allowance} in (25, 75, 100)`,
+    ),
+    check(
+      "session_read_grants_used",
+      sql`${t.callsUsed} between 0 and ${t.allowance}`,
+    ),
+    check("session_read_grants_fingerprint", sql`${t.fingerprint} <> ''`),
+    check(
+      "session_read_grants_stop_reason",
+      sql`(${t.stoppedAt} is null) = (${t.stopReason} is null)`,
+    ),
+  ],
+);
+
 export const toolCalls = pgTable(
   "tool_calls",
   {
@@ -844,12 +943,20 @@ export const toolCalls = pgTable(
       (): AnyPgColumn => roomRounds.id,
       { onDelete: "set null" },
     ),
+    /** 027: the session grant a call ran under, or whose card made or raised it (FR-013). */
+    sessionGrantId: text("session_grant_id").references(
+      (): AnyPgColumn => sessionReadGrants.id,
+      { onDelete: "set null" },
+    ),
   },
   (t) => [
     index("tool_calls_owner_idx").on(t.ownerId, t.conversationId),
     index("tool_calls_room_round_idx")
       .on(t.roomRoundId)
       .where(sql`${t.roomRoundId} is not null`),
+    index("tool_calls_session_grant_idx")
+      .on(t.sessionGrantId)
+      .where(sql`${t.sessionGrantId} is not null`),
   ],
 );
 export const citations = pgTable(

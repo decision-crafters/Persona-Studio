@@ -11,7 +11,8 @@
  *   approved earlier in the same conversation: a card that "approve for the rest of this
  *   conversation" would have saved. Order is by when each card was decided.
  * - A call **without a card** has no approval id: a schedule's (012) or a room's (022)
- *   pre-approval decided it.
+ *   pre-approval decided it, or a session grant the owner made on a card (027). The card that
+ *   made or raised a grant was the owner's, so it still counts as a card.
  *
  * Only names and counts leave here, never a call's arguments or results.
  */
@@ -39,7 +40,7 @@ export type ApprovalRow = {
     | "running"
     | "completed"
     | "failed";
-  decidedBy: "owner" | "schedule" | "room" | null;
+  decidedBy: "owner" | "schedule" | "room" | "session" | null;
   hasCard: boolean;
   decidedAt: Date | null;
 };
@@ -69,7 +70,7 @@ export type ToolApprovals = ApprovalCounts & {
 
 export type ApprovalSummaryCounts = {
   totals: ApprovalCounts;
-  withoutCardBy: { room: number; schedule: number };
+  withoutCardBy: { room: number; schedule: number; session: number };
   byConversation: ConversationApprovals[];
   byTool: ToolApprovals[];
 };
@@ -121,7 +122,7 @@ export function summarizeApprovals(
   });
 
   const totals = empty();
-  const withoutCardBy = { room: 0, schedule: 0 };
+  const withoutCardBy = { room: 0, schedule: 0, session: 0 };
   const conversations = new Map<string, ConversationApprovals>();
   const tools = new Map<string, ToolApprovals>();
   const approvedReads = new Set<string>();
@@ -136,7 +137,9 @@ export function summarizeApprovals(
     }
     if (
       outcome === "withoutCard" &&
-      (r.decidedBy === "room" || r.decidedBy === "schedule")
+      (r.decidedBy === "room" ||
+        r.decidedBy === "schedule" ||
+        r.decidedBy === "session")
     )
       withoutCardBy[r.decidedBy] += 1;
 

@@ -152,6 +152,14 @@ export type ApprovalDescriptor = {
   /** Set by the server when it records the owner's decision (T085). */
   decidedAt?: string;
   decidedBy?: "you";
+  /**
+   * 027 (research R7): what choosing "allow for the rest of this session" would give, counting
+   * this card's call; null or absent when the card offers no grant. Display only: the server
+   * re-checks everything when the owner decides.
+   */
+  grantOffer?: { allowance: number } | null;
+  /** 027: why this call got a card although its tool has a grant. */
+  earlyReason?: "copied_passage" | "too_long" | "allowance_used";
 };
 
 /** MCP tools are dynamic; the only static tool is propose_memory. */

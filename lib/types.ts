@@ -137,7 +137,8 @@ export type ToolCall = {
    * approval deadline (expired, nothing ran). Absent in demo data.
    */
   /** "automatic": approved without a card, by nothing the server lists (022). */
-  decidedBy?: "owner" | "schedule" | "room" | "deadline" | "automatic";
+  decidedBy?:
+    "owner" | "schedule" | "room" | "session" | "deadline" | "automatic";
   /** The fixed reason shown for a schedule's or the deadline's decision. */
   decisionNote?: string;
 };
