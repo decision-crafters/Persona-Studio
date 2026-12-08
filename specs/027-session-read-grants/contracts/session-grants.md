@@ -66,7 +66,10 @@ type ApprovalDecision = {
 
 With `grant: true` and `approved: true`, in the transaction that decides the card: re-check
 the gate, the tool (exposed read, "Needs approval"), the session (open or created now), and
-that the card wasn't an early card (`copied_passage` or over the argument limit). Then, under
+that the card wasn't an early card (`copied_passage` or over the argument limit), and that the
+offer computed now has the same allowance as the stored card's `grantOffer` (a card that showed
+no offer, or showed another figure because the session or grant changed meanwhile, makes no
+grant; CodeRabbit, #138). Then, under
 the grant row's lock, one of three cases:
 
 - **No grant yet**: insert it with `grants_made = 1`, `allowance = 25`.

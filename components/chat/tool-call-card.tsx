@@ -157,6 +157,8 @@ export function ToolCallCard({
             <Button
               size="sm"
               variant="outline"
+              // The label is long: it wraps inside the card at 360 px (CodeRabbit, #138).
+              className="h-auto min-h-7 max-w-full py-1 text-left whitespace-normal"
               onClick={() => onDecide(call.id, "approve-session")}
             >
               <Check data-icon="inline-start" />

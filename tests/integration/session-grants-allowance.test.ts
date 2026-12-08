@@ -91,15 +91,22 @@ describe("the allowance and its escalation (SC-002)", () => {
       toolId: ctx.lookup.Wren,
       args: a,
     });
-  const decide = async (a = args()) =>
-    grantOnDecision(ctx.db, ctx.ownerId, {
+  /** The owner's grant on a card that offered `offered` calls (by default, what it offers now). */
+  const decide = async (a = args(), offered?: number | null) => {
+    const shown =
+      offered === undefined
+        ? ((await offer(a)).grantOffer?.allowance ?? null)
+        : offered;
+    return grantOnDecision(ctx.db, ctx.ownerId, {
       ...scope(),
       reviewed: true,
       personaId: ctx.personas.Wren,
       toolId: ctx.lookup.Wren,
       callRowId: await pendingCard(a),
       args: a,
+      offered: shown,
     });
+  };
   const reserve = (a = args()) =>
     reserveGrantedCall(ctx.db, ctx.ownerId, {
       ...scope(),
@@ -190,6 +197,43 @@ describe("the allowance and its escalation (SC-002)", () => {
       1,
     );
     expect(await offer(args())).toEqual({ grantOffer: { allowance: 25 } });
+  });
+
+  it("a grant is made only for the figure its card showed (CodeRabbit, #138)", async () => {
+    /** Grants in this chat's open sessions. */
+    const openGrants = async () =>
+      (
+        await ctx.db
+          .select({ g: sessionReadGrants })
+          .from(sessionReadGrants)
+          .innerJoin(
+            grantSessions,
+            eq(grantSessions.id, sessionReadGrants.sessionId),
+          )
+          .where(
+            and(
+              eq(grantSessions.conversationId, conversationId),
+              isNull(grantSessions.endedAt),
+            ),
+          )
+      ).map((r) => r.g);
+    // A card shown while the first grant's 25 were used offers 50 more.
+    expect(await decide()).toBe(true);
+    await reserveAll(24);
+    const a = args();
+    expect(await offer(a)).toEqual({ grantOffer: { allowance: 50 } });
+    // The owner ends the session before answering it: the grant would now be a first 25.
+    await endOpenSessions(ctx.db, ctx.ownerId, { conversationId });
+    expect(await decide(a, 50)).toBe(false);
+    expect(await openGrants()).toEqual([]);
+
+    // A card that showed no offer, or another figure, makes nothing either.
+    expect(await decide(args(), null)).toBe(false);
+    expect(await decide(args(), 24)).toBe(false);
+    expect(await openGrants()).toEqual([]);
+    // The figure it shows now still grants.
+    expect(await decide(args(), 25)).toBe(true);
+    expect(await openGrants()).toMatchObject([{ allowance: 25, callsUsed: 1 }]);
   });
 
   it("an approval without a grant leaves the allowance unchanged", async () => {

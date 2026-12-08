@@ -544,10 +544,16 @@ export async function grantOnDecision(
     /** The decided card's `tool_calls` row. */
     callRowId: string;
     args: unknown;
+    /**
+     * The calls the stored card offered (its descriptor's `grantOffer.allowance`), or null.
+     * A grant is made only for that figure: if the session or grant changed since the card
+     * was shown, the card stays a plain approval (CodeRabbit, #138).
+     */
+    offered: number | null;
     now?: Date;
   },
 ): Promise<boolean> {
-  if (!input.reviewed) return false;
+  if (!input.reviewed || input.offered === null) return false;
   const now = input.now ?? new Date();
   const tool = await toolNow(db, ownerId, input.toolId);
   if (!tool || tool.personaId !== input.personaId) return false;
@@ -585,7 +591,8 @@ export async function grantOnDecision(
     grant: locked ? asGrantRow(locked) : null,
     early: false,
   });
-  if (!offer || !tool.fingerprint) return false;
+  if (!offer || !tool.fingerprint || offer.allowance !== input.offered)
+    return false;
   let grantId: string;
   if (!locked) {
     grantId = randomUUID();

@@ -230,6 +230,8 @@ async function escalateTwice(dbs: Db[]) {
           toolId: m.toolId,
           callRowId: c.id,
           args: c.args,
+          // Both cards were shown with the second grant's 50.
+          offered: 50,
         }),
       ),
     ),

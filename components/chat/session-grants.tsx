@@ -45,27 +45,39 @@ export function SessionGrants({
     };
   }, [key, refreshKey, reloads]);
 
-  async function stop(id: string, label: string) {
+  /**
+   * Runs one action. A failed or lost answer still frees the buttons, and the list is read
+   * again either way: the change may have been saved before the answer was lost (CodeRabbit,
+   * #138).
+   */
+  async function act(
+    run: () => Promise<{ ok: boolean; error?: { message: string } }>,
+    done: string,
+  ) {
     setBusy(true);
-    const r = await stopSessionGrant({ grantId: id });
-    setBusy(false);
-    setMessage(
-      r.ok
-        ? `Stopped allowing ${label}. Its next call gets a card.`
-        : r.error.message,
-    );
-    setReloads((n) => n + 1);
+    try {
+      const r = await run();
+      setMessage(
+        r.ok ? done : (r.error?.message ?? "That didn't work. Try again."),
+      );
+    } catch {
+      setMessage("That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+      setReloads((n) => n + 1);
+    }
   }
 
-  async function end() {
-    setBusy(true);
-    const r = await endGrantSession(where);
-    setBusy(false);
-    setMessage(
-      r.ok ? "Session ended. The next call gets a card." : r.error.message,
+  const stop = (id: string, label: string) =>
+    act(
+      () => stopSessionGrant({ grantId: id }),
+      `Stopped allowing ${label}. Its next call gets a card.`,
     );
-    setReloads((n) => n + 1);
-  }
+  const end = () =>
+    act(
+      () => endGrantSession(where),
+      "Session ended. The next call gets a card.",
+    );
 
   const grants = sessions.flatMap((s) => s.grants.map((g) => ({ ...g, s })));
   const endsAt = sessions.find((s) => s.kind === "own")?.endsAt ?? null;

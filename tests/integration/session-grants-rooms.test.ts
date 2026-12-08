@@ -615,6 +615,7 @@ describe("session grants in a room run (US2)", () => {
         toolId: ctx.toolIds.Kit,
         callRowId: "no-such-call",
         args: { title: "Note 0" },
+        offered: 25,
       }),
     ).toBe(false);
     expect(

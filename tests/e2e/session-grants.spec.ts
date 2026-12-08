@@ -108,6 +108,17 @@ test("approve for the session, see the counts, stop allowing and end the session
   await clean(page, "card with the offer, desktop");
   await page.setViewportSize({ width: 360, height: 800 });
   await clean(page, "card with the offer, 360 px");
+  // The long label wraps inside the card (CodeRabbit, #138).
+  const fits = await third.evaluate((b) => {
+    const card = b.closest("section")!.getBoundingClientRect();
+    const r = b.getBoundingClientRect();
+    return (
+      r.left >= card.left &&
+      r.right <= card.right &&
+      b.scrollWidth <= b.clientWidth
+    );
+  });
+  expect(fits).toBe(true);
   await page.setViewportSize({ width: 1280, height: 800 });
   await third.focus();
   await page.keyboard.press("Enter");
