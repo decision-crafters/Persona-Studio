@@ -54,7 +54,7 @@ dated 2026-12-07).
 | Race script on a real Postgres (SG4, T030) | **Pending:** the owner runs `pnpm session-grants:races` against a Neon branch and records the result here. SG4 stays open until then                                                                                                                            |
 | Roadmap C-11                               | Amendment proposed in `.specify/memory/roadmap.md` (PR3b); not in force until the gate PR                                                                                                                                                                       |
 | Threat row RM1                             | Amended (FR-025) to say a card holds the grant, not each call after it                                                                                                                                                                                          |
-| SG-A1 (FR-024)                             | **Pending:** the owner's written acceptance in `specs/009-security-hardening/threat-model.md`                                                                                                                                                                   |
+| SG-A1 (FR-024)                             | Accepted in writing by the owner, 2026-12-08: https://github.com/decision-crafters/Persona-Studio/pull/139#issuecomment-7522453066. The points it lists are in the row. The owner asks that the gate PR carry a test that fails while the row is unsigned       |
 
 FR-024's accepted risk (threat row SG-A1), to be signed by the owner before the gate opens:
 planted text can still steer up to 100 calls per persona, per tool, per session, each with up to
