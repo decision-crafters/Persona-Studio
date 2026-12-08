@@ -478,6 +478,34 @@ export type GrantScope = { conversationId: string; roomRunId: string | null };
  * The open session for `scope`, or a new one started now. A run has one session only
  * (owner, 2026-12-06): once its session has ended, none is started again for that run.
  */
+/**
+ * Whether a run could start its one session: the run hasn't ended and has never had one (the
+ * database refuses a second). With `lock`, the run's row is locked, the one `endRoomRun` ends.
+ */
+async function runCanStartSession(
+  db: Db,
+  ownerId: string,
+  roomRunId: string,
+  lock: boolean,
+): Promise<boolean> {
+  const q = db
+    .select({ endedAt: roomRuns.endedAt })
+    .from(roomRuns)
+    .where(and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, roomRunId)));
+  const [run] = lock ? await q.for("update") : await q;
+  if (!run || run.endedAt) return false;
+  const [any] = await db
+    .select({ id: grantSessions.id })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.roomRunId, roomRunId),
+      ),
+    );
+  return !any;
+}
+
 async function openOrStartSession(
   db: Db,
   ownerId: string,
@@ -485,7 +513,7 @@ async function openOrStartSession(
   now: Date,
 ): Promise<GrantSessionRow | null> {
   if (scope.roomRunId) {
-    // Lock the run's row, the one `endRoomRun` ends: no session starts for an ended run.
+    // Lock the run's row first: no session starts for an ended run.
     const [run] = await db
       .select({ endedAt: roomRuns.endedAt })
       .from(roomRuns)
@@ -497,18 +525,11 @@ async function openOrStartSession(
   }
   const open = await currentSession(db, ownerId, scope, now);
   if (open) return open;
-  if (scope.roomRunId) {
-    const [any] = await db
-      .select({ id: grantSessions.id })
-      .from(grantSessions)
-      .where(
-        and(
-          eq(grantSessions.ownerId, ownerId),
-          eq(grantSessions.roomRunId, scope.roomRunId),
-        ),
-      );
-    if (any) return null;
-  }
+  if (
+    scope.roomRunId &&
+    !(await runCanStartSession(db, ownerId, scope.roomRunId, false))
+  )
+    return null;
   const [row] = await db
     .insert(grantSessions)
     .values({
@@ -943,6 +964,14 @@ export async function cardGrantOffer(
   }
   const now = input.now ?? new Date();
   const session = await currentSession(db, ownerId, input, now);
+  // A run has one session: once it has ended (End session, or the run ended), the run's later
+  // cards offer nothing, as the decision would refuse it (owner, #137 and #138 reviews).
+  if (
+    !session &&
+    input.roomRunId &&
+    !(await runCanStartSession(db, ownerId, input.roomRunId, false))
+  )
+    return { grantOffer: null };
   const copied = await copiesSessionPassage(db, ownerId, {
     conversationId: input.conversationId,
     personaId: input.personaId,

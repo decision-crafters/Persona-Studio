@@ -85,7 +85,9 @@ response says the grant wasn't made. `grant: true` with `approved: false` is rej
 ## Card descriptor (`ApprovalDescriptor`)
 
 Gains `grantOffer: { allowance: number } | null` and `earlyReason?: 'copied_passage' |
-'too_long' | 'allowance_used'`. Display only; the server re-checks on decision.
+'too_long' | 'allowance_used'`. Display only; the server re-checks on decision. A run's card
+offers nothing once the run's one session has ended (End session or the run's end), as the
+decision would refuse it (owner, #137 and #138 reviews).
 
 ## Server Actions (`lib/server/actions/session-grants.ts`, `withOwner`)
 
