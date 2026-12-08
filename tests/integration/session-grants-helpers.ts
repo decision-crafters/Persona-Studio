@@ -105,10 +105,16 @@ export type Decision = {
   grant?: boolean;
 };
 
-export async function setupGrantChat(names: string[] = ["Wren"]) {
+export async function setupGrantChat(
+  names: string[] = ["Wren"],
+  opts: { notes?: Record<string, string> } = {},
+) {
   const db = await getDb();
   const ownerId = await seedUser();
-  const fake = await startFakeMcpServer({ requireAuth: "Bearer grant-test" });
+  const fake = await startFakeMcpServer({
+    requireAuth: "Bearer grant-test",
+    ...(opts.notes ? { notes: opts.notes } : {}),
+  });
   const personas: Record<string, string> = {};
   const lookup: Record<string, string> = {};
   const create: Record<string, string> = {};
