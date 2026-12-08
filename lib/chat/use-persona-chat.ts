@@ -12,6 +12,7 @@ import {
   pendingApprovalResponses,
   toolCallViewId,
   toolCallsFromMessages,
+  withGrants,
 } from "./tool-view";
 import { dataSchemas, metadataSchema, type PersonaUIMessage } from "./types";
 
@@ -30,6 +31,9 @@ export function usePersonaChat({
   initialMessages: PersonaUIMessage[];
   onActivity?: () => void;
 }): ChatController {
+  // 027 T022: cards the owner approved for the rest of the session.
+  // A Set kept for the page's life; adding to it needs no render.
+  const [granted] = useState(() => new Set<string>());
   const transport = useMemo(
     () =>
       new DefaultChatTransport<PersonaUIMessage>({
@@ -37,7 +41,10 @@ export function usePersonaChat({
         // The server owns history: send only the newest message, or the answers to
         // the approval cards in the last reply (chat-stream.md › Approval round-trip).
         prepareSendMessagesRequest: ({ messages }) => {
-          const approvals = pendingApprovalResponses(messages.at(-1));
+          const approvals = withGrants(
+            pendingApprovalResponses(messages.at(-1)),
+            granted,
+          );
           return {
             body: approvals.length
               ? { conversationId, personaId, approvals }
@@ -45,7 +52,7 @@ export function usePersonaChat({
           };
         },
       }),
-    [conversationId, personaId],
+    [conversationId, personaId, granted],
   );
   const chat = useChat<PersonaUIMessage>({
     id: conversationId,
@@ -97,10 +104,12 @@ export function usePersonaChat({
       );
       if (!call?.approvalId || call.status !== "pending") return;
       const approvalId = call.approvalId;
+      if (decision === "approve-session" && call.grantOffer)
+        granted.add(approvalId);
       setDecidedAt((d) => ({ ...d, [approvalId]: new Date().toISOString() }));
       void addToolApprovalResponse({
         id: call.approvalId,
-        approved: decision === "approve",
+        approved: decision !== "decline",
       });
     },
     status: streaming ? "streaming" : error ? "error" : "idle",

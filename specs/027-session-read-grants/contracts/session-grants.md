@@ -66,7 +66,10 @@ type ApprovalDecision = {
 
 With `grant: true` and `approved: true`, in the transaction that decides the card: re-check
 the gate, the tool (exposed read, "Needs approval"), the session (open or created now), and
-that the card wasn't an early card (`copied_passage` or over the argument limit). Then, under
+that the card wasn't an early card (`copied_passage` or over the argument limit), and that the
+offer computed now has the same allowance as the stored card's `grantOffer` (a card that showed
+no offer, or showed another figure because the session or grant changed meanwhile, makes no
+grant; CodeRabbit, #138). Then, under
 the grant row's lock, one of three cases:
 
 - **No grant yet**: insert it with `grants_made = 1`, `allowance = 25`.
@@ -82,7 +85,9 @@ response says the grant wasn't made. `grant: true` with `approved: false` is rej
 ## Card descriptor (`ApprovalDescriptor`)
 
 Gains `grantOffer: { allowance: number } | null` and `earlyReason?: 'copied_passage' |
-'too_long' | 'allowance_used'`. Display only; the server re-checks on decision.
+'too_long' | 'allowance_used'`. Display only; the server re-checks on decision. A run's card
+offers nothing once the run's one session has ended (End session or the run's end), as the
+decision would refuse it (owner, #137 and #138 reviews).
 
 ## Server Actions (`lib/server/actions/session-grants.ts`, `withOwner`)
 
@@ -91,6 +96,11 @@ Gains `grantOffer: { allowance: number } | null` and `earlyReason?: 'copied_pass
 | `listSessionGrants({ conversationId })` | the open session (or none): its kind, when it ends if idle, and each grant's persona, tool, server display name, calls used, allowance, stopped                                           |
 | `stopSessionGrant({ grantId })`         | sets `stopped_at`, reason `owner`; next call gets a card                                                                                                                                  |
 | `endGrantSession({ conversationId })`   | ends **every** open session of the conversation in one action: its own session and, during a room run, the run's session (`ended_at`, reason `owner`); the next call gets a card (FR-016) |
+
+`listSessionGrants` and `endGrantSession` also take `{ roomId }`, read as the room's
+conversation (PR3a). With the gate off, or for another owner's conversation, the list is empty
+and End session ends nothing; Stop allowing refuses. The view carries names and counts only:
+no arguments, results or argument hashes.
 
 All three are discovered by the owner-only route sweep (`tests/integration/route-sweep.test.ts`).
 

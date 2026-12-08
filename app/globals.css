@@ -2439,3 +2439,36 @@
   border-left: 3px solid var(--primary);
   border-radius: var(--rounded-sm);
 }
+
+/* 027: "Allowed in this session" above a chat or a room's conversation. */
+.session-grants {
+  margin: 0 20px 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--rounded-md);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.session-grants h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.session-grants ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.session-grants li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.session-grants li[data-stopped] {
+  color: var(--muted-foreground);
+}

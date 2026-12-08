@@ -14,8 +14,13 @@ import {
   sessionReadGrants,
   toolCalls,
 } from "@/lib/server/db/schema";
+import {
+  endGrantSession,
+  listSessionGrants,
+} from "@/lib/server/grants/service";
 import { getRoomConversation, getRoundRow } from "@/lib/server/repos/rooms";
 import {
+  cardGrantOffer,
   currentSession,
   grantOnDecision,
 } from "@/lib/server/repos/session-grants";
@@ -229,6 +234,30 @@ describe("session grants in a room (US2)", () => {
     expect(session).toMatchObject({
       conversationId: conversation!.id,
       roomRunId: null,
+    });
+    // T039: "Allowed in this session" for the room; no idle end while the round runs.
+    expect(
+      await listSessionGrants(ctx.db, ctx.ownerId, { roomId: ctx.roomId }),
+    ).toEqual({
+      ok: true,
+      data: {
+        sessions: [
+          {
+            id: session.id,
+            kind: "own",
+            endsAt: null,
+            grants: [
+              expect.objectContaining({
+                personaName: "Ada",
+                toolName: "lookup_note",
+                callsUsed: 3,
+                allowance: 25,
+                stopped: false,
+              }),
+            ],
+          },
+        ],
+      },
     });
     const rows = await rowsOfRound(ctx, r.data.roundId);
     expect(
@@ -590,6 +619,7 @@ describe("session grants in a room run (US2)", () => {
         toolId: ctx.toolIds.Kit,
         callRowId: "no-such-call",
         args: { title: "Note 0" },
+        offered: 25,
       }),
     ).toBe(false);
     expect(
@@ -598,5 +628,75 @@ describe("session grants in a room run (US2)", () => {
         .from(grantSessions)
         .where(eq(grantSessions.roomRunId, late.data.runId)),
     ).toEqual([]);
+  });
+
+  it("End session on a room's own session and on a run's: the run's later cards offer nothing (owner, #137 and #138)", async () => {
+    const conversation = await getRoomConversation(
+      ctx.db,
+      ctx.ownerId,
+      ctx.roomId,
+    );
+    const s = await startRun(
+      ctx.db,
+      ctx.ownerId,
+      { roomId: ctx.roomId, goal: "Check the note", limits: { rounds: 1 } },
+      noEngine,
+    );
+    if (!s.ok) throw new Error(s.error.message);
+    // Start clean: the earlier test leaves a grant in the room's own session.
+    await endGrantSession(ctx.db, ctx.ownerId, { roomId: ctx.roomId });
+    // A run's cards come once it has begun.
+    await beginRoomRun(s.data.runId);
+    const own = { conversationId: conversation!.id, roomRunId: null };
+    const run = { conversationId: conversation!.id, roomRunId: s.data.runId };
+    let n = 0;
+    const offer = (scope: typeof own | typeof run) =>
+      cardGrantOffer(ctx.db, ctx.ownerId, {
+        ...scope,
+        reviewed: true,
+        personaId: ctx.personas.Kit,
+        toolId: ctx.toolIds.Kit,
+        args: { title: `End ${++n}` },
+      });
+    const grant = (scope: typeof own | typeof run) =>
+      grantOnDecision(ctx.db, ctx.ownerId, {
+        ...scope,
+        reviewed: true,
+        personaId: ctx.personas.Kit,
+        toolId: ctx.toolIds.Kit,
+        callRowId: "no-such-call",
+        args: { title: `End ${++n}` },
+        offered: 25,
+      });
+    try {
+      // Grants in both sessions.
+      for (const scope of [own, run]) {
+        expect(await offer(scope)).toEqual({ grantOffer: { allowance: 25 } });
+        expect(await grant(scope)).toBe(true);
+      }
+      expect(await currentSession(ctx.db, ctx.ownerId, own)).toBeTruthy();
+      expect(await currentSession(ctx.db, ctx.ownerId, run)).toBeTruthy();
+
+      // One End session ends both.
+      expect(
+        await endGrantSession(ctx.db, ctx.ownerId, { roomId: ctx.roomId }),
+      ).toEqual({ ok: true, data: { ended: 2 } });
+      expect(await currentSession(ctx.db, ctx.ownerId, own)).toBeNull();
+      expect(await currentSession(ctx.db, ctx.ownerId, run)).toBeNull();
+
+      // The run's later cards offer nothing, and a grant on one is refused.
+      expect(await offer(run)).toEqual({ grantOffer: null });
+      expect(await grant(run)).toBe(false);
+      // The room's own session starts again on the next grant.
+      expect(await offer(own)).toEqual({ grantOffer: { allowance: 25 } });
+      expect(await grant(own)).toBe(true);
+      expect(
+        await endGrantSession(ctx.db, ctx.ownerId, { roomId: ctx.roomId }),
+      ).toEqual({ ok: true, data: { ended: 1 } });
+    } finally {
+      await endRun(s.data.runId, "stopped");
+    }
+    // A run that has ended offers nothing either.
+    expect(await offer(run)).toEqual({ grantOffer: null });
   });
 });

@@ -179,9 +179,15 @@ export async function recordApprovals(
       let made = false;
       // An early card stays one: the reason the server recorded on the stored card holds,
       // even if the session it was judged against has since ended (contract "Granting").
-      const early = !!(
-        part.approval?.descriptor as { earlyReason?: unknown } | undefined
-      )?.earlyReason;
+      const shown = part.approval?.descriptor as
+        | { earlyReason?: unknown; grantOffer?: { allowance?: unknown } | null }
+        | undefined;
+      const early = !!shown?.earlyReason;
+      // The figure the card showed; the grant is made only for that (CodeRabbit, #138).
+      const offered =
+        typeof shown?.grantOffer?.allowance === "number"
+          ? shown.grantOffer.allowance
+          : null;
       if (input.grants && SESSION_READ_GRANT_REVIEWED && !early)
         try {
           made = await tx.transaction((s) =>
@@ -193,6 +199,7 @@ export async function recordApprovals(
               toolId: row.toolId,
               callRowId: row.id,
               args: part.input,
+              offered,
             }),
           );
         } catch (e) {

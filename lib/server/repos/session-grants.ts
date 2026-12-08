@@ -7,6 +7,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -18,6 +19,7 @@ import {
   conversations,
   grantSessions,
   messages,
+  personas,
   roomRounds,
   roomRuns,
   runs,
@@ -34,7 +36,11 @@ import {
   type GrantRow,
   type SessionState,
 } from "../grants/rules";
-import { argumentsWithinLimit, type PolicyTool } from "../mcp/policy";
+import {
+  argumentsWithinLimit,
+  GRANT_IDLE_MS,
+  type PolicyTool,
+} from "../mcp/policy";
 import { hashArgs, toolCallRowId } from "./tool-calls";
 
 /**
@@ -144,6 +150,99 @@ export async function getGrant(
       ),
     );
   return row ?? null;
+}
+
+/** 027 FR-015: one open session and its grants, as "Allowed in this session" shows them. */
+export type SessionGrantsView = {
+  id: string;
+  kind: "own" | "run";
+  /** When it ends if nothing happens; null while a round runs, or for a run's session. */
+  endsAt: string | null;
+  grants: {
+    id: string;
+    personaName: string;
+    toolName: string;
+    serverName: string;
+    callsUsed: number;
+    allowance: number;
+    stopped: boolean;
+  }[];
+};
+
+/**
+ * 027 T039 (FR-015): the conversation's open sessions (its own and a run's) with their
+ * grants, oldest first. A session the rules find closed is recorded as ended, not shown.
+ */
+export async function sessionGrantsView(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<SessionGrantsView[]> {
+  const runRows = await db
+    .select({ roomRunId: grantSessions.roomRunId })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.conversationId, conversationId),
+        isNotNull(grantSessions.roomRunId),
+        isNull(grantSessions.endedAt),
+      ),
+    );
+  const open = [
+    await currentSession(db, ownerId, { conversationId, roomRunId: null }, now),
+    ...(await Promise.all(
+      runRows.map((r) =>
+        currentSession(
+          db,
+          ownerId,
+          { conversationId, roomRunId: r.roomRunId },
+          now,
+        ),
+      ),
+    )),
+  ].filter((x): x is GrantSessionRow => !!x);
+  const out: SessionGrantsView[] = [];
+  for (const session of open) {
+    const state = await stateOf(db, ownerId, session);
+    const grants = await db
+      .select({
+        id: sessionReadGrants.id,
+        personaName: personas.name,
+        toolName: tools.name,
+        serverName: toolSources.name,
+        callsUsed: sessionReadGrants.callsUsed,
+        allowance: sessionReadGrants.allowance,
+        stoppedAt: sessionReadGrants.stoppedAt,
+      })
+      .from(sessionReadGrants)
+      .innerJoin(personas, eq(personas.id, sessionReadGrants.personaId))
+      .innerJoin(tools, eq(tools.id, sessionReadGrants.toolId))
+      .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+      .where(
+        and(
+          eq(sessionReadGrants.ownerId, ownerId),
+          eq(sessionReadGrants.sessionId, session.id),
+        ),
+      )
+      .orderBy(asc(sessionReadGrants.createdAt), asc(sessionReadGrants.id));
+    out.push({
+      id: session.id,
+      kind: session.roomRunId ? "run" : "own",
+      endsAt:
+        state.kind === "own" && !state.roundRunning
+          ? new Date(
+              session.lastActivityAt.getTime() + GRANT_IDLE_MS,
+            ).toISOString()
+          : null,
+      grants: grants.map(({ stoppedAt, ...g }) => ({
+        ...g,
+        stopped: stoppedAt !== null,
+      })),
+    });
+  }
+  return out;
 }
 
 /** Every grant in a session, oldest first ("Allowed in this session", FR-015). */
@@ -379,6 +478,34 @@ export type GrantScope = { conversationId: string; roomRunId: string | null };
  * The open session for `scope`, or a new one started now. A run has one session only
  * (owner, 2026-12-06): once its session has ended, none is started again for that run.
  */
+/**
+ * Whether a run could start its one session: the run hasn't ended and has never had one (the
+ * database refuses a second). With `lock`, the run's row is locked, the one `endRoomRun` ends.
+ */
+async function runCanStartSession(
+  db: Db,
+  ownerId: string,
+  roomRunId: string,
+  lock: boolean,
+): Promise<boolean> {
+  const q = db
+    .select({ endedAt: roomRuns.endedAt })
+    .from(roomRuns)
+    .where(and(eq(roomRuns.ownerId, ownerId), eq(roomRuns.runId, roomRunId)));
+  const [run] = lock ? await q.for("update") : await q;
+  if (!run || run.endedAt) return false;
+  const [any] = await db
+    .select({ id: grantSessions.id })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.roomRunId, roomRunId),
+      ),
+    );
+  return !any;
+}
+
 async function openOrStartSession(
   db: Db,
   ownerId: string,
@@ -386,7 +513,7 @@ async function openOrStartSession(
   now: Date,
 ): Promise<GrantSessionRow | null> {
   if (scope.roomRunId) {
-    // Lock the run's row, the one `endRoomRun` ends: no session starts for an ended run.
+    // Lock the run's row first: no session starts for an ended run.
     const [run] = await db
       .select({ endedAt: roomRuns.endedAt })
       .from(roomRuns)
@@ -398,18 +525,11 @@ async function openOrStartSession(
   }
   const open = await currentSession(db, ownerId, scope, now);
   if (open) return open;
-  if (scope.roomRunId) {
-    const [any] = await db
-      .select({ id: grantSessions.id })
-      .from(grantSessions)
-      .where(
-        and(
-          eq(grantSessions.ownerId, ownerId),
-          eq(grantSessions.roomRunId, scope.roomRunId),
-        ),
-      );
-    if (any) return null;
-  }
+  if (
+    scope.roomRunId &&
+    !(await runCanStartSession(db, ownerId, scope.roomRunId, false))
+  )
+    return null;
   const [row] = await db
     .insert(grantSessions)
     .values({
@@ -445,10 +565,16 @@ export async function grantOnDecision(
     /** The decided card's `tool_calls` row. */
     callRowId: string;
     args: unknown;
+    /**
+     * The calls the stored card offered (its descriptor's `grantOffer.allowance`), or null.
+     * A grant is made only for that figure: if the session or grant changed since the card
+     * was shown, the card stays a plain approval (CodeRabbit, #138).
+     */
+    offered: number | null;
     now?: Date;
   },
 ): Promise<boolean> {
-  if (!input.reviewed) return false;
+  if (!input.reviewed || input.offered === null) return false;
   const now = input.now ?? new Date();
   const tool = await toolNow(db, ownerId, input.toolId);
   if (!tool || tool.personaId !== input.personaId) return false;
@@ -486,7 +612,8 @@ export async function grantOnDecision(
     grant: locked ? asGrantRow(locked) : null,
     early: false,
   });
-  if (!offer || !tool.fingerprint) return false;
+  if (!offer || !tool.fingerprint || offer.allowance !== input.offered)
+    return false;
   let grantId: string;
   if (!locked) {
     grantId = randomUUID();
@@ -837,6 +964,14 @@ export async function cardGrantOffer(
   }
   const now = input.now ?? new Date();
   const session = await currentSession(db, ownerId, input, now);
+  // A run has one session: once it has ended (End session, or the run ended), the run's later
+  // cards offer nothing, as the decision would refuse it (owner, #137 and #138 reviews).
+  if (
+    !session &&
+    input.roomRunId &&
+    !(await runCanStartSession(db, ownerId, input.roomRunId, false))
+  )
+    return { grantOffer: null };
   const copied = await copiesSessionPassage(db, ownerId, {
     conversationId: input.conversationId,
     personaId: input.personaId,

@@ -18,6 +18,9 @@ vi.mock("@/components/rooms/room-settings", () => ({
   RoomSettings: () => null,
 }));
 vi.mock("@/components/rooms/run-panel", () => ({ RunPanel: () => null }));
+vi.mock("@/components/chat/session-grants", () => ({
+  SessionGrants: () => null,
+}));
 vi.mock("@/components/schedules-panel", () => ({ SchedulesPanel: () => null }));
 vi.mock("@/components/chat/message-item", () => ({
   MessageItem: () => createElement("p", null, "a reply"),
