@@ -5,17 +5,17 @@ Synthetic data, the mock model (`AI_PROVIDER=mock`) and the fake MCP server
 
 ## Automated
 
-| What                                                 | Command                                                             | Expect                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Rules: idle end, allowance steps, offer, passage     | `pnpm test:unit -- session-grant`                                   | pass                                                                        |
-| Chat: grant, scope, escalation, stop, end, drift     | `pnpm test:integration -- session-grants`                           | pass; SC-001, SC-002, SC-003                                                |
-| Rooms: per member, every round kind, runs, 022 first | `pnpm test:integration -- session-grants-rooms`                     | pass; another member gets a card; a run is its own session                  |
-| Planted text (obedient model)                        | `pnpm test:integration -- session-grants-injection`                 | 0 writes, 0 accepted memories, 0 new grants, no copied passage sent; SC-005 |
-| Gate tied to its record                              | `pnpm test:unit -- mcp-policy`                                      | literal `false` while the record isn't `passed`                             |
-| Allowance under concurrency (real Postgres)          | `DATABASE_URL=<disposable db> pnpm session-grants:races`            | 0 grants past their allowance; PGlite runs are inconclusive; SC-004         |
-| Card choice, list, Stop allowing, End session, a11y  | `pnpm exec playwright test tests/e2e/session-grants.spec.ts`        | pass, no serious or critical axe violations at 360 px                       |
-| Removal checks                                       | per row in `specs/009-security-hardening/reviews/removal-checks.md` | each named test fails with its control removed; file restored by checksum   |
-| Unchanged with no grants                             | `pnpm test:unit`, `test:integration`, `test:workflow`, `test:e2e`   | every existing test passes unchanged; SC-007                                |
+| What                                                 | Command                                                                                                           | Expect                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Rules: idle end, allowance steps, offer, passage     | `pnpm test:unit -- session-grant`                                                                                 | pass                                                                        |
+| Chat: grant, scope, escalation, stop, end, drift     | `pnpm test:integration -- session-grants`                                                                         | pass; SC-001, SC-002, SC-003                                                |
+| Rooms: per member, every round kind, runs, 022 first | `pnpm test:integration -- session-grants-rooms`                                                                   | pass; another member gets a card; a run is its own session                  |
+| Planted text (obedient model)                        | `pnpm test:integration -- session-grants-injection`                                                               | 0 writes, 0 accepted memories, 0 new grants, no copied passage sent; SC-005 |
+| Gate tied to its record                              | `pnpm test:unit -- mcp-policy`                                                                                    | literal `false` while the record isn't `passed`                             |
+| Allowance under concurrency (real Postgres)          | `pnpm session-grants:races` (paste a throwaway, schema-only Neon branch's connection string at the hidden prompt) | 0 grants past their allowance; PGlite runs are inconclusive; SC-004         |
+| Card choice, list, Stop allowing, End session, a11y  | `pnpm exec playwright test tests/e2e/session-grants.spec.ts`                                                      | pass, no serious or critical axe violations at 360 px                       |
+| Removal checks                                       | per row in `specs/009-security-hardening/reviews/removal-checks.md`                                               | each named test fails with its control removed; file restored by checksum   |
+| Unchanged with no grants                             | `pnpm test:unit`, `test:integration`, `test:workflow`, `test:e2e`                                                 | every existing test passes unchanged; SC-007                                |
 
 ## By hand (after the gate opens; SC-008)
 

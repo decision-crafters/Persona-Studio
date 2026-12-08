@@ -227,13 +227,16 @@ describe("room read pre-approval gate (022)", () => {
    * 1,600 characters a round reaching a listed server, is accepted in writing. A signed row
    * ends with the owner and a date, as SR-A2's does ("Owner (…), 2026-11-12, …").
    */
-  const rpA1Signed = (threatModel: string) => {
-    const row = threatModel.split("\n").find((l) => /^\|\s*RP-A1\s*\|/.test(l));
+  const riskSigned = (threatModel: string, id: string) => {
+    const row = threatModel
+      .split("\n")
+      .find((l) => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(l));
     if (!row) return false;
     const cells = row.split("|").map((c) => c.trim());
     const signedBy = cells[cells.length - 2] ?? "";
     return /^Owner\b.*\b\d{4}-\d{2}-\d{2}\b/.test(signedBy);
   };
+  const rpA1Signed = (threatModel: string) => riskSigned(threatModel, "RP-A1");
 
   test("reads RP-A1's signature only from a signed row", () => {
     const row = (by: string) => `| RP-A1 | risk | reason | reopens | ${by} |`;
@@ -257,5 +260,43 @@ describe("room read pre-approval gate (022)", () => {
     if (ROOM_READ_PREAPPROVAL_REVIEWED) expect(rpA1Signed(model)).toBe(true);
     // The row must exist, signed or not, so the gate can't open by its deletion.
     expect(model).toMatch(/^\|\s*RP-A1\s*\|/m);
+  });
+
+  /**
+   * The owner's #139 reviews: 027's gate may open only while SG-A1, the risk of up to 100
+   * calls per persona, per tool, per session under a grant, is accepted in writing (FR-024).
+   * The owner signed it on 2026-12-08 (#139), so an unsigned or missing row fails here.
+   */
+  test("reads SG-A1's signature only from its own signed row", () => {
+    const row = (id: string, by: string) =>
+      `| ${id} | risk | reason | reopens | ${by} |`;
+    expect(
+      riskSigned(
+        row("SG-A1", "Owner (A), 2026-12-08, #139 acceptance"),
+        "SG-A1",
+      ),
+    ).toBe(true);
+    expect(
+      riskSigned(
+        row("SG-A1", "_Not yet accepted: the owner (FR-024)_"),
+        "SG-A1",
+      ),
+    ).toBe(false);
+    expect(
+      riskSigned(row("RP-A1", "Owner (A), 2026-12-04, PR #1"), "SG-A1"),
+    ).toBe(false);
+    expect(riskSigned(row("SG1", "Owner (A), 2026-12-08"), "SG-A1")).toBe(
+      false,
+    );
+  });
+
+  test("the session grant gate needs SG-A1 signed, and the row stays signed", () => {
+    const model = readFileSync(
+      "specs/009-security-hardening/threat-model.md",
+      "utf8",
+    );
+    expect(model).toMatch(/^\|\s*SG-A1\s*\|/m);
+    // Checked whether the gate is open or not, so it holds before PR4 flips the literal.
+    expect(riskSigned(model, "SG-A1")).toBe(true);
   });
 });

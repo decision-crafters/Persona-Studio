@@ -725,3 +725,11 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | SG9 | Two layers: `allowance_used` at the reservation (`lib/server/repos/session-grants.ts`) and the `session_read_grants_used` check (`drizzle/0028_session_read_grants.sql`) | `integration/session-grants-injection.test.ts` (filter "repeated calls")            | 1 failed |
 | SG9 | A planted lookup copying a passage it read gets a card at the reservation (`lib/server/repos/session-grants.ts`)                                                         | `integration/session-grants-injection.test.ts` (filter "copies a passage")          | 1 failed |
 | SG9 | The same control, for lines planted in another member's reply (CodeRabbit, #139)                                                                                         | `integration/session-grants-injection.test.ts` (filter "planted in another member") | 1 failed |
+
+### 2026-12-08, base `2ff7d8b`, branch `docs/027-pr4a-review-followups`
+
+027 PR4a: the owner's #139 Q14 review asked for a test that fails while SG-A1 is unsigned. The owner's signature in SG-A1's last cell was replaced with "_Not yet accepted: the owner, in writing (FR-024)_", `unit/mcp-policy.test.ts` run, and the file restored with `git checkout` and checked by SHA-256 (matched, `5402ad90…`).
+
+| Row   | Control disabled                                                                | Test                                                                    | Result   |
+| ----- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| SG-A1 | The owner's written acceptance (`specs/009-security-hardening/threat-model.md`) | `unit/mcp-policy.test.ts` ("the session grant gate needs SG-A1 signed") | 1 failed |
