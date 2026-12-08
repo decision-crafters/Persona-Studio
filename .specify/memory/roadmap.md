@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.48.0 → 1.49.0
+Bump rationale: MINOR. A constraint amendment: C-11 gains a proposed amendment for 027
+(session read grants), not in force until the owner's recorded Q14 reviews of PR2a–PR3b,
+written acceptance of SG-A1 and the race run on a real Postgres (027 task T044, FR-025;
+recorded with 027 PR3b), as 022's was at 1.42.0. Entry 027's notes record PR2a–PR3a
+merged and PR3b open. Status unchanged (in-progress).
+
+Specs affected: 027 (C-11, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.48.0 (2026-12-07). Before that:
 Version change: 1.47.1 → 1.48.0
 Bump rationale: MINOR. A new decision within 027's scope, owner in chat 2026-12-06 after
 CodeRabbit's review of #132: one session per run (End session during a room run ends
@@ -2201,6 +2212,24 @@ owner approves another proposal (R15 still has no number), in approval order.
   test to `specs/022-room-read-preapproval/reviews/preapproval.md` (Outcome passed). Threat
   rows RP1–RP8 (RP4 closed with T026) and the accepted risk RP-A1 (up to 1,600 characters a
   round to a listed server), ~~not yet signed~~ signed by the owner 2026-12-03 (#107).
+  **Proposed amendment (spec 027, session read grants; recorded 2026-12-08 with 027 PR3b;
+  pending the owner's recorded Q14 reviews of PR2a–PR3b, written acceptance of SG-A1 and
+  the race run on a real Postgres (SG4, T030); not yet in force):** on a read tool's card
+  the owner may choose "Approve, and allow for the rest of this session". The grant covers
+  one persona, one read tool set to "Needs approval" on one server, in one session (a
+  chat's or a room's own session, ending after 30 minutes idle or on End session, or a
+  room run). Calls it covers run without a card, up to 25, then 75 after a second grant,
+  then 100 per persona, per tool, per session, with arguments of at most 200 characters
+  and no copied 8-word passage from another member's reply or a tool result; each is
+  recorded (`decided_by = 'session'`) before it is sent and shown as "Allowed for this
+  session". The card holds the grant, not each call after it. Stop allowing and End
+  session apply to the next call; a tool that changed, a member who left or a server
+  address that changed loses it. Write and unknown tools always wait for a card, and their
+  cards never offer a grant. Gated in code by `SESSION_READ_GRANT_REVIEWED` (false), tied
+  by a test to `specs/027-session-read-grants/reviews/grant.md` (Outcome pending). Threat
+  rows SG1–SG9 (SG4 open until the race run) and the accepted risk SG-A1 (up to 100 calls
+  of 200 characters per persona, per tool, per session to a server the owner allowed), not
+  yet signed.
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -3691,8 +3720,14 @@ owner approves another proposal (R15 still has no number), in approval order.
   (#132, merge 064d874: schema, migration 0028, pure rules, repo reads; the gate
   `SESSION_READ_GRANT_REVIEWED` is still false), with the owner's Q14 review:
   https://github.com/decision-crafters/Persona-Studio/pull/132#issuecomment-7468817817;
-  status in-progress.** Next: PR2 (granting at the decision, reservation, allowance,
-  passage check), which needs its own Q14 review.
+  status in-progress.** ~~Next: PR2 (granting at the decision, reservation, allowance,
+  passage check), which needs its own Q14 review.~~ **PR2a–PR2d merged 2026-12-07/08
+  (#134, #135, #136, #137) and PR3a merged 2026-12-08 (#138, merge 0ef1372: the card's
+  third button, the session panel, the Settings count), each with the owner's Q14 review
+  (links and timing in `specs/027-session-read-grants/reviews/grant.md`); the gate is
+  still false. PR3b (injection tests SG9, threat rows SG-A1 and RM1 amended, C-11
+  proposed amendment, the review record) is open for its Q14 review.** Next: the owner's
+  race run on Neon (T030), acceptance of SG-A1, then PR4 (the gate).
 
 ## Open Questions
 
@@ -3944,4 +3979,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.48.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-07
+**Version**: 1.49.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-08

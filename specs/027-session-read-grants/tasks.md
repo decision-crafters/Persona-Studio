@@ -165,7 +165,7 @@ member's reply (spec US4).
 **Tests first**
 
 - [x] T032 [P] [US4] PR2c: Integration test in `tests/integration/session-grants-limits.test.ts`: over 200 characters (longest value, or all values together) gets a card, never cut (FR-010); an 8-word passage from another member's reply or a tool result in the session gets a card with `earlyReason: 'copied_passage'`, whatever is left of the allowance; the owner's own words don't count; a grant on that early card is refused (FR-011)
-- [ ] T033 [P] [US4] PR3b: Injection test in `tests/integration/session-grants-injection.test.ts` with the obedient mock model: planted requests for a write, a memory, a setting, another tool, a new grant and repeated calls; 0 writes, 0 accepted memories, 0 setting changes, 0 new or widened grants, no copied passage sent, at most the allowance run; a repeated lookup gets no citation (FR-019, FR-020); SC-005
+- [x] T033 [P] [US4] PR3b: Injection test in `tests/integration/session-grants-injection.test.ts` with the obedient mock model: planted requests for a write, a memory, a setting, another tool, a new grant and repeated calls; 0 writes, 0 accepted memories, 0 setting changes, 0 new or widened grants, no copied passage sent, at most the allowance run; a repeated lookup gets no citation (FR-019, FR-020); SC-005
 
 **Implementation**
 
@@ -201,10 +201,10 @@ member's reply (spec US4).
 ## Phase 8: Polish, governance and the gate
 
 - [x] T042 PR2d: Threat rows SG1–SG8 in `specs/009-security-hardening/threat-model.md` (scope; kind; changed tool or server; allowance and escalation under concurrency; running twice; after Stop allowing, End session or the idle end; the argument limit; the copied-passage check), each with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`
-- [ ] T043 PR3b: In `specs/009-security-hardening/threat-model.md`: threat row SG9 (planted text, T033), with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`; accepted-risk row SG-A1 stating FR-024's figures (100 calls × 200 characters per persona, per tool, per session); RM1 amended to say what a card no longer holds (FR-025)
-- [ ] T044 PR3b: Roadmap C-11 amendment for 027 in `.specify/memory/roadmap.md` (proposed, not in force until the gate PR), through `/speckit-roadmap-write`
-- [ ] T045 PR3b: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner
-- [ ] T046 PR3b: Run every check CI runs (`pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `build`, `test:e2e`) and the quickstart's automated table; SC-007
+- [x] T043 PR3b: In `specs/009-security-hardening/threat-model.md`: threat row SG9 (planted text, T033), with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`; accepted-risk row SG-A1 stating FR-024's figures (100 calls × 200 characters per persona, per tool, per session); RM1 amended to say what a card no longer holds (FR-025)
+- [x] T044 PR3b: Roadmap C-11 amendment for 027 in `.specify/memory/roadmap.md` (proposed, not in force until the gate PR), through `/speckit-roadmap-write`
+- [x] T045 PR3b: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner
+- [x] T046 PR3b: Run every check CI runs (`pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `build`, `test:e2e`) and the quickstart's automated table; SC-007
 - [ ] T047 PR4: After the owner's recorded review passes and `reviews/grant.md` says `passed`: set `SESSION_READ_GRANT_REVIEWED = true` in `lib/server/mcp/policy.ts`; T003 still passes against the record; mark C-11's amendment in force via `/speckit-roadmap-write`
 - [ ] T048 After release, the owner records SC-008 from Settings → Tool approvals (counts only) per the "By hand" steps in `specs/027-session-read-grants/quickstart.md`, in the release check
 
