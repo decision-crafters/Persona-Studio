@@ -101,6 +101,26 @@ describe("who decided a tool call", () => {
     });
   });
 
+  it("a granted call whose server descriptor carries the mark is labelled so (027 R8)", () => {
+    const part = {
+      ...(sessionPart as object),
+      approval: {
+        ...(sessionPart as { approval: object }).approval,
+        descriptor: {
+          kind: "read",
+          toolName: "lookup_note",
+          decidedBy: "session",
+        },
+      },
+    } as never;
+    expect(toolCallFromPart(part, ctx)).toMatchObject({
+      status: "completed",
+      kind: "read",
+      decidedBy: "session",
+      decisionNote: "Allowed for this session",
+    });
+  });
+
   it("the session's reason text alone earns no mark (027, as 022's #104 review)", () => {
     for (const sessionDecided of [undefined, new Set(["another-call"])])
       expect(

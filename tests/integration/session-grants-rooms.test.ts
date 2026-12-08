@@ -14,6 +14,7 @@ import {
   sessionReadGrants,
   toolCalls,
 } from "@/lib/server/db/schema";
+import { listSessionGrants } from "@/lib/server/grants/service";
 import { getRoomConversation, getRoundRow } from "@/lib/server/repos/rooms";
 import {
   currentSession,
@@ -229,6 +230,30 @@ describe("session grants in a room (US2)", () => {
     expect(session).toMatchObject({
       conversationId: conversation!.id,
       roomRunId: null,
+    });
+    // T039: "Allowed in this session" for the room; no idle end while the round runs.
+    expect(
+      await listSessionGrants(ctx.db, ctx.ownerId, { roomId: ctx.roomId }),
+    ).toEqual({
+      ok: true,
+      data: {
+        sessions: [
+          {
+            id: session.id,
+            kind: "own",
+            endsAt: null,
+            grants: [
+              expect.objectContaining({
+                personaName: "Ada",
+                toolName: "lookup_note",
+                callsUsed: 3,
+                allowance: 25,
+                stopped: false,
+              }),
+            ],
+          },
+        ],
+      },
     });
     const rows = await rowsOfRound(ctx, r.data.roundId);
     expect(

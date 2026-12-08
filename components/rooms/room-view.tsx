@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquare, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { ToolDecision } from "@/lib/tool-calls";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -39,6 +40,7 @@ import type {
 import { OutcomePanel } from "./outcome-panel";
 import { RoomSettings } from "./room-settings";
 import { RoundPreapprovals } from "./round-preapprovals";
+import { SessionGrants } from "@/components/chat/session-grants";
 import type {
   RoomReadPreapprovalView,
   RoundReadPreapprovals,
@@ -128,7 +130,9 @@ export function RoomView({ room }: { room: RoomViewData }) {
     polls: number;
   } | null>(null);
   // 003 US2: decisions on a paused run's cards, sent once every card in the reply is answered.
-  const [runDecisions, setRunDecisions] = useState<Record<string, boolean>>({});
+  const [runDecisions, setRunDecisions] = useState<
+    Record<string, ToolDecision>
+  >({});
   // A refresh brings the server's view of the running round (e.g. after a reload, or
   // when a turn failed and the round is still open): follow it when it changes.
   const serverRoundId = room.activeRound?.id ?? null;
@@ -374,14 +378,21 @@ export function RoomView({ room }: { room: RoomViewData }) {
   }
 
   async function decideRunCard(
-    pending: { id: string; approvalId?: string }[],
+    pending: { id: string; approvalId?: string; grantOffer?: number }[],
     viewId: string,
-    approve: boolean,
+    decision: ToolDecision,
   ) {
     if (!paused) return;
     const card = pending.find((c) => c.id === viewId);
     if (!card?.approvalId) return;
-    const next = { ...runDecisions, [card.approvalId]: approve };
+    // 027: the third choice only where the card offers it.
+    const next = {
+      ...runDecisions,
+      [card.approvalId]:
+        decision === "approve-session" && !card.grantOffer
+          ? "approve"
+          : decision,
+    };
     setRunDecisions(next);
     if (pending.some((c) => !c.approvalId || !(c.approvalId in next))) return;
     setBusy(true);
@@ -391,7 +402,8 @@ export function RoomView({ room }: { room: RoomViewData }) {
         runId: paused.id,
         approvals: pending.map((c) => ({
           approvalId: c.approvalId!,
-          approved: next[c.approvalId!],
+          approved: next[c.approvalId!] !== "decline",
+          ...(next[c.approvalId!] === "approve-session" ? { grant: true } : {}),
         })),
       });
       if (!r.ok) setError(r.error.message);
@@ -474,6 +486,11 @@ export function RoomView({ room }: { room: RoomViewData }) {
         </label>
       </header>
 
+      <SessionGrants
+        where={{ roomId: room.id }}
+        refreshKey={`${round?.id ?? ""}:${history.length}:${busy}:${JSON.stringify(states)}`}
+      />
+
       <section aria-label="Room conversation" className="chat-transcript">
         {history.length === 0 && !round && (
           <p>
@@ -542,7 +559,7 @@ export function RoomView({ room }: { room: RoomViewData }) {
                 toolCalls={calls}
                 onDecide={(viewId, decision) => {
                   const pending = calls.filter((c) => c.status === "pending");
-                  void decideRunCard(pending, viewId, decision === "approve");
+                  void decideRunCard(pending, viewId, decision);
                 }}
                 onCitation={(c) => setCitation({ c, author: persona.name })}
                 onContext={() => {}}
@@ -846,7 +863,11 @@ function TurnSlot({
         onDecide={(toolCallId, decision) => {
           const call = toolCalls.find((c) => c.id === toolCallId);
           if (!call?.approvalId || call.status !== "pending") return;
-          t.decide(call.approvalId, decision === "approve");
+          t.decide(
+            call.approvalId,
+            decision !== "decline",
+            decision === "approve-session" && !!call.grantOffer,
+          );
         }}
         onCitation={(c) => onCitation(c, persona.name)}
         onContext={() => {}}

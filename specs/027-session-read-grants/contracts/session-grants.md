@@ -92,6 +92,11 @@ Gains `grantOffer: { allowance: number } | null` and `earlyReason?: 'copied_pass
 | `stopSessionGrant({ grantId })`         | sets `stopped_at`, reason `owner`; next call gets a card                                                                                                                                  |
 | `endGrantSession({ conversationId })`   | ends **every** open session of the conversation in one action: its own session and, during a room run, the run's session (`ended_at`, reason `owner`); the next call gets a card (FR-016) |
 
+`listSessionGrants` and `endGrantSession` also take `{ roomId }`, read as the room's
+conversation (PR3a). With the gate off, or for another owner's conversation, the list is empty
+and End session ends nothing; Stop allowing refuses. The view carries names and counts only:
+no arguments, results or argument hashes.
+
 All three are discovered by the owner-only route sweep (`tests/integration/route-sweep.test.ts`).
 
 ## Display (`lib/chat/tool-view.ts`)

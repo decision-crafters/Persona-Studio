@@ -12,6 +12,7 @@ import { Transcript, anchorInTranscript } from "./chat/transcript";
 import { Composer } from "./chat/composer";
 import { PersonaContextPanel } from "./persona-context-panel";
 import { RunBanner } from "./chat/run-banner";
+import { SessionGrants } from "./chat/session-grants";
 export function StudioChat({
   data,
   chat,
@@ -71,6 +72,17 @@ export function StudioChat({
         data.live ? (
           <RunBanner
             conversationId={conversationId}
+            refreshKey={`${chat.status}:${chat.messages.length}:${
+              (chat.toolCalls ?? []).filter((c) => c.status === "pending")
+                .length
+            }`}
+          />
+        ) : null
+      }
+      grants={
+        data.live ? (
+          <SessionGrants
+            where={{ conversationId }}
             refreshKey={`${chat.status}:${chat.messages.length}:${
               (chat.toolCalls ?? []).filter((c) => c.status === "pending")
                 .length

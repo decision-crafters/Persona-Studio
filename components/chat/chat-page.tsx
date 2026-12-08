@@ -5,6 +5,7 @@ export function ChatPage({
   persona,
   header,
   banner,
+  grants,
   transcript,
   composer,
   panel,
@@ -13,6 +14,8 @@ export function ChatPage({
   header: ReactNode;
   /** 012: e.g. a scheduled run's banner, between the header and the transcript. */
   banner?: ReactNode;
+  /** 027: "Allowed in this session", under the banner. */
+  grants?: ReactNode;
   transcript: ReactNode;
   composer: ReactNode;
   panel?: ReactNode;
@@ -22,6 +25,7 @@ export function ChatPage({
       <div className="chat-main">
         {header}
         {banner}
+        {grants}
         {transcript}
         {composer}
       </div>

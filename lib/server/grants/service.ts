@@ -2,9 +2,12 @@ import "server-only";
 import { z } from "zod";
 import { fail, ok, type ActionResult } from "../actions/result";
 import type { Db } from "../db/client";
+import { getConversation } from "../repos/conversations";
 import { getRoomConversation } from "../repos/rooms";
 import {
   endOpenSessions,
+  sessionGrantsView,
+  type SessionGrantsView,
   stopGrant,
   stopLeftMembers,
   touchOwnSession,
@@ -84,16 +87,52 @@ export async function stopSessionGrant(
   return ok({ grantId: parsed.data.grantId });
 }
 
-/** 027 T038 (FR-016): End session, for PR3's Server Action. Owner-scoped. */
+/** A chat by its conversation, or a room by its id; never another owner's. */
+const where = z.union([
+  z.object({ conversationId: z.string().min(1) }).strict(),
+  z.object({ roomId: z.string().min(1) }).strict(),
+]);
+
+async function conversationOf(
+  db: Db,
+  ownerId: string,
+  input: z.infer<typeof where>,
+): Promise<string | null> {
+  if ("roomId" in input)
+    return (await getRoomConversation(db, ownerId, input.roomId))?.id ?? null;
+  return (await getConversation(db, ownerId, input.conversationId))?.id ?? null;
+}
+
+/**
+ * 027 T038 (FR-016): End session: every open session of the chat or room. Owner-scoped;
+ * nothing to end, or another owner's conversation, ends nothing.
+ */
 export async function endGrantSession(
   db: Db,
   ownerId: string,
   input: unknown,
 ): Promise<ActionResult<{ ended: number }>> {
-  const parsed = z
-    .object({ conversationId: z.string().min(1) })
-    .safeParse(input);
+  const parsed = where.safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Choose a conversation");
   if (!SESSION_READ_GRANT_REVIEWED) return fail("not_found", NOT_FOUND);
-  return ok({ ended: await endOpenSessions(db, ownerId, parsed.data) });
+  const conversationId = await conversationOf(db, ownerId, parsed.data);
+  if (!conversationId) return ok({ ended: 0 });
+  return ok({ ended: await endOpenSessions(db, ownerId, { conversationId }) });
+}
+
+/**
+ * 027 T039 (FR-015): "Allowed in this session" for a chat or room. With the gate off, or for
+ * another owner's conversation, an empty list: the panel shows nothing.
+ */
+export async function listSessionGrants(
+  db: Db,
+  ownerId: string,
+  input: unknown,
+): Promise<ActionResult<{ sessions: SessionGrantsView[] }>> {
+  const parsed = where.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Choose a conversation");
+  if (!SESSION_READ_GRANT_REVIEWED) return ok({ sessions: [] });
+  const conversationId = await conversationOf(db, ownerId, parsed.data);
+  if (!conversationId) return ok({ sessions: [] });
+  return ok({ sessions: await sessionGrantsView(db, ownerId, conversationId) });
 }

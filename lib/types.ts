@@ -1,3 +1,5 @@
+import type { ToolDecision } from "./tool-calls";
+
 export type Persona = {
   id: string;
   slug: string;
@@ -143,6 +145,8 @@ export type ToolCall = {
   decisionNote?: string;
   /** 027: why a waiting card came back under a session grant (FR-010, FR-011). */
   earlyNote?: string;
+  /** 027: the calls a session grant on this waiting card would allow; unset, no offer. */
+  grantOffer?: number;
 };
 export type Room = {
   id: string;
@@ -209,5 +213,5 @@ export type ChatController = {
   /** Live chat: tool calls derived from the messages (T084). Demo chat uses PersonaData.toolCalls. */
   toolCalls?: ToolCall[];
   /** Live chat: answers an approval card with addToolApprovalResponse. */
-  onDecide?: (toolCallId: string, decision: "approve" | "decline") => void;
+  onDecide?: (toolCallId: string, decision: ToolDecision) => void;
 };

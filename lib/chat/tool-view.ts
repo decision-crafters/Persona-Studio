@@ -95,9 +95,14 @@ export function toolCallFromPart(
     ...(part.state === "output-error" ? { error: part.errorText } : {}),
     ...(d.decidedAt ? { decidedAt: d.decidedAt } : {}),
     ...(part.state === "approval-requested"
-      ? d.earlyReason && EARLY_NOTES[d.earlyReason]
-        ? { earlyNote: EARLY_NOTES[d.earlyReason] }
-        : {}
+      ? {
+          ...(d.earlyReason && EARLY_NOTES[d.earlyReason]
+            ? { earlyNote: EARLY_NOTES[d.earlyReason] }
+            : {}),
+          ...(grantAllowance(d.grantOffer)
+            ? { grantOffer: grantAllowance(d.grantOffer) }
+            : {}),
+        }
       : decision(
           approval as
             | { approved: boolean; reason?: string; isAutomatic?: boolean }
@@ -126,7 +131,9 @@ function decision(
   if (!approval) return {};
   if (roomDecided)
     return { decidedBy: "room", decisionNote: ROOM_PREAPPROVAL_REASON };
-  if (sessionDecided)
+  // 027 R8: the server lists the call as granted, or put the mark on the call's descriptor
+  // itself (a chat's stream and its saved message). The reason text alone earns nothing.
+  if (sessionDecided || d.decidedBy === "session")
     return { decidedBy: "session", decisionNote: SESSION_GRANT_REASON };
   if (d.decidedBy === "deadline")
     return { decidedBy: "deadline", decisionNote: "Expired, not run" };
@@ -178,6 +185,28 @@ export function toolCallsFromMessages(
 }
 
 /** Approval responses the server hasn't seen yet (the request body for `approvals`). */
+/** A descriptor's offer, as a whole number of calls (1 to 100), or nothing. */
+function grantAllowance(offer: unknown): number | undefined {
+  const n = (offer as { allowance?: unknown } | null | undefined)?.allowance;
+  return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 100
+    ? n
+    : undefined;
+}
+
+/**
+ * 027 T022: the AI SDK's approval answer has no place for a grant, so the page keeps the ids
+ * of the cards the owner approved for the session and adds `grant: true` to those answers.
+ * Only approvals carry it; the server re-checks everything.
+ */
+export function withGrants<T extends { approvalId: string; approved: boolean }>(
+  approvals: T[],
+  granted: ReadonlySet<string>,
+): (T & { grant?: true })[] {
+  return approvals.map((a) =>
+    a.approved && granted.has(a.approvalId) ? { ...a, grant: true } : a,
+  );
+}
+
 export function pendingApprovalResponses(
   message: PersonaUIMessage | undefined,
 ) {

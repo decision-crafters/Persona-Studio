@@ -7,6 +7,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -18,6 +19,7 @@ import {
   conversations,
   grantSessions,
   messages,
+  personas,
   roomRounds,
   roomRuns,
   runs,
@@ -34,7 +36,11 @@ import {
   type GrantRow,
   type SessionState,
 } from "../grants/rules";
-import { argumentsWithinLimit, type PolicyTool } from "../mcp/policy";
+import {
+  argumentsWithinLimit,
+  GRANT_IDLE_MS,
+  type PolicyTool,
+} from "../mcp/policy";
 import { hashArgs, toolCallRowId } from "./tool-calls";
 
 /**
@@ -144,6 +150,99 @@ export async function getGrant(
       ),
     );
   return row ?? null;
+}
+
+/** 027 FR-015: one open session and its grants, as "Allowed in this session" shows them. */
+export type SessionGrantsView = {
+  id: string;
+  kind: "own" | "run";
+  /** When it ends if nothing happens; null while a round runs, or for a run's session. */
+  endsAt: string | null;
+  grants: {
+    id: string;
+    personaName: string;
+    toolName: string;
+    serverName: string;
+    callsUsed: number;
+    allowance: number;
+    stopped: boolean;
+  }[];
+};
+
+/**
+ * 027 T039 (FR-015): the conversation's open sessions (its own and a run's) with their
+ * grants, oldest first. A session the rules find closed is recorded as ended, not shown.
+ */
+export async function sessionGrantsView(
+  db: Db,
+  ownerId: string,
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<SessionGrantsView[]> {
+  const runRows = await db
+    .select({ roomRunId: grantSessions.roomRunId })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.conversationId, conversationId),
+        isNotNull(grantSessions.roomRunId),
+        isNull(grantSessions.endedAt),
+      ),
+    );
+  const open = [
+    await currentSession(db, ownerId, { conversationId, roomRunId: null }, now),
+    ...(await Promise.all(
+      runRows.map((r) =>
+        currentSession(
+          db,
+          ownerId,
+          { conversationId, roomRunId: r.roomRunId },
+          now,
+        ),
+      ),
+    )),
+  ].filter((x): x is GrantSessionRow => !!x);
+  const out: SessionGrantsView[] = [];
+  for (const session of open) {
+    const state = await stateOf(db, ownerId, session);
+    const grants = await db
+      .select({
+        id: sessionReadGrants.id,
+        personaName: personas.name,
+        toolName: tools.name,
+        serverName: toolSources.name,
+        callsUsed: sessionReadGrants.callsUsed,
+        allowance: sessionReadGrants.allowance,
+        stoppedAt: sessionReadGrants.stoppedAt,
+      })
+      .from(sessionReadGrants)
+      .innerJoin(personas, eq(personas.id, sessionReadGrants.personaId))
+      .innerJoin(tools, eq(tools.id, sessionReadGrants.toolId))
+      .innerJoin(toolSources, eq(toolSources.id, tools.toolSourceId))
+      .where(
+        and(
+          eq(sessionReadGrants.ownerId, ownerId),
+          eq(sessionReadGrants.sessionId, session.id),
+        ),
+      )
+      .orderBy(asc(sessionReadGrants.createdAt), asc(sessionReadGrants.id));
+    out.push({
+      id: session.id,
+      kind: session.roomRunId ? "run" : "own",
+      endsAt:
+        state.kind === "own" && !state.roundRunning
+          ? new Date(
+              session.lastActivityAt.getTime() + GRANT_IDLE_MS,
+            ).toISOString()
+          : null,
+      grants: grants.map(({ stoppedAt, ...g }) => ({
+        ...g,
+        stopped: stoppedAt !== null,
+      })),
+    });
+  }
+  return out;
 }
 
 /** Every grant in a session, oldest first ("Allowed in this session", FR-015). */

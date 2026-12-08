@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -7,7 +7,7 @@ import {
 } from "ai";
 import { refusal, serverAhead, slotState } from "./room-round-view";
 export type { TurnSlotState } from "./room-round-view";
-import { pendingApprovalResponses } from "./tool-view";
+import { pendingApprovalResponses, withGrants } from "./tool-view";
 import { dataSchemas, metadataSchema, type PersonaUIMessage } from "./types";
 
 /**
@@ -42,12 +42,18 @@ export function useRoomTurn({
   refreshed: unknown;
   onFinish?: () => void;
 }) {
+  // 027 T027: cards the owner approved for the rest of the room's session.
+  // A Set kept for the page's life; adding to it needs no render.
+  const [granted] = useState(() => new Set<string>());
   const transport = useMemo(
     () =>
       new DefaultChatTransport<PersonaUIMessage>({
         api: `/api/rooms/${roomId}/turn`,
         prepareSendMessagesRequest: ({ messages }) => {
-          const approvals = pendingApprovalResponses(messages.at(-1));
+          const approvals = withGrants(
+            pendingApprovalResponses(messages.at(-1)),
+            granted,
+          );
           return {
             body: {
               roundId,
@@ -58,7 +64,7 @@ export function useRoomTurn({
           };
         },
       }),
-    [roomId, roundId, personaId, turn],
+    [roomId, roundId, personaId, turn, granted],
   );
   const chat = useChat<PersonaUIMessage>({
     id: `room-${roundId}-${index}`,
@@ -105,8 +111,11 @@ export function useRoomTurn({
       startedRef.current = true;
       void chat.sendMessage({ text: START });
     },
-    decide: (approvalId: string, approved: boolean) =>
-      void chat.addToolApprovalResponse({ id: approvalId, approved }),
+    /** 027 T027: `grant` approves the card for the rest of the room's session. */
+    decide: (approvalId: string, approved: boolean, grant = false) => {
+      if (approved && grant) granted.add(approvalId);
+      void chat.addToolApprovalResponse({ id: approvalId, approved });
+    },
     stop: () => void chat.stop(),
   };
 }

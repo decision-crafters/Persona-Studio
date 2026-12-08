@@ -147,11 +147,23 @@ export function ToolCallCard({
         )}
         {call.earlyNote && <p role="note">{call.earlyNote}</p>}
         <ArgsTable args={call.args} />
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => onDecide(call.id, "approve")}>
             <Check data-icon="inline-start" />
             Approve
           </Button>
+          {/* 027 T022: shown only with an offer, and never the default. */}
+          {call.grantOffer ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onDecide(call.id, "approve-session")}
+            >
+              <Check data-icon="inline-start" />
+              Approve, and allow for the rest of this session (up to{" "}
+              {call.grantOffer} {call.grantOffer === 1 ? "call" : "calls"})
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -180,7 +192,9 @@ export function ToolCallCard({
         <X size={13} aria-hidden />
         Expired, not run{at(call.decidedAt)}
       </>
-    ) : (call.decidedBy === "room" || call.decidedBy === "automatic") &&
+    ) : (call.decidedBy === "room" ||
+        call.decidedBy === "session" ||
+        call.decidedBy === "automatic") &&
       call.status === "completed" ? (
       // 022 FR-010: a room's read tool that ran without a card; the room's mark only for
       // calls the server recorded as the room's.
@@ -209,6 +223,7 @@ export function ToolCallCard({
         <CircleAlert size={13} aria-hidden />
         {call.decidedBy === "schedule" ||
         call.decidedBy === "room" ||
+        call.decidedBy === "session" ||
         call.decidedBy === "automatic" ? (
           <>{call.decisionNote} · failed</>
         ) : call.approvalId ? (

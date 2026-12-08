@@ -75,6 +75,7 @@ export function ToolApprovals() {
       )}
       {data && t && t.cards + t.withoutCard > 0 && (
         <>
+          {/* 027 FR-018: calls a session grant allowed are counted apart. */}
           <ul aria-label="Totals">
             <li>
               {plural(t.cards, "card", "cards")}: {t.approved} approved,{" "}
@@ -84,7 +85,7 @@ export function ToolApprovals() {
             <li>
               {plural(t.withoutCard, "call", "calls")} without a card (
               {data.withoutCardBy.room} in rooms, {data.withoutCardBy.schedule}{" "}
-              in schedules)
+              in schedules, {data.withoutCardBy.session} allowed for a session)
             </li>
           </ul>
 
