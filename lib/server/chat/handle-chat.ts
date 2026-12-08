@@ -31,6 +31,7 @@ import {
   resolveTurnModel,
   turnError,
 } from "./turn-prep";
+import { noteChatActivity } from "../grants/service";
 import { requestSignal } from "../request-signal";
 
 /**
@@ -255,6 +256,8 @@ export async function runChatTurn(
     });
     if (!rows.length)
       await titleFromFirstMessage(db, ownerId, conversation.id, text);
+    // 027 T038: the owner's message is activity in the chat's own session.
+    await noteChatActivity(db, ownerId, conversation.id);
     assistantId = generateId();
     question = text;
     originMessageId = userMessage.id;

@@ -1,6 +1,17 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { READ_COMMITTED } from "../account/isolation";
 import type { Db } from "../db/client";
 import {
@@ -455,6 +466,7 @@ export async function grantOnDecision(
     return false;
   const session = await openOrStartSession(db, ownerId, input, now);
   if (!session) return false;
+  if (!(await lockOpenSession(db, ownerId, session.id))) return false;
   const [locked] = await db
     .select()
     .from(sessionReadGrants)
@@ -533,6 +545,119 @@ export async function grantOnDecision(
   return true;
 }
 
+/**
+ * Locks an open session's row, or returns false if it has ended. Taken before any grant's
+ * lock, in the reservation and at the decision, so the order is always session then grant.
+ */
+async function lockOpenSession(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: grantSessions.id })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.id, sessionId),
+        isNull(grantSessions.endedAt),
+      ),
+    )
+    .for("update");
+  return !!row;
+}
+
+/**
+ * 027 T038 (FR-016; research R9): Stop allowing. Stops one grant; the next call under it gets
+ * a card, including in a running turn (the reservation reads it under the grant's lock).
+ * Nothing restarts it: a new grant in this session is refused while it's stopped.
+ */
+export async function stopGrant(
+  db: Db,
+  ownerId: string,
+  input: { grantId: string; reason?: "owner" | "left"; now?: Date },
+): Promise<boolean> {
+  const now = input.now ?? new Date();
+  const rows = await db
+    .update(sessionReadGrants)
+    .set({
+      stoppedAt: now,
+      stopReason: input.reason ?? "owner",
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(sessionReadGrants.ownerId, ownerId),
+        eq(sessionReadGrants.id, input.grantId),
+        isNull(sessionReadGrants.stoppedAt),
+      ),
+    )
+    .returning({ id: sessionReadGrants.id });
+  return rows.length > 0;
+}
+
+/**
+ * 027 T038 (FR-016; contract "Actions"): End session. Ends every open session of the
+ * conversation: its own and, during a room run, the run's. The next call gets a card; the
+ * run's session doesn't come back (one session per run).
+ */
+export async function endOpenSessions(
+  db: Db,
+  ownerId: string,
+  input: { conversationId: string; now?: Date },
+): Promise<number> {
+  const now = input.now ?? new Date();
+  const rows = await db
+    .update(grantSessions)
+    .set({ endedAt: now, endReason: "owner" })
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.conversationId, input.conversationId),
+        isNull(grantSessions.endedAt),
+      ),
+    )
+    .returning({ id: grantSessions.id });
+  return rows.length;
+}
+
+/**
+ * 027 T038 (FR-017): personas who left a room. Stops their grants in every open session of
+ * the room's conversation, with `stop_reason = 'left'`; rejoining doesn't bring them back.
+ */
+export async function stopLeftMembers(
+  db: Db,
+  ownerId: string,
+  input: { conversationId: string; personaIds: string[]; now?: Date },
+): Promise<number> {
+  if (!input.personaIds.length) return 0;
+  const now = input.now ?? new Date();
+  const open = db
+    .select({ id: grantSessions.id })
+    .from(grantSessions)
+    .where(
+      and(
+        eq(grantSessions.ownerId, ownerId),
+        eq(grantSessions.conversationId, input.conversationId),
+        isNull(grantSessions.endedAt),
+      ),
+    );
+  const rows = await db
+    .update(sessionReadGrants)
+    .set({ stoppedAt: now, stopReason: "left", updatedAt: now })
+    .where(
+      and(
+        eq(sessionReadGrants.ownerId, ownerId),
+        inArray(sessionReadGrants.personaId, input.personaIds),
+        inArray(sessionReadGrants.sessionId, open),
+        isNull(sessionReadGrants.stoppedAt),
+      ),
+    )
+    .returning({ id: sessionReadGrants.id });
+  return rows.length;
+}
+
 /** Why a granted call was or wasn't reserved (contract "Reservation"). */
 export type ReserveResult =
   | "reserved"
@@ -574,6 +699,10 @@ export async function reserveGrantedCall(
     const tx = t as unknown as Db;
     const session = await currentSession(tx, ownerId, input, now);
     if (!session) return "no_grant";
+    // The session's lock first, then the grant's: End session waits for this reservation, or
+    // this one sees the session ended (FR-016).
+    if (!(await lockOpenSession(tx, ownerId, session.id)))
+      return "session_closed";
     const [grant] = await tx
       .select()
       .from(sessionReadGrants)
