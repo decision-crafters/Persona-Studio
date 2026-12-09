@@ -5,16 +5,16 @@ Synthetic data, the mock model (`AI_PROVIDER=mock`) and the fake MCP server
 
 ## Automated
 
-| What                                    | Command                                                             | Expect                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Policy, argument length, time guard     | `pnpm test:unit -- room-preapproval`                                | pass                                                                      |
-| Scope, caps, resume, turn-off, drift    | `pnpm test:integration -- rooms-preapproval`                        | pass; SC-001, SC-002, SC-006                                              |
-| Planted text (obedient model)           | `pnpm test:integration -- rooms-preapproval-injection`              | 0 writes, 0 accepted memories, ≤ 8 automatic calls; SC-004                |
-| Gate tied to its record                 | `pnpm test:unit -- mcp-policy`                                      | literal `false` while the record isn't `passed`                           |
-| Caps under concurrency (real Postgres)  | `DATABASE_URL=<disposable db> pnpm rooms:preapproval-races`         | 0 rounds past 8, 0 replies past 4; PGlite runs are inconclusive; SC-003   |
-| Switch, list, confirmation, a11y, 360px | `pnpm exec playwright test tests/e2e/rooms-preapproval.spec.ts`     | pass, no serious or critical axe violations                               |
-| Removal checks                          | per row in `specs/009-security-hardening/reviews/removal-checks.md` | each named test fails with its control removed; file restored by checksum |
-| Unchanged with none set                 | `pnpm test:unit`, `test:integration`, `test:workflow`, `test:e2e`   | every existing test passes unchanged; SC-006                              |
+| What                                    | Command                                                                                                              | Expect                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Policy, argument length, time guard     | `pnpm test:unit -- room-preapproval`                                                                                 | pass                                                                      |
+| Scope, caps, resume, turn-off, drift    | `pnpm test:integration -- rooms-preapproval`                                                                         | pass; SC-001, SC-002, SC-006                                              |
+| Planted text (obedient model)           | `pnpm test:integration -- rooms-preapproval-injection`                                                               | 0 writes, 0 accepted memories, ≤ 8 automatic calls; SC-004                |
+| Gate tied to its record                 | `pnpm test:unit -- mcp-policy`                                                                                       | literal `false` while the record isn't `passed`                           |
+| Caps under concurrency (real Postgres)  | `pnpm rooms:preapproval-races` (paste a throwaway, schema-only Neon branch's connection string at the hidden prompt) | 0 rounds past 8, 0 replies past 4; PGlite runs are inconclusive; SC-003   |
+| Switch, list, confirmation, a11y, 360px | `pnpm exec playwright test tests/e2e/rooms-preapproval.spec.ts`                                                      | pass, no serious or critical axe violations                               |
+| Removal checks                          | per row in `specs/009-security-hardening/reviews/removal-checks.md`                                                  | each named test fails with its control removed; file restored by checksum |
+| Unchanged with none set                 | `pnpm test:unit`, `test:integration`, `test:workflow`, `test:e2e`                                                    | every existing test passes unchanged; SC-006                              |
 
 ## By hand (after the gate opens; SC-007)
 
