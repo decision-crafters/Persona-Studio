@@ -87,7 +87,9 @@ test("an open room follows what happens in another tab", async ({
   const other = await context.newPage();
   await other.goto(page.url());
   await expect(card(other)).toBeVisible();
-  await card(other).getByRole("button", { name: "Approve" }).click();
+  await card(other)
+    .getByRole("button", { name: "Approve", exact: true })
+    .click();
   await expect(card(other)).toHaveCount(0, { timeout: 30_000 });
   await expect(card(page)).toHaveCount(0, { timeout: 20_000 });
   await expect(card(page, "Tab Gardener")).toBeVisible();
@@ -95,7 +97,7 @@ test("an open room follows what happens in another tab", async ({
     page.getByText("Waiting for your decision on Tab Gardener’s card."),
   ).toBeVisible();
   await card(page, "Tab Gardener")
-    .getByRole("button", { name: "Approve" })
+    .getByRole("button", { name: "Approve", exact: true })
     .click();
   const composer = page.getByRole("form", { name: "Message the room" });
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
@@ -109,10 +111,12 @@ test("an open room follows what happens in another tab", async ({
   for (let n = 0; n < 10; n++) {
     await send(page, ask);
     await expect(card(other)).toBeVisible({ timeout: 30_000 });
-    await card(other).getByRole("button", { name: "Approve" }).click();
+    await card(other)
+      .getByRole("button", { name: "Approve", exact: true })
+      .click();
     await expect(card(page, "Tab Gardener")).toBeVisible();
     await card(page, "Tab Gardener")
-      .getByRole("button", { name: "Approve" })
+      .getByRole("button", { name: "Approve", exact: true })
       .click();
     await expect(composer.getByLabel("Message")).toBeEnabled({
       timeout: 30_000,
@@ -168,7 +172,10 @@ test("an open room follows what happens in another tab", async ({
     )
     .toBe(true);
   while (await roundCard.count()) {
-    await roundCard.first().getByRole("button", { name: "Approve" }).click();
+    await roundCard
+      .first()
+      .getByRole("button", { name: "Approve", exact: true })
+      .click();
     await page.waitForTimeout(1_500);
   }
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });

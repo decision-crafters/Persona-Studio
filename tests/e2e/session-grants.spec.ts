@@ -68,7 +68,7 @@ test("while the gate is off, a card offers no grant and no list shows", async ({
   await ask(page, 'What does the note titled "Harbor schedule" say?');
   await expect(card(page)).toBeVisible({ timeout: 20_000 });
   await expect(
-    card(page).getByRole("button", { name: "Approve" }),
+    card(page).getByRole("button", { name: "Approve", exact: true }),
   ).toBeVisible();
   await expect(card(page).getByRole("button", { name: THIRD })).toHaveCount(0);
   await expect(

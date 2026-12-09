@@ -32,7 +32,7 @@ test("approve and decline artifact proposals, then compare and restore", async (
     .getByRole("textbox", { name: "Message" })
     .fill("Propose an artifact titled Keeper log.");
   await page.getByRole("button", { name: "Send message" }).click();
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
   const open = page.getByRole("link", { name: /Open Keeper log/ });
   await expect(open).toBeVisible({ timeout: 30_000 });
   const href = await open.getAttribute("href");
@@ -44,7 +44,10 @@ test("approve and decline artifact proposals, then compare and restore", async (
     .fill(`Revise artifact ${artifactId}`);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/Revise v1/)).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Approve" }).last().click();
+  await page
+    .getByRole("button", { name: "Approve", exact: true })
+    .last()
+    .click();
 
   await page.goto(`/artifacts/${artifactId}`);
   await page.getByLabel("Left version").selectOption("1");

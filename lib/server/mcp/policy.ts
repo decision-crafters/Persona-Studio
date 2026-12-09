@@ -134,7 +134,7 @@ export const ROOM_READ_PREAPPROVAL_REVIEWED = true;
  * record may change it, and a test ties it to that record. Set to false again, it is the off
  * switch for every chat and room.
  */
-export const SESSION_READ_GRANT_REVIEWED = false;
+export const SESSION_READ_GRANT_REVIEWED = true;
 
 /**
  * 027 FR-008: the cumulative allowance after each grant the owner makes for one persona's tool

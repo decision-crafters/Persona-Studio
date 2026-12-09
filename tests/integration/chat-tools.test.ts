@@ -134,6 +134,8 @@ describe("chat with live tools", () => {
       toolName: "lookup_note",
       toolSourceName: "Fake notes",
       kind: "read",
+      // 027: with the gate open, a read tool's card offers a session grant (25 calls first).
+      grantOffer: { allowance: 25 },
     });
     expect(cs.find((c) => c.type === "tool-input-available")?.input).toEqual({
       title: "Harbor schedule",

@@ -77,6 +77,8 @@ export type ChatToolEntry = {
   toolId: string;
   toolName: string;
   sourceName: string;
+  /** 027: the address this turn's MCP client opened on; a grant's call must match it. */
+  serverUrl: string;
   policy: PolicyTool;
   /** 012: this run's schedule pre-approved the tool (it may still not apply). */
   preapproval?: { scheduleId: string; pre: SchedulePreapproval };
@@ -229,6 +231,7 @@ export async function loadChatTools(
         toolId: r.tool.id,
         toolName: r.tool.name,
         sourceName: source.name,
+        serverUrl: source.url,
         policy: policy(r),
         ...(pre
           ? {
@@ -417,6 +420,7 @@ export async function loadChatTools(
               roomRoundId: room?.roundId ?? null,
               personaId: ctx.personaId,
               toolId: entry!.toolId,
+              clientUrl: entry!.serverUrl,
               toolCallId: callId!,
               args: (toolCall.input ?? {}) as Record<string, unknown>,
             }),

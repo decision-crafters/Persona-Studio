@@ -462,7 +462,7 @@ test("approve and decline a persona's Drive document proposal", async ({
   // Nothing is created by the proposal itself.
   expect((await driveControl({})).created.length).toBe(before);
 
-  await kept.getByRole("button", { name: "Approve" }).click();
+  await kept.getByRole("button", { name: "Approve", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Save to Drive" });
   await expect(dialog.getByLabel("Name")).toHaveValue("Lamp history", {
     timeout: 20_000,

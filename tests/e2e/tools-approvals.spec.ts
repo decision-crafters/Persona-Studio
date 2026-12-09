@@ -69,7 +69,9 @@ test("approve, decline and a tool error", async ({ page }, testInfo) => {
   // 015 US5: the owner's name is shown once; the time sits beside it.
   const askedAt = page.locator(".human-message .message-name time").last();
   const before = await askedAt.getAttribute("datetime");
-  await card(page).getByRole("button", { name: "Approve" }).click();
+  await card(page)
+    .getByRole("button", { name: "Approve", exact: true })
+    .click();
   await expect(page.getByText(/Approved by you .* completed/)).toBeVisible({
     timeout: 20_000,
   });
@@ -87,7 +89,9 @@ test("approve, decline and a tool error", async ({ page }, testInfo) => {
   // 4. A tool error is shown on the card and in the reply.
   await ask(page, 'What does the note titled "Broken note" say?');
   await expect(card(page)).toBeVisible({ timeout: 20_000 });
-  await card(page).getByRole("button", { name: "Approve" }).click();
+  await card(page)
+    .getByRole("button", { name: "Approve", exact: true })
+    .click();
   await expect(page.getByText(/failed: Notes service is down\./)).toBeVisible({
     timeout: 20_000,
   });

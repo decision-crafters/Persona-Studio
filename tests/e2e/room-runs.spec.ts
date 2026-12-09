@@ -250,7 +250,7 @@ test("a tool card pauses the run until the owner decides, from the room or the i
   await expect(needsYou.getByText("Pause room")).toBeVisible();
   await expect(needsYou.getByText("lookup_note")).toBeVisible();
   await noSeriousViolations(page, "runs inbox with a paused room run");
-  await needsYou.getByRole("button", { name: "Approve" }).click();
+  await needsYou.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(needsYou.getByText("Pause room")).toBeHidden({
     timeout: 30_000,
   });

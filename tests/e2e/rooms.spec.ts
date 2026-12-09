@@ -318,7 +318,7 @@ test("keyboard only: create a room and approve a member's tool call", async ({
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("Nothing runs until you approve.");
   await noSeriousViolations(page, "room with an approval card");
-  await card.getByRole("button", { name: "Approve" }).focus();
+  await card.getByRole("button", { name: "Approve", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Harbor schedule/).last()).toBeVisible({
     timeout: 30_000,
