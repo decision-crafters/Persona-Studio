@@ -128,6 +128,7 @@ function reserveAtOnce(
         messageId: `m-${i}`,
         personaId: m.personaId,
         toolId: m.toolId,
+        clientUrl: SERVER,
         toolCallId: callId(i),
         args: { title: "Lamp" },
       }),

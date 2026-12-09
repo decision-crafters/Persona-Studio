@@ -743,3 +743,11 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | SG4 | The grant's lock, one call left (`lib/server/repos/session-grants.ts`)              | `scripts/session-grant-races.ts` (removed-lock check) | caught: 8 calls reserved with one left    |
 | SG4 | The grant's lock, two grants decided at once (`lib/server/repos/session-grants.ts`) | `scripts/session-grant-races.ts` (removed-lock check) | caught: 2 decisions made the grant        |
 | SG4 | The session's lock, End session (`lib/server/repos/session-grants.ts`)              | `scripts/session-grant-races.ts` (removed-lock check) | caught: 1 call committed after the change |
+
+### 2026-12-09, base `c19e34c`, branch `feat/027-pr4-gate`
+
+027 PR4, CodeRabbit's #141 finding: a granted call could go out over a client the turn opened on an address the grant never approved, when the address changed mid-turn and a grant was recorded on the new one. The reservation now also compares the tool's address with the client's. The comparison was removed, `integration/session-grants-scope.test.ts` run, and the file restored and checked by SHA-256 (matched, `54547e2f…`).
+
+| Row | Control disabled                                                                    | Test                                                                                                                 | Result   |
+| --- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- |
+| SG3 | The tool's address matches the turn's client (`lib/server/repos/session-grants.ts`) | `integration/session-grants-scope.test.ts` ("changed during the turn", "moved back mid-turn", CodeRabbit\'s A, B, A) | 2 failed |

@@ -113,6 +113,7 @@ describe("the allowance and its escalation (SC-002)", () => {
       messageId: `m-${randomUUID()}`,
       personaId: ctx.personas.Wren,
       toolId: ctx.lookup.Wren,
+      clientUrl: ctx.fake.url,
       toolCallId: `c-${randomUUID()}`,
       args: a,
     });

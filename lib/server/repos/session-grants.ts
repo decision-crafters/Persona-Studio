@@ -812,6 +812,12 @@ export async function reserveGrantedCall(
     messageId: string;
     personaId: string;
     toolId: string;
+    /**
+     * The address the turn's MCP client opened on. The call goes out over that client, so the
+     * grant holds only while it, the grant's and the tool's current address all agree (#141:
+     * an address changed mid-turn, then a grant recorded on the new one).
+     */
+    clientUrl: string;
     toolCallId: string;
     args: Record<string, unknown>;
     /** In a room, the round the call was made in (022's caps count only its own rows). */
@@ -854,7 +860,8 @@ export async function reserveGrantedCall(
       tool.drifted ||
       !tool.fingerprint ||
       tool.fingerprint !== grant.fingerprint ||
-      tool.serverUrl !== grant.serverUrl
+      tool.serverUrl !== grant.serverUrl ||
+      tool.serverUrl !== input.clientUrl
     )
       return "tool_changed";
 
