@@ -205,7 +205,7 @@ member's reply (spec US4).
 - [x] T044 PR3b: Roadmap C-11 amendment for 027 in `.specify/memory/roadmap.md` (proposed, not in force until the gate PR), through `/speckit-roadmap-write`
 - [x] T045 PR3b: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner (done except the race script's result on a real Postgres, which the owner runs: T030)
 - [x] T046 PR3b: Run every check CI runs (`pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `build`, `test:e2e`) and the quickstart's automated table; SC-007 (done except the race run in the quickstart's table, T030; all CI checks pass)
-- [x] T047 PR4: After the owner's recorded review passes and `reviews/grant.md` says `passed`: set `SESSION_READ_GRANT_REVIEWED = true` in `lib/server/mcp/policy.ts`; T003 still passes against the record; mark C-11's amendment in force via `/speckit-roadmap-write`
+- [x] T047 PR4 (#141; ticked before the owner's review, which accepted it after the merge: https://github.com/decision-crafters/Persona-Studio/pull/141#issuecomment-7560776319): After the owner's recorded review passes and `reviews/grant.md` says `passed`: set `SESSION_READ_GRANT_REVIEWED = true` in `lib/server/mcp/policy.ts`; T003 still passes against the record; mark C-11's amendment in force via `/speckit-roadmap-write`
 - [ ] T048 After release, the owner records SC-008 from Settings → Tool approvals (counts only) per the "By hand" steps in `specs/027-session-read-grants/quickstart.md`, in the release check
 
 ---
