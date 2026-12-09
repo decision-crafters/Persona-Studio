@@ -733,3 +733,13 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | Row   | Control disabled                                                                | Test                                                                    | Result   |
 | ----- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
 | SG-A1 | The owner's written acceptance (`specs/009-security-hardening/threat-model.md`) | `unit/mcp-policy.test.ts` ("the session grant gate needs SG-A1 signed") | 1 failed |
+
+### 2026-12-09, `main` at `2ff7d8b`, real Postgres (027 T030)
+
+027 SG4 on a real Postgres. The race script removes each lock itself, in its own transaction, and checks that the race then breaks; nothing in the repository was edited, so no file needed restoring. Run by the owner on a throwaway, schema-only Neon branch (`pnpm session-grants:races`, exit "PASSED"); migration 0028 was applied to that branch first, as production had not run it yet.
+
+| Row | Control disabled                                                                    | Test                                                  | Result                                    |
+| --- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------- |
+| SG4 | The grant's lock, one call left (`lib/server/repos/session-grants.ts`)              | `scripts/session-grant-races.ts` (removed-lock check) | caught: 8 calls reserved with one left    |
+| SG4 | The grant's lock, two grants decided at once (`lib/server/repos/session-grants.ts`) | `scripts/session-grant-races.ts` (removed-lock check) | caught: 2 decisions made the grant        |
+| SG4 | The session's lock, End session (`lib/server/repos/session-grants.ts`)              | `scripts/session-grant-races.ts` (removed-lock check) | caught: 1 call committed after the change |

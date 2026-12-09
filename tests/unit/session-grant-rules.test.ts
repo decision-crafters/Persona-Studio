@@ -169,8 +169,9 @@ describe("grantOffer", () => {
     expect(offer({ grant: grant({ stopped: true }) })).toBeNull();
   });
 
-  test("the gate is off in code", () => {
-    expect(SESSION_READ_GRANT_REVIEWED).toBe(false);
+  test("the gate is open in code since PR4, tied to its passed review record", () => {
+    // unit/mcp-policy.test.ts ties the literal to reviews/grant.md and to SG-A1's signature.
+    expect(SESSION_READ_GRANT_REVIEWED).toBe(true);
   });
 });
 

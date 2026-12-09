@@ -144,7 +144,7 @@ card has no offer (spec US3).
 **Tests first**
 
 - [x] T029 [P] [US3] PR2d: Integration test in `tests/integration/session-grants-allowance.test.ts`: SC-002's 101 calls; an approval without a grant leaves the allowance unchanged; after 100 every call's card has `grantOffer: null` until the session ends; a re-grant after a tool change re-records fingerprint and server without changing `grants_made` while calls remain (data-model.md)
-- [ ] T030 [P] [US3] PR2d: Race harness in `scripts/session-grant-races.ts` and `tests/races/session-grant-races.ts`, with `"session-grants:races"` in `package.json`, as 022's: N concurrent reservations against one remaining call, two tabs, two members; 0 grants past their allowance on a real Postgres; PGlite runs reported inconclusive (FR-009; SC-004). The harness is in PR2d; the run on a real Postgres is the owner's, and SG4 stays open until it passes
+- [x] T030 [P] [US3] PR2d: Race harness in `scripts/session-grant-races.ts` and `tests/races/session-grant-races.ts`, with `"session-grants:races"` in `package.json`, as 022's: N concurrent reservations against one remaining call, two tabs, two members; 0 grants past their allowance on a real Postgres; PGlite runs reported inconclusive (FR-009; SC-004). The harness is in PR2d; the run on a real Postgres is the owner's, and SG4 stays open until it passes
 
 **Implementation**
 
@@ -203,9 +203,9 @@ member's reply (spec US4).
 - [x] T042 PR2d: Threat rows SG1–SG8 in `specs/009-security-hardening/threat-model.md` (scope; kind; changed tool or server; allowance and escalation under concurrency; running twice; after Stop allowing, End session or the idle end; the argument limit; the copied-passage check), each with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`
 - [x] T043 PR3b: In `specs/009-security-hardening/threat-model.md`: threat row SG9 (planted text, T033), with its removal check logged in `specs/009-security-hardening/reviews/removal-checks.md`; accepted-risk row SG-A1 stating FR-024's figures (100 calls × 200 characters per persona, per tool, per session); RM1 amended to say what a card no longer holds (FR-025)
 - [x] T044 PR3b: Roadmap C-11 amendment for 027 in `.specify/memory/roadmap.md` (proposed, not in force until the gate PR), through `/speckit-roadmap-write`
-- [ ] T045 PR3b: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner (done except the race script's result on a real Postgres, which the owner runs: T030)
-- [ ] T046 PR3b: Run every check CI runs (`pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `build`, `test:e2e`) and the quickstart's automated table; SC-007 (done except the race run in the quickstart's table, T030; all CI checks pass)
-- [ ] T047 PR4: After the owner's recorded review passes and `reviews/grant.md` says `passed`: set `SESSION_READ_GRANT_REVIEWED = true` in `lib/server/mcp/policy.ts`; T003 still passes against the record; mark C-11's amendment in force via `/speckit-roadmap-write`
+- [x] T045 PR3b: Fill `specs/027-session-read-grants/reviews/grant.md`: what is gated, the figures for FR-024's written acceptance, the race script's result on a real Postgres, links to the PR2 and PR3 reviews; status stays `pending` for the owner (done except the race script's result on a real Postgres, which the owner runs: T030)
+- [x] T046 PR3b: Run every check CI runs (`pnpm format:check`, `typecheck`, `lint`, `design:check`, `test:unit`, `test:integration`, `build`, `test:e2e`) and the quickstart's automated table; SC-007 (done except the race run in the quickstart's table, T030; all CI checks pass)
+- [x] T047 PR4: After the owner's recorded review passes and `reviews/grant.md` says `passed`: set `SESSION_READ_GRANT_REVIEWED = true` in `lib/server/mcp/policy.ts`; T003 still passes against the record; mark C-11's amendment in force via `/speckit-roadmap-write`
 - [ ] T048 After release, the owner records SC-008 from Settings → Tool approvals (counts only) per the "By hand" steps in `specs/027-session-read-grants/quickstart.md`, in the release check
 
 ---

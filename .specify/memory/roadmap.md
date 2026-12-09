@@ -1,6 +1,17 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.49.0 → 1.49.1
+Bump rationale: PATCH. Status transitions and wording: C-11's proposed 027 amendment is
+recorded as in force with the gate PR (027 PR4) once the owner's Q14 review of it passes
+and it merges, after PR1–PR4a's reviews, SG-A1's written acceptance (#139) and the race
+run on a real Postgres (T030, passed 2026-12-09; SG4 closed). Entry 027's notes record
+PR3b and PR4a and the race run. No new constraint. Status unchanged (in-progress).
+
+Specs affected: 027 (C-11, notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.49.0 (2026-12-08). Before that:
 Version change: 1.48.0 → 1.49.0
 Bump rationale: MINOR. A constraint amendment: C-11 gains a proposed amendment for 027
 (session read grants), not in force until the owner's recorded Q14 reviews of PR2a–PR3b,
@@ -2212,9 +2223,14 @@ owner approves another proposal (R15 still has no number), in approval order.
   test to `specs/022-room-read-preapproval/reviews/preapproval.md` (Outcome passed). Threat
   rows RP1–RP8 (RP4 closed with T026) and the accepted risk RP-A1 (up to 1,600 characters a
   round to a listed server), ~~not yet signed~~ signed by the owner 2026-12-03 (#107).
-  **Proposed amendment (spec 027, session read grants; recorded 2026-12-08 with 027 PR3b;
-  pending the owner's recorded Q14 reviews of PR2a–PR3b, written acceptance of SG-A1 and
-  the race run on a real Postgres (SG4, T030); not yet in force):** on a read tool's card
+  **Amendment (spec 027, session read grants; recorded 2026-12-08 with 027 PR3b; in force
+  with the gate PR, 027 PR4, once the owner's recorded Q14 review of it passes and it
+  merges, after the owner's Q14 reviews of PR1–PR4a (links in
+  `specs/027-session-read-grants/reviews/grant.md`), written acceptance of SG-A1 (#139,
+  2026-12-08) and the race run on a real Postgres (T030, passed 2026-12-09)):**
+  ~~Proposed amendment (…; pending the owner's recorded Q14 reviews of PR2a–PR3b, written
+  acceptance of SG-A1 and the race run on a real Postgres (SG4, T030); not yet in
+  force).~~ on a read tool's card
   the owner may choose "Approve, and allow for the rest of this session". The grant covers
   one persona, one read tool set to "Needs approval" on one server, in one session (a
   chat's or a room's own session, ending after 30 minutes idle or on End session, or a
@@ -2225,11 +2241,10 @@ owner approves another proposal (R15 still has no number), in approval order.
   session". The card holds the grant, not each call after it. Stop allowing and End
   session apply to the next call; a tool that changed, a member who left or a server
   address that changed loses it. Write and unknown tools always wait for a card, and their
-  cards never offer a grant. Gated in code by `SESSION_READ_GRANT_REVIEWED` (false), tied
-  by a test to `specs/027-session-read-grants/reviews/grant.md` (Outcome pending). Threat
-  rows SG1–SG9 (SG4 open until the race run) and the accepted risk SG-A1 (up to 100 calls
-  of 200 characters per persona, per tool, per session to a server the owner allowed), not
-  yet signed.
+  cards never offer a grant. Gated in code by `SESSION_READ_GRANT_REVIEWED` (~~false~~ `true` from PR4), tied
+  by a test to `specs/027-session-read-grants/reviews/grant.md` (Outcome ~~pending~~ passed). Threat
+  rows SG1–SG9 (~~SG4 open until the race run~~ SG4 closed with T030, 2026-12-09) and the accepted risk SG-A1 (up to 100 calls
+  of 200 characters per persona, per tool, per session to a server the owner allowed), ~~not yet signed~~ signed by the owner 2026-12-08 (#139).
 
 - **C-12 — R4 memory decisions (owner decisions 2026-11-05, on the R4 brief):**
   (a) `propose_memory` does not show a tool approval card: it only writes a `proposed` row
@@ -3725,9 +3740,17 @@ owner approves another proposal (R15 still has no number), in approval order.
   (#134, #135, #136, #137) and PR3a merged 2026-12-08 (#138, merge 0ef1372: the card's
   third button, the session panel, the Settings count), each with the owner's Q14 review
   (links and timing in `specs/027-session-read-grants/reviews/grant.md`); the gate is
-  still false. PR3b (injection tests SG9, threat rows SG-A1 and RM1 amended, C-11
-  proposed amendment, the review record) is open for its Q14 review.** Next: the owner's
-  race run on Neon (T030), acceptance of SG-A1, then PR4 (the gate).
+  still false.** ~~PR3b (injection tests SG9, threat rows SG-A1 and RM1 amended, C-11
+  proposed amendment, the review record) is open for its Q14 review. Next: the owner's
+  race run on Neon (T030), acceptance of SG-A1, then PR4 (the gate).~~ **PR3b merged
+  2026-12-08 (#139, merge 2ff7d8b), with SG-A1 accepted in writing (#139) and the owner's
+  Q14 review posted after the merge; PR4a (#140, the #139 follow-ups: race command in the
+  quickstarts, a test that fails while SG-A1 is unsigned, the review record) accepted by
+  the owner's Q14 review 2026-12-09. The race run on a real Postgres (T030) passed
+  2026-12-09 on a throwaway, schema-only Neon branch: every race held over 10 rounds and
+  all three removed-lock checks were caught; SG4 closed. PR4 (the gate:
+  `SESSION_READ_GRANT_REVIEWED = true`, review record passed) is open for the owner's Q14
+  review.** Next: T048 after release (SC-008 counts from Settings).
 
 ## Open Questions
 
@@ -3979,4 +4002,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.49.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-08
+**Version**: 1.49.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-09

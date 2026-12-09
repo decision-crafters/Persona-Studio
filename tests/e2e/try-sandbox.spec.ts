@@ -112,7 +112,7 @@ test("try it: off by default, then a cited answer, an approval card and nothing 
       "How do I create a storage account in Azure?",
     );
     await axe(v, "try approval card");
-    await card.getByRole("button", { name: "Approve" }).click();
+    await card.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(card).toContainText("Searched with your approval.");
     await expect(
       v.getByRole("button", { name: /^Citation T1:/ }),

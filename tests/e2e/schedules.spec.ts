@@ -183,7 +183,7 @@ test("a run that waits for an approval shows in the sidebar and the inbox", asyn
   const card = page.getByRole("region", {
     name: "Inbox Keeper requests approval: lookup_note · Fake notes",
   });
-  await card.getByRole("button", { name: "Approve" }).click();
+  await card.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByText(/Approved by you .* completed/)).toBeVisible({
     timeout: 20_000,
   });
