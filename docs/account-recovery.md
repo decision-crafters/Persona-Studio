@@ -81,7 +81,8 @@ Behind your own proxy, set `ACCOUNT_TRUST_FORWARDED_FOR=1` only if the proxy set
 ### If the reset form is flooded
 
 Each visitor can ask 5 times an hour, and the whole studio answers at most 200 requests an
-hour. Past either limit, a request gets the same answer as always but no message is sent.
+hour. Past their own 5, a visitor sees "Too many attempts. Try again in an hour." Past the
+studio's 200, a request gets the same answer as always, but no message is sent.
 A request over a limit is turned away before it waits for anything, and one that has to wait
 gives up after 2 seconds, so a flood can't tie up the rest of your studio. But a flood from
 many addresses can use up the studio's 200 for an hour, and your own request in that hour

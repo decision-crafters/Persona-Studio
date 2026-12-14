@@ -773,3 +773,12 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | AC6  | A wait past the timeout refused instead of thrown (`lib/server/account/limits.ts`)                                   | the same                                                                                                                  | 1 failed                                             |
 | AC6  | `set local lock_timeout` before the lock, on a real Postgres (local PostgreSQL 14 rehearsal)                         | `pnpm account:races` harness ("a lock wait past the timeout")                                                             | failed: 12 of 12 still waiting after 7027 ms; exit 1 |
 | AC10 | The gate on: `ACCOUNT_RECOVERY_REVIEWED` set back to `false` (`lib/server/account/config.ts`, restored, `2a8b7ec6…`) | `unit/account-config.test.ts` ("is on only with the owner's review and T055 recorded as done", "follows the code's gate") | 2 failed                                             |
+
+### 2026-12-14, base `0d8d469`, branch `fix/019-t055-review-followups`
+
+019 T055 follow-ups (owner's #147 review, item 4, and CodeRabbit's four comments on #147): the race script's lock-wait check. Each change undone on its own, `integration/account-lock-wait.test.ts` run, and the file restored from a byte copy and checked by SHA-256 (`tests/races/account-races.ts` `a7873aa0…`, identical each time).
+
+| Row | Control disabled                                                                                  | Tests run                               | Result   |
+| --- | ------------------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| AC6 | Client keys that fit `account_events_client_key` (back to `lock-wait-N…`)                         | `integration/account-lock-wait.test.ts` | 1 failed |
+| AC6 | Errors (also after the release) and refusals checked before a pass (back to "none still waiting") | `integration/account-lock-wait.test.ts` | 3 failed |

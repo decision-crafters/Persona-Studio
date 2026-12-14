@@ -22,8 +22,9 @@ describe("accountEmail", () => {
     const row = (task: string) =>
       record.split("\n").find((l) => l.startsWith(`| ${task} `)) ?? "";
     const recorded =
-      /\*\*Done\*\*.*github\.com\/[^)]+issuecomment-\d+/.test(row("T054")) &&
-      /\*\*Done\*\*/.test(row("T055"));
+      /\*\*Done\*\*.*github\.com\/decision-crafters\/Persona-Studio\/pull\/40#issuecomment-7708320293/.test(
+        row("T054"),
+      ) && /\*\*Done\*\*/.test(row("T055"));
     expect(ACCOUNT_RECOVERY_REVIEWED).toBe(recorded);
     expect(ACCOUNT_RECOVERY_REVIEWED).toBe(true);
   });

@@ -2,15 +2,15 @@
 
 **Created**: 2026-11-30 · **Base**: `ab9e7d1`
 
-| Step                                            | State                                                                                                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T051 threat rows AC1–AC10                       | Done                                                                                                                                                                      |
-| T052 removal checks                             | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                   |
-| T053 races on a throwaway Neon branch           | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                            |
-| T054 owner's recorded review of PR1–PR5         | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055 |
-| T055 flood kept off the lock, gate on           | **Done** in this PR: option A, the owner's choice; email reset on (`config.ts`)                                                                                           |
-| T056 browser tests, T057 docs, T058 full checks | Not started                                                                                                                                                               |
-| T059 live check with Resend                     | Not started (after T055 merges)                                                                                                                                           |
+| Step                                            | State                                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T051 threat rows AC1–AC10                       | Done                                                                                                                                                                                           |
+| T052 removal checks                             | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                                        |
+| T053 races on a throwaway Neon branch           | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                                                 |
+| T054 owner's recorded review of PR1–PR5         | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055                      |
+| T055 flood kept off the lock, gate on           | **Done** in #147: option A, the owner's choice; email reset on (`config.ts`). [Accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) |
+| T056 browser tests, T057 docs, T058 full checks | Not started                                                                                                                                                                                    |
+| T059 live check with Resend                     | Not started (after T055 merges)                                                                                                                                                                |
 
 ## Races (T053)
 
@@ -51,6 +51,15 @@ The owner's choice (2026-12-14): **A**, a check before the lock, because it prot
 - **What it doesn't fix**: once the whole studio reaches 200 reset requests in an hour, further requests are answered as usual but send nothing, so a flood from many addresses can hold up the owner's own request for up to an hour. Checking per client first doesn't change that. The recovery command (`pnpm owner:reset-password`) is the fallback, and the guide now says so.
 - **Tests** (CI): `integration/account-limits-flood.test.ts`, 7 tests. PGlite has one connection, so no real lock wait can happen in CI.
 - **Real Postgres** (`pnpm account:races`): two new checks. While one pool holds the reset-request lock, 12 requests on the other pool (10 connections) must all give up within two timeouts, so each wait ended and gave its connection back; with the timeout removed they must still be waiting. Rehearsed 2026-12-14 on a temporary local PostgreSQL 14 with node-postgres (synthetic rows only, deleted afterwards): every race held, and 12 waits gave up in 4027 ms; without the timeout all 12 were still waiting after 7027 ms; exit 0. It isn't Neon or its driver; a Neon run isn't required for T055, and can be added with the next one.
+
+The owner's [#147 review](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) accepted T055 with follow-ups:
+
+1. The lock-wait check on Neon with its driver: at the next race run. Open.
+2. T056–T059. Open.
+3. The guide said a visitor past their own 5 requests gets the usual answer; they get 429 "Too many attempts". Fixed (follow-up PR).
+4. The race script's lock-wait check: hex client keys that fit `account_events_client_key`, rejection handlers attached as each wait starts, a lock holder that fails can't leave it waiting, the holder always released, and each waiter must have been refused for a pass; an error, including one after the lock is released, is reported by name. CodeRabbit's four comments on #147 asked for the same. Fixed (follow-up PR); rehearsed again on local PostgreSQL 14, 2026-12-14: every race held, 12 waits gave up in 4024 ms, all 12 still waiting after 7026 ms without the timeout, exit 0.
+5. The routes test that passed only because tests have no email key: renamed, and the key set empty explicitly. Fixed (follow-up PR).
+6. This review linked in the T055 row; the gate test now requires the #40 review comment itself. Done (follow-up PR).
 
 ## Review of #40 and the T054 reading list (2026-11-30)
 

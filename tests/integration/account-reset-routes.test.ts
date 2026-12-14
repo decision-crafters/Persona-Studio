@@ -299,11 +299,16 @@ describe("availability (FR-001, AC10)", () => {
     expect(await s.signsIn(OLD)).toBe(true);
   });
 
-  it("the routes themselves are off today", async () => {
-    const a = await import("@/app/api/account/reset-request/route");
-    const b = await import("@/app/api/account/reset/route");
-    for (const { POST } of [a, b])
-      expect((await POST(s.post("/x", { email: OWNER }))).status).toBe(404);
+  it("the routes themselves answer 404 without an email key", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    try {
+      const a = await import("@/app/api/account/reset-request/route");
+      const b = await import("@/app/api/account/reset/route");
+      for (const { POST } of [a, b])
+        expect((await POST(s.post("/x", { email: OWNER }))).status).toBe(404);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
