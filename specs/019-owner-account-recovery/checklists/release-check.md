@@ -2,14 +2,14 @@
 
 **Created**: 2026-11-30 · **Base**: `ab9e7d1`
 
-| Step                                                          | State                                                                                          |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| T051 threat rows AC1–AC10                                     | Done                                                                                           |
-| T052 removal checks                                           | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                        |
-| T053 races on a throwaway Neon branch                         | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed |
-| T054 owner's recorded review of PR1–PR5                       | **Not done.** Email stays off until it is                                                      |
-| T055 gate on, T056 browser tests, T057 docs, T058 full checks | Not started (after T054)                                                                       |
-| T059 live check with Resend                                   | Not started (after T055 merges)                                                                |
+| Step                                                          | State                                                                                                                                                                     |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T051 threat rows AC1–AC10                                     | Done                                                                                                                                                                      |
+| T052 removal checks                                           | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                   |
+| T053 races on a throwaway Neon branch                         | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                            |
+| T054 owner's recorded review of PR1–PR5                       | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055 |
+| T055 gate on, T056 browser tests, T057 docs, T058 full checks | Not started. T055 needs the owner's choice first                                                                                                                          |
+| T059 live check with Resend                                   | Not started (after T055 merges)                                                                                                                                           |
 
 ## Races (T053)
 
@@ -67,11 +67,17 @@ Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five ni
 | PR3 #36 | `lib/server/account/reset.ts`, `lib/site-analytics.ts`                 |
 | PR4 #38 | `lib/server/account/change.ts`                                         |
 
-No independent or automated review has been done: the code and its tests have the same author, and Doomer returned no findings for #29 and ran no new review for the others (#30's description says otherwise).
+~~No independent or automated review has been done: the code and its tests have the same author, and Doomer returned no findings for #29 and ran no new review for the others (#30's description says otherwise).~~ The owner reviewed PR1–PR5 on 2026-12-14 at `main` `e76b2d9` (T054, [review on #40](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293)): accepted with follow-ups, with removal checks of their own. A separate read of this list (#40, 2026-11-30) came before it. No automated review was done (Doomer returned nothing for #29 and #30), and neither is a security audit.
 
-Residual risks, accepted on 2026-11-29 (spec Clarifications), to confirm:
+The review's follow-ups:
+
+1. T053 recorded and AC3 and AC6 closed: done in #145 ([its review](https://github.com/decision-crafters/Persona-Studio/pull/145#issuecomment-7708505229)).
+2. T055: the owner's choice of how a flood of reset requests is kept off the lock, then the gate, `unit/account-config.test.ts` and the guide's wording. Open.
+3. This record: the review linked, the line above corrected, T052 ticked (#145) and risk 3's window given as about 80 ms. Done.
+
+Residual risks, accepted on 2026-11-29 (spec Clarifications), ~~to confirm~~ confirmed against the code in the T054 review:
 
 1. Whoever controls the owner's inbox can take the studio.
 2. Someone who knows the owner's address can use up the day's 10 messages, or replace an outstanding link. The recovery command remains.
-3. A sign-in with the old password that passed its check just before a reset can leave a session alive. Changing the password ends it.
+3. A sign-in with the old password that passed its check just before a reset can leave a session alive. The window is about 80 ms, the sign-in's scrypt check. Changing the password ends it.
 4. Resend handles the message and the link. Click tracking must stay off.
