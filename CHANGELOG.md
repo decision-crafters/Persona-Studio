@@ -11,6 +11,12 @@ Planned as v0.1.0, the first release (roadmap stages R0–R6, R11 and R12). Draf
 
 ### Added
 
+- Account recovery (019): `pnpm owner:reset-password` sets a new owner password from a
+  terminal; the owner can change the password in Settings → Account; and, on an https site
+  with Resend set up, reset it by email from the sign-in page. Reset links work once, for 30
+  minutes; every session is signed out after a reset or a change, and the owner gets a
+  notice. Email is off without a key and on Vercel previews (#27, #29, #30, #35, #36, #38,
+  #40, #145–#149).
 - Rooms: replies can take up what was said, with the author's correction, per room, on
   for new rooms; the room suggests Discuss after separate answers (021; #25).
 - Foundation: owner sign-in (Better Auth, single owner), owner-scoped data, schema and
@@ -43,4 +49,8 @@ Planned as v0.1.0, the first release (roadmap stages R0–R6, R11 and R12). Draf
 
 ### Security
 
+- Password reset by email (019): the token stays in the link's fragment and the request
+  body, never in an address, a `Referer`, history or analytics; the form answers the same
+  for every address; per-visitor and studio-wide limits, kept off the database lock by a
+  check before it and a 2-second lock timeout (threat rows AC1–AC10).
 - See `SECURITY.md` for the private reporting route.
