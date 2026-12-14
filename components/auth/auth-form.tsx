@@ -186,8 +186,8 @@ export function AuthForm({
           )}
           {!setup && !resetAvailable && (
             <p className="auth-help">
-              Forgot your password? There&rsquo;s no email reset yet. Whoever
-              deployed this studio can set a new one
+              Forgot your password? Email reset isn&rsquo;t set up for this
+              studio. Whoever deployed it can set a new one
               {recoveryGuide ? (
                 <>
                   : see <a href={recoveryGuide}>how to get back in</a>.

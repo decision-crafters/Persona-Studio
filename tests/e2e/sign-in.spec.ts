@@ -45,9 +45,11 @@ test("sign-in: a way back, inline validation, and a visible failed sign-in", asy
   );
   await expect(visitor).toHaveURL(/\/sign-in$/);
 
-  // 019 T040: email reset is off, so sign-in says how to get back in instead, and the
-  // recovery pages and routes don't exist for a visitor.
-  await expect(visitor.getByText("There’s no email reset yet")).toBeVisible();
+  // 019 T040: email reset isn't set up here (no key), so sign-in says how to get back in
+  // instead, and the recovery pages and routes don't exist for a visitor.
+  await expect(
+    visitor.getByText("Email reset isn’t set up for this studio"),
+  ).toBeVisible();
   await expect(
     visitor.getByRole("link", { name: "Forgot your password?" }),
   ).toHaveCount(0);

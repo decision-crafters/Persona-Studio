@@ -10,7 +10,8 @@
 | T054 owner's recorded review of PR1–PR5 | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055                      |
 | T055 flood kept off the lock, gate on   | **Done** in #147: option A, the owner's choice; email reset on (`config.ts`). [Accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) |
 | T056 browser tests                      | **Done** in this PR: `tests/e2e-recovery/account-recovery.spec.ts` on its own test server (`playwright.recovery.config.ts`), run by `pnpm test:e2e`                                            |
-| T057 docs, T058 full checks             | Not started                                                                                                                                                                                    |
+| T057 docs                               | **Done** in this PR: README, SECURITY, CHANGELOG; the sign-in page and `.env.example` no longer say email reset is coming                                                                      |
+| T058 full checks                        | Not started                                                                                                                                                                                    |
 | T059 live check with Resend             | Not started (after T055 merges)                                                                                                                                                                |
 
 ## Races (T053)
@@ -56,7 +57,7 @@ The owner's choice (2026-12-14): **A**, a check before the lock, because it prot
 The owner's [#147 review](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) accepted T055 with follow-ups:
 
 1. The lock-wait check on Neon with its driver: at the next race run. Open.
-2. T056–T059. T056 done (browser tests); T057–T059 open.
+2. T056–T059. T056 (browser tests) and T057 (docs) done; T058–T059 open.
 3. The guide said a visitor past their own 5 requests gets the usual answer; they get 429 "Too many attempts". Fixed (follow-up PR).
 4. The race script's lock-wait check: hex client keys that fit `account_events_client_key`, rejection handlers attached as each wait starts, a lock holder that fails can't leave it waiting, the holder always released, and each waiter must have been refused for a pass; an error, including one after the lock is released, is reported by name. CodeRabbit's four comments on #147 asked for the same. Fixed (follow-up PR); rehearsed again on local PostgreSQL 14, 2026-12-14: every race held, 12 waits gave up in 4024 ms, all 12 still waiting after 7026 ms without the timeout, exit 0.
 5. The routes test that passed only because tests have no email key: renamed, and the key set empty explicitly. Fixed (follow-up PR).

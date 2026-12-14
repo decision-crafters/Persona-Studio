@@ -267,7 +267,9 @@ http://localhost:3000 and complete first-run setup to create the owner account.
 For production on Vercel (Neon Postgres, private Blob store, queues), follow
 [docs/deploy.md](docs/deploy.md).
 
-**Forgot your password?** Run `pnpm owner:reset-password`: see
+**Forgot your password?** Run `pnpm owner:reset-password`. On an https site with
+[Resend](https://resend.com) set up, you can also reset it by email from the sign-in page,
+and change it in **Settings → Account**. See
 [Getting back into your studio](docs/account-recovery.md).
 
 ### Deploy with Vercel
@@ -303,6 +305,7 @@ All variables are listed with comments in [.env.example](.env.example). The main
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`                                             | production              | Neon Postgres (empty = local PGlite)                                                                                                                            |
 | `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY`                                          | production              | Private Vercel Blob store                                                                                                                                       |
 | `OWNER_EMAIL`                                                                       | recommended             | Only this email may complete first-run setup                                                                                                                    |
+| `RESEND_API_KEY`, `ACCOUNT_EMAIL_FROM`                                              | optional                | Password reset by email, https sites only ([details](docs/account-recovery.md#password-reset-by-email))                                                         |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                                                   | optional                | Model endpoint and default model                                                                                                                                |
 | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_NAME` | optional                | An OpenAI-compatible chat endpoint                                                                                                                              |
 | `EMBEDDING_MODEL`, `AI_GATEWAY_API_KEY`, `EMBEDDING_BASE_URL`                       | optional                | Embeddings (`none` = full-text only)                                                                                                                            |
