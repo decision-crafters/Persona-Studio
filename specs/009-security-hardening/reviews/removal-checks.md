@@ -751,3 +751,12 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | Row | Control disabled                                                                    | Test                                                                                                                 | Result   |
 | --- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- |
 | SG3 | The tool's address matches the turn's client (`lib/server/repos/session-grants.ts`) | `integration/session-grants-scope.test.ts` ("changed during the turn", "moved back mid-turn", CodeRabbit\'s A, B, A) | 2 failed |
+
+### 2026-12-14, `main` at `e76b2d9`, real Postgres (019 T053)
+
+019 AC3 and AC6 on a real Postgres. The race script removes each lock itself, in its own transaction, and checks that the race then breaks; nothing in the repository was edited, so no file needed restoring. Run by the owner on a throwaway, schema-only Neon branch through its pooled address (`pnpm account:races`, exit "PASSED", default isolation read committed); migration 0028 was applied to that branch first, as production had not run it yet. The seven races held over 10 rounds each.
+
+| Row | Control disabled                                           | Test                                            | Result                                  |
+| --- | ---------------------------------------------------------- | ----------------------------------------------- | --------------------------------------- |
+| AC6 | The limit's per-kind lock (`lib/server/account/limits.ts`) | `scripts/account-races.ts` (removed-lock check) | caught: 30 takes succeeded instead of 3 |
+| AC3 | The password row's lock (`lib/server/account/password.ts`) | `scripts/account-races.ts` (removed-lock check) | caught: 2 changes were reported as done |

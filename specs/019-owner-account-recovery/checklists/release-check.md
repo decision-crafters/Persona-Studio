@@ -5,8 +5,8 @@
 | Step                                                          | State                                                                                          |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | T051 threat rows AC1–AC10                                     | Done                                                                                           |
-| T052 removal checks                                           | 28 of 28 fail as they should. AC3 and AC6 stay open for T053                                   |
-| T053 races on a throwaway Neon branch                         | **Not run.** Needs the owner's approval; the owner runs it, since it takes a connection string |
+| T052 removal checks                                           | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                        |
+| T053 races on a throwaway Neon branch                         | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed |
 | T054 owner's recorded review of PR1–PR5                       | **Not done.** Email stays off until it is                                                      |
 | T055 gate on, T056 browser tests, T057 docs, T058 full checks | Not started (after T054)                                                                       |
 | T059 live check with Resend                                   | Not started (after T055 merges)                                                                |
@@ -17,13 +17,29 @@
 
 **Rehearsal, 2026-11-30**, on a temporary local PostgreSQL 14 with node-postgres, synthetic rows only, deleted afterwards (2 of 387 migration statements, for the missing vector extension, were skipped): three runs, every race held. Without the limit's lock all 30 takes succeeded instead of 3; without the password row's lock two to four of four changes were reported as done. Removing each control in the source (the limit's lock, the row lock, the row lock's re-check, the link's deletion with its fingerprint, ending sessions) made a race fail.
 
-This shows the locks work on real connections. It is not Neon or its driver, so T053 and rows AC3 and AC6 stay open.
+~~This shows the locks work on real connections. It is not Neon or its driver, so T053 and rows AC3 and AC6 stay open.~~ Superseded by the Neon run below.
 
 To run it on Neon (the owner):
 
 1. In Neon, create a **schema-only** branch, for example `test/019-races`. If schema-only isn't offered, delete nothing and stop: the script refuses a branch that holds data.
 2. In a terminal: `npx -y pnpm@12.3.4 account:races`. Paste that branch's **pooled** connection string, the kind production uses (hidden), then type `throwaway`.
 3. Record the result here, with no connection details, and delete the branch.
+
+**Neon run, 2026-12-14** (T053), by the owner, at `main` `e76b2d9`, on a throwaway, schema-only branch of the deployment's Neon project, through its pooled address with production's driver (queries over HTTP, transactions over a WebSocket). Production hadn't run migration 0028 yet, so it was applied to the branch first; nothing was applied to production. The script found the branch empty and the owner typed `throwaway`. Default isolation: read committed.
+
+| Race                                         | Result                                          |
+| -------------------------------------------- | ----------------------------------------------- |
+| One link, submitted 8 times at once          | held, 10 rounds                                 |
+| Four links requested at once                 | held, 10 rounds                                 |
+| A link used while a new one is issued        | held, 10 rounds                                 |
+| A reset and a password change at once        | held, 10 rounds                                 |
+| Four password changes at once                | held, 10 rounds                                 |
+| 20 reset requests at once, from 20 clients   | held, 10 rounds                                 |
+| 30 takes of one limit at once                | held, 10 rounds                                 |
+| The limit's lock removed (must break)        | broke: round 1, 30 takes succeeded instead of 3 |
+| The password row's lock removed (must break) | broke: round 1, 2 changes were reported as done |
+
+Exit: "PASSED: every race held, and both locks are shown to matter." The script deleted its test rows. Rows AC3 and AC6 are closed; the removed-lock checks are logged in `specs/009-security-hardening/reviews/removal-checks.md`. The branch deletes itself after a day unless the owner deletes it sooner.
 
 ## Review of #40 and the T054 reading list (2026-11-30)
 
