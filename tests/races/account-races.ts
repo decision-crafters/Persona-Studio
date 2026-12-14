@@ -136,14 +136,29 @@ async function backend(db: Db): Promise<number> {
   });
 }
 
+/** A distinct client key per waiter, in the form `account_events_client_key` accepts. */
+export function lockWaitKey(i: number): string {
+  return (0xa11ce000 + i).toString(16).padStart(64, "0");
+}
+
+type WaiterOutcome =
+  { result: Awaited<ReturnType<typeof takeAccountEvent>> } | { error: string };
+
+export type LockWait = {
+  waiting: number;
+  ms: number;
+  /** One per waiter that settled before the deadline; only an error's name is kept. */
+  outcomes: (WaiterOutcome | undefined)[];
+  /** Every waiter's error, including any after the lock was released (names only). */
+  errors: string[];
+};
+
 /**
  * Holds the reset-request lock on `a` while WAITERS requests on `b` wait for it. Says how
- * many were still waiting at the deadline, then lets them all finish.
+ * many were still waiting at the deadline and how each that settled ended, then releases
+ * the lock, lets them all finish, and records any error, including one after the release.
  */
-async function lockWait(
-  a: Db,
-  b: Db,
-): Promise<{ waiting: number; ms: number }> {
+async function lockWait(a: Db, b: Db): Promise<LockWait> {
   await clear(a, made);
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
@@ -156,58 +171,103 @@ async function lockWait(
     locked();
     await held;
   });
-  await isLocked;
-  const start = Date.now();
-  let settled = 0;
-  const waits = Array.from({ length: WAITERS }, (_, i) =>
-    takeAccountEvent(b, {
-      kind: "reset_request",
-      clientKey: `lock-wait-${i}`.padEnd(64, "0"),
-    }).finally(() => settled++),
-  );
-  const deadline = 2 * LOCK_TIMEOUT_MS + 3000;
-  while (settled < WAITERS && Date.now() - start < deadline)
-    await new Promise((r) => setTimeout(r, 50));
-  const result = { waiting: WAITERS - settled, ms: Date.now() - start };
-  release();
-  await holder;
-  await Promise.allSettled(waits);
-  await clear(a, made);
-  return result;
+  try {
+    // A holder that fails before it has the lock would otherwise leave this waiting forever.
+    await Promise.race([
+      isLocked,
+      holder.then(() => {
+        throw new Error("the lock holder ended before it held the lock");
+      }),
+    ]);
+    const start = Date.now();
+    const outcomes: (WaiterOutcome | undefined)[] = Array(WAITERS);
+    // Handlers are attached as each wait starts, so no rejection goes unhandled meanwhile.
+    const waits = Array.from({ length: WAITERS }, (_, i) =>
+      takeAccountEvent(b, {
+        kind: "reset_request",
+        clientKey: lockWaitKey(i),
+      }).then(
+        (result) => (outcomes[i] = { result }),
+        (e) => (outcomes[i] = { error: (e as Error)?.name ?? "error" }),
+      ),
+    );
+    const settled = () => outcomes.filter(Boolean).length;
+    const deadline = 2 * LOCK_TIMEOUT_MS + 3000;
+    while (settled() < WAITERS && Date.now() - start < deadline)
+      await new Promise((r) => setTimeout(r, 50));
+    const before = outcomes.slice();
+    const waiting = WAITERS - settled();
+    const ms = Date.now() - start;
+    release();
+    await holder;
+    await Promise.all(waits);
+    const errors = outcomes.flatMap((o) =>
+      o && "error" in o ? [o.error] : [],
+    );
+    return { waiting, ms, outcomes: before, errors };
+  } finally {
+    // Whatever happened, the holder lets go, so its connection and the lock are freed.
+    release();
+    await holder.catch(() => {});
+    await clear(a, made);
+  }
+}
+
+const LOCK_WAIT_NAMES = [
+  "a lock wait past the timeout",
+  "the lock timeout removed",
+] as const;
+
+/** Judges the two lock-wait runs: with the timeout, and with it removed. */
+export function lockWaitVerdict(timed: LockWait, open: LockWait): RaceResult[] {
+  const errors = timed.errors;
+  const refused = timed.outcomes.filter(
+    (o) => o && "result" in o && !o.result.ok && o.result.scope === "total",
+  ).length;
+  const n = timed.outcomes.length;
+  return [
+    {
+      name: LOCK_WAIT_NAMES[0],
+      outcome: errors.length
+        ? "error"
+        : timed.waiting === 0 && refused === n
+          ? "pass"
+          : "fail",
+      detail: errors.length
+        ? `${errors.length} of ${n} waits ended in an error (${errors[0]})`
+        : timed.waiting > 0
+          ? `${timed.waiting} of ${n} still waiting after ${timed.ms} ms`
+          : refused < n
+            ? `${n - refused} of ${n} waits weren't refused`
+            : `${n} waits gave up and gave back their connections in ${timed.ms} ms`,
+    },
+    {
+      name: LOCK_WAIT_NAMES[1],
+      outcome: open.errors.length
+        ? "error"
+        : open.waiting > 0
+          ? "pass"
+          : "inconclusive",
+      detail: open.errors.length
+        ? `${open.errors.length} of ${open.outcomes.length} waits ended in an error (${open.errors[0]})`
+        : open.waiting > 0
+          ? `breaks without it (${open.waiting} of ${open.outcomes.length} still waiting after ${open.ms} ms)`
+          : `every wait ended in ${open.ms} ms without it`,
+    },
+  ];
 }
 
 /** T055: the two lock-wait checks, or why they can't be shown on this database. */
 async function lockWaitChecks([a, b]: [Db, Db]): Promise<RaceResult[]> {
-  const names = [
-    "a lock wait past the timeout",
-    "the lock timeout removed",
-  ] as const;
   if ((await backend(a)) === (await backend(b)))
-    return names.map((name) => ({
+    return LOCK_WAIT_NAMES.map((name) => ({
       name,
       outcome: "inconclusive",
       detail: "one connection: no lock wait can happen here",
     }));
   const timed = await lockWait(a, b);
   const open = await lockWait(a, withoutLockTimeout(b));
-  return [
-    {
-      name: names[0],
-      outcome: timed.waiting === 0 ? "pass" : "fail",
-      detail:
-        timed.waiting === 0
-          ? `${WAITERS} waits gave up and gave back their connections in ${timed.ms} ms`
-          : `${timed.waiting} of ${WAITERS} still waiting after ${timed.ms} ms`,
-    },
-    {
-      name: names[1],
-      outcome: open.waiting > 0 ? "pass" : "inconclusive",
-      detail:
-        open.waiting > 0
-          ? `breaks without it (${open.waiting} of ${WAITERS} still waiting after ${open.ms} ms)`
-          : `every wait ended in ${open.ms} ms without it`,
-    },
-  ];
+  return lockWaitVerdict(timed, open);
 }
 
 async function seed(db: Db): Promise<{ ownerId: string; sessionId: string }> {
