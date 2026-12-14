@@ -48,6 +48,11 @@ test("approve and decline artifact proposals, then compare and restore", async (
     .getByRole("button", { name: "Approve", exact: true })
     .last()
     .click();
+  // Wait for the approval to land before leaving the page: going straight to the artifact
+  // raced it, and the page could load without version 2 (CI on #142).
+  await expect(
+    page.getByRole("link", { name: /Open Keeper log v2/ }),
+  ).toBeVisible({ timeout: 30_000 });
 
   await page.goto(`/artifacts/${artifactId}`);
   await page.getByLabel("Left version").selectOption("1");
