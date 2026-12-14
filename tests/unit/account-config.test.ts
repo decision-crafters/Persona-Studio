@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_RECOVERY_REVIEWED,
@@ -13,15 +14,29 @@ const on = {
 };
 
 describe("accountEmail", () => {
-  it("is off until the owner's review is recorded, whatever the environment says", () => {
-    expect(ACCOUNT_RECOVERY_REVIEWED).toBe(false);
-    expect(
-      accountEmail({ ...on, ACCOUNT_RECOVERY_REVIEWED: "true" }),
-    ).toBeNull();
+  it("is on only with the owner's review and T055 recorded as done", () => {
+    const record = readFileSync(
+      "specs/019-owner-account-recovery/checklists/release-check.md",
+      "utf8",
+    );
+    const row = (task: string) =>
+      record.split("\n").find((l) => l.startsWith(`| ${task} `)) ?? "";
+    const recorded =
+      /\*\*Done\*\*.*github\.com\/[^)]+issuecomment-\d+/.test(row("T054")) &&
+      /\*\*Done\*\*/.test(row("T055"));
+    expect(ACCOUNT_RECOVERY_REVIEWED).toBe(recorded);
+    expect(ACCOUNT_RECOVERY_REVIEWED).toBe(true);
+  });
+
+  it("follows the code's gate, never the environment", () => {
     expect(accountEmailStatus(on)).toEqual({
-      setUp: false,
-      sharedSender: false,
+      setUp: true,
+      sharedSender: true,
     });
+    expect(accountEmail(on, false)).toBeNull();
+    expect(
+      accountEmail({ ...on, ACCOUNT_RECOVERY_REVIEWED: "false" }),
+    ).not.toBeNull();
   });
 
   it("is on when everything is in place", () => {

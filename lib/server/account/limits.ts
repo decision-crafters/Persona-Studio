@@ -43,58 +43,112 @@ export type AccountEventResult =
   { ok: true } | { ok: false; scope: Scope; retryAfterSeconds: number };
 
 /**
- * Takes one slot, or says which limit refused it. The lock makes concurrent requests on
- * any server instance count one at a time, and is released when the transaction ends.
+ * The longest a request waits for a kind's lock (T055; review of #40, N2). Past it the
+ * request is refused and its transaction ends, so a flood can't hold the pool's
+ * connections in a queue behind one lock.
+ */
+export const LOCK_TIMEOUT_MS = 2000;
+
+/** Postgres's code for a lock wait that passed lock_timeout. */
+const LOCK_NOT_AVAILABLE = "55P03";
+
+type Reader = Pick<Db, "select">;
+
+/** The first limit the event would break, in LIMITS order: the client's own first. */
+async function firstFull(
+  db: Reader,
+  event: AccountEvent,
+  now: Date,
+): Promise<Exclude<AccountEventResult, { ok: true }> | null> {
+  const clientKey = "clientKey" in event ? event.clientKey : null;
+  for (const { scope, limit, windowMs } of LIMITS[event.kind]) {
+    // The limit-th newest event in the window: if there is one, the window is full
+    // until it leaves.
+    const [blocking] = await db
+      .select({ createdAt: accountEvents.createdAt })
+      .from(accountEvents)
+      .where(
+        and(
+          eq(accountEvents.kind, event.kind),
+          gt(accountEvents.createdAt, new Date(now.getTime() - windowMs)),
+          scope === "client" && clientKey !== null
+            ? eq(accountEvents.clientKey, clientKey)
+            : undefined,
+        ),
+      )
+      .orderBy(desc(accountEvents.createdAt))
+      .offset(limit - 1)
+      .limit(1);
+    if (blocking) {
+      const wait = blocking.createdAt.getTime() + windowMs - now.getTime();
+      return {
+        ok: false,
+        scope,
+        retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)),
+      };
+    }
+  }
+  return null;
+}
+
+function isLockTimeout(e: unknown): boolean {
+  for (
+    let x = e as { code?: unknown; cause?: unknown } | undefined, i = 0;
+    x && i < 4;
+    i++
+  ) {
+    if (x.code === LOCK_NOT_AVAILABLE) return true;
+    x = x.cause as typeof x;
+  }
+  return false;
+}
+
+/**
+ * Takes one slot, or says which limit refused it.
+ *
+ * A request already over a limit is refused by a plain read, with no transaction and no
+ * lock (T055): under a flood, most requests end there. The rest take the kind's lock,
+ * which makes concurrent requests on any server instance count one at a time, and check
+ * again under it; the lock is released when the transaction ends. A wait for the lock past
+ * LOCK_TIMEOUT_MS is refused as the studio-wide limit, so it fails closed.
  */
 export async function takeAccountEvent(
   db: Db,
   event: AccountEvent,
   now: Date = new Date(),
 ): Promise<AccountEventResult> {
+  const full = await firstFull(db, event, now);
+  if (full) return full;
   const clientKey = "clientKey" in event ? event.clientKey : null;
-  const ago = (ms: number) => new Date(now.getTime() - ms);
-  return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`account_events:${event.kind}`}))`,
-    );
-    // Skips rows another kind's transaction is already pruning, so the two can't deadlock.
-    const expired = tx
-      .select({ id: accountEvents.id })
-      .from(accountEvents)
-      .where(lte(accountEvents.createdAt, ago(DAY)))
-      .for("update", { skipLocked: true });
-    await tx.delete(accountEvents).where(inArray(accountEvents.id, expired));
-
-    for (const { scope, limit, windowMs } of LIMITS[event.kind]) {
-      // The limit-th newest event in the window: if there is one, the window is full
-      // until it leaves.
-      const [blocking] = await tx
-        .select({ createdAt: accountEvents.createdAt })
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(
+        sql.raw(`set local lock_timeout = '${LOCK_TIMEOUT_MS}ms'`),
+      );
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`account_events:${event.kind}`}))`,
+      );
+      // Skips rows another kind's transaction is already pruning, so the two can't deadlock.
+      const expired = tx
+        .select({ id: accountEvents.id })
         .from(accountEvents)
-        .where(
-          and(
-            eq(accountEvents.kind, event.kind),
-            gt(accountEvents.createdAt, ago(windowMs)),
-            scope === "client" && clientKey !== null
-              ? eq(accountEvents.clientKey, clientKey)
-              : undefined,
-          ),
-        )
-        .orderBy(desc(accountEvents.createdAt))
-        .offset(limit - 1)
-        .limit(1);
-      if (blocking) {
-        const wait = blocking.createdAt.getTime() + windowMs - now.getTime();
-        return {
-          ok: false,
-          scope,
-          retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)),
-        };
-      }
-    }
-    await tx
-      .insert(accountEvents)
-      .values({ kind: event.kind, clientKey, createdAt: now });
-    return { ok: true };
-  }, READ_COMMITTED);
+        .where(lte(accountEvents.createdAt, new Date(now.getTime() - DAY)))
+        .for("update", { skipLocked: true });
+      await tx.delete(accountEvents).where(inArray(accountEvents.id, expired));
+
+      const refused = await firstFull(tx, event, now);
+      if (refused) return refused;
+      await tx
+        .insert(accountEvents)
+        .values({ kind: event.kind, clientKey, createdAt: now });
+      return { ok: true } as const;
+    }, READ_COMMITTED);
+  } catch (e) {
+    if (!isLockTimeout(e)) throw e;
+    return {
+      ok: false,
+      scope: "total",
+      retryAfterSeconds: Math.ceil(LOCK_TIMEOUT_MS / 1000),
+    };
+  }
 }

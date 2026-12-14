@@ -36,11 +36,18 @@ describe("account race harness", () => {
     const db = await getDb();
     const lines: string[] = [];
     const results = await runAccountRaces([db, db], 1, (l) => lines.push(l));
-    expect(results).toHaveLength(Object.keys(RACES).length + 2);
+    expect(results).toHaveLength(Object.keys(RACES).length + 4);
     expect(results.filter((r) => r.outcome === "fail")).toEqual([]);
-    expect(results.slice(-2).map((r) => r.outcome)).toEqual([
+    // the two removed-lock checks, then the two lock-wait checks (T055)
+    expect(results.slice(-4).map((r) => r.outcome)).toEqual([
       "inconclusive",
       "inconclusive",
+      "inconclusive",
+      "inconclusive",
+    ]);
+    expect(results.slice(-2).map((r) => r.detail)).toEqual([
+      "one connection: no lock wait can happen here",
+      "one connection: no lock wait can happen here",
     ]);
     expect(exitCode(results)).toBe(3);
     expect(await tablesWithRows(db)).toEqual([]);
@@ -101,7 +108,10 @@ describe("account race harness", () => {
     ).toMatchObject([{ outcome: "error" }]);
     expect(
       results.filter((r) => /removed/.test(r.name)).map((r) => r.outcome),
-    ).toEqual(["error", "error"]);
+    ).toEqual(["error", "error", "error"]);
+    expect(
+      results.filter((r) => r.name === "a lock wait past the timeout"),
+    ).toMatchObject([{ outcome: "error" }]);
     expect(lines.join("\n")).not.toContain(SECRET);
   });
 

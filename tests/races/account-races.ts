@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { getTableName, gte, inArray, is, sql } from "drizzle-orm";
+import { getTableName, gte, inArray, is, sql, type SQL } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { changeOwnerPassword } from "@/lib/server/account/change";
-import { takeAccountEvent } from "@/lib/server/account/limits";
+import { LOCK_TIMEOUT_MS, takeAccountEvent } from "@/lib/server/account/limits";
 import { getOwnerCredential } from "@/lib/server/account/password";
 import { handleReset, handleResetRequest } from "@/lib/server/account/reset";
 import type { Db } from "@/lib/server/db/client";
@@ -16,6 +16,11 @@ import * as schema from "@/lib/server/db/schema";
  * A race test that can't fail proves nothing, so the last two checks run a race with its
  * lock removed and expect it to break. If it doesn't, the run is inconclusive: the timing
  * never overlapped, so the passes above it don't show that the locks work either.
+ *
+ * T055 adds a lock wait: while one pool holds a kind's lock, 12 requests on the other pool
+ * (the script's pools hold 10 connections) must all give up within two lock timeouts, so
+ * each wait ended and gave its connection back. Then the same with the timeout removed,
+ * which must leave them waiting.
  */
 export type RaceResult = {
   name: string;
@@ -94,6 +99,115 @@ export function without(db: Db, lock: "advisory" | "row"): Db {
         }, config);
     },
   });
+}
+
+/** Drops the lock timeout from every transaction, without touching the code under test. */
+export function withoutLockTimeout(db: Db): Db {
+  const dialect = (
+    db as unknown as { dialect: { sqlToQuery: (q: SQL) => { sql: string } } }
+  ).dialect;
+  return new Proxy(db, {
+    get(target, prop) {
+      const v = Reflect.get(target, prop);
+      if (prop !== "transaction")
+        return typeof v === "function" ? v.bind(target) : v;
+      return (fn: (tx: unknown) => unknown, config: never) =>
+        target.transaction(async (tx) => {
+          const t = tx as unknown as { execute: (q: SQL) => Promise<unknown> };
+          const execute = t.execute.bind(tx);
+          t.execute = async (q: SQL) =>
+            /lock_timeout/i.test(dialect.sqlToQuery(q).sql)
+              ? { rows: [] }
+              : execute(q);
+          return (await fn(tx)) as never;
+        }, config);
+    },
+  });
+}
+
+const WAITERS = 12;
+
+async function backend(db: Db): Promise<number> {
+  return db.transaction(async (tx) => {
+    const r = (await tx.execute(
+      sql`select pg_backend_pid() as pid`,
+    )) as unknown as { rows: { pid: number }[] };
+    return Number(r.rows[0]?.pid);
+  });
+}
+
+/**
+ * Holds the reset-request lock on `a` while WAITERS requests on `b` wait for it. Says how
+ * many were still waiting at the deadline, then lets them all finish.
+ */
+async function lockWait(
+  a: Db,
+  b: Db,
+): Promise<{ waiting: number; ms: number }> {
+  await clear(a, made);
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let locked!: () => void;
+  const isLocked = new Promise<void>((r) => (locked = r));
+  const holder = a.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${"account_events:reset_request"}))`,
+    );
+    locked();
+    await held;
+  });
+  await isLocked;
+  const start = Date.now();
+  let settled = 0;
+  const waits = Array.from({ length: WAITERS }, (_, i) =>
+    takeAccountEvent(b, {
+      kind: "reset_request",
+      clientKey: `lock-wait-${i}`.padEnd(64, "0"),
+    }).finally(() => settled++),
+  );
+  const deadline = 2 * LOCK_TIMEOUT_MS + 3000;
+  while (settled < WAITERS && Date.now() - start < deadline)
+    await new Promise((r) => setTimeout(r, 50));
+  const result = { waiting: WAITERS - settled, ms: Date.now() - start };
+  release();
+  await holder;
+  await Promise.allSettled(waits);
+  await clear(a, made);
+  return result;
+}
+
+/** T055: the two lock-wait checks, or why they can't be shown on this database. */
+async function lockWaitChecks([a, b]: [Db, Db]): Promise<RaceResult[]> {
+  const names = [
+    "a lock wait past the timeout",
+    "the lock timeout removed",
+  ] as const;
+  if ((await backend(a)) === (await backend(b)))
+    return names.map((name) => ({
+      name,
+      outcome: "inconclusive",
+      detail: "one connection: no lock wait can happen here",
+    }));
+  const timed = await lockWait(a, b);
+  const open = await lockWait(a, withoutLockTimeout(b));
+  return [
+    {
+      name: names[0],
+      outcome: timed.waiting === 0 ? "pass" : "fail",
+      detail:
+        timed.waiting === 0
+          ? `${WAITERS} waits gave up and gave back their connections in ${timed.ms} ms`
+          : `${timed.waiting} of ${WAITERS} still waiting after ${timed.ms} ms`,
+    },
+    {
+      name: names[1],
+      outcome: open.waiting > 0 ? "pass" : "inconclusive",
+      detail:
+        open.waiting > 0
+          ? `breaks without it (${open.waiting} of ${WAITERS} still waiting after ${open.ms} ms)`
+          : `every wait ended in ${open.ms} ms without it`,
+    },
+  ];
 }
 
 async function seed(db: Db): Promise<{ ownerId: string; sessionId: string }> {
@@ -349,7 +463,10 @@ async function limits([a, b]: Db[]) {
   must(ok === 3, `${ok} takes succeeded instead of 3`);
 }
 
-/** Runs every race `rounds` times over two pools, then the two with a lock removed. */
+/**
+ * Runs every race `rounds` times over two pools, then the two with a lock removed, then the
+ * lock-wait checks (T055).
+ */
 export async function runAccountRaces(
   dbs: [Db, Db],
   rounds: number,
@@ -395,6 +512,17 @@ export async function runAccountRaces(
             : `round ${n}: ${problem.text}`,
       });
     }
+    let waits: RaceResult[];
+    try {
+      waits = await lockWaitChecks(dbs);
+    } catch (e) {
+      // Only the error's name: its message can hold connection details.
+      const text = (e as Error)?.name ?? "error";
+      waits = ["a lock wait past the timeout", "the lock timeout removed"].map(
+        (name) => ({ name, outcome: "error" as const, detail: text }),
+      );
+    }
+    for (const r of waits) add(r);
   } finally {
     await clear(dbs[0], made);
   }
