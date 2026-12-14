@@ -272,7 +272,7 @@ describe("POST /api/account/reset", () => {
 
 describe("availability (FR-001, AC10)", () => {
   it.each([
-    ["the gate is off", { reviewed: undefined }],
+    ["the gate is off", { reviewed: false }],
     ["there is no key", { env: { BETTER_AUTH_URL: SITE } }],
     [
       "it's a preview",

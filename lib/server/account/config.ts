@@ -7,10 +7,12 @@ import { authBaseUrl } from "../mcp/oauth/app-origin";
  */
 
 /**
- * Off until the owner's recorded review of 019 (FR-023, T054). A literal on purpose: only a
- * reviewed PR may change it. Nothing in the environment, the database or content can.
+ * On since the owner's recorded review of 019 (FR-023, T054, accepted 2026-12-14) and T055
+ * (a flood kept off the limits' lock). A literal on purpose: only a reviewed PR may change
+ * it. Nothing in the environment, the database or content can. The unit test ties it to
+ * the review record in `specs/019-owner-account-recovery/checklists/release-check.md`.
  */
-export const ACCOUNT_RECOVERY_REVIEWED: boolean = false;
+export const ACCOUNT_RECOVERY_REVIEWED: boolean = true;
 
 /**
  * Resend's shared sender. It needs no domain, delivers only to the Resend account's own

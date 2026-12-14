@@ -46,11 +46,10 @@ It connects with Neon's driver, like the app, so it needs a Neon database.
 Open **Settings → Account**, enter your current password and a new one. Your other sessions
 are signed out; this one stays. You can try 5 times in 15 minutes.
 
-## Password reset by email (not available yet)
+## Password reset by email
 
-Email reset is being built (spec 019) and is switched off in the code, so setting it up now
-has no effect. When it's released, it will work like this. It's optional: a studio without it
-works as it does today.
+Email reset is optional: a studio without it works as before, and the command above always
+works. To turn it on:
 
 1. **Add Resend.** On Vercel, add the [Resend integration](https://vercel.com/marketplace/resend)
    to the project. It sets `RESEND_API_KEY`. Elsewhere, create a key in Resend and set it
@@ -78,3 +77,19 @@ if you reach that, or someone else does on purpose, use the command above.
 
 Behind your own proxy, set `ACCOUNT_TRUST_FORWARDED_FOR=1` only if the proxy sets
 `X-Forwarded-For` itself. Otherwise all visitors share one limit: one of them can use up the 5 requests an hour for everyone, you included. The command above still works.
+
+### If the reset form is flooded
+
+Each visitor can ask 5 times an hour, and the whole studio answers at most 200 requests an
+hour. Past either limit, a request gets the same answer as always but no message is sent.
+A request over a limit is turned away before it waits for anything, and one that has to wait
+gives up after 2 seconds, so a flood can't tie up the rest of your studio. But a flood from
+many addresses can use up the studio's 200 for an hour, and your own request in that hour
+sends nothing. **If no message arrives, use the command above.** It doesn't go through the
+form or its limits.
+
+**Optional extra on Vercel:** add a
+[rate limit rule](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) in the
+project's **Firewall** for `POST /api/account/reset-request`, for example 10 requests a
+minute per IP. That turns a flood away before it reaches the studio at all. What a plan
+offers varies, and the studio's own limits apply either way.

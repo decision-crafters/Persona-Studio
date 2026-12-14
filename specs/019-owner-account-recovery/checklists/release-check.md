@@ -2,14 +2,15 @@
 
 **Created**: 2026-11-30 · **Base**: `ab9e7d1`
 
-| Step                                                          | State                                                                                                                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T051 threat rows AC1–AC10                                     | Done                                                                                                                                                                      |
-| T052 removal checks                                           | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                   |
-| T053 races on a throwaway Neon branch                         | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                            |
-| T054 owner's recorded review of PR1–PR5                       | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055 |
-| T055 gate on, T056 browser tests, T057 docs, T058 full checks | Not started. T055 needs the owner's choice first                                                                                                                          |
-| T059 live check with Resend                                   | Not started (after T055 merges)                                                                                                                                           |
+| Step                                            | State                                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T051 threat rows AC1–AC10                       | Done                                                                                                                                                                      |
+| T052 removal checks                             | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                   |
+| T053 races on a throwaway Neon branch           | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                            |
+| T054 owner's recorded review of PR1–PR5         | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055 |
+| T055 flood kept off the lock, gate on           | **Done** in this PR: option A, the owner's choice; email reset on (`config.ts`)                                                                                           |
+| T056 browser tests, T057 docs, T058 full checks | Not started                                                                                                                                                               |
+| T059 live check with Resend                     | Not started (after T055 merges)                                                                                                                                           |
 
 ## Races (T053)
 
@@ -41,6 +42,16 @@ To run it on Neon (the owner):
 
 Exit: "PASSED: every race held, and both locks are shown to matter." The script deleted its test rows. Rows AC3 and AC6 are closed; the removed-lock checks are logged in `specs/009-security-hardening/reviews/removal-checks.md`. The branch deletes itself after a day unless the owner deletes it sooner.
 
+## Flood (T055)
+
+The owner's choice (2026-12-14): **A**, a check before the lock, because it protects every deployment and CI can removal-check it; **B**, an edge rate limit, only as an optional extra in `docs/account-recovery.md`, because it depends on each deployer's dashboard and plan and so can't be the control the gate relies on.
+
+- **Check before the lock** (`lib/server/account/limits.ts`): a plain read, with no transaction and no lock, refuses a request already over a limit. It checks the client's own limit before the studio-wide one. Only a request that could succeed takes the lock, and it checks again under it.
+- **Lock timeout**: `set local lock_timeout = '2000ms'` before the lock. A wait past it is refused as the studio-wide limit (fail closed: the reset form gives its usual answer and sends nothing), and the transaction ends, so the connection goes back to the pool.
+- **What it doesn't fix**: once the whole studio reaches 200 reset requests in an hour, further requests are answered as usual but send nothing, so a flood from many addresses can hold up the owner's own request for up to an hour. Checking per client first doesn't change that. The recovery command (`pnpm owner:reset-password`) is the fallback, and the guide now says so.
+- **Tests** (CI): `integration/account-limits-flood.test.ts`, 7 tests. PGlite has one connection, so no real lock wait can happen in CI.
+- **Real Postgres** (`pnpm account:races`): two new checks. While one pool holds the reset-request lock, 12 requests on the other pool (10 connections) must all give up within two timeouts, so each wait ended and gave its connection back; with the timeout removed they must still be waiting. Rehearsed 2026-12-14 on a temporary local PostgreSQL 14 with node-postgres (synthetic rows only, deleted afterwards): every race held, and 12 waits gave up in 4027 ms; without the timeout all 12 were still waiting after 7027 ms; exit 0. It isn't Neon or its driver; a Neon run isn't required for T055, and can be added with the next one.
+
 ## Review of #40 and the T054 reading list (2026-11-30)
 
 Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five nits. The reviewer ran the unit tests and the account integration tests. It isn't the owner's recorded review (T054).
@@ -52,7 +63,7 @@ Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five ni
 | S3 the locks assumed READ COMMITTED                        | **Confirmed and fixed.** With the database's default at REPEATABLE READ, 22 of 30 sends went through instead of 3 (PostgreSQL 14). Both transactions now state their level; every race holds with the default at read committed, repeatable read and serializable |
 | S4 clean-up deleted whole tables                           | Fixed: deletes only what the run made, and the harness itself refuses a database with rows (tested: nothing changes)                                                                                                                                              |
 | N1 AC2 overclaimed                                         | Reworded                                                                                                                                                                                                                                                          |
-| N2 a flood queues on one lock                              | Left for T055, before email is on                                                                                                                                                                                                                                 |
+| N2 a flood queues on one lock                              | Done in T055: a lock-free check first, and a 2 s lock timeout                                                                                                                                                                                                     |
 | N3 one shared limit without a trusted address              | Documented in the guide                                                                                                                                                                                                                                           |
 | N4 older Node                                              | The script says it needs Node 24                                                                                                                                                                                                                                  |
 | N5 tool connections survive a reset                        | Documented in the guide                                                                                                                                                                                                                                           |
@@ -72,7 +83,7 @@ Supplied by the owner, at `0cff607`: no blockers, four should-fix items, five ni
 The review's follow-ups:
 
 1. T053 recorded and AC3 and AC6 closed: done in #145 ([its review](https://github.com/decision-crafters/Persona-Studio/pull/145#issuecomment-7708505229)).
-2. T055: the owner's choice of how a flood of reset requests is kept off the lock, then the gate, `unit/account-config.test.ts` and the guide's wording. Open.
+2. T055: the owner chose option A, a check before the lock, with the edge rate limit (B) described in the guide as an optional extra. Done; see "Flood (T055)" below.
 3. This record: the review linked, the line above corrected, T052 ticked (#145) and risk 3's window given as about 80 ms. Done.
 
 Residual risks, accepted on 2026-11-29 (spec Clarifications), ~~to confirm~~ confirmed against the code in the T054 review:

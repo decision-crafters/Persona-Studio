@@ -221,7 +221,6 @@ describe("account email", () => {
       const { calls, deps } = sender(accepted);
       for (const over of [
         { reviewed: false },
-        { reviewed: undefined },
         { env: {} },
         { env: { ...env, VERCEL: "1", VERCEL_ENV: "preview" } },
         { env: { ...env, BETTER_AUTH_URL: "http://localhost:3000" } },
