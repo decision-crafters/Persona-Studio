@@ -2,15 +2,16 @@
 
 **Created**: 2026-11-30 · **Base**: `ab9e7d1`
 
-| Step                                            | State                                                                                                                                                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T051 threat rows AC1–AC10                       | Done                                                                                                                                                                                           |
-| T052 removal checks                             | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                                        |
-| T053 races on a throwaway Neon branch           | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                                                 |
-| T054 owner's recorded review of PR1–PR5         | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055                      |
-| T055 flood kept off the lock, gate on           | **Done** in #147: option A, the owner's choice; email reset on (`config.ts`). [Accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) |
-| T056 browser tests, T057 docs, T058 full checks | Not started                                                                                                                                                                                    |
-| T059 live check with Resend                     | Not started (after T055 merges)                                                                                                                                                                |
+| Step                                    | State                                                                                                                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T051 threat rows AC1–AC10               | Done                                                                                                                                                                                           |
+| T052 removal checks                     | 28 of 28 fail as they should (2026-11-30). AC3 and AC6 closed with T053                                                                                                                        |
+| T053 races on a throwaway Neon branch   | **Passed** 2026-12-14 on Neon: every race held, both locks shown to matter. AC3 and AC6 closed                                                                                                 |
+| T054 owner's recorded review of PR1–PR5 | **Done** 2026-12-14: [accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/40#issuecomment-7708320293) (on #40). Email stays off until T055                      |
+| T055 flood kept off the lock, gate on   | **Done** in #147: option A, the owner's choice; email reset on (`config.ts`). [Accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) |
+| T056 browser tests                      | **Done** in this PR: `tests/e2e-recovery/account-recovery.spec.ts` on its own test server (`playwright.recovery.config.ts`), run by `pnpm test:e2e`                                            |
+| T057 docs, T058 full checks             | Not started                                                                                                                                                                                    |
+| T059 live check with Resend             | Not started (after T055 merges)                                                                                                                                                                |
 
 ## Races (T053)
 
@@ -55,11 +56,29 @@ The owner's choice (2026-12-14): **A**, a check before the lock, because it prot
 The owner's [#147 review](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) accepted T055 with follow-ups:
 
 1. The lock-wait check on Neon with its driver: at the next race run. Open.
-2. T056–T059. Open.
+2. T056–T059. T056 done (browser tests); T057–T059 open.
 3. The guide said a visitor past their own 5 requests gets the usual answer; they get 429 "Too many attempts". Fixed (follow-up PR).
 4. The race script's lock-wait check: hex client keys that fit `account_events_client_key`, rejection handlers attached as each wait starts, a lock holder that fails can't leave it waiting, the holder always released, and each waiter must have been refused for a pass; an error, including one after the lock is released, is reported by name. CodeRabbit's four comments on #147 asked for the same. Fixed (follow-up PR); rehearsed again on local PostgreSQL 14, 2026-12-14: every race held, 12 waits gave up in 4024 ms, all 12 still waiting after 7026 ms without the timeout, exit 0.
 5. The routes test that passed only because tests have no email key: renamed, and the key set empty explicitly. Fixed (follow-up PR).
 6. This review linked in the T055 row; the gate test now requires the #40 review comment itself. Done (follow-up PR).
+
+## Browser tests (T056)
+
+`pnpm test:e2e` now runs a second Playwright config, `playwright.recovery.config.ts`, after the main suite. It starts a server of its own: a fresh embedded database, a fake email key, and `BETTER_AUTH_URL` set to `https://studio.recovery.test` (a reserved name). The app's https-only rule is unchanged: no http exception was added.
+
+Checked first that the setup works (2026-12-14, production build on `main` `3896356`): the sign-up API creates the synthetic owner; Better Auth refuses a sign-in whose origin is `http://localhost` (403) and accepts one from the https address, which sets a `__Secure-` session cookie that Chromium keeps on localhost; the forgot and reset pages load; another address gets 202 and a made-up link gets `invalid_link`. So the spec signs in through the API and hands the cookie to the browser.
+
+The server never reaches the provider. A reset request that names the owner's address is answered by the spec (202, as the server answers) and never sent; other addresses go to the server, which has nothing to send. The reset route only sees a made-up link, which it refuses; the success case is answered by the spec, and the integration tests cover a real reset. Settings' test message is never pressed.
+
+Covered, on desktop (1280 px) and at 360 px, each with axe (no serious or critical) and no sideways scrolling:
+
+- The sign-in page links to the form.
+- The same answer for another address and for the owner's, by keyboard; an empty field keeps focus.
+- A link that doesn't work: the token leaves the address bar and history at once; it goes only in the reset request's body, with no `Referer`; no request address or `Referer` holds it; analytics isn't requested on the page.
+- A link that works: the form's own checks, the success message with focus on its heading, and no token in any request after leaving the page.
+- Settings → Account shows email as set up, with the shared-sender note.
+
+Removal checks (production build each time, desktop): the address bar not cleared (`lib/reset-token-reader.ts`): 1 failed; analytics allowed on the reset page (`lib/site-analytics.ts`): 1 failed. Both restored and checked by SHA-256 (`b12bf95a…`, `07d0a5c4…`).
 
 ## Review of #40 and the T054 reading list (2026-11-30)
 
