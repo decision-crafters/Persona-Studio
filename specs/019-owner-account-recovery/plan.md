@@ -137,7 +137,7 @@ Added to 009's threat model in PR 6; tests come with each PR.
 
 1. Whoever controls the inbox can take the studio.
 2. Someone who knows the owner's address can replace an outstanding link, or use up the day's 10 messages. The command remains as a way in.
-3. A sign-in with the old password that passed its check just before the reset committed could create a session just after it. The window is milliseconds and can't be closed without changing Better Auth's sign-in. The owner can end it by changing the password again.
+3. A sign-in with the old password that passed its check just before the reset committed could create a session just after it. The window is milliseconds (about 80 ms, the sign-in's scrypt check, per the T054 review) and can't be closed without changing Better Auth's sign-in. The owner can end it by changing the password again.
 4. Resend processes the message and link. Click tracking would rewrite the link through a tracking host. It is off by default and controlled per domain; the guide says to leave it off.
 
 ## Complexity Tracking
