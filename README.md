@@ -267,10 +267,10 @@ http://localhost:3000 and complete first-run setup to create the owner account.
 For production on Vercel (Neon Postgres, private Blob store, queues), follow
 [docs/deploy.md](docs/deploy.md).
 
-**Forgot your password?** Run `pnpm owner:reset-password`. On an https site with
-[Resend](https://resend.com) set up, you can also reset it by email from the sign-in page,
-and change it in **Settings → Account**. See
-[Getting back into your studio](docs/account-recovery.md).
+**Forgot your password?** Run `pnpm owner:reset-password`. On an https production site with
+[Resend](https://resend.com) set up, you can also reset it by email from the sign-in page
+(Vercel previews never send email). While signed in, you can change it in
+**Settings → Account**. See [Getting back into your studio](docs/account-recovery.md).
 
 ### Deploy with Vercel
 
