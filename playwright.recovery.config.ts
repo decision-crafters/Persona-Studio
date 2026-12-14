@@ -56,6 +56,8 @@ export default defineConfig({
       VERCEL: "",
       VERCEL_ENV: "",
       BETTER_AUTH_URL: site,
+      // Set, so an OWNER_EMAIL in the shell can't refuse the spec's synthetic owner.
+      OWNER_EMAIL: "owner@recovery.test",
       BETTER_AUTH_SECRET:
         process.env.BETTER_AUTH_SECRET ??
         "e2e-only-secret-not-for-production-0000",

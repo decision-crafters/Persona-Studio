@@ -23,9 +23,13 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ request }) => {
   // A synthetic owner, through the sign-up API. The first run creates it; later
-  // projects find it already there.
-  const r = await request.post("/api/auth/sign-up/email", { data: owner });
-  expect([200, 400, 403, 422]).toContain(r.status());
+  // projects find sign-up closed. Either way the owner must then be able to sign in.
+  await request.post("/api/auth/sign-up/email", { data: owner });
+  const r = await request.post("/api/auth/sign-in/email", {
+    data: { email: owner.email, password: owner.password },
+    headers: { origin: site },
+  });
+  expect(r.status(), "the synthetic owner signs in").toBe(200);
 });
 
 /**

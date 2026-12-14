@@ -16,7 +16,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:workflow": "vitest run --project workflow",
-    "test:e2e": "playwright test --pass-with-no-tests && playwright test -c playwright.recovery.config.ts",
+    "test:e2e": "sh -c 'playwright test --pass-with-no-tests \"$@\" && playwright test -c playwright.recovery.config.ts --pass-with-no-tests \"$@\"' test:e2e",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "mcp:fake": "tsx tests/fake-mcp/server.ts",
