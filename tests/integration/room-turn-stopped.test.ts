@@ -15,40 +15,46 @@ const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
   outputTokens: { total: 1, text: 1, reasoning: 0 },
 };
-/** Writes "Partial words" at once, then takes a long time over the rest. */
-const slow = (first = "Partial words") =>
+/**
+ * Writes "Partial words" 400 ms after it is called, then takes a long time over the rest.
+ * `onStart` runs when the model is called, so a test can time its limit from there.
+ */
+const slow = (first = "Partial words", onStart?: () => void) =>
   new MockLanguageModelV4({
     provider: "mock",
     modelId: "slow",
-    doStream: async ({ abortSignal }) => ({
-      stream: simulateReadableStream({
-        chunks: [
-          { type: "text-start" as const, id: "t" },
-          ...(first
-            ? [{ type: "text-delta" as const, id: "t", delta: first }]
-            : []),
-          { type: "text-delta" as const, id: "t", delta: " and the rest." },
-          { type: "text-end" as const, id: "t" },
-          {
-            type: "finish" as const,
-            usage,
-            finishReason: { unified: "stop" as const, raw: "stop" },
+    doStream: async ({ abortSignal }) => {
+      onStart?.();
+      return {
+        stream: simulateReadableStream({
+          chunks: [
+            { type: "text-start" as const, id: "t" },
+            ...(first
+              ? [{ type: "text-delta" as const, id: "t", delta: first }]
+              : []),
+            { type: "text-delta" as const, id: "t", delta: " and the rest." },
+            { type: "text-end" as const, id: "t" },
+            {
+              type: "finish" as const,
+              usage,
+              finishReason: { unified: "stop" as const, raw: "stop" },
+            },
+          ],
+          initialDelayInMs: 0,
+          chunkDelayInMs: 400,
+          _internal: {
+            delay: (ms?: number) =>
+              new Promise((r, j) => {
+                const t = setTimeout(r, ms);
+                abortSignal?.addEventListener("abort", () => {
+                  clearTimeout(t);
+                  j(abortSignal.reason);
+                });
+              }),
           },
-        ],
-        initialDelayInMs: 0,
-        chunkDelayInMs: 400,
-        _internal: {
-          delay: (ms?: number) =>
-            new Promise((r, j) => {
-              const t = setTimeout(r, ms);
-              abortSignal?.addEventListener("abort", () => {
-                clearTimeout(t);
-                j(abortSignal.reason);
-              });
-            }),
-        },
-      } as never),
-    }),
+        } as never),
+      };
+    },
   });
 
 describe("a stopped room reply", () => {
@@ -95,9 +101,18 @@ describe("a stopped room reply", () => {
       .filter((l) => l.includes("[turn.stopped]"));
 
   it("by the time limit: says so, keeps its words, and is logged without them", async () => {
+    // The limit is timed from the model's call, not from before the turn's setup: on a slow
+    // runner the setup alone could use up 600 ms before "Partial words" was written (CI on
+    // main at 9ff4461). The reason is a TimeoutError, as `AbortSignal.timeout` gives.
     const own = new AbortController();
     const m = await turn(
-      AbortSignal.any([own.signal, AbortSignal.timeout(600)]),
+      own.signal,
+      slow(undefined, () =>
+        setTimeout(
+          () => own.abort(new DOMException("limit", "TimeoutError")),
+          600,
+        ),
+      ),
     );
     expect(m.metadata).toMatchObject({
       status: "stopped",
