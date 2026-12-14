@@ -16,10 +16,15 @@ test("quick create, export, versions, delete and re-import", async ({
     "one owner per database; desktop only",
   );
   await signIn(page);
+  // The database is shared across a retry: a name the first attempt created would match
+  // twice, so each attempt gets its own names.
+  const tag = Math.random().toString(36).slice(2, 7);
+  const wren = `Portable Wren ${tag}`;
+  const ash = `Portable Ash ${tag}`;
 
   // V2: quick create by name only.
   await page.goto("/studio");
-  for (const name of ["Portable Wren", "Portable Ash"]) {
+  for (const name of [wren, ash]) {
     await page
       .getByRole("button", { name: "Quick create", exact: true })
       .click();
@@ -32,7 +37,7 @@ test("quick create, export, versions, delete and re-import", async ({
 
   // Edit Wren once so the Versions tab has two entries.
   const wrenHref = await page
-    .getByRole("link", { name: "Edit Portable Wren" })
+    .getByRole("link", { name: `Edit ${wren}`, exact: true })
     .getAttribute("href");
   const wrenId = wrenHref!.split("/personas/")[1].split("/")[0];
   await page.goto(`/personas/${wrenId}/edit?tab=soul`);
@@ -51,7 +56,9 @@ test("quick create, export, versions, delete and re-import", async ({
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Export persona file" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("portable-wren.persona.json");
+  expect(download.suggestedFilename()).toBe(
+    `portable-wren-${tag}.persona.json`,
+  );
   const exported = await readFile((await download.path())!, "utf8");
   expect(JSON.parse(exported).persona.identity).toBe("Harbor archivist");
   expect(JSON.parse(exported)).not.toHaveProperty("memories");
@@ -60,7 +67,7 @@ test("quick create, export, versions, delete and re-import", async ({
   // Delete Ash: the button stays disabled until the name is typed exactly.
   await page.goto("/studio");
   const ashHref = await page
-    .getByRole("link", { name: "Edit Portable Ash" })
+    .getByRole("link", { name: `Edit ${ash}`, exact: true })
     .getAttribute("href");
   const ashId = ashHref!.split("/personas/")[1].split("/")[0];
   await page.goto(`/personas/${ashId}/edit?tab=soul`);
@@ -70,13 +77,13 @@ test("quick create, export, versions, delete and re-import", async ({
     .click();
   const confirm = page.getByRole("dialog");
   const del = confirm.getByRole("button", { name: "Delete permanently" });
-  await confirm.getByLabel("Type Portable Ash to confirm").fill("portable ash");
+  await confirm.getByLabel(`Type ${ash} to confirm`).fill(ash.toLowerCase());
   await expect(del).toBeDisabled();
-  await confirm.getByLabel("Type Portable Ash to confirm").fill("Portable Ash");
+  await confirm.getByLabel(`Type ${ash} to confirm`).fill(ash);
   await del.click();
   await page.waitForURL(/\/studio/);
   await expect(
-    page.getByRole("link", { name: "Edit Portable Ash" }),
+    page.getByRole("link", { name: `Edit ${ash}`, exact: true }),
   ).toHaveCount(0);
 
   // Re-import the exported file as a new persona, through the review.
@@ -86,15 +93,19 @@ test("quick create, export, versions, delete and re-import", async ({
     persona: { ...JSON.parse(exported).persona, name: "Portable Copy" },
     memories: ["Should not be imported"],
   });
-  await page.getByLabel("Persona file").setInputFiles({
-    name: "portable-copy.persona.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(withMemory),
-  });
   const review = page.getByRole("region", { name: "Import review" });
-  await expect(
-    review.getByRole("list", { name: "Imported fields" }),
-  ).toContainText("Identity");
+  // A file set before the page hydrates fires no change handler, and no review appears:
+  // set it again until the review shows (the preview has no side effects).
+  await expect(async () => {
+    await page.getByLabel("Persona file").setInputFiles({
+      name: "portable-copy.persona.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(withMemory),
+    });
+    await expect(
+      review.getByRole("list", { name: "Imported fields" }),
+    ).toContainText("Identity", { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(
     review.getByRole("list", { name: "Unsupported fields" }),
   ).toContainText("memories");
