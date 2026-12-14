@@ -37,3 +37,5 @@ app/.well-known/workflow/
 .benchmarks/
 # 015: before/after screenshots for the design-token wiring (quickstart P3)
 .design-baseline/
+.pglite-e2e-recovery/
+.blob-e2e-recovery/

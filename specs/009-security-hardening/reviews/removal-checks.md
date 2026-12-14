@@ -782,3 +782,12 @@ A correction to UP3, and a gap in UP6. UP3 said unread headers reach no other me
 | --- | ------------------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
 | AC6 | Client keys that fit `account_events_client_key` (back to `lock-wait-N…`)                         | `integration/account-lock-wait.test.ts` | 1 failed |
 | AC6 | Errors (also after the release) and refusals checked before a pass (back to "none still waiting") | `integration/account-lock-wait.test.ts` | 3 failed |
+
+### 2026-12-14, base `3896356`, branch `test/019-t056-recovery-e2e`
+
+019 T056: the recovery browser tests. Each change undone on its own, a production build made, `playwright test -c playwright.recovery.config.ts --project desktop` run, and the file restored from a byte copy and checked by SHA-256.
+
+| Row | Control disabled                                                                     | Tests run                               | Result   |
+| --- | ------------------------------------------------------------------------------------ | --------------------------------------- | -------- |
+| AC4 | The address bar cleared on the reset page (`lib/reset-token-reader.ts`, `b12bf95a…`) | `e2e-recovery/account-recovery.spec.ts` | 1 failed |
+| AC4 | Analytics off on the reset page (`lib/site-analytics.ts`, `07d0a5c4…`)               | `e2e-recovery/account-recovery.spec.ts` | 1 failed |
