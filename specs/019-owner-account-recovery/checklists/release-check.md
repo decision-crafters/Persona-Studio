@@ -11,7 +11,7 @@
 | T055 flood kept off the lock, gate on   | **Done** in #147: option A, the owner's choice; email reset on (`config.ts`). [Accepted with follow-ups](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) |
 | T056 browser tests                      | **Done** in this PR: `tests/e2e-recovery/account-recovery.spec.ts` on its own test server (`playwright.recovery.config.ts`), run by `pnpm test:e2e`                                            |
 | T057 docs                               | **Done** in this PR: README, SECURITY, CHANGELOG; the sign-in page and `.env.example` no longer say email reset is coming                                                                      |
-| T058 full checks                        | Not started                                                                                                                                                                                    |
+| T058 full checks                        | **Done** 2026-12-14 on `main` `fedc9ab`: every CI command passed; see "Full checks (T058)"                                                                                                     |
 | T059 live check with Resend             | Not started (after T055 merges)                                                                                                                                                                |
 
 ## Races (T053)
@@ -57,11 +57,33 @@ The owner's choice (2026-12-14): **A**, a check before the lock, because it prot
 The owner's [#147 review](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) accepted T055 with follow-ups:
 
 1. The lock-wait check on Neon with its driver: at the next race run. Open.
-2. T056–T059. T056 (browser tests) and T057 (docs) done; T058–T059 open.
+2. T056–T059. T056 (browser tests), T057 (docs) and T058 (full checks) done; T059 open.
 3. The guide said a visitor past their own 5 requests gets the usual answer; they get 429 "Too many attempts". Fixed (follow-up PR).
 4. The race script's lock-wait check: hex client keys that fit `account_events_client_key`, rejection handlers attached as each wait starts, a lock holder that fails can't leave it waiting, the holder always released, and each waiter must have been refused for a pass; an error, including one after the lock is released, is reported by name. CodeRabbit's four comments on #147 asked for the same. Fixed (follow-up PR); rehearsed again on local PostgreSQL 14, 2026-12-14: every race held, 12 waits gave up in 4024 ms, all 12 still waiting after 7026 ms without the timeout, exit 0.
 5. The routes test that passed only because tests have no email key: renamed, and the key set empty explicitly. Fixed (follow-up PR).
 6. This review linked in the T055 row; the gate test now requires the #40 review comment itself. Done (follow-up PR).
+
+## Full checks (T058)
+
+Run 2026-12-14 on `main` at `fedc9ab` (after #152), locally on macOS with Node 22.13.0 and pnpm 12.3.4. No `RESEND_API_KEY`, `ACCOUNT_EMAIL_FROM` or `BETTER_AUTH_URL` in the environment and no `.env` file, so everything but the recovery suite ran as a deployment with no email set up.
+
+| Command                                | Result                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm format:check`                    | clean                                                                     |
+| `pnpm typecheck`                       | clean                                                                     |
+| `pnpm lint`                            | clean                                                                     |
+| `pnpm design:check`                    | DESIGN.md and the generated styles agree                                  |
+| `pnpm test:unit`                       | 136 files, 1354 passed                                                    |
+| `pnpm test:integration`                | 185 files, 1353 passed                                                    |
+| `pnpm build`                           | compiled                                                                  |
+| `pnpm test:e2e`, main suite            | 64 passed, 48 skipped (desktop- or mobile-only specs, as in CI), 0 failed |
+| `pnpm test:e2e`, recovery suite (T056) | 10 passed (5 on desktop, 5 at 360 px)                                     |
+| `pnpm threat-model:status --release`   | 162 rows: 160 closed, 2 accepted (I4, D4), 0 open                         |
+| `pnpm licence:check`                   | 615 packages: 611 allowed, 4 accepted, 0 flagged                          |
+
+**SC-005** (a deployment with no email set up needs no extra values and passes every existing check): the main e2e suite's server has no email key and needed no new value; every check above passed. On that server, `sign-in.spec.ts` checks the sign-in page says "Email reset isn't set up for this studio" with no reset link, and that `/sign-in/forgot` and `/sign-in/reset` send a visitor back to sign-in (quickstart V1). `integration/account-reset-routes.test.ts` checks both API routes answer 404 without a key, and `unit/account-config.test.ts` that email is off with no key ("no key"), which is the status Settings shows.
+
+Still to confirm on the real deployment, with T059: the same studio, deployed from this `main` with no key, works as before and applies migration 0028 in its build (`scripts/migrate.mjs`).
 
 ## Browser tests (T056)
 
