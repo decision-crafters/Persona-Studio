@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.50.0 → 1.51.0
+Bump rationale: MINOR. A new planned entry, 029 (per-persona reasoning effort), linking
+Issue #122, owner approved 2026-12-17 via /speckit-spec-status-issues. 029's outcome and
+scope are proposed, awaiting the owner's confirmation. No other entry changes.
+
+Specs affected: 029 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.50.0 (2026-12-17). Before that:
 Version change: 1.49.3 → 1.50.0
 Bump rationale: MINOR. A new planned entry, 028 (grounding badge counts only supporting
 citations), linking Issue #121, owner approved 2026-12-17 via /speckit-spec-status-issues.
@@ -3805,6 +3814,31 @@ owner approves another proposal (R15 still has no number), in approval order.
   answer). Related: Issue #11 (repeated footer, 015). Added 2026-12-17 by
   `/speckit-spec-status-issues` (owner chose a new planned item). No spec yet.
 
+### 029 — Per-persona reasoning effort [status: planned]
+
+- **Description:** the persona editor can choose a chat model per persona, but not the
+  model's reasoning effort, and chat Details shows the model and token counts, not the
+  effort. In a trial with GPT-OSS 20B through Ollama, the provider default could not be
+  told apart from a pinned setting, which makes comparisons harder to reproduce.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ the owner can set a
+  reasoning effort per persona beside its chat model, choosing only levels the model
+  supports. Default keeps today's behaviour by sending no override. Chat Details shows
+  the requested level, and the effective level only when it can be verified.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ a Reasoning effort
+  selector (Default, Low, Medium, High) beside Chat model, showing only supported levels;
+  existing personas stay on Default; the saved level is sent on the direct-chat request;
+  a stale level after a model change is cleared to Default with a visible notice, or the
+  owner is asked to reselect; a provider that rejects or cannot honour the level says so;
+  chat Details shows the requested level, and "Default (effective level unknown)" when the
+  default is unknown; past runs without effort data are not labelled with a verified
+  level; tests for these cases.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ rooms, runs and
+  schedules (Issue #122 scopes this to direct persona chat first); recording the level in
+  benchmark configuration records, which Issue #122 calls future work.
+- **Notes:** Issue #122 (add per-persona reasoning effort and show what each run used).
+  Added 2026-12-17 by `/speckit-spec-status-issues` (owner chose a new planned item). No
+  spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4055,4 +4089,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.50.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.51.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
