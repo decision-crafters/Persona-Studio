@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.53.0 → 1.54.0
+Bump rationale: MINOR. A new planned entry, 032 (rooms show paused persona tools as paused), linking Issue #155, owner
+approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
+stay visible). 032's outcome and scope are proposed, awaiting the owner's confirmation.
+No other entry changes.
+
+Specs affected: 032 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.53.0 (2026-12-17). Before that:
 Version change: 1.52.0 → 1.53.0
 Bump rationale: MINOR. A new planned entry, 031 (make room tool permissions findable from the approval card), linking Issue #154, owner
 approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
@@ -3912,6 +3922,29 @@ owner approves another proposal (R15 still has no number), in approval order.
   `/speckit-spec-status-issues` (owner chose new planned items so the follow-ups stay
   visible). No spec yet.
 
+### 032 — Rooms show paused persona tools as paused [status: planned]
+
+- **Description:** when a persona's tool is paused because its definition changed, a room
+  with that persona lists the tool as "in this room: Off", the 022 controls don't appear,
+  and the personas report that they have no tools. Nothing in the room points to "Accept
+  the change" on the persona's Tools tab.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ a tool that is paused on its
+  persona reads as paused in the room, not as a plain Off, and the room says where to
+  accept the change. Which tools run does not change: paused tools stay unavailable until
+  accepted.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ marking paused tools as
+  paused in the room's tool permissions list; one line saying why the 022 controls can't
+  appear when no read tool is eligible; the existing links to each persona's Tools tab
+  mentioning the paused state; a test that fails today; the owner's recorded Q14 review.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ pausing a tool whose
+  definition changed, which is intended safety behaviour; whether "Accept the change" is
+  disabled on the persona's Tools tab, which is a different screen.
+- **Depends on:** 022.
+- **Notes:** Issue #155 (paused persona tools show as plain "Off" in a room, with no route
+  to "Accept the change"). Related: Issue #154. Added 2026-12-17 by
+  `/speckit-spec-status-issues` (owner chose new planned items so the follow-ups stay
+  visible). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4162,4 +4195,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.53.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.54.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
