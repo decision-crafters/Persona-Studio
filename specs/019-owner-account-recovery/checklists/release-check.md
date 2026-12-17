@@ -12,7 +12,7 @@
 | T056 browser tests                      | **Done** in this PR: `tests/e2e-recovery/account-recovery.spec.ts` on its own test server (`playwright.recovery.config.ts`), run by `pnpm test:e2e`                                            |
 | T057 docs                               | **Done** in this PR: README, SECURITY, CHANGELOG; the sign-in page and `.env.example` no longer say email reset is coming                                                                      |
 | T058 full checks                        | **Done** 2026-12-14 on `main` `fedc9ab`: every CI command passed; see "Full checks (T058)"                                                                                                     |
-| T059 live check with Resend             | Not started (after T055 merges)                                                                                                                                                                |
+| T059 live check with Resend             | **Deferred** 2026-12-17 until after the release (owner); see "T059 (deferred)"                                                                                                                 |
 
 ## Races (T053)
 
@@ -57,7 +57,7 @@ The owner's choice (2026-12-14): **A**, a check before the lock, because it prot
 The owner's [#147 review](https://github.com/decision-crafters/Persona-Studio/pull/147#issuecomment-7709909834) accepted T055 with follow-ups:
 
 1. The lock-wait check on Neon with its driver: at the next race run. Open.
-2. T056–T059. T056 (browser tests), T057 (docs) and T058 (full checks) done; T059 open.
+2. T056–T059. T056 (browser tests), T057 (docs) and T058 (full checks) done; T059 deferred until after the release (owner, 2026-12-17).
 3. The guide said a visitor past their own 5 requests gets the usual answer; they get 429 "Too many attempts". Fixed (follow-up PR).
 4. The race script's lock-wait check: hex client keys that fit `account_events_client_key`, rejection handlers attached as each wait starts, a lock holder that fails can't leave it waiting, the holder always released, and each waiter must have been refused for a pass; an error, including one after the lock is released, is reported by name. CodeRabbit's four comments on #147 asked for the same. Fixed (follow-up PR); rehearsed again on local PostgreSQL 14, 2026-12-14: every race held, 12 waits gave up in 4024 ms, all 12 still waiting after 7026 ms without the timeout, exit 0.
 5. The routes test that passed only because tests have no email key: renamed, and the key set empty explicitly. Fixed (follow-up PR).
@@ -83,7 +83,16 @@ Run 2026-12-14 on `main` at `fedc9ab` (after #152), locally on macOS with Node 2
 
 **SC-005** (a deployment with no email set up needs no extra values and passes every existing check): the main e2e suite's server has no email key and needed no new value; every check above passed. On that server, `sign-in.spec.ts` checks the sign-in page says "Email reset isn't set up for this studio" with no reset link, and that `/sign-in/forgot` and `/sign-in/reset` send a visitor back to sign-in (quickstart V1). `integration/account-reset-routes.test.ts` checks both API routes answer 404 without a key, and `unit/account-config.test.ts` that email is off with no key ("no key"), which is the status Settings shows.
 
-Still to confirm on the real deployment, with T059: the same studio, deployed from this `main` with no key, works as before and applies migration 0028 in its build (`scripts/migrate.mjs`).
+~~Still to confirm on the real deployment, with T059: the same studio, deployed from this `main` with no key, works as before and applies migration 0028 in its build (`scripts/migrate.mjs`).~~ Confirmed 2026-12-17 on the DC deployment (`persona-studio-dc`, built from `1a2626c`) with no email key: its build log shows `[migrate] migrations applied`, the studio loads, and Settings → Account says email reset is not available for this studio.
+
+## T059 (deferred)
+
+The owner deferred the live check with Resend until after the release (2026-12-17). Email reset stays off on the deployment until a key is added, which SC-005 above covers, so the release does not wait on T059. It resumes once the owner chooses a sender, and the Vercel team's billing is settled:
+
+- **A:** their own domain, verified in Resend, with `ACCOUNT_EMAIL_FROM` on it; or
+- **B:** a Resend account made at resend.com with the same address the owner signs in with, using the shared sender, with `RESEND_API_KEY` added to the project by the owner.
+
+Found while starting it: the Vercel Marketplace Resend integration asks for a domain at install ("you must own a domain to be able to send"), so it suits A only. The guide's step 1 now says so; research R7 is noted. The rest of T059 (test message, a full reset, sender, provider status and elapsed time, R7's open points) is unchanged.
 
 ## Browser tests (T056)
 

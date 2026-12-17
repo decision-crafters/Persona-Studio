@@ -51,8 +51,10 @@ are signed out; this one stays. You can try 5 times in 15 minutes.
 Email reset is optional: a studio without it works as before, and the command above always
 works. To turn it on:
 
-1. **Add Resend.** On Vercel, add the [Resend integration](https://vercel.com/marketplace/resend)
-   to the project. It sets `RESEND_API_KEY`. Elsewhere, create a key in Resend and set it
+1. **Add Resend.** If you have a domain, on Vercel you can add the
+   [Resend integration](https://vercel.com/marketplace/resend) to the project: it asks for
+   the domain at install and sets `RESEND_API_KEY`. Without a domain, or off Vercel, create
+   an account and a key at [resend.com](https://resend.com) and set `RESEND_API_KEY`
    yourself. Only whoever deploys handles the key: the studio never asks for it or shows it.
 2. **Use an https address.** On Vercel it's the production address. Elsewhere, set
    `BETTER_AUTH_URL`. Email never works over plain http, including on localhost.
