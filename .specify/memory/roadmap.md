@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.54.0 → 1.55.0
+Bump rationale: MINOR. A new planned entry, 033 (research runs work a Notion data source's rows), linking Issue #156, owner
+approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
+stay visible). 033's outcome and scope are proposed, awaiting the owner's confirmation.
+No other entry changes.
+
+Specs affected: 033 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.54.0 (2026-12-17). Before that:
 Version change: 1.53.0 → 1.54.0
 Bump rationale: MINOR. A new planned entry, 032 (rooms show paused persona tools as paused), linking Issue #155, owner
 approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
@@ -3945,6 +3955,27 @@ owner approves another proposal (R15 still has no number), in approval order.
   `/speckit-spec-status-issues` (owner chose new planned items so the follow-ups stay
   visible). No spec yet.
 
+### 033 — Research runs work a Notion data source's rows [status: planned]
+
+- **Description:** a research run (007) treats every search result as a web page to read.
+  When the search tool returns rows from a Notion data source, the rows never reach the
+  brief, and a query the tool rejects can fail the whole run. The same task works in chat
+  with the same tool.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ a research run whose search
+  tool returns data-source rows writes a brief from those rows, and a query the tool
+  rejects ends with a corrected query or a partial brief, not a failed run.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ using data-source rows as
+  data for the brief instead of fetching them as pages; handling a generated query that
+  fails validation by correcting it or ending with a partial brief that names the failure;
+  saying which ID form the tool needs when it answers "Data source not found" for a
+  database ID; a test with a synthetic data source.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ the per-run allowance
+  and approvals, which worked as designed.
+- **Depends on:** 007.
+- **Notes:** Issue #156 (research runs cannot work a Notion data source's rows). Added
+  2026-12-17 by `/speckit-spec-status-issues` (owner chose new planned items so the
+  follow-ups stay visible). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4195,4 +4226,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.54.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.55.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
