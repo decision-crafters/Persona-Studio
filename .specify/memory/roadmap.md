@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.51.0 → 1.52.0
+Bump rationale: MINOR. A new planned entry, 030 (personas propose knowledge refresh or
+retirement), linking Issue #123, owner approved 2026-12-17 via /speckit-spec-status-issues.
+030's outcome and scope are proposed, awaiting the owner's confirmation. No other entry
+changes.
+
+Specs affected: 030 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.51.0 (2026-12-17). Before that:
 Version change: 1.50.0 → 1.51.0
 Bump rationale: MINOR. A new planned entry, 029 (per-persona reasoning effort), linking
 Issue #122, owner approved 2026-12-17 via /speckit-spec-status-issues. 029's outcome and
@@ -3839,6 +3849,34 @@ owner approves another proposal (R15 still has no number), in approval order.
   Added 2026-12-17 by `/speckit-spec-status-issues` (owner chose a new planned item). No
   spec yet.
 
+### 030 — Personas propose knowledge refresh or retirement [status: planned]
+
+- **Description:** a knowledge source can be ready for retrieval and still no longer be
+  current. The Knowledge tab offers Replace and Remove, but nothing lets a persona flag
+  possibly outdated or superseded material during use, show its evidence, and leave the
+  owner to decide what changes.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ a persona can propose that
+  the owner review, replace or retire a source, showing the current source and its date,
+  the new evidence or proposed successor, a short reason, and what accepting would change.
+  The persona never makes the change itself. A retired source stays stored and can be
+  reactivated by the owner.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ owner-visible proposals
+  to review, replace or retire a source; declining a proposal changes nothing; retiring
+  excludes the source from retrieval in new replies without deleting it or breaking the
+  evidence snapshot cited in earlier replies; the source's status is visible, and the
+  owner can reactivate it; when dates conflict or supersession is uncertain, the persona
+  flags the conflict rather than calling the old material stale; stale accepted memory is
+  called out and left to its separate owner-approved memory workflow.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ permanent purge (any
+  future purge design must disclose exactly which stored content and prior citation
+  excerpts would be deleted or kept); any change to the existing Remove action or to
+  historical citation behaviour; a persona editing sources or memory on its own.
+- **Notes:** Issue #123 (let personas propose knowledge refresh or retirement for owner
+  approval). A feature proposal, not a report of implemented behaviour. Related: the
+  constitution's owner-approval rule and the grounded-chat spec's historical citation
+  behaviour. Added 2026-12-17 by `/speckit-spec-status-issues` (owner chose a new planned
+  item). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4089,4 +4127,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.51.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.52.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
