@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.52.0 → 1.53.0
+Bump rationale: MINOR. A new planned entry, 031 (make room tool permissions findable from the approval card), linking Issue #154, owner
+approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
+stay visible). 031's outcome and scope are proposed, awaiting the owner's confirmation.
+No other entry changes.
+
+Specs affected: 031 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.52.0 (2026-12-17). Before that:
 Version change: 1.51.0 → 1.52.0
 Bump rationale: MINOR. A new planned entry, 030 (personas propose knowledge refresh or
 retirement), linking Issue #123, owner approved 2026-12-17 via /speckit-spec-status-issues.
@@ -3877,6 +3887,31 @@ owner approves another proposal (R15 still has no number), in approval order.
   behaviour. Added 2026-12-17 by `/speckit-spec-status-issues` (owner chose a new planned
   item). No spec yet.
 
+### 031 — Make room tool permissions findable from the approval card [status: planned]
+
+- **Description:** in a room, "Tool permissions in this room" (022's setting for read
+  tools without a card in independent rounds) sits inside Room settings, which starts
+  collapsed at the bottom of the room. Nothing points to it from an approval card in the
+  middle of a round, where the need comes up.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ from a read tool's approval
+  card in a room, the owner reaches the setting in one click, with that tool already
+  ticked, and the room shows the setting's state without opening Room settings. The owner
+  still confirms the list and turns it on there, so 022's confirmation step is unchanged.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ a link on a read tool's
+  card in a room, "Skip cards for this tool in this room's independent rounds", that opens
+  Room settings at that section with the tool ticked; the setting's state shown near the
+  round controls; optionally, one nudge per room after several approved cards; keyboard
+  access and announced focus; an e2e test at desktop and 360 px with axe passing; the
+  owner's recorded Q14 review and a short amendment to 022's spec or plan.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ write and unknown tools,
+  which keep their card everywhere; Discuss rounds; the link turning anything on by
+  itself.
+- **Depends on:** 022.
+- **Notes:** Issue #154 (make "Tool permissions in this room" findable from the approval
+  card). Related: Issue #155, the same section. Added 2026-12-17 by
+  `/speckit-spec-status-issues` (owner chose new planned items so the follow-ups stay
+  visible). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4127,4 +4162,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.52.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.53.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
