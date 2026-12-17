@@ -1,6 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.49.2 → 1.49.3
+Bump rationale: PATCH. Entry 022's notes link Issue #118 (pre-approved lookup cards show
+"write" and the internal server name; follow-up display bug), owner approved 2026-12-17
+via /speckit-spec-status-issues. No status, scope or dependency changes.
+
+Specs affected: 022 (notes)
+Open questions added/resolved: none
+
+Previous revisions: 1.49.2 (2026-12-17). Before that:
 Version change: 1.49.1 → 1.49.2
 Bump rationale: PATCH. Entry 022's Scope (out) records Issue #115 (say why on the
 over-limit card; 022 debrief F4, recorded as open outside 022), owner approved 2026-12-17
@@ -3434,6 +3443,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   dependencies 002, 003, 009, 012 and 021 satisfied. Open outside 022: F4 (saying why on a
   card for a call over the argument limit; it changes approval cards, so it needs its own
   Q14 review) and F5 (Issue #83's live evidence from T040, awaiting the owner's answer).
+  Issue #118 (pre-approved lookup cards show "write" and the internal server name;
+  follow-up display bug).
 
 ### 023 — Room writes as drafts [status: planned]
 
@@ -4013,4 +4024,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.49.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.49.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
