@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.49.1 → 1.49.2
+Bump rationale: PATCH. Entry 022's Scope (out) records Issue #115 (say why on the
+over-limit card; 022 debrief F4, recorded as open outside 022), owner approved 2026-12-17
+via /speckit-spec-status-issues. Recorded out of scope, not linked. No status, dependency
+or other entry changes.
+
+Specs affected: 022 (Scope (out))
+Open questions added/resolved: none
+
+Previous revisions: 1.49.1 (2026-12-09). Before that:
 Version change: 1.49.0 → 1.49.1
 Bump rationale: PATCH. Status transitions and wording: C-11's proposed 027 amendment is
 recorded as in force with the gate PR (027 PR4) once the owner's Q14 review of it passes
@@ -3354,7 +3364,8 @@ owner approves another proposal (R15 still has no number), in approval order.
   setting and what it does in the room, and holds the switch (US3-5, FR-023; added
   2026-12-03).
 - **Scope (out):** write and unknown tools in any form; Discuss and in-turn rounds; runs
-  and schedules; chats; widening a persona's own tools.
+  and schedules; chats; widening a persona's own tools. Issue #115 (say why on the
+  over-limit card; debrief F4, open outside 022).
 - **Depends on:** 002, 003, 009, 012, 021.
 - **Governed by:** C-11 ~~(needs an amendment)~~ amendment in force since #108; constitution IV; Q14.
 - **Spec dir:** specs/022-room-read-preapproval/
@@ -4002,4 +4013,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.49.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-09
+**Version**: 1.49.2 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
