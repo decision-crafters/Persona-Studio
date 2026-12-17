@@ -1,6 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.56.0 → 1.56.1
+Bump rationale: PATCH. Entry 019's notes record T051–T058 done and T059 deferred by the
+owner until after the release (#161). Status unchanged (in-progress).
+
+Specs affected: 019
+Open questions added/resolved: none
+
+Previous revisions: 1.56.0 (2026-12-17). Before that:
 Version change: 1.55.0 → 1.56.0
 Bump rationale: MINOR. A new planned entry, 034 (per-tool argument limit for read tools
 without a card), linking Issue #159, raised by the owner 2026-12-17; the owner chose a
@@ -3333,6 +3341,11 @@ owner approves another proposal (R15 still has no number), in approval order.
   rows AC1–AC10), 60 tasks. https only, with no
   localhost exception; build order PR1, PR5, PR2, PR3, PR4, PR6 (owner). The owner's recorded review is required
   before release (FR-023).
+  **2026-12-17:** T051–T058 done (#145–#153), with email reset on from #147 after the
+  owner's recorded reviews. T059 deferred by the owner until after the release (#161): it
+  waits on a sender choice and the Vercel team's billing, and the Vercel Marketplace Resend
+  integration turned out to need a domain. SC-005 confirmed on the DC deployment with no
+  key. Next: T060 (`/speckit-roadmap-debrief`), then T059 after the release.
 
 ### 018 — One-click deploy [status: in-progress]
 
@@ -4264,4 +4277,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.56.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.56.1 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
