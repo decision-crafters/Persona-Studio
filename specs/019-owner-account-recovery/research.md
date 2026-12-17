@@ -74,7 +74,7 @@ The client address follows `lib/server/demo/visitor.ts`: trusted on Vercel, or e
 - [Errors](https://resend.com/docs/api-reference/errors): 401/403 key or sender problem, 429 rate or quota, 5xx. They map to four fixed messages; raw text is dropped.
 - [Shared sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain): delivers only to the account's own address, for testing.
 - [Tracking](https://resend.com/docs/dashboard/domains/tracking): off by default, set per domain.
-- [Vercel integration](https://vercel.com/marketplace/resend): adds `RESEND_API_KEY`.
+- [Vercel integration](https://vercel.com/marketplace/resend): adds `RESEND_API_KEY`. Seen at install, 2026-12-17: it requires a domain you own, so it doesn't fit the shared sender; for that, make a key at resend.com.
 - [Pricing](https://resend.com/pricing): free plan 3,000 a month and 100 a day.
 
 **To confirm live (V8)**: the exact shared sender address (`onboarding@resend.dev` is assumed; the pages read don't show it), the success status, and delivery. How long Resend keeps message content wasn't found.
