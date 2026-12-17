@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.49.3 → 1.50.0
+Bump rationale: MINOR. A new planned entry, 028 (grounding badge counts only supporting
+citations), linking Issue #121, owner approved 2026-12-17 via /speckit-spec-status-issues.
+028's outcome and scope are proposed, awaiting the owner's confirmation. No other entry
+changes.
+
+Specs affected: 028 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.49.3 (2026-12-17). Before that:
 Version change: 1.49.2 → 1.49.3
 Bump rationale: PATCH. Entry 022's notes link Issue #118 (pre-approved lookup cards show
 "write" and the internal server name; follow-up display bug), owner approved 2026-12-17
@@ -3774,6 +3784,27 @@ owner approves another proposal (R15 still has no number), in approval order.
   `SESSION_READ_GRANT_REVIEWED = true`, review record passed) is open for the owner's Q14
   review.** Next: T048 after release (SC-008 counts from Settings).
 
+### 028 — Grounding badge counts only supporting citations [status: planned]
+
+- **Description:** in direct chat, the grounding badge can count citations that do not
+  support the answer. Issue #121 saw "Grounded in 2 sources" on a reply that said neither
+  attached source documented the case and cited the two files only to explain their
+  contents.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ a reply's badge counts only
+  sources whose cited passages support the answer, so a citation that only explains a
+  source's contents, or says it does not cover the case, does not make the reply look
+  grounded.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ how the grounding badge
+  decides its source count; a regression check that tells a source-status or
+  contents-only citation apart from a citation that supports the answer.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ whether a persona may
+  reason from facts the user gives in the chat (Issue #121 calls this a separate
+  behaviour decision); the repeated "Grounded in N sources" footer (Issue #11, under
+  015); retrieval itself.
+- **Notes:** Issue #121 (grounding badge counts citations that do not support the
+  answer). Related: Issue #11 (repeated footer, 015). Added 2026-12-17 by
+  `/speckit-spec-status-issues` (owner chose a new planned item). No spec yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4024,4 +4055,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.49.3 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.50.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
