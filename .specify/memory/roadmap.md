@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.55.0 → 1.56.0
+Bump rationale: MINOR. A new planned entry, 034 (per-tool argument limit for read tools
+without a card), linking Issue #159, raised by the owner 2026-12-17; the owner chose a
+per-tool control set in the app over a global limit. 034's outcome and scope are
+proposed, awaiting the owner's confirmation. No other entry changes.
+
+Specs affected: 034 (new)
+Open questions added/resolved: none
+
+Previous revisions: 1.55.0 (2026-12-17). Before that:
 Version change: 1.54.0 → 1.55.0
 Bump rationale: MINOR. A new planned entry, 033 (research runs work a Notion data source's rows), linking Issue #156, owner
 approved 2026-12-17 via /speckit-spec-status-issues (new planned items so the follow-ups
@@ -3976,6 +3986,34 @@ owner approves another proposal (R15 still has no number), in approval order.
   2026-12-17 by `/speckit-spec-status-issues` (owner chose new planned items so the
   follow-ups stay visible). No spec yet.
 
+### 034 — Per-tool argument limit for read tools without a card [status: planned]
+
+- **Description:** a read call runs without a card (022's room pre-approval, 027's session
+  grants) only when its longest text value and all its text values together are at most
+  200 characters (`ROOM_ARG_CHARS`, 027 FR-010). Some tools need longer arguments for an
+  ordinary lookup (a Notion query is one example; any free-text search tool is another),
+  so their calls fall back to a card every time and the card fatigue 022 and 027 set out
+  to remove returns.
+- **Outcome:** _proposed, awaiting the owner's confirmation:_ the owner can see which
+  tools hit the limit and by how much, and can raise the limit for a read tool they
+  trust, one tool at a time; every other tool keeps 200.
+- **Scope (in):** _proposed, awaiting the owner's confirmation:_ part 1, read-only:
+  Settings → Tool approvals counts each tool's "too long" cards and their argument
+  lengths (no change to approval behaviour); part 2: a per-tool control on the tool's own
+  row, "Run without a card up to N characters", default 200, each change recorded, reset
+  to 200 when the tool's definition changes; tests for both; amendments to 022's and
+  027's specs, threat row RM1 and constraint C-11; the owner's recorded Q14 review and
+  written acceptance of the remaining risk for part 2.
+- **Scope (out):** _proposed, awaiting the owner's confirmation:_ raising the limit
+  automatically from the measurements; a global setting or environment variable; write
+  and unknown tools, which keep their card everywhere; cutting arguments to fit.
+- **Depends on:** 022, 027.
+- **Notes:** Issue #159 (per-tool argument limit so read tools with long arguments don't
+  fall back to a card every time). Related: Issue #154 (item 031). Raised by the owner
+  2026-12-17 after room pre-approval still showed cards for long calls; the owner chose a
+  per-tool control set in the app over a global limit. Part 1 can ship first. No spec
+  yet.
+
 ## Open Questions
 
 - ~~**Q1** — Order after 002: is 003 (runs) or 005 (multi-user) next?~~ **Resolved
@@ -4226,4 +4264,4 @@ owner approves another proposal (R15 still has no number), in approval order.
 
 ---
 
-**Version**: 1.55.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
+**Version**: 1.56.0 | **Ratified**: 2026-10-24 | **Last Amended**: 2026-12-17
