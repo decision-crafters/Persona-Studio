@@ -37,7 +37,12 @@ export function MockupEditor() {
         <div>
           <span className="eyebrow">MAKE IT PERSONAL</span>
           <h1>The soul of {name}</h1>
-          <p>A point of view, grounded in what matters.</p>
+          <p>
+            A point of view, grounded in what matters. This mockup uses four
+            steps. The live editor has seven tabs: Soul, Knowledge, Memory,
+            Tools, Schedules, Boundaries and Versions. Returning to chat keeps
+            the name and purpose in this tab.
+          </p>
         </div>
       </div>
       <ol className="mock-steps">
@@ -137,8 +142,9 @@ export function MockupEditor() {
         <section className="editor-surface" aria-labelledby="tools-title">
           <h2 id="tools-title">Tools</h2>
           <p>
-            Tools stay off until you turn them on. This mockup does not call any
-            service.
+            This switch is a stand-in. The live Tools tab lists MCP servers,
+            sets each tool to automatic, needs approval, or off, and shows tools
+            paused for review. This mockup does not call any service.
           </p>
           <div>
             <Switch id="edit-web" checked={web} onCheckedChange={setWeb} />

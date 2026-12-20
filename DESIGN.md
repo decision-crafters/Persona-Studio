@@ -230,7 +230,7 @@ Persona Studio is a quiet, reading-first workspace for talking with grounded AI 
 
 ### Exceptions
 
-One-off colours kept on purpose, listed as ``- `#value` — reason``. The check allows only these in `app/globals.css`. Each is a decoration or a single use that no token role fits; the audit (spec 015, US2) chose them.
+One-off colours kept on purpose, listed as ``- `#value` — reason``. Each reason names the intended use. The check and the audit currently allow a documented colour value in any scanned file, not only in that use. Binding each waiver to its use is a follow-up. Each is a decoration or a single use that no token role fits; the audit (spec 015, US2) chose them.
 
 - `#b0c891` — the status dot's lime fill, brighter than the primary so it reads at 8px
 - `#b9cba2` — the studio note's button text, a lighter sage on the note's own tint
@@ -324,5 +324,26 @@ The live app still carries older type sizes, spacing and page widths (#8, #9). A
 - **Whole repo:** `pnpm design:check` fails on a hardcoded colour in `app/globals.css`, in `components/**/*.tsx`, and in mockup files, unless the colour is a documented exception. `pnpm design:audit` exits 1 when it finds a hardcoded colour, radius or duration that is not a documented exception.
 - **Mockup and new screens** (`app/mockup/`, `components/mockup/`): `pnpm design:check` also fails on a literal type size, a spacing value outside the token scale, a radius that is not a token (circles may use `50%`), a page `max-width` other than `layout.content`, and Tailwind type, spacing or `max-w-*` utilities that are not token references.
 - **Follow the live product:** mockup studio screens reuse the original studio shell, chat, editor and Runs classes from `app/globals.css`. They do not invent a second visual system. The public mockup landing reuses the existing landing components.
+
+### Mockup known gaps
+
+The mockup proves the shell, the tokens and the quick-create door. It does not yet draw the product's hardest surfaces:
+
+- The live editor has seven tabs: Soul, Knowledge, Memory, Tools, Schedules, Boundaries and Versions. The mockup editor has four steps, and Guide is not a live tab.
+- The live Tools tab is MCP servers, per-tool permissions and tools paused for review. The mockup shows one web-lookup switch.
+- The live create form chooses a chat model, defaulting to the workspace model. The mockup omits that picker. The YouTube field is a labelled fixture, not a fetch.
+- The mockup does not draw the approval card.
+
+### Live follow-ups
+
+These stay outside this mockup. They are named so the PR is not read as the fix:
+
+- The Runs sidebar can say a run is waiting while the Needs you page is empty.
+- Settings lists every persona in one flat table, with the same links on each row.
+- The room member picker is a flat checkbox list, with no search, and most boxes disabled at the member cap.
+- The editor tab bar can overflow into scroll arrows.
+- Some panels stay on "Loading…" instead of a skeleton.
+- Chat replies repeat their action buttons and grounding badge on every message.
+- Older live type sizes and page widths stay until the dedicated passes in #8 and #9.
 
 Components in `components/ui/` keep their existing internals. New screens use those components and do not restyle them with one-off values.
