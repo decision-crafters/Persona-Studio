@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MOCK_RUNS } from "./fixtures";
 
@@ -41,6 +44,10 @@ function RunGroup({
 }
 
 export function MockupRuns() {
+  const [showEmpty, setShowEmpty] = useState(false);
+  const needsYou = showEmpty ? [] : MOCK_RUNS.needsYou;
+  const problems = showEmpty ? [] : MOCK_RUNS.problems;
+  const history = showEmpty ? [] : MOCK_RUNS.history;
   return (
     <main className="editor-page">
       <div className="editor-heading">
@@ -53,20 +60,29 @@ export function MockupRuns() {
           </p>
         </div>
       </div>
+      <p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setShowEmpty((value) => !value)}
+        >
+          {showEmpty ? "Show the sample runs" : "Show the empty states"}
+        </Button>
+      </p>
       <RunGroup
         title="Needs you"
-        items={MOCK_RUNS.needsYou}
-        empty="Nothing is waiting on you."
+        items={needsYou}
+        empty="Nothing is waiting on you. Open a conversation if a persona asks for approval."
       />
       <RunGroup
         title="Problems"
-        items={MOCK_RUNS.problems}
-        empty="No failed runs or paused schedules."
+        items={problems}
+        empty="No failed runs or paused schedules. Check a persona’s schedule if a run should have started."
       />
       <RunGroup
         title="History"
-        items={MOCK_RUNS.history}
-        empty="No finished runs yet."
+        items={history}
+        empty="No finished runs yet. Put a persona on a schedule, then come back here."
       />
     </main>
   );

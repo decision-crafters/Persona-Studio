@@ -11,6 +11,8 @@ function titleFor(pathname: string, name: string) {
   if (pathname.startsWith("/mockup/edit")) return `${name} / Edit persona`;
   if (pathname.startsWith("/mockup/create")) return "New persona";
   if (pathname.startsWith("/mockup/runs")) return "Runs";
+  if (pathname.startsWith("/mockup/artifacts")) return "Artifacts";
+  if (pathname.startsWith("/mockup/settings")) return "Settings";
   if (pathname.startsWith("/mockup/chat")) return name;
   return "Persona library";
 }
