@@ -6,9 +6,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plug } from "lucide-react";
 import { Portrait } from "@/lib/personas";
 import { MOCK_PERSONA, MOCK_TRANSCRIPT } from "./fixtures";
 import { saveMockDraft, useMockDraft } from "./draft";
@@ -23,7 +23,11 @@ export function MockupEditor() {
   const [warmth, setWarmth] = useState(62);
   const [guide, setGuide] = useState(MOCK_PERSONA.guide);
   const [purposeEdit, setPurposeEdit] = useState<string | null>(null);
-  const [web, setWeb] = useState(false);
+  const [lookup, setLookup] = useState("off");
+  const [create, setCreate] = useState("off");
+  const [paused, setPaused] = useState(true);
+  const [archive, setArchive] = useState("off");
+  const [addNote, setAddNote] = useState(false);
   const name = nameEdit ?? saved.name;
   const purpose = purposeEdit ?? saved.purpose;
 
@@ -140,17 +144,93 @@ export function MockupEditor() {
 
       {step === 3 && (
         <section className="editor-surface" aria-labelledby="tools-title">
-          <h2 id="tools-title">Tools</h2>
+          <Plug size={28} aria-hidden="true" />
+          <h2 id="tools-title">Useful tools. Thoughtful permissions.</h2>
           <p>
-            This switch is a stand-in. The live Tools tab connects MCP servers.
-            Each tool starts off, and a read tool can be set to Needs approval
-            or Off. Automatic is not offered: every call waits for approval in
-            chat. This mockup does not call any service.
+            Connect a server when this persona needs to look something up. Every
+            call waits for your approval in the chat. A tool that can change
+            data can be turned on, and it still waits for approval. This mockup
+            does not connect to a real server.
           </p>
-          <div>
-            <Switch id="edit-web" checked={web} onCheckedChange={setWeb} />
-            <label htmlFor="edit-web">Allow a web lookup</label>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAddNote(true)}
+          >
+            Add server
+          </Button>
+          {addNote && (
+            <p role="status">
+              This mockup already shows the fixture server. A live studio would
+              ask for the server name and address here.
+            </p>
+          )}
+          <section aria-label="Tool source Field notes">
+            <h3>
+              Field notes <Badge variant="outline">Connected</Badge>
+            </h3>
+            <p>Fixture server. Nothing is sent from this mockup.</p>
+            <div className="tool-setting">
+              <span>
+                Look up a note <Badge variant="outline">Read</Badge>
+                <small>Find a note by its title and return the text.</small>
+              </span>
+              <select
+                aria-label="Field notes · Look up a note permission"
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+              >
+                <option value="approval">Needs approval</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div className="tool-setting">
+              <span>
+                Create a note <Badge variant="secondary">Can change data</Badge>
+                <small>
+                  Adds a note. The chat shows the full request, and it runs only
+                  if you approve.
+                </small>
+              </span>
+              <select
+                aria-label="Field notes · Create a note permission"
+                value={create}
+                onChange={(e) => setCreate(e.target.value)}
+              >
+                <option value="approval">Needs approval</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div className="tool-setting">
+              <span>
+                Search the talk archive <Badge variant="outline">Read</Badge>
+                <small>
+                  {paused
+                    ? "This tool changed since you last reviewed it, so it is paused."
+                    : "Search earlier talks. Every search waits for approval."}
+                </small>
+                {paused && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPaused(false)}
+                  >
+                    Accept the change
+                  </Button>
+                )}
+              </span>
+              <select
+                aria-label="Field notes · Search the talk archive permission"
+                value={archive}
+                disabled={paused}
+                onChange={(e) => setArchive(e.target.value)}
+              >
+                <option value="approval">Needs approval</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+          </section>
         </section>
       )}
 
