@@ -141,6 +141,11 @@ motion:
   base:
     duration: 200ms
     timingFunction: ease
+layout:
+  # One content width for new screens. The live studio still has older page widths (#9).
+  content: 1000px
+  sidebar: 224px
+  page-min: 360px
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -248,13 +253,17 @@ One-off colours kept on purpose, listed as ``- `#value` — reason``. The check 
 
 - **Interface text:** Arial, at `body` 14px for reading, `label` 12px for controls and metadata, `caption` 11px for secondary details, and `micro` 10px for kickers and counters. The audit reviews text below 11px for readability.
 - **Headings:** Georgia at weight 400, at `heading-xl` 34px for page titles, `heading-md` 21px for card and section headings, and `heading-sm` 18px for navigation labels.
+- **Scale only:** new work uses these seven sizes and no others. Tailwind defaults such as `text-sm`, `text-lg` and `text-5xl` are not the token scale.
 - **Numbers:** tabular figures for counts and times in lists.
+- **Live studio type:** many current stylesheet rules still sit below or between the tokens (#8). Those stay until a dedicated type pass.
 
 ## Layout
 
 - **Spacing:** the scale `2xs` 4px to `4xl` 32px records the steps in use. New work uses the scale; the audit maps stray values onto it.
-- **Structure:** the sidebar is 224px wide and fixed; content sits to its right.
-- **Smallest width:** every page must work at 360px with no sideways scrolling.
+- **Content width:** new screens use one content width, `layout.content` (1000px). Page shells centre that column. A narrower reading measure inside the column is fine when it still sits in the same shell. Dialogs, tooltips and chat bubbles keep their own component widths.
+- **Structure:** the sidebar is `layout.sidebar` (224px) wide and fixed; content sits to its right.
+- **Smallest width:** every page must work at `layout.page-min` (360px) with no sideways scrolling.
+- **Live studio widths:** the current library, Settings, Artifacts and Runs pages still use older widths (#9). Those stay until a dedicated layout pass; they are not a licence for new screens to pick another `max-width`.
 
 ## Elevation & Depth
 
@@ -301,7 +310,18 @@ Corner radii are `sm` 5px (badges, small controls), `md` 7px (inputs and skeleto
 - **Do** keep persona colours to identity marks.
 - **Do** check contrast with `pnpm design:check` before merging a colour change.
 - **Do** show validation messages under the field, in the site's style.
+- **Do** take colour, type size, spacing, radius and content width from the tokens.
 - **Don't** hardcode a colour in CSS; add or reuse a token, or document an exception.
 - **Don't** edit `app/design-tokens.css`; change this file and run `pnpm design:tokens`.
 - **Don't** show internal ids, environment-variable names or token counts outside a Details view.
 - **Don't** use more than one primary button in a header.
+- **Don't** introduce a second page content width on a new screen.
+
+## Mockup and new-screen checks
+
+The live app still carries older type sizes, spacing and page widths (#8, #9). Applying the full token scale to every existing file would fail CI without a studio-wide restyle, which is out of scope for a mockup. The gates therefore tighten in two layers:
+
+- **Whole repo:** `pnpm design:check` fails on a hardcoded colour in `app/globals.css`, in `components/**/*.tsx`, and in mockup files, unless the colour is a documented exception. `pnpm design:audit` exits 1 when it finds a hardcoded colour, radius or duration that is not a documented exception.
+- **Mockup and new screens** (`app/mockup/`, `components/mockup/`): `pnpm design:check` also fails on a literal type size, a spacing value outside the token scale, a radius that is not a token (circles may use `50%`), a page `max-width` other than `layout.content`, and Tailwind type, spacing or `max-w-*` utilities that are not token references.
+
+Components in `components/ui/` keep their existing internals. New screens use those components and do not restyle them with one-off values.

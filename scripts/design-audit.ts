@@ -19,7 +19,7 @@ import { loadDesign } from "../lib/design/tokens";
  * pnpm design:audit [--out specs/015-design-polish/audit.md] (015 US2; contracts/
  * commands.md). Scans app/globals.css and components/ and lib/ .tsx files for hardcoded colours,
  * radii and durations, matches each to the nearest token of the same role, and writes
- * the findings table. It reports and never fails (exit 0).
+ * the findings table. Documented exceptions may remain; any other finding fails (exit 1).
  */
 export type Deps = { root: string; log: (line: string) => void };
 
@@ -61,6 +61,13 @@ export async function main(
   log(
     `design:audit — ${findings.length} values: ${count("equal")} equal, ${count("close")} close, ${count("far")} far, ${count("exception")} exceptions. Wrote ${relative(root, out)}.`,
   );
+  const drift = findings.filter((f) => f.class !== "exception");
+  if (drift.length) {
+    log(
+      `design:audit — ${drift.length} undocumented value${drift.length === 1 ? "" : "s"}; replace with a token or document an exception.`,
+    );
+    return 1;
+  }
   return 0;
 }
 

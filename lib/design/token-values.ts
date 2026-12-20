@@ -107,4 +107,7 @@ export const TOKEN_VALUES = {
   "--motion-fast-easing": "ease",
   "--motion-base-duration": "200ms",
   "--motion-base-easing": "ease",
+  "--layout-content": "1000px",
+  "--layout-sidebar": "224px",
+  "--layout-page-min": "360px",
 } as const;

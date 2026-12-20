@@ -1,7 +1,16 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkDesign, FILES } from "../lib/design/rules";
+
+function walk(dir: string, pred: (name: string) => boolean): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return walk(path, pred);
+    return pred(name) ? [path] : [];
+  });
+}
 
 /**
  * pnpm design:check (015 FR-007, FR-008; contracts/commands.md), run in CI. Checks
@@ -35,12 +44,24 @@ export async function main(
     log(`${FILES.tokens}:1 generated — missing; run pnpm design:tokens`);
     return 1;
   }
+  const sources = [
+    ...walk(join(root, "components"), (n) => n.endsWith(".tsx")),
+    ...walk(
+      join(root, "app/mockup"),
+      (n) => n.endsWith(".tsx") || n.endsWith(".css"),
+    ),
+  ].map((path) => ({
+    file: relative(root, path).replaceAll("\\", "/"),
+    text: readFileSync(path, "utf8"),
+    kind: path.endsWith(".css") ? ("css" as const) : ("tsx" as const),
+  }));
   const issues = checkDesign({
     designMd,
     tokensCss,
     globalsCss: read(FILES.globals) ?? "",
     hardcoded: HARDCODED_RULE,
     tokensTs: read(FILES.tokenValues) ?? undefined,
+    sources,
   });
   for (const i of issues) log(i.text);
   log(
