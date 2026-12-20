@@ -101,7 +101,7 @@ export async function createPersona(page: Page, name: string) {
 
 /** 006: adds the fake Drive server to the open persona's Tools tab. */
 export async function addFakeDriveSource(page: Page) {
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake Drive");
   await page.getByLabel("Server URL").fill(fakeDrive.url);
   await page.getByLabel("Auth header value (optional)").fill(fakeDrive.auth);
@@ -111,9 +111,34 @@ export async function addFakeDriveSource(page: Page) {
   ).toBeVisible({ timeout: 20_000 });
 }
 
+/** Opens the room side panel on the Room settings tab. */
+export async function openRoomSettings(page: Page) {
+  const panel = page.getByRole("complementary", { name: "Room panels" });
+  if (!(await panel.isVisible().catch(() => false)))
+    await page
+      .getByRole("button", { name: "Room panels", exact: true })
+      .click();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("tab", { name: "Room settings" }).click();
+}
+
+/** Opens the room side panel on the named tab. */
+export async function openRoomPanel(
+  page: Page,
+  tab: "Room run" | "Room settings" | "Schedules" | "Outcome",
+) {
+  const panel = page.getByRole("complementary", { name: "Room panels" });
+  if (!(await panel.isVisible().catch(() => false)))
+    await page
+      .getByRole("button", { name: "Room panels", exact: true })
+      .click();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("tab", { name: tab }).click();
+}
+
 /** Adds the fake MCP server as a tool source on the open editor's Tools tab. */
 export async function addFakeToolSource(page: Page) {
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake notes");
   await page.getByLabel("Server URL").fill(fakeMcp.url);
   await page.getByLabel("Auth header value (optional)").fill(fakeMcp.auth);

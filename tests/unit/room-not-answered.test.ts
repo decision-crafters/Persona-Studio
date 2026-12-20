@@ -25,6 +25,9 @@ vi.mock("@/components/schedules-panel", () => ({ SchedulesPanel: () => null }));
 vi.mock("@/components/chat/message-item", () => ({
   MessageItem: () => createElement("p", null, "a reply"),
 }));
+vi.mock("@/components/persona-context-panel", () => ({
+  PersonaContextPanel: () => null,
+}));
 
 const unanswered = {
   id: "m1",

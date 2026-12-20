@@ -39,6 +39,16 @@ import {
 } from "@/lib/server/actions/tools";
 import type { StartResult } from "@/lib/server/mcp/oauth/sign-in";
 import type { ToolSourceWithTools } from "@/lib/server/tool-service";
+import { toolDisplayName } from "@/lib/tool-name";
+import { shortToolDescription } from "@/lib/tool-short-description";
+import {
+  KIND_CAN_CHANGE_DATA,
+  KIND_READ,
+  PERMISSION_ASKS_FIRST,
+  PERMISSION_OFF,
+  PERMISSION_PAUSED,
+  toolKindWord,
+} from "@/lib/tool-permission-words";
 
 /**
  * G7 (T082): live MCP tool sources for a saved persona, with the R3 rules
@@ -58,9 +68,9 @@ type ToolItem = Source["tools"][number];
 type Result = { ok: true } | { ok: false; error: { message: string } };
 
 const KIND_LABEL: Record<ToolItem["kind"], string> = {
-  read: "Read",
-  write: "Write",
-  unknown: "Unknown · treated as write",
+  read: KIND_READ,
+  write: KIND_CAN_CHANGE_DATA,
+  unknown: toolKindWord("unknown"),
 };
 
 /** Fixed text for the callback's `?oauth=` outcome (contracts/oauth-flow.md). */
@@ -304,20 +314,20 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
       <Plug size={28} />
       <h3>Useful tools. Thoughtful permissions.</h3>
       <p>
-        Connect an MCP server to let this persona look things up. Every tool
-        call waits for your approval in the chat. Write tools stay off until the
-        security review is done.
+        Connect a tool server so this persona can look things up. Every tool
+        call waits for your approval in the chat. A tool that can change data
+        can be turned on, and it still asks first.
       </p>
 
       {!adding ? (
         <Button type="button" variant="outline" onClick={() => setAdding(true)}>
           <Plus />
-          Add server
+          Add a tool server
         </Button>
       ) : (
         // Not a <form>: the persona editor already wraps every tab in one, and
         // nested forms are dropped by the browser.
-        <div role="group" aria-label="Add an MCP server">
+        <div role="group" aria-label="Add a tool server">
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
@@ -435,6 +445,15 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
               {source.status === "error" ? "Error" : statusText(source)}
             </Badge>
           </h3>
+          {source.tools.length > 0 && (
+            <p className="tool-server-count">
+              {
+                source.tools.filter((t) => t.permission !== "off" && !t.drifted)
+                  .length
+              }{" "}
+              of {source.tools.length} tools on
+            </p>
+          )}
           <p className="break-all">
             {source.url}
             {source.hasAuthHeader && (
@@ -459,8 +478,11 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
           )}
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor={`${formId}-auth-${source.id}`}>
-              <small>Signs in with</small>
+              How this server signs in
             </label>
+            <p className="tool-signin-help">
+              Choose no sign-in, a header token, or a sign-in at the provider.
+            </p>
             <select
               id={`${formId}-auth-${source.id}`}
               value={switching?.id === source.id ? "header" : source.authMethod}
@@ -834,71 +856,27 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
               Remove
             </Button>
           </div>
-          {source.tools.map((tool) => {
-            // The server says which permissions the policy allows (R11: write and unknown
-            // tools can be enabled at needs-approval after the 009 review passed).
-            const locked = !tool.allowedPermissions.includes("approval");
-            const isWrite = tool.kind !== "read";
-            return (
-              <div className="tool-setting" key={tool.id}>
-                <span>
-                  {tool.name}{" "}
-                  <Badge variant={locked ? "secondary" : "outline"}>
-                    {KIND_LABEL[tool.kind]}
-                  </Badge>
-                  <small>{tool.description}</small>
-                  {tool.drifted && (
-                    <small role="alert">
-                      This tool&rsquo;s definition changed since you reviewed
-                      it, so it is paused.{" "}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy !== null}
-                        onClick={() =>
-                          void run(
-                            `drift-${tool.id}`,
-                            () => acceptToolDrift({ toolId: tool.id }),
-                            "Change accepted. The tool stays as you set it.",
-                          )
-                        }
-                      >
-                        Accept the change
-                      </Button>
-                    </small>
-                  )}
-                  {locked ? (
-                    <small>
-                      Write tools stay off until the security review.
-                    </small>
-                  ) : isWrite ? (
-                    <small>
-                      Can change data in {source.name}. Every call shows you the
-                      full request and runs once, only if you approve.
-                    </small>
-                  ) : null}
-                </span>
-                <select
-                  aria-label={`${source.name} · ${tool.name} permission`}
-                  value={
-                    tool.permission === "auto" ? "approval" : tool.permission
-                  }
-                  disabled={locked || tool.drifted || busy !== null}
-                  onChange={(e) => {
-                    const permission =
-                      e.target.value === "approval" ? "approval" : "off";
-                    void run(`perm-${tool.id}`, () =>
-                      setToolPermission({ toolId: tool.id, permission }),
-                    );
-                  }}
-                >
-                  {!locked && <option value="approval">Needs approval</option>}
-                  <option value="off">Off</option>
-                </select>
-              </div>
-            );
-          })}
+          <SourceTools
+            source={source}
+            formId={formId}
+            busy={busy}
+            onPermission={(tool, permission) =>
+              void run(
+                `perm-${tool.id}`,
+                () => setToolPermission({ toolId: tool.id, permission }),
+                `${toolDisplayName(tool.name)} is now ${
+                  permission === "off" ? PERMISSION_OFF : PERMISSION_ASKS_FIRST
+                }. Saved.`,
+              )
+            }
+            onAcceptDrift={(tool) =>
+              void run(
+                `drift-${tool.id}`,
+                () => acceptToolDrift({ toolId: tool.id }),
+                "Change accepted. The tool stays as you set it.",
+              )
+            }
+          />
           {source.status !== "error" && !source.tools.length && (
             <p>Test the connection to see this server&rsquo;s tools.</p>
           )}
@@ -992,6 +970,196 @@ export function ToolsPanel({ personaId }: { personaId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function SourceTools({
+  source,
+  formId,
+  busy,
+  onPermission,
+  onAcceptDrift,
+}: {
+  source: Source;
+  formId: string;
+  busy: string | null;
+  onPermission: (tool: ToolItem, permission: "approval" | "off") => void;
+  onAcceptDrift: (tool: ToolItem) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const visible = source.tools.filter((tool) => {
+    if (!needle) return true;
+    const readable = toolDisplayName(tool.name).toLowerCase();
+    return (
+      readable.includes(needle) ||
+      tool.name.toLowerCase().includes(needle) ||
+      tool.description.toLowerCase().includes(needle)
+    );
+  });
+  const read = visible.filter((t) => t.kind === "read");
+  const change = visible.filter((t) => t.kind !== "read");
+  return (
+    <div className="tool-source-tools">
+      {source.tools.length > 5 && (
+        <label className="tool-search" htmlFor={`${formId}-find-${source.id}`}>
+          Find a tool
+          <input
+            id={`${formId}-find-${source.id}`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+      )}
+      {source.tools.length > 0 && visible.length === 0 && (
+        <p role="status">No tools match that search.</p>
+      )}
+      <ToolGroup
+        title={KIND_READ}
+        tools={read}
+        sourceName={source.name}
+        busy={busy}
+        onPermission={onPermission}
+        onAcceptDrift={onAcceptDrift}
+        open
+      />
+      <ToolGroup
+        title={KIND_CAN_CHANGE_DATA}
+        tools={change}
+        sourceName={source.name}
+        busy={busy}
+        onPermission={onPermission}
+        onAcceptDrift={onAcceptDrift}
+        open
+      />
+    </div>
+  );
+}
+
+function ToolGroup({
+  title,
+  tools,
+  sourceName,
+  busy,
+  onPermission,
+  onAcceptDrift,
+  open = false,
+}: {
+  title: string;
+  tools: ToolItem[];
+  sourceName: string;
+  busy: string | null;
+  onPermission: (tool: ToolItem, permission: "approval" | "off") => void;
+  onAcceptDrift: (tool: ToolItem) => void;
+  open?: boolean;
+}) {
+  if (tools.length === 0) return null;
+  return (
+    <details className="tool-group" open={open}>
+      <summary>
+        {title} · {tools.length}
+      </summary>
+      {tools.map((tool) => (
+        <ToolRow
+          key={tool.id}
+          tool={tool}
+          sourceName={sourceName}
+          busy={busy}
+          onPermission={onPermission}
+          onAcceptDrift={onAcceptDrift}
+        />
+      ))}
+    </details>
+  );
+}
+
+function ToolRow({
+  tool,
+  sourceName,
+  busy,
+  onPermission,
+  onAcceptDrift,
+}: {
+  tool: ToolItem;
+  sourceName: string;
+  busy: string | null;
+  onPermission: (tool: ToolItem, permission: "approval" | "off") => void;
+  onAcceptDrift: (tool: ToolItem) => void;
+}) {
+  const locked = !tool.allowedPermissions.includes("approval");
+  const on = tool.permission !== "off" && !tool.drifted;
+  const desc = shortToolDescription(tool.description);
+  const [more, setMore] = useState(false);
+  const state = tool.drifted
+    ? PERMISSION_PAUSED
+    : on
+      ? PERMISSION_ASKS_FIRST
+      : PERMISSION_OFF;
+  return (
+    <div
+      className={`tool-setting${on ? " tool-setting-on" : " tool-setting-off"}`}
+    >
+      <span>
+        {toolDisplayName(tool.name)}{" "}
+        <Badge variant={locked ? "secondary" : "outline"}>
+          {KIND_LABEL[tool.kind]}
+        </Badge>{" "}
+        <Badge variant={on ? "outline" : "secondary"}>{state}</Badge>
+        <small>{more ? tool.description : desc.short}</small>
+        {desc.more && (
+          <button
+            type="button"
+            className="tool-show-more"
+            aria-expanded={more}
+            onClick={() => setMore((v) => !v)}
+          >
+            {more ? "Show less" : "Show more"}
+          </button>
+        )}
+        <details>
+          <summary>Details</summary>
+          <p>
+            Tool id: <code>{tool.name}</code>
+          </p>
+        </details>
+        {tool.drifted && (
+          <small role="alert">
+            This tool&rsquo;s definition changed since you reviewed it, so it is
+            paused.{" "}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => onAcceptDrift(tool)}
+            >
+              Accept the change
+            </Button>
+          </small>
+        )}
+        {locked ? (
+          <small>This tool stays off until it can be reviewed.</small>
+        ) : tool.kind !== "read" ? (
+          <small>
+            Can change data in {sourceName}. Every call shows you the full
+            request and runs once, only if you approve.
+          </small>
+        ) : null}
+      </span>
+      <select
+        aria-label={`${sourceName} · ${tool.name} permission`}
+        value={tool.permission === "auto" ? "approval" : tool.permission}
+        disabled={locked || tool.drifted || busy !== null}
+        onChange={(e) => {
+          const permission = e.target.value === "approval" ? "approval" : "off";
+          onPermission(tool, permission);
+        }}
+      >
+        {!locked && <option value="approval">{PERMISSION_ASKS_FIRST}</option>}
+        <option value="off">{PERMISSION_OFF}</option>
+      </select>
     </div>
   );
 }

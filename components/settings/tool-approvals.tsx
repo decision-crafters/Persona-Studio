@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { getApprovalSummary } from "@/lib/server/actions/approvals";
 import type { ApprovalSummary } from "@/lib/server/approvals/service";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toolDisplayName } from "@/lib/tool-name";
 
 /**
  * Settings → Tool approvals: how many tool cards the owner answered in recent
@@ -69,7 +71,17 @@ export function ToolApprovals() {
         conversation. This only counts; it changes nothing.
       </p>
       {error && <p role="alert">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
+      {!data && !error && (
+        <div
+          className="tool-approvals-skeleton"
+          role="status"
+          aria-label="Loading tool approvals"
+        >
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      )}
       {data && t && t.cards + t.withoutCard === 0 && (
         <p>No tool calls in the last {data.days} days.</p>
       )}
@@ -93,6 +105,7 @@ export function ToolApprovals() {
             <thead>
               <tr>
                 <th scope="col">Tool</th>
+                <th scope="col">Server</th>
                 <th scope="col">Kind</th>
                 <th scope="col">Cards</th>
                 <th scope="col">Repeat reads</th>
@@ -102,17 +115,8 @@ export function ToolApprovals() {
             <tbody>
               {data.byTool.map((r) => (
                 <tr key={r.toolId}>
-                  <th scope="row">
-                    {r.tool}
-                    {r.server && (
-                      <>
-                        <br />
-                        <small className="text-muted-foreground">
-                          {r.server}
-                        </small>
-                      </>
-                    )}
-                  </th>
+                  <th scope="row">{toolDisplayName(r.tool)}</th>
+                  <td>{r.server || "—"}</td>
                   <td>{KIND_TEXT[r.kind]}</td>
                   <td>{r.cards}</td>
                   <td>{r.repeatReads}</td>

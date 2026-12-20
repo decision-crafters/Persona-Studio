@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createPersona, signIn } from "./helpers";
+import { createPersona, openRoomSettings, signIn } from "./helpers";
 
 /**
  * 021 T020 (FR-013, FR-014, FR-018; quickstart V10): the switch, the Discuss suggestion,
@@ -47,7 +47,7 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
 
   // FR-014: the switch, by keyboard, with its help.
-  await page.getByText("Room settings").click();
+  await openRoomSettings(page);
   const box = page.getByRole("checkbox", {
     name: "Replies take up what was said",
   });
@@ -62,7 +62,7 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     page.getByText("no longer say what they take up from the next round"),
   ).toBeVisible();
   await page.reload();
-  await page.getByText("Room settings").click();
+  await openRoomSettings(page);
   await expect(box).not.toBeChecked();
   await box.focus();
   await page.keyboard.press("Space");
@@ -70,7 +70,7 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     page.getByText("take up what was said from the next round"),
   ).toBeVisible();
   await page.reload();
-  await page.getByText("Room settings").click();
+  await openRoomSettings(page);
   await expect(box).toBeChecked();
   await clean(page, "settings");
 
@@ -88,10 +88,18 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     timeout: 30_000,
   });
   await discuss();
-  const note = said.getByText("Doesn’t say which reply it responds to.");
-  await expect(note).toHaveCount(2);
+  const notes = said.getByText("Why this reply’s opening wasn’t recorded");
+  await expect(notes).toHaveCount(2);
+  await notes.first().click();
+  await expect(
+    said.getByText(
+      "This reply doesn’t say which earlier reply it is answering.",
+    ),
+  ).toHaveCount(2);
   await page.reload();
-  await expect(note).toHaveCount(2);
+  await expect(
+    said.getByText("Why this reply’s opening wasn’t recorded"),
+  ).toHaveCount(2);
   await clean(page, "notes");
 
   // FR-018: separate answers, then the suggestion, announced without moving focus.
@@ -144,9 +152,10 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     .locator(".room-message")
     .filter({ hasText: "Asks to clarify" });
   await expect(asked.getByRole("note")).toHaveCount(0);
+  await asked.getByText("Details").first().click();
   await expect(
-    asked.getByText("Not grounded in this persona’s knowledge"),
-  ).toHaveCount(2);
+    asked.getByText("Not grounded in this persona’s knowledge").first(),
+  ).toBeVisible();
   await clean(page, "labels");
 
   // FR-011: the next round, the authors correct what was said of them.

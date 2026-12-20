@@ -217,6 +217,7 @@ export function RunPanel({
           </p>
           <Button
             type="button"
+            variant="outline"
             disabled={!canStart || busy}
             onClick={() => {
               setError(null);

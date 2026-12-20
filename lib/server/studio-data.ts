@@ -15,7 +15,12 @@ import type { Owner } from "./require-owner";
 import { emptyMockReply, mockData } from "@/lib/mock-data";
 import type { PersonaData, Room, StudioData } from "@/lib/types";
 import type { Db } from "./db/client";
-import { listMembers, listRoomRows } from "./repos/rooms";
+import {
+  listLatestRoomMessages,
+  listMembers,
+  listRoomRows,
+} from "./repos/rooms";
+import { roomMessagePreview } from "@/lib/rooms/preview";
 import { workspaceRow } from "./settings-service";
 
 /** Maps a persona row to the client DTO the existing UI renders. */
@@ -149,13 +154,14 @@ async function liveRooms(
 ): Promise<Room[]> {
   if (!features.rooms) return [];
   const rows = await listRoomRows(db, ownerId);
-  const members = await listMembers(
-    db,
-    ownerId,
-    rows.map((r) => r.id),
-  );
+  const ids = rows.map((r) => r.id);
+  const [members, latest] = await Promise.all([
+    listMembers(db, ownerId, ids),
+    listLatestRoomMessages(db, ownerId, ids),
+  ]);
   return rows.map((r) => {
     const m = members.get(r.id) ?? [];
+    const preview = roomMessagePreview(latest.get(r.id));
     return {
       id: r.id,
       name: r.name,
@@ -163,6 +169,7 @@ async function liveRooms(
       members: m.map((x) => x.personaId),
       time: r.lastActivityAt.toISOString(),
       mode: r.roundStyle === "in_turn" ? "In turn" : "Independent",
+      ...(preview ? { lastMessage: preview } : {}),
     };
   });
 }

@@ -280,10 +280,10 @@ export function PersonaContextPanel({
                     {s.name} · {t.name}
                     <small>
                       {t.permission === "approval"
-                        ? "Needs approval"
+                        ? "Asks first"
                         : t.permission === "auto"
                           ? "Read-only auto"
-                          : "Disabled"}
+                          : "Off"}
                     </small>
                   </span>
                   <Badge variant="outline">

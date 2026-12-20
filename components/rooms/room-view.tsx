@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageSquare, Square, Users } from "lucide-react";
+import { MessageSquare, PanelRight, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ToolDecision } from "@/lib/tool-calls";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +26,10 @@ import {
 } from "@/lib/chat/room-round-view";
 import type { CitationPartData, PersonaUIMessage } from "@/lib/chat/types";
 import type { Persona } from "@/lib/types";
-import { setFacilitator, setRoundStyle } from "@/lib/server/actions/rooms";
+import { Portrait } from "@/lib/personas";
+import { PersonaContextPanel } from "@/components/persona-context-panel";
+import { roomSwitchWord } from "@/lib/tool-permission-words";
+import { RoomSidePanel, type RoomPanelTab } from "./room-side-panel";
 import {
   decideRoomRunApproval,
   roomRunTyping,
@@ -47,7 +50,6 @@ import type {
 } from "@/lib/server/rooms/preapproval";
 import { RunPanel } from "./run-panel";
 import { UptakeLabel } from "./uptake-label";
-import { DiscussSuggestion } from "./discuss-suggestion";
 import { hideHeaders } from "@/lib/chat/uptake-header";
 import { SchedulesPanel } from "@/components/schedules-panel";
 import type { RoomRunDTO } from "@/lib/server/rooms/runs/service";
@@ -123,6 +125,25 @@ export function RoomView({ room }: { room: RoomViewData }) {
     c: CitationPartData;
     author: string;
   } | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<RoomPanelTab>("settings");
+  const [contextId, setContextId] = useState<string | null>(null);
+  const panelOpener = useRef<HTMLButtonElement>(null);
+  const contextOpener = useRef<HTMLElement | null>(null);
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    panelOpener.current?.focus();
+  }, []);
+  const closeContext = useCallback(() => {
+    setContextId(null);
+    contextOpener.current?.focus();
+    contextOpener.current = null;
+  }, []);
+  const openContext = (personaId: string, from: HTMLElement | null) => {
+    contextOpener.current = from;
+    setPanelOpen(false);
+    setContextId(personaId);
+  };
   const [states, setStates] = useState<Record<number, string>>({});
   const [finishing, setFinishing] = useState<{
     roundId: string;
@@ -328,21 +349,6 @@ export function RoomView({ room }: { room: RoomViewData }) {
     router.refresh();
   }
 
-  async function changeStyle(style: "independent" | "in_turn") {
-    setError(null);
-    const r = await setRoundStyle({ roomId: room.id, style });
-    if (!r.ok) setError(r.error.message);
-    router.refresh();
-  }
-
-  /** FR-014: at most one facilitator, a member; it opens and closes each round. */
-  async function changeFacilitator(personaId: string | null) {
-    setError(null);
-    const r = await setFacilitator({ roomId: room.id, personaId });
-    if (!r.ok) setError(r.error.message);
-    router.refresh();
-  }
-
   const hasReplies = room.history.some((m) => m.role === "assistant");
   // 003: while a run is going, the room is its; the owner's composer waits.
   const running = !!room.run && room.run.status !== "ended";
@@ -437,313 +443,364 @@ export function RoomView({ room }: { room: RoomViewData }) {
   const view = (m: PersonaUIMessage) =>
     toViewMessage(m, new Date(0).toISOString(), room.id);
 
+  const contextData = contextId ? data.personas[contextId] : undefined;
+  const permissionState = room.toolPermissions?.available
+    ? roomSwitchWord(room.toolPermissions)
+    : null;
+
   return (
-    <main className="chat-page room-page" aria-labelledby={`${id}-title`}>
-      <header className="chat-header">
-        <span className="room-symbol">
-          <Users size={20} aria-hidden />
-        </span>
-        <div>
-          <h1 id={`${id}-title`}>{room.name}</h1>
-          <p>
-            {room.members.map((m) => m.name).join(", ")}
-            {room.facilitatorPersonaId &&
-              ` · Facilitator: ${personaOf(room.facilitatorPersonaId).name}`}
-          </p>
-        </div>
-        <label className="flex items-center gap-2" htmlFor={`${id}-style`}>
-          <small>Round style</small>
-          <select
-            id={`${id}-style`}
-            value={room.roundStyle}
-            disabled={locked}
-            onChange={(e) =>
-              void changeStyle(e.target.value as "independent" | "in_turn")
-            }
-          >
-            <option value="independent">Independent</option>
-            <option value="in_turn">In turn</option>
-          </select>
-        </label>
-        <label
-          className="flex items-center gap-2"
-          htmlFor={`${id}-facilitator`}
-        >
-          <small>Facilitator</small>
-          <select
-            id={`${id}-facilitator`}
-            value={room.facilitatorPersonaId ?? ""}
-            disabled={locked}
-            onChange={(e) => void changeFacilitator(e.target.value || null)}
-          >
-            <option value="">None</option>
-            {room.members.map((m) => (
-              <option key={m.personaId} value={m.personaId}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-
-      <SessionGrants
-        where={{ roomId: room.id }}
-        refreshKey={`${round?.id ?? ""}:${history.length}:${busy}:${JSON.stringify(states)}`}
-      />
-
-      <section aria-label="Room conversation" className="chat-transcript">
-        {history.length === 0 && !round && (
-          <p>
-            Ask the room something. Each persona answers from its own knowledge.
-          </p>
-        )}
-        {history.map((m, i) => {
-          const author = room.authors[m.id] ?? null;
-          // 003 US5: the first message of a run's round is labelled, with an anchor.
-          const roundId = m.metadata?.roomRoundId;
-          const runRound = roundId ? room.runRounds[roundId] : undefined;
-          const firstOfRound = runLabelAt.has(i);
-          const runOf = runRound
-            ? room.runs.find((r) => r.id === runRound.runId)
-            : undefined;
-          const persona = personaOf(author ?? room.members[0]?.personaId);
-          const turn = m.metadata?.roomTurn;
-          const calls = toolCallsFromMessages([m], {
-            conversationId: room.id,
-            personaId: persona.id,
-            roomDecided,
-          });
-          const preapproved =
-            roundId && lastOfRound.get(roundId) === i
-              ? room.preapprovedByRound?.[roundId]
-              : undefined;
-          if (m.metadata?.notAnswered)
-            return (
-              <p key={m.id} id={`reply-${m.id}`} className="room-turn-label">
-                {persona.name} didn’t answer before the round ended.
+    <main className="chat-layout room-page" aria-labelledby={`${id}-title`}>
+      <div className="chat-main">
+        <header className="chat-header room-header">
+          <span className="room-symbol">
+            <Users size={20} aria-hidden />
+          </span>
+          <div className="room-header-copy">
+            <h1 id={`${id}-title`}>{room.name}</h1>
+            <ul className="room-member-strip" aria-label="Room members">
+              {room.members.map((m) => {
+                const persona = personaOf(m.personaId);
+                const facilitator = room.facilitatorPersonaId === m.personaId;
+                return (
+                  <li key={m.personaId}>
+                    {persona.avatar ? (
+                      <Portrait persona={persona} size={28} decorative />
+                    ) : null}
+                    <span>
+                      {m.name}
+                      {facilitator ? " · Facilitator" : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {permissionState && (
+              <p className="room-permission-state">
+                Tool permissions: {permissionState}
               </p>
-            );
-          return (
-            <div key={m.id} id={`reply-${m.id}`} className="room-message">
-              {firstOfRound && runRound && (
-                <p
-                  className="room-turn-label"
-                  id={`run-${runRound.runId}-round-${runRound.position}`}
-                >
-                  {runRound.position === 1 && (
-                    <span id={`run-${runRound.runId}`} />
-                  )}
-                  Room run{runOf ? `: ${runOf.goal}` : ""} · round{" "}
-                  {runRoundOf(runRound.position, runOf?.limits.rounds)}
-                </p>
-              )}
-              {(turn === "open" || turn === "close") && (
-                <p className="room-turn-label">
-                  {persona.name} {TURN_LABEL[turn]} the round as facilitator
-                </p>
-              )}
-              <MessageItem
-                note={
-                  m.role === "assistant" &&
-                  m.metadata && (
-                    <UptakeLabel
-                      metadata={m.metadata}
-                      authorOf={authorNameOf}
-                      state={room.uptakeStates[m.id]}
-                    />
-                  )
-                }
-                message={view(m)}
-                persona={persona}
-                streaming={false}
-                toolCalls={calls}
-                onDecide={(viewId, decision) => {
-                  const pending = calls.filter((c) => c.status === "pending");
-                  void decideRunCard(pending, viewId, decision);
-                }}
-                onCitation={(c) => setCitation({ c, author: persona.name })}
-                onContext={() => {}}
-              />
-              {preapproved && <RoundPreapprovals round={preapproved} />}
-            </div>
-          );
-        })}
-        {round && (
-          <div role="group" aria-label="This round">
-            {round.speakers.map((slot, k) => (
-              <TurnSlot
-                key={`${round.id}-${k}`}
-                roomId={room.id}
-                roundId={round.id}
-                index={k}
-                slot={slot}
-                persona={personaOf(slot.personaId)}
-                initial={initialFor(slot)}
-                refreshed={room}
-                uptake={round.uptake}
-                authorOf={authorNameOf}
-                onReply={onReply}
-                ready={slotReady({
-                  sequential,
-                  slots: round.speakers,
-                  k,
-                  finished,
-                })}
-                onState={onState}
-                onCitation={(c, author) => setCitation({ c, author })}
-              />
-            ))}
+            )}
           </div>
-        )}
-      </section>
-
-      <form
-        className="composer"
-        aria-label="Message the room"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim())
-            void (running && !round ? sendToRun() : startRound("message"));
-        }}
-      >
-        <fieldset>
-          <legend>
-            Ask <small>(no one selected: everyone answers)</small>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {room.members.map((m) => {
-              const on = addressed.includes(m.personaId);
-              return (
-                <Button
-                  key={m.personaId}
-                  type="button"
-                  size="sm"
-                  variant={on ? "default" : "outline"}
-                  aria-pressed={on}
-                  disabled={locked}
-                  onClick={() =>
-                    setAddressed((a) =>
-                      on
-                        ? a.filter((x) => x !== m.personaId)
-                        : [...a, m.personaId],
-                    )
-                  }
-                >
-                  @{m.name}
-                </Button>
-              );
-            })}
-          </div>
-        </fieldset>
-        <label htmlFor={`${id}-text`} className="sr-only">
-          Message
-        </label>
-        <Textarea
-          id={`${id}-text`}
-          value={text}
-          maxLength={8000}
-          disabled={!!round || busy}
-          placeholder={
-            running ? "Add something for the run to consider…" : "Ask the room…"
-          }
-          onChange={(e) => {
-            setText(e.target.value);
-            typing();
-          }}
-        />
-        {error && <p role="alert">{error}</p>}
-        {/* 015 US5 (#194, R19): what the two buttons do. */}
-        <p id={`${id}-actions-help`} className="text-sm text-muted-foreground">
-          {running
-            ? "Send adds your message for the run to consider."
-            : "Send asks your question; the selected personas answer, or everyone."}{" "}
-          Discuss asks the personas to respond to each other&apos;s replies,
-          without a new message from you.
-        </p>
-        <DiscussSuggestion show={room.discussSuggested && !locked} />
-        <div className="flex flex-wrap gap-2">
           <Button
-            type="submit"
-            disabled={!!round || busy || !text.trim()}
-            aria-describedby={`${id}-actions-help`}
-          >
-            Send
-          </Button>
-          <Button
+            ref={panelOpener}
             type="button"
             variant="outline"
-            disabled={locked || busy || !hasReplies}
-            aria-describedby={`${id}-actions-help`}
-            onClick={() => void startRound("discuss")}
+            aria-expanded={panelOpen}
+            aria-controls={panelOpen ? undefined : undefined}
+            onClick={() => {
+              setContextId(null);
+              setPanelOpen((open) => !open);
+            }}
           >
-            <MessageSquare aria-hidden /> Discuss
+            <PanelRight aria-hidden /> Room panels
           </Button>
+        </header>
+
+        <SessionGrants
+          where={{ roomId: room.id }}
+          refreshKey={`${round?.id ?? ""}:${history.length}:${busy}:${JSON.stringify(states)}`}
+        />
+
+        <section
+          aria-label="Room conversation"
+          className="transcript room-transcript"
+        >
+          {history.length === 0 && !round && (
+            <p>
+              Ask the room something. Each persona answers from its own
+              knowledge.
+            </p>
+          )}
+          {history.map((m, i) => {
+            const author = room.authors[m.id] ?? null;
+            // 003 US5: the first message of a run's round is labelled, with an anchor.
+            const roundId = m.metadata?.roomRoundId;
+            const runRound = roundId ? room.runRounds[roundId] : undefined;
+            const firstOfRound = runLabelAt.has(i);
+            const runOf = runRound
+              ? room.runs.find((r) => r.id === runRound.runId)
+              : undefined;
+            const persona = personaOf(author ?? room.members[0]?.personaId);
+            const turn = m.metadata?.roomTurn;
+            const calls = toolCallsFromMessages([m], {
+              conversationId: room.id,
+              personaId: persona.id,
+              roomDecided,
+            });
+            const preapproved =
+              roundId && lastOfRound.get(roundId) === i
+                ? room.preapprovedByRound?.[roundId]
+                : undefined;
+            if (m.metadata?.notAnswered)
+              return (
+                <p key={m.id} id={`reply-${m.id}`} className="room-turn-label">
+                  {persona.name} didn’t answer before the round ended.
+                </p>
+              );
+            return (
+              <div key={m.id} id={`reply-${m.id}`} className="room-message">
+                {firstOfRound && runRound && (
+                  <p
+                    className="room-turn-label"
+                    id={`run-${runRound.runId}-round-${runRound.position}`}
+                  >
+                    {runRound.position === 1 && (
+                      <span id={`run-${runRound.runId}`} />
+                    )}
+                    Room run{runOf ? `: ${runOf.goal}` : ""} · round{" "}
+                    {runRoundOf(runRound.position, runOf?.limits.rounds)}
+                  </p>
+                )}
+                {(turn === "open" || turn === "close") && (
+                  <p className="room-turn-label">
+                    {persona.name} {TURN_LABEL[turn]} the round as facilitator
+                  </p>
+                )}
+                <MessageItem
+                  note={
+                    m.role === "assistant" &&
+                    m.metadata && (
+                      <UptakeLabel
+                        metadata={m.metadata}
+                        authorOf={authorNameOf}
+                        state={room.uptakeStates[m.id]}
+                      />
+                    )
+                  }
+                  message={view(m)}
+                  persona={persona}
+                  streaming={false}
+                  toolCalls={calls}
+                  onDecide={(viewId, decision) => {
+                    const pending = calls.filter((c) => c.status === "pending");
+                    void decideRunCard(pending, viewId, decision);
+                  }}
+                  onCitation={(c) => setCitation({ c, author: persona.name })}
+                  onContext={() =>
+                    openContext(
+                      persona.id,
+                      document.activeElement instanceof HTMLElement
+                        ? document.activeElement
+                        : null,
+                    )
+                  }
+                  canSaveToArtifacts={m.role === "assistant"}
+                  groundingInDetails
+                />
+                {preapproved && <RoundPreapprovals round={preapproved} />}
+              </div>
+            );
+          })}
           {round && (
+            <div role="group" aria-label="This round">
+              {round.speakers.map((slot, k) => (
+                <TurnSlot
+                  key={`${round.id}-${k}`}
+                  roomId={room.id}
+                  roundId={round.id}
+                  index={k}
+                  slot={slot}
+                  persona={personaOf(slot.personaId)}
+                  initial={initialFor(slot)}
+                  refreshed={room}
+                  uptake={round.uptake}
+                  authorOf={authorNameOf}
+                  onReply={onReply}
+                  ready={slotReady({
+                    sequential,
+                    slots: round.speakers,
+                    k,
+                    finished,
+                  })}
+                  onState={onState}
+                  onCitation={(c, author) => setCitation({ c, author })}
+                  onContext={(from) => openContext(slot.personaId, from)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <form
+          className="composer composer-wrap room-composer"
+          aria-label="Message the room"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim())
+              void (running && !round ? sendToRun() : startRound("message"));
+          }}
+        >
+          <fieldset>
+            <legend>Ask the room</legend>
+            <div className="flex flex-wrap gap-2">
+              {room.members.map((m) => {
+                const on = addressed.includes(m.personaId);
+                return (
+                  <Button
+                    key={m.personaId}
+                    type="button"
+                    size="sm"
+                    variant={on ? "default" : "outline"}
+                    aria-pressed={on}
+                    disabled={locked}
+                    onClick={() =>
+                      setAddressed((a) =>
+                        on
+                          ? a.filter((x) => x !== m.personaId)
+                          : [...a, m.personaId],
+                      )
+                    }
+                  >
+                    @{m.name}
+                  </Button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <label htmlFor={`${id}-text`} className="sr-only">
+            Message
+          </label>
+          <Textarea
+            id={`${id}-text`}
+            value={text}
+            maxLength={8000}
+            disabled={!!round || busy}
+            placeholder={
+              running
+                ? "Add something for the run to consider…"
+                : "Ask the room…"
+            }
+            onChange={(e) => {
+              setText(e.target.value);
+              typing();
+            }}
+          />
+          {error && <p role="alert">{error}</p>}
+          {/* 015 US5 (#194, R19) and #170: one help line for Send and Discuss. */}
+          <p
+            id={`${id}-actions-help`}
+            className="room-composer-help"
+            role={room.discussSuggested && !locked ? "status" : undefined}
+          >
+            {running
+              ? "Send adds your message for the run to consider."
+              : room.discussSuggested && !locked
+                ? "Members answered separately. Discuss has them respond to each other's replies."
+                : "Send asks the selected personas, or everyone if none are selected. Discuss has them respond to each other."}
+          </p>
+          <div className="room-composer-actions">
+            <Button
+              type="submit"
+              disabled={!!round || busy || !text.trim()}
+              aria-describedby={`${id}-actions-help`}
+            >
+              Send
+            </Button>
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
-              onClick={() => void stop()}
+              disabled={locked || busy || !hasReplies}
+              aria-describedby={`${id}-actions-help`}
+              onClick={() => void startRound("discuss")}
             >
-              <Square aria-hidden /> Stop
+              <MessageSquare aria-hidden /> Discuss
             </Button>
+            {round && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void stop()}
+              >
+                <Square aria-hidden /> Stop
+              </Button>
+            )}
+          </div>
+          <p
+            role="status"
+            className={
+              finishing || progress?.waiting
+                ? "text-sm text-muted-foreground"
+                : "sr-only"
+            }
+          >
+            {stuck
+              ? "This round hasn't closed yet. It closes by itself after about 6 minutes, or stop it to carry on."
+              : finishing
+                ? "Finishing the round…"
+                : round
+                  ? `A round is running. ${progress?.waiting ?? ""}`.trim()
+                  : ""}
+          </p>
+          {progress && !finishing && (
+            <p className="text-sm text-muted-foreground">{progress.clock}</p>
           )}
-        </div>
-        <p
-          role="status"
-          className={
-            finishing || progress?.waiting
-              ? "text-sm text-muted-foreground"
-              : "sr-only"
-          }
-        >
-          {stuck
-            ? "This round hasn't closed yet. It closes by itself after about 6 minutes, or stop it to carry on."
-            : finishing
-              ? "Finishing the round…"
-              : round
-                ? `A round is running. ${progress?.waiting ?? ""}`.trim()
-                : ""}
-        </p>
-        {progress && !finishing && (
-          <p className="text-sm text-muted-foreground">{progress.clock}</p>
-        )}
-      </form>
+        </form>
+      </div>
 
-      <RunPanel
-        roomId={room.id}
-        run={room.run}
-        runs={room.runs}
-        outcomeIds={[
-          ...(room.outcomes.draft ? [room.outcomes.draft.outcomeId] : []),
-          ...room.outcomes.revisions.map((r) => r.outcomeId),
-        ]}
-        canStart={!locked && room.members.length >= 2}
-      />
+      <RoomSidePanel
+        open={panelOpen}
+        tab={panelTab}
+        onTab={setPanelTab}
+        onClose={closePanel}
+      >
+        {{
+          run: (
+            <RunPanel
+              roomId={room.id}
+              run={room.run}
+              runs={room.runs}
+              outcomeIds={[
+                ...(room.outcomes.draft ? [room.outcomes.draft.outcomeId] : []),
+                ...room.outcomes.revisions.map((r) => r.outcomeId),
+              ]}
+              canStart={!locked && room.members.length >= 2}
+            />
+          ),
+          settings: (
+            <RoomSettings
+              roomId={room.id}
+              name={room.name}
+              memberIds={room.members.map((m) => m.personaId)}
+              members={room.members}
+              uptake={room.uptake}
+              uptakeSwitch={room.uptakeSwitch}
+              locked={locked}
+              toolPermissions={room.toolPermissions}
+              roundStyle={room.roundStyle}
+              facilitatorPersonaId={room.facilitatorPersonaId}
+            />
+          ),
+          schedules: (
+            <section aria-label="Room schedules">
+              <SchedulesPanel roomId={room.id} />
+            </section>
+          ),
+          outcome: (
+            <OutcomePanel
+              roomId={room.id}
+              members={room.members}
+              facilitatorPersonaId={room.facilitatorPersonaId}
+              canDraft={!locked && hasReplies}
+              draft={room.outcomes.draft}
+              revisions={room.outcomes.revisions}
+            />
+          ),
+        }}
+      </RoomSidePanel>
 
-      <RoomSettings
-        roomId={room.id}
-        name={room.name}
-        memberIds={room.members.map((m) => m.personaId)}
-        uptake={room.uptake}
-        uptakeSwitch={room.uptakeSwitch}
-        locked={locked}
-        toolPermissions={room.toolPermissions}
-      />
-
-      {/* 003 US4: run this room on a schedule. */}
-      <section aria-label="Room schedules">
-        <SchedulesPanel roomId={room.id} />
-      </section>
-
-      <OutcomePanel
-        roomId={room.id}
-        members={room.members}
-        facilitatorPersonaId={room.facilitatorPersonaId}
-        canDraft={!locked && hasReplies}
-        draft={room.outcomes.draft}
-        revisions={room.outcomes.revisions}
-      />
+      {contextData && (
+        <PersonaContextPanel
+          data={contextData}
+          citation={null}
+          shared
+          onClose={closeContext}
+          onCitation={() => {}}
+          onBack={closeContext}
+          onEdit={() => {
+            router.push(`/personas/${contextData.persona.id}/edit?tab=soul`);
+          }}
+        />
+      )}
 
       <Dialog open={!!citation} onOpenChange={(o) => !o && setCitation(null)}>
         <DialogContent>
@@ -781,6 +838,7 @@ function TurnSlot({
   ready,
   onState,
   onCitation,
+  onContext,
 }: {
   roomId: string;
   roundId: string;
@@ -795,6 +853,7 @@ function TurnSlot({
   ready: boolean;
   onState: (index: number, state: string) => void;
   onCitation: (c: CitationPartData, author: string) => void;
+  onContext: (from: HTMLElement | null) => void;
 }) {
   const t = useRoomTurn({
     roomId,
@@ -870,7 +929,15 @@ function TurnSlot({
           );
         }}
         onCitation={(c) => onCitation(c, persona.name)}
-        onContext={() => {}}
+        onContext={() =>
+          onContext(
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null,
+          )
+        }
+        canSaveToArtifacts
+        groundingInDetails
       />
       {t.error && <p role="alert">{t.error}</p>}
     </div>

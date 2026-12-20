@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addFakeToolSource, createPersona, signIn } from "./helpers";
+import {
+  addFakeToolSource,
+  createPersona,
+  openRoomSettings,
+  signIn,
+} from "./helpers";
 
 /**
  * 022 T028 (US3; FR-011–FR-013, FR-023), with the gate open: "Tool permissions in this
@@ -55,16 +60,14 @@ test("a room's read tools run without a card once the owner turns it on", async 
     await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
 
     // The section: every member's tools, their own setting, and a link to change it.
-    await page.getByText("Room settings").click();
+    await openRoomSettings(page);
     const section = page.getByRole("region", {
       name: "Tool permissions in this room",
     });
     await expect(section).toBeVisible();
     await expect(section).toContainText("at most 8 a round and 4 a reply");
-    await expect(section).toContainText(
-      "Lookup Keeper · lookup_note on Fake notes",
-    );
-    await expect(section).toContainText("its own setting: Needs approval");
+    await expect(section).toContainText("Lookup note");
+    await expect(section).toContainText("its own setting: Asks first");
     await expect(
       section.getByRole("link", { name: "Lookup Keeper’s tools" }).first(),
     ).toHaveAttribute("href", /\/personas\/[0-9a-f-]{36}\/edit\?tab=tools$/);
@@ -81,6 +84,10 @@ test("a room's read tools run without a card once the owner turns it on", async 
     const turnOn = section.getByRole("button", { name: "Turn on" });
     await expect(turnOn).toBeDisabled();
     await clean(page, "tool permissions, off");
+    for (const box of await section
+      .getByRole("checkbox", { name: /Lookup note/ })
+      .all())
+      await box.check();
     await confirm.check();
     await turnOn.click();
     await expect(
@@ -88,7 +95,9 @@ test("a room's read tools run without a card once the owner turns it on", async 
         "On. The next calls in independent rounds run without a card.",
       ),
     ).toBeVisible();
-    await expect(section.getByRole("status").first()).toContainText("On");
+    await expect(section.getByRole("status").first()).toContainText(
+      "Runs without a card",
+    );
 
     // US3-1: a lookup runs without a card, and the round lists it.
     const form = page.getByRole("form", { name: "Message the room" });
@@ -119,7 +128,7 @@ test("a room's read tools run without a card once the owner turns it on", async 
     await clean(page, "round with a lookup without a card");
 
     // FR-012: turned off by keyboard; the next lookup waits for a card.
-    await page.getByText("Room settings").click();
+    await openRoomSettings(page);
     const off = section.getByRole("button", { name: "Turn off" });
     await off.focus();
     await page.keyboard.press("Enter");

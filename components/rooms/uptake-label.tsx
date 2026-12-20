@@ -9,26 +9,35 @@ const MOVE_WORDS: Record<Move, string> = {
   answer: "Answers",
 };
 
-const NOTE_WORDS: Record<UptakeNote, string> = {
-  missing: "Doesn’t say which reply it responds to.",
-  incomplete: "Names a reply, but not what it does with it or its point.",
-  "unknown-turn": "Names a reply it couldn’t see, or one that isn’t finished.",
-  "own-turn": "Names its own reply.",
-  "not-in-sequence": "Names a reply from an earlier discussion.",
-  "quote-not-found": "Quotes words that aren’t in the reply it names.",
-  "unknown-move": "Doesn’t say what it does with the reply in a known way.",
+/** Owner-facing notes when a reply does not take up an earlier one as expected. */
+export const NOTE_WORDS: Record<UptakeNote, string> = {
+  missing: "This reply doesn’t say which earlier reply it is answering.",
+  incomplete:
+    "This reply names an earlier reply, but doesn’t say what it does with it.",
+  "unknown-turn":
+    "This reply points to a message that isn’t available in this room.",
+  "own-turn": "This reply points to itself instead of an earlier reply.",
+  "not-in-sequence":
+    "This reply points to a message from an earlier discussion.",
+  "quote-not-found": "The quoted words aren’t in the reply it names.",
+  "unknown-move":
+    "This reply doesn’t say, in a known way, how it uses the earlier reply.",
   "restatement-repeats-quote":
-    "Repeats the other persona’s words instead of restating them.",
-  "too-long": "Quotes or restates more than it may.",
+    "It repeats the other persona’s words instead of putting the point in its own words.",
+  "too-long": "The quote or restatement is longer than this room allows.",
   "unsupported-move":
-    "Makes a point without sources of its own; only a question, a request to clarify or a concession counts.",
-  "stray-header": "Has a header line in the middle, which wasn’t read.",
-  "repeated-header": "Repeated its header; only the first was read.",
-  "no-reply-text": "Says which reply it responds to, and nothing else.",
-  "correction-not-yours": "Corrects a restatement of someone else’s reply.",
-  "correction-not-shown": "Corrects a restatement it wasn’t shown.",
+    "This reply makes a claim without sources of its own. Here, only a question, a request to clarify, or a concession can do that.",
+  "stray-header":
+    "A header line appeared in the middle of the reply, so it was ignored.",
+  "repeated-header":
+    "The reply repeated its header. Only the first one was read.",
+  "no-reply-text":
+    "This reply names the earlier reply and then says nothing else.",
+  "correction-not-yours":
+    "It tries to correct a restatement of someone else’s reply.",
+  "correction-not-shown": "It tries to correct a restatement it wasn’t shown.",
   "correction-unreadable":
-    "Tries to correct a restatement, but it can’t be read.",
+    "It tries to correct a restatement, but the correction can’t be read.",
 };
 
 /** 021 FR-013: which reply this one takes up, and why none was recorded. */
@@ -78,9 +87,14 @@ export function UptakeLabel({
           )}
         </>
       )}
-      {uptakeNotes.map((note) => (
-        <p key={note}>{NOTE_WORDS[note]}</p>
-      ))}
+      {uptakeNotes.length > 0 && (
+        <details>
+          <summary>Why this reply’s opening wasn’t recorded</summary>
+          {uptakeNotes.map((note) => (
+            <p key={note}>{NOTE_WORDS[note]}</p>
+          ))}
+        </details>
+      )}
       {!uptake && uptakeRaw && (
         <details>
           <summary>What it wrote</summary>

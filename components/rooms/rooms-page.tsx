@@ -1,8 +1,8 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Users } from "lucide-react";
+import { ArrowDownUp, Plus, Search, Users } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -17,6 +17,7 @@ import {
 import { useStudio } from "@/components/studio-provider";
 import { createRoom } from "@/lib/server/actions/rooms";
 import { LocalTime } from "@/components/local-time";
+import { Portrait } from "@/lib/personas";
 
 /**
  * 002 US1/US5 (FR-001, FR-004): the owner's rooms and the "New room" dialog. A room has a
@@ -34,11 +35,34 @@ export function RoomsPage() {
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sortByName, setSortByName] = useState(false);
 
   const personas = Object.values(data.personas)
     .filter((p) => p.live)
     .map((p) => p.persona);
-  const names = new Map(personas.map((p) => [p.id, p.name]));
+  const personaOf = (personaId: string) =>
+    data.personas[personaId]?.persona ??
+    personas.find((p) => p.id === personaId);
+
+  const rooms = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const nameOf = (personaId: string) =>
+      data.personas[personaId]?.persona.name ?? "";
+    return data.rooms
+      .filter((room) => {
+        if (!needle) return true;
+        const names = room.members.map((id) => nameOf(id)).join(" ");
+        return `${room.name} ${names} ${room.lastMessage ?? ""}`
+          .toLowerCase()
+          .includes(needle);
+      })
+      .sort((a, b) =>
+        sortByName
+          ? a.name.localeCompare(b.name)
+          : b.time.localeCompare(a.time),
+      );
+  }, [data.rooms, data.personas, query, sortByName]);
 
   if (!data.features?.rooms)
     return (
@@ -83,9 +107,11 @@ export function RoomsPage() {
     }
   }
 
+  const modes = new Set(data.rooms.map((r) => r.mode));
+
   return (
-    <main className="library-content">
-      <div className="section-heading">
+    <main className="library-content rooms-page">
+      <div className="section-heading rooms-heading">
         <div>
           <h1>Rooms</h1>
           <p>
@@ -93,7 +119,6 @@ export function RoomsPage() {
             knowledge.
           </p>
         </div>
-        {/* Wrapped: `.section-heading > button` is styled for small text buttons. */}
         <div>
           <Button
             type="button"
@@ -112,35 +137,78 @@ export function RoomsPage() {
       {personas.length < MIN && (
         <p>Create at least {MIN} personas to start a room.</p>
       )}
+      {data.rooms.length > 0 && (
+        <div className="library-toolbar rooms-toolbar">
+          <div className="toolbar-search">
+            <Search size={15} />
+            <input
+              aria-label="Search rooms"
+              placeholder="Find a room..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <button
+            className="sort-button"
+            aria-label={`Sort: ${sortByName ? "Name" : "Recent"}`}
+            title="Toggle alphabetical sorting"
+            aria-pressed={sortByName}
+            onClick={() => setSortByName(!sortByName)}
+          >
+            <ArrowDownUp size={15} />
+            <span>Sort: {sortByName ? "Name" : "Recent"}</span>
+          </button>
+        </div>
+      )}
       {data.rooms.length === 0 ? (
         <p>No rooms yet.</p>
+      ) : rooms.length === 0 ? (
+        <div className="empty-state">
+          <Search />
+          <h3>No rooms found</h3>
+          <p>Try a different name or clear your search.</p>
+          <Button variant="outline" onClick={() => setQuery("")}>
+            Clear search
+          </Button>
+        </div>
       ) : (
         <ul className="rooms-grid" aria-label="Your rooms">
-          {data.rooms.map((room) => (
+          {rooms.map((room) => (
             <li key={room.id}>
               <Link className="room-card" href={`/rooms/${room.id}`}>
                 <div className="room-card-main">
-                  <span className="room-symbol">
-                    <Users size={20} aria-hidden />
-                  </span>
                   <div>
                     <h2>{room.name}</h2>
-                    <p>
-                      {room.members
-                        .map((m) => names.get(m) ?? "Deleted persona")
-                        .join(", ")}
+                    <p className="room-card-preview">
+                      {room.lastMessage || "No messages yet."}
                     </p>
                   </div>
                 </div>
                 <div className="room-footer">
-                  <span className="room-mode">
-                    <span />
-                    {room.mode}
-                  </span>
+                  <div className="avatar-stack">
+                    {room.members.map((memberId) => {
+                      const p = personaOf(memberId);
+                      return p ? (
+                        <Portrait persona={p} key={p.id} size={25} />
+                      ) : null;
+                    })}
+                    <span>+ you</span>
+                  </div>
+                  {modes.size > 1 && (
+                    <span className="room-mode">
+                      <span />
+                      {room.mode}
+                    </span>
+                  )}
                   <small>
                     <LocalTime iso={room.time} withDate />
                   </small>
                 </div>
+                <span className="sr-only">
+                  {room.members
+                    .map((m) => personaOf(m)?.name ?? "Deleted persona")
+                    .join(", ")}
+                </span>
               </Link>
             </li>
           ))}

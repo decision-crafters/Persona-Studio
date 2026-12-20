@@ -26,13 +26,15 @@ test("tool sources: connect, classify, lock write tools, mask the credential", a
   const read = source.getByLabel("Fake notes · lookup_note permission");
   const write = source.getByLabel("Fake notes · create_note permission");
   await expect(read).toHaveValue("off");
-  await expect(read.locator("option")).toHaveText(["Needs approval", "Off"]);
+  await expect(read.locator("option")).toHaveText(["Asks first", "Off"]);
   // R11 (after the 009 review passed): write and unknown tools start off and can be
   // enabled at needs-approval; never automatic.
   await expect(write).toBeEnabled();
   await expect(write).toHaveValue("off");
-  await expect(write.locator("option")).toHaveText(["Needs approval", "Off"]);
-  await expect(source.getByText("Unknown · treated as write")).toBeVisible();
+  await expect(write.locator("option")).toHaveText(["Asks first", "Off"]);
+  await expect(
+    source.getByText("Unknown · treated as can change data"),
+  ).toBeVisible();
   await expect(source.getByText(/Can change data in Fake notes/)).toBeVisible();
 
   await read.selectOption("approval");

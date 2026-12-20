@@ -1,7 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { addFakeToolSource, createPersona, signIn } from "./helpers";
+import {
+  addFakeToolSource,
+  createPersona,
+  openRoomPanel,
+  signIn,
+} from "./helpers";
 
 /**
  * 003 T017 (US1; quickstart V1–V3): give a room a goal and let it work. On the production
@@ -55,6 +60,7 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   const roomUrl = page.url();
 
   // The run panel and its dialog.
+  await openRoomPanel(page, "Room run");
   const panel = page.getByRole("region", { name: "Room run" });
   await expect(panel).toBeVisible();
   await noSeriousViolations(page, "room with the run panel");
@@ -77,6 +83,7 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   // Leave and come back: the run carried on without the page.
   await page.goto("/rooms");
   await page.goto(roomUrl);
+  await openRoomPanel(page, "Room run");
   await expect(
     panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
   ).toBeVisible({ timeout: 90_000 });
@@ -160,6 +167,7 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   ).toBeVisible();
   await earlier.getByRole("link", { name: "See its outcome" }).click();
   await expect(page).toHaveURL(/#outcome-[0-9a-f-]{36}$/);
+  await openRoomPanel(page, "Outcome");
   await expect(
     page.getByRole("group", { name: "Draft outcome" }),
   ).toBeVisible();
@@ -211,6 +219,7 @@ test("a tool card pauses the run until the owner decides, from the room or the i
   await create.getByRole("button", { name: "Create room" }).click();
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
   const roomUrl = page.url();
+  await openRoomPanel(page, "Room run");
   const panel = page.getByRole("region", { name: "Room run" });
   const transcript = page.getByRole("region", { name: "Room conversation" });
 
@@ -255,6 +264,7 @@ test("a tool card pauses the run until the owner decides, from the room or the i
     timeout: 30_000,
   });
   await page.goto(roomUrl);
+  await openRoomPanel(page, "Room run");
   await expect(
     panel.getByText(/ended after \d+ rounds?: it reached its round limit/),
   ).toBeVisible({
@@ -298,6 +308,7 @@ test("schedule a room: Run now starts a room run that the schedule follows", asy
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
 
   // 003 US4: the room's own schedules.
+  await openRoomPanel(page, "Schedules");
   const schedules = page.getByRole("region", { name: "Room schedules" });
   await expect(schedules.getByText("No schedules yet.")).toBeVisible();
   await schedules.getByRole("button", { name: "New schedule" }).click();
@@ -324,6 +335,7 @@ test("schedule a room: Run now starts a room run that the schedule follows", asy
   const run = schedule.getByRole("listitem").first();
   await expect(run).toContainText("Run 1 · Completed", { timeout: 60_000 });
   await page.reload();
+  await openRoomPanel(page, "Room run");
   const panel = page.getByRole("region", { name: "Room run" });
   await expect(
     panel.getByText(/ended after \d+ rounds?: it reached its round limit/),

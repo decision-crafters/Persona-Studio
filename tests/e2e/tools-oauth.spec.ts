@@ -10,7 +10,7 @@ import { createPersona, signIn } from "./helpers";
 const oauthUrl = `http://127.0.0.1:${process.env.E2E_FAKE_OAUTH_PORT ?? 4111}/mcp`;
 
 async function addOAuthSource(page: import("@playwright/test").Page) {
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake notes");
   await page.getByLabel("Server URL").fill(oauthUrl);
   await page.getByRole("button", { name: "Add and test" }).click();
@@ -104,7 +104,7 @@ test("OAuth tool source: a provider that needs a registered app (US4)", async ({
   await signIn(page);
   const editor = await createPersona(page, "Manual Keeper");
   await page.goto(editor.replace("tab=knowledge", "tab=tools"));
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Manual notes");
   await page.getByLabel("Server URL").fill(manualUrl);
   await page.getByRole("button", { name: "Add and test" }).click();

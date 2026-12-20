@@ -41,7 +41,7 @@ test("research: connect hint, consent, and a run from start to finish", async ({
 
   // Add the fake search server and turn on web_search (it needs the run grant).
   await page.goto(editor.replace("tab=knowledge", "tab=tools"));
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Fake search");
   await page.getByLabel("Server URL").fill(fakeResearch.url);
   await page.getByLabel("Auth header value (optional)").fill(fakeResearch.auth);

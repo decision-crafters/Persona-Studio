@@ -15,8 +15,10 @@ import { useStudio } from "@/components/studio-provider";
 import {
   deleteRoom,
   renameRoom,
+  setFacilitator,
   setRoomMembers,
   setRoomUptake,
+  setRoundStyle,
 } from "@/lib/server/actions/rooms";
 import type { UptakeSwitch } from "@/lib/server/rooms/uptake";
 import type { RoomReadPreapprovalView } from "@/lib/server/rooms/preapproval";
@@ -34,14 +36,18 @@ export function RoomSettings({
   roomId,
   name,
   memberIds,
+  members,
   uptake,
   uptakeSwitch,
   locked,
   toolPermissions,
+  roundStyle,
+  facilitatorPersonaId,
 }: {
   roomId: string;
   name: string;
   memberIds: string[];
+  members: { personaId: string; name: string }[];
   uptake: boolean;
   /** 021: whether the setting is shown, and may be turned on. */
   uptakeSwitch: UptakeSwitch;
@@ -49,6 +55,8 @@ export function RoomSettings({
   locked: boolean;
   /** 022 FR-023; null or unavailable hides the section. */
   toolPermissions?: RoomReadPreapprovalView | null;
+  roundStyle: "independent" | "in_turn";
+  facilitatorPersonaId: string | null;
 }) {
   const id = useId();
   const router = useRouter();
@@ -96,8 +104,56 @@ export function RoomSettings({
   const validMembers = chosen.length >= MIN && chosen.length <= MAX;
 
   return (
-    <details className="editor-surface room-settings">
-      <summary>Room settings</summary>
+    <section className="room-settings" aria-labelledby={`${id}-settings`}>
+      <h2 id={`${id}-settings`}>Room settings</h2>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col" htmlFor={`${id}-style`}>
+          <span>Round style</span>
+          <select
+            id={`${id}-style`}
+            value={roundStyle}
+            disabled={locked}
+            onChange={(e) =>
+              void run(
+                () =>
+                  setRoundStyle({
+                    roomId,
+                    style: e.target.value as "independent" | "in_turn",
+                  }),
+                "Round style saved.",
+              )
+            }
+          >
+            <option value="independent">Independent</option>
+            <option value="in_turn">In turn</option>
+          </select>
+        </label>
+        <label className="flex flex-col" htmlFor={`${id}-facilitator`}>
+          <span>Facilitator</span>
+          <select
+            id={`${id}-facilitator`}
+            value={facilitatorPersonaId ?? ""}
+            disabled={locked}
+            onChange={(e) =>
+              void run(
+                () =>
+                  setFacilitator({
+                    roomId,
+                    personaId: e.target.value || null,
+                  }),
+                "Facilitator saved.",
+              )
+            }
+          >
+            <option value="">None</option>
+            {members.map((m) => (
+              <option key={m.personaId} value={m.personaId}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="flex flex-wrap items-end gap-2">
         <label htmlFor={`${id}-name`} className="flex flex-col">
           <small>Name</small>
@@ -199,16 +255,24 @@ export function RoomSettings({
       {toolPermissions && (
         <RoomToolPermissions roomId={roomId} view={toolPermissions} />
       )}
-      <Button
-        type="button"
-        variant="destructive"
-        disabled={busy}
-        onClick={() => setConfirming(true)}
-      >
-        Delete room
-      </Button>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      <div
+        className="room-danger"
+        role="group"
+        aria-labelledby={`${id}-danger`}
+      >
+        <h3 id={`${id}-danger`}>Danger area</h3>
+        <p>Deleting a room removes its conversation. The personas stay.</p>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={busy}
+          onClick={() => setConfirming(true)}
+        >
+          Delete room
+        </Button>
+      </div>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
@@ -242,6 +306,6 @@ export function RoomSettings({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </details>
+    </section>
   );
 }
