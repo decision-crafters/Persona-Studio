@@ -1,13 +1,10 @@
 import { MockupRuns } from "@/components/mockup/runs";
-import { MockupStudioNav } from "@/components/mockup/studio-nav";
+import { MockupStudioShell } from "@/components/mockup/studio-shell";
 
 export default function MockupRunsPage() {
   return (
-    <div className="mock-studio">
-      <MockupStudioNav />
-      <main className="mock-main">
-        <MockupRuns />
-      </main>
-    </div>
+    <MockupStudioShell>
+      <MockupRuns />
+    </MockupStudioShell>
   );
 }

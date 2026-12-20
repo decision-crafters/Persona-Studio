@@ -28,14 +28,18 @@ export function MockupCreate() {
   }
 
   return (
-    <div className="mock-main-inner mock-stack">
-      <p className="mock-kicker">First run</p>
-      <h1 className="mock-title">Paste a talk, review a draft, then chat.</h1>
-      <p className="mock-muted">
-        The link becomes an editable draft with the transcript attached. Nothing
-        is written to the studio. Name and purpose stay in this browser tab so
-        chat can show them.
-      </p>
+    <main className="editor-page">
+      <div className="editor-heading">
+        <div>
+          <span className="eyebrow">MAKE IT PERSONAL</span>
+          <h1>A new perspective</h1>
+          <p>
+            The link becomes an editable draft with the transcript attached.
+            Nothing is written to the studio. Name and purpose stay in this
+            browser tab so chat can show them.
+          </p>
+        </div>
+      </div>
       <ol className="mock-steps">
         {(
           [
@@ -60,7 +64,7 @@ export function MockupCreate() {
 
       {step === "link" && (
         <form
-          className="mock-card mock-stack"
+          className="editor-surface"
           onSubmit={(e) => {
             e.preventDefault();
             readLink();
@@ -79,7 +83,7 @@ export function MockupCreate() {
             </FieldDescription>
           </Field>
           {panel && (
-            <p className="mock-body" role="status">
+            <p role="status">
               This looks like a panel. The draft would ask who spoke, rather
               than blend the voices.
             </p>
@@ -90,7 +94,7 @@ export function MockupCreate() {
 
       {step === "reading" && (
         <div
-          className="mock-card mock-stack"
+          className="editor-surface"
           role="status"
           aria-label="Reading the talk"
         >
@@ -101,13 +105,13 @@ export function MockupCreate() {
       )}
 
       {step === "draft" && (
-        <div className="mock-stack">
-          <div className="mock-card mock-stack">
-            <div className="mock-row">
-              <h2 className="mock-heading">{MOCK_TALK.title}</h2>
+        <div>
+          <div className="editor-surface">
+            <div>
+              <h2>{MOCK_TALK.title}</h2>
               <Badge variant="secondary">Draft, not saved</Badge>
             </div>
-            <p className="mock-caption">Speaker: {MOCK_TALK.speaker}</p>
+            <p>Speaker: {MOCK_TALK.speaker}</p>
             <Field>
               <FieldLabel htmlFor="persona-name">Name</FieldLabel>
               <Input
@@ -134,15 +138,13 @@ export function MockupCreate() {
             </Field>
           </div>
           <section
-            className="mock-card mock-stack"
+            className="editor-surface"
             aria-labelledby="transcript-title"
           >
-            <h2 id="transcript-title" className="mock-heading">
-              Transcript attached as knowledge
-            </h2>
+            <h2 id="transcript-title">Transcript attached as knowledge</h2>
             {MOCK_TRANSCRIPT.map((line) => (
-              <p key={line.t} className="mock-body">
-                <span className="mock-cite">{line.t} </span>
+              <p key={line.t}>
+                <span className="citation">{line.t} </span>
                 {line.text}
               </p>
             ))}
@@ -155,15 +157,15 @@ export function MockupCreate() {
 
       {step === "purpose" && (
         <form
-          className="mock-card mock-stack"
+          className="editor-surface"
           onSubmit={(e) => {
             e.preventDefault();
             saveMockDraft({ name, purpose });
             setStep("ready");
           }}
         >
-          <h2 className="mock-heading">What is this persona for?</h2>
-          <p className="mock-muted">
+          <h2>What is this persona for?</h2>
+          <p>
             A transcript gives voice and stated positions. Purpose is what keeps
             the persona from becoming a caricature.
           </p>
@@ -176,7 +178,7 @@ export function MockupCreate() {
               required
             />
           </Field>
-          <div className="mock-row">
+          <div className="heading-actions">
             <Button
               type="button"
               variant="outline"
@@ -190,10 +192,10 @@ export function MockupCreate() {
       )}
 
       {step === "ready" && (
-        <div className="mock-card mock-stack">
-          <h2 className="mock-heading">{name} is ready to talk</h2>
-          <p className="mock-body">{purpose}</p>
-          <p className="mock-caption">
+        <div className="editor-surface">
+          <h2>{name} is ready to talk</h2>
+          <p>{purpose}</p>
+          <p>
             Research framing: this draft is for study, not a likeness product.
           </p>
           <Link href="/mockup/chat" className={buttonVariants()}>
@@ -201,6 +203,6 @@ export function MockupCreate() {
           </Link>
         </div>
       )}
-    </div>
+    </main>
   );
 }

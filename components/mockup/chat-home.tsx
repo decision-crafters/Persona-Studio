@@ -1,36 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { ArrowUp, History, PanelRight, ShieldCheck } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Message,
-  MessageContent,
-  MessageFooter,
-  MessageHeader,
-} from "@/components/ui/message";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { MOCK_CHAT } from "./fixtures";
+import { Portrait } from "@/lib/personas";
+import { MOCK_CHAT, MOCK_PERSONA } from "./fixtures";
 import { useMockDraft } from "./draft";
 
 type Line = (typeof MOCK_CHAT)[number] & { passage?: string; cite?: string };
 
 export function MockupChat() {
+  const { name, purpose } = useMockDraft();
+  const persona = { ...MOCK_PERSONA, name };
   const [lines, setLines] = useState<Line[]>(MOCK_CHAT);
   const [draft, setDraft] = useState("");
-  const [openCite, setOpenCite] = useState<string | null>("m2");
-  const { name: personaName, purpose } = useMockDraft();
-  const endRef = useRef<HTMLDivElement>(null);
-  const skipScroll = useRef(true);
-
-  useEffect(() => {
-    if (skipScroll.current) {
-      skipScroll.current = false;
-      return;
-    }
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [lines]);
+  const [openCite, setOpenCite] = useState<string | null>(null);
+  const open = lines.find((line) => line.id === openCite && line.cite);
 
   function send() {
     const text = draft.trim();
@@ -53,88 +39,124 @@ export function MockupChat() {
   }
 
   return (
-    <div className="mock-main-inner mock-chat">
-      <header className="mock-row">
-        <span className="mock-avatar" aria-hidden="true">
-          NC
-        </span>
-        <div className="mock-stack-sm">
-          <h1 className="mock-heading">{personaName}</h1>
-          <p className="mock-caption">{purpose}</p>
-        </div>
-        <Link
-          href="/mockup/edit"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Edit persona
-        </Link>
-      </header>
+    <main className="chat-layout">
+      <div className="chat-main">
+        <header className="chat-header">
+          <div>
+            <Portrait persona={persona} size={42} />
+            <div>
+              <h1>{name}</h1>
+              <p>{MOCK_PERSONA.identity}</p>
+            </div>
+          </div>
+          <div>
+            <Button variant="ghost" size="icon" aria-label="Conversations">
+              <History />
+            </Button>
+            <Link
+              href="/mockup/edit"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              Edit persona
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Toggle persona context"
+              aria-expanded={Boolean(open)}
+              onClick={() => setOpenCite(open ? null : "m2")}
+            >
+              <PanelRight />
+            </Button>
+          </div>
+        </header>
 
-      <div
-        className="mock-thread"
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions"
-      >
-        {lines.map((line) => (
-          <Message
-            key={line.id}
-            align={line.from === "owner" ? "end" : "start"}
-          >
-            <MessageContent>
-              <MessageHeader>
-                {line.from === "owner" ? "You" : personaName}
-              </MessageHeader>
-              <Bubble
-                align={line.from === "owner" ? "end" : "start"}
-                variant={line.from === "owner" ? "secondary" : "muted"}
-              >
-                <BubbleContent>{line.text}</BubbleContent>
-              </Bubble>
+        <div
+          className="transcript"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
+          <p className="chat-date">A NEW PERSPECTIVE · LIVE</p>
+          {lines.map((line) => (
+            <article key={line.id}>
+              <div className="message-name">
+                {line.from === "persona" && (
+                  <Portrait persona={persona} size={27} decorative />
+                )}
+                <span>{line.from === "owner" ? "You" : name}</span>
+              </div>
+              <p>{line.text}</p>
               {line.cite && (
-                <MessageFooter>
-                  <Button
+                <p className="citation">
+                  <button
                     type="button"
-                    variant="link"
                     aria-expanded={openCite === line.id}
                     aria-controls={`cite-${line.id}`}
                     onClick={() =>
                       setOpenCite((cur) => (cur === line.id ? null : line.id))
                     }
                   >
-                    Citation {line.cite}
-                  </Button>
-                </MessageFooter>
+                    [{line.cite}]
+                  </button>
+                </p>
               )}
-              {line.cite && openCite === line.id && (
-                <blockquote className="mock-source" id={`cite-${line.id}`}>
-                  <p className="mock-caption">Talk transcript, {line.cite}</p>
-                  <p className="mock-body">{line.passage}</p>
-                </blockquote>
-              )}
-            </MessageContent>
-          </Message>
-        ))}
+              {line.from === "persona" && <p>Grounded in 1 source</p>}
+            </article>
+          ))}
+        </div>
+
+        <form
+          className="composer-wrap"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <div className="composer">
+            <textarea
+              aria-label="Message"
+              placeholder={`Ask ${name} a question…`}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <div className="composer-bottom">
+              <span>
+                <ShieldCheck size={13} />
+                Your knowledge. Your perspective.
+              </span>
+              <Button
+                type="submit"
+                size="icon-sm"
+                aria-label="Send message"
+                disabled={!draft.trim()}
+              >
+                <ArrowUp />
+              </Button>
+            </div>
+          </div>
+          <p className="composer-footnote">
+            Every perspective has a source. You’re in control. · Demo data
+          </p>
+        </form>
       </div>
 
-      <form
-        className="mock-composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <label className="mock-muted" htmlFor="mock-composer">
-          Message {personaName}
-        </label>
-        <Textarea
-          id="mock-composer"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <Button type="submit">Send</Button>
-      </form>
-      <div ref={endRef} />
-    </div>
+      {open?.passage && (
+        <aside className="context-panel" id={`cite-${open.id}`}>
+          <header>
+            <h2>Source passage</h2>
+            <button type="button" onClick={() => setOpenCite(null)}>
+              Close
+            </button>
+          </header>
+          <div className="context-body">
+            <h3>How rivers remember a flood</h3>
+            <h4>TALK TRANSCRIPT · {open.cite}</h4>
+            <p>{open.passage}</p>
+            <p>{purpose}</p>
+          </div>
+        </aside>
+      )}
+    </main>
   );
 }

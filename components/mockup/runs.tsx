@@ -13,24 +13,19 @@ function RunGroup({
   empty: string;
 }) {
   return (
-    <section
-      className="mock-stack"
-      aria-labelledby={title.replace(/\s+/g, "-")}
-    >
-      <h2 id={title.replace(/\s+/g, "-")} className="mock-heading">
-        {title}
-      </h2>
+    <section aria-labelledby={title.replace(/\s+/g, "-")}>
+      <h2 id={title.replace(/\s+/g, "-")}>{title}</h2>
       {items.length === 0 ? (
-        <p className="mock-muted">{empty}</p>
+        <p>{empty}</p>
       ) : (
         items.map((run) => (
-          <article key={run.id} className="mock-card mock-run">
-            <div className="mock-stack-sm">
-              <div className="mock-row">
-                <h3 className="mock-subhead">{run.title}</h3>
+          <article key={run.id} className="editor-surface">
+            <div>
+              <div>
+                <h3>{run.title}</h3>
                 <Badge variant="secondary">{run.persona}</Badge>
               </div>
-              <p className="mock-summary">{run.summary}</p>
+              <p>{run.summary}</p>
             </div>
             <Link
               href="/mockup/chat"
@@ -47,13 +42,17 @@ function RunGroup({
 
 export function MockupRuns() {
   return (
-    <div className="mock-main-inner mock-stack">
-      <p className="mock-kicker">Runs</p>
-      <h1 className="mock-title">What needs you, and what already finished</h1>
-      <p className="mock-muted">
-        Summaries are plain sentences, kept inside the card. This restyle uses
-        the same content width as the other mockup screens.
-      </p>
+    <main className="editor-page">
+      <div className="editor-heading">
+        <div>
+          <span className="eyebrow">RUNS</span>
+          <h1>What needs you, and what already finished</h1>
+          <p>
+            What your scheduled personas did, what&apos;s waiting for you, and
+            what went wrong.
+          </p>
+        </div>
+      </div>
       <RunGroup
         title="Needs you"
         items={MOCK_RUNS.needsYou}
@@ -69,6 +68,6 @@ export function MockupRuns() {
         items={MOCK_RUNS.history}
         empty="No finished runs yet."
       />
-    </div>
+    </main>
   );
 }

@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { ArrowLeft } from "lucide-react";
+import { Portrait } from "@/lib/personas";
 import { MOCK_PERSONA, MOCK_TRANSCRIPT } from "./fixtures";
 import { saveMockDraft, useMockDraft } from "./draft";
 
@@ -26,13 +28,18 @@ export function MockupEditor() {
   const purpose = purposeEdit ?? saved.purpose;
 
   return (
-    <div className="mock-main-inner mock-stack">
-      <p className="mock-kicker">Persona editor</p>
-      <h1 className="mock-title">Shape {name} in four steps</h1>
-      <p className="mock-muted">
-        Defaults are already filled. Open a step, adjust what you need, then
-        continue.
-      </p>
+    <main className="editor-page">
+      <Link href="/mockup/chat" className="back-link">
+        <ArrowLeft size={15} />
+        Back to the conversation
+      </Link>
+      <div className="editor-heading">
+        <div>
+          <span className="eyebrow">MAKE IT PERSONAL</span>
+          <h1>The soul of {name}</h1>
+          <p>A point of view, grounded in what matters.</p>
+        </div>
+      </div>
       <ol className="mock-steps">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined}>
@@ -44,10 +51,15 @@ export function MockupEditor() {
       </ol>
 
       {step === 0 && (
-        <section className="mock-card mock-stack" aria-labelledby="soul-title">
-          <h2 id="soul-title" className="mock-heading">
-            Soul
-          </h2>
+        <section className="editor-surface" aria-labelledby="soul-title">
+          <div className="editor-avatar">
+            <Portrait persona={{ ...MOCK_PERSONA, name }} size={72} />
+            <div>
+              <h3>Every persona starts with a point of view.</h3>
+              <p>Give yours a name, a voice, and something to stand for.</p>
+            </div>
+          </div>
+          <h2 id="soul-title">Soul</h2>
           <Field>
             <FieldLabel htmlFor="edit-name">Name</FieldLabel>
             <Input
@@ -85,10 +97,8 @@ export function MockupEditor() {
       )}
 
       {step === 1 && (
-        <section className="mock-card mock-stack" aria-labelledby="guide-title">
-          <h2 id="guide-title" className="mock-heading">
-            Guide
-          </h2>
+        <section className="editor-surface" aria-labelledby="guide-title">
+          <h2 id="guide-title">Guide</h2>
           <Field>
             <FieldLabel htmlFor="edit-guide">How it should answer</FieldLabel>
             <Textarea
@@ -109,19 +119,14 @@ export function MockupEditor() {
       )}
 
       {step === 2 && (
-        <section
-          className="mock-card mock-stack"
-          aria-labelledby="knowledge-title"
-        >
-          <h2 id="knowledge-title" className="mock-heading">
-            Knowledge
-          </h2>
-          <p className="mock-muted">
+        <section className="editor-surface" aria-labelledby="knowledge-title">
+          <h2 id="knowledge-title">Knowledge</h2>
+          <p>
             The talk transcript is already attached. Add more sources later.
           </p>
           {MOCK_TRANSCRIPT.map((line) => (
-            <p key={line.t} className="mock-body">
-              <span className="mock-cite">{line.t} </span>
+            <p key={line.t}>
+              <span className="citation">{line.t} </span>
               {line.text}
             </p>
           ))}
@@ -129,24 +134,20 @@ export function MockupEditor() {
       )}
 
       {step === 3 && (
-        <section className="mock-card mock-stack" aria-labelledby="tools-title">
-          <h2 id="tools-title" className="mock-heading">
-            Tools
-          </h2>
-          <p className="mock-muted">
+        <section className="editor-surface" aria-labelledby="tools-title">
+          <h2 id="tools-title">Tools</h2>
+          <p>
             Tools stay off until you turn them on. This mockup does not call any
             service.
           </p>
-          <div className="mock-row">
+          <div>
             <Switch id="edit-web" checked={web} onCheckedChange={setWeb} />
-            <label htmlFor="edit-web" className="mock-body">
-              Allow a web lookup
-            </label>
+            <label htmlFor="edit-web">Allow a web lookup</label>
           </div>
         </section>
       )}
 
-      <div className="mock-row">
+      <div className="heading-actions">
         <Button
           type="button"
           variant="outline"
@@ -169,6 +170,6 @@ export function MockupEditor() {
           </Link>
         )}
       </div>
-    </div>
+    </main>
   );
 }

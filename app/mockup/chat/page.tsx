@@ -1,13 +1,10 @@
 import { MockupChat } from "@/components/mockup/chat-home";
-import { MockupStudioNav } from "@/components/mockup/studio-nav";
+import { MockupStudioShell } from "@/components/mockup/studio-shell";
 
 export default function MockupChatPage() {
   return (
-    <div className="mock-studio">
-      <MockupStudioNav />
-      <main className="mock-main">
-        <MockupChat />
-      </main>
-    </div>
+    <MockupStudioShell>
+      <MockupChat />
+    </MockupStudioShell>
   );
 }

@@ -1,9 +1,14 @@
+import { TOKEN_VALUES } from "@/lib/design/token-values";
+
 /** Synthetic mockup data only. No owner records, no live YouTube fetch. */
 
 export const MOCK_PERSONA = {
   name: "Nia Calder",
   role: "River ecologist",
+  identity: "River ecologist",
   colour: "sage",
+  accent: TOKEN_VALUES["--identity-sage"],
+  avatar: { kind: "preset" as const, index: 1 },
   soul: "A patient field scientist who explains river systems through what the water is doing, not through slogans.",
   guide:
     "Answer from the talk transcript. Cite the passage. If the transcript does not cover the question, say so.",
