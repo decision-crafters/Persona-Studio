@@ -58,6 +58,42 @@ describe("mockup design rules", () => {
     expect(out.some((i) => i.rule === "layout")).toBe(true);
   });
 
+  it("fails on multiline utilities, vw widths and directional radii", () => {
+    const out = checkDesign({
+      ...base,
+      sources: [
+        {
+          file: "app/mockup/wide.css",
+          text: ".x { max-width: 80vw; }\n",
+          kind: "css",
+        },
+        {
+          file: "components/mockup/multi.tsx",
+          text: "export const c = `\n  text-sm gap-3 max-w-5xl rounded-t-[13px]\n`;\n",
+          kind: "tsx",
+        },
+      ],
+    });
+    expect(out.some((i) => i.rule === "scale")).toBe(true);
+    expect(out.some((i) => i.rule === "layout")).toBe(true);
+  });
+
+  it("allows token arbitrary utilities", () => {
+    const out = checkDesign({
+      ...base,
+      sources: [
+        {
+          file: "components/mockup/ok.tsx",
+          text: 'export const c = "text-[length:var(--font-body-size)] gap-[var(--space-xl)] max-w-[var(--layout-content)] rounded-[var(--rounded-lg)]";\n',
+          kind: "tsx",
+        },
+      ],
+    });
+    expect(out.filter((i) => i.file.startsWith("components/mockup/"))).toEqual(
+      [],
+    );
+  });
+
   it("passes token-only mockup CSS", () => {
     const out = checkDesign({
       ...base,

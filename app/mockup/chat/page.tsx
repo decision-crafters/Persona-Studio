@@ -5,9 +5,9 @@ export default function MockupChatPage() {
   return (
     <div className="mock-studio">
       <MockupStudioNav />
-      <div className="mock-main">
+      <main className="mock-main">
         <MockupChat />
-      </div>
+      </main>
     </div>
   );
 }

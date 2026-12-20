@@ -19,6 +19,6 @@ export const config = {
   // the public demo (/try, 016 R9), the front-end mockup (/mockup, synthetic data only),
   // static assets, and the workflow engine's runtime routes (007, /.well-known/workflow/).
   matcher: [
-    "/((?!api/|_next/|\\.well-known/workflow/|setup|sign-in|try|mockup|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).+)",
+    "/((?!api/|_next/|\\.well-known/workflow/|setup|sign-in|try|mockup(?:/|$)|favicon|icon|apple-icon|.*\\.[a-zA-Z0-9]+$).+)",
   ],
 };

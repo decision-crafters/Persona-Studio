@@ -24,10 +24,30 @@ const SPACE_UTILITY =
   /\b(?:sm:|md:|lg:|xl:)?(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y)-(?:\d+(?:\.\d+)?|px|\[[^\]]+\])/g;
 
 const WIDTH_UTILITY =
-  /\b(?:sm:|md:|lg:|xl:)?max-w-(?!full\b|none\b)[\w.[\]%-]+/g;
+  /\b(?:sm:|md:|lg:|xl:)?max-w-(?!full\b|none\b)(?:\[[^\]]+\]|[\w.%-]+)/g;
 
 const RADIUS_UTILITY =
   /\brounded(?:-[trbl]{1,2})?-(?:xs|sm|md|lg|xl|2xl|3xl|4xl|full|\[[^\]]+\])/g;
+
+function tokenArbitrary(util: string, token: RegExp): boolean {
+  const inner = /\[(?:length:)?([^\]]+)\]/.exec(util)?.[1];
+  return Boolean(inner && token.test(inner));
+}
+
+function stripJsComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+function eachLiteral(
+  source: string,
+  visit: (text: string, line: number) => void,
+) {
+  const text = stripJsComments(source);
+  for (const lit of text.matchAll(/(["`])((?:\\.|(?!\1)[\s\S])*?)\1/g))
+    visit(lit[2], lineAt(text, lit.index ?? 0));
+}
 
 function issue(
   file: string,
@@ -64,24 +84,23 @@ export function checkMockupColours(
   kind: "css" | "tsx",
 ): MockupIssue[] {
   const allowed = allowedColours(design);
-  const text = kind === "css" ? stripCssComments(source) : source;
+  const text =
+    kind === "css" ? stripCssComments(source) : stripJsComments(source);
   const out: MockupIssue[] = [];
   if (kind === "tsx") {
-    text.split("\n").forEach((line, i) => {
-      if (/^\s*\/\//.test(line) || /^\s*\*/.test(line)) return;
-      for (const lit of line.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g))
-        for (const c of lit[2].matchAll(COLOR_LITERAL)) {
-          const value = c[0].toLowerCase();
-          if (allowed.has(value)) continue;
-          out.push(
-            issue(
-              file,
-              i + 1,
-              "hardcoded",
-              `${c[0]} isn't a token; use a var(--…) token or document it under DESIGN.md "### Exceptions"`,
-            ),
-          );
-        }
+    eachLiteral(text, (cls, line) => {
+      for (const c of cls.matchAll(COLOR_LITERAL)) {
+        const value = c[0].toLowerCase();
+        if (allowed.has(value)) continue;
+        out.push(
+          issue(
+            file,
+            line,
+            "hardcoded",
+            `${c[0]} isn't a token; use a var(--…) token or document it under DESIGN.md "### Exceptions"`,
+          ),
+        );
+      }
     });
     return out;
   }
@@ -167,9 +186,9 @@ export function checkMockupCss(file: string, css: string): MockupIssue[] {
           );
         if (
           prop === "max-width" &&
-          /(?:\d+(?:\.\d+)?(?:px|rem|em)|[\d.]+%)/.test(value) &&
-          !/var\(--layout-content\)/.test(value) &&
-          value !== "100%"
+          value !== "100%" &&
+          value !== "var(--layout-content)" &&
+          !/^min\(\s*100%\s*,\s*var\(--layout-content\)\s*\)$/.test(value)
         )
           out.push(
             issue(
@@ -190,48 +209,51 @@ export function checkMockupCss(file: string, css: string): MockupIssue[] {
 /** Tailwind type, spacing, radius and width utilities in mockup components. */
 export function checkMockupTsx(file: string, source: string): MockupIssue[] {
   const out: MockupIssue[] = [];
-  source.split("\n").forEach((line, i) => {
-    if (/^\s*\/\//.test(line)) return;
-    for (const lit of line.matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)) {
-      const cls = lit[2];
-      for (const m of cls.matchAll(TYPE_UTILITY))
-        out.push(
-          issue(
-            file,
-            i + 1,
-            "scale",
-            `${m[0]} isn't a typography token; use a mockup class that sets var(--font-*-size)`,
-          ),
-        );
-      for (const m of cls.matchAll(SPACE_UTILITY))
-        out.push(
-          issue(
-            file,
-            i + 1,
-            "scale",
-            `${m[0]} isn't on the spacing scale; use a mockup class that sets var(--space-*)`,
-          ),
-        );
-      for (const m of cls.matchAll(WIDTH_UTILITY))
-        out.push(
-          issue(
-            file,
-            i + 1,
-            "layout",
-            `${m[0]} isn't the content width; use var(--layout-content)`,
-          ),
-        );
-      for (const m of cls.matchAll(RADIUS_UTILITY)) {
-        if (m[0].includes("rounded-["))
-          out.push(
-            issue(
-              file,
-              i + 1,
-              "scale",
-              `${m[0]} isn't a rounded token; use var(--rounded-*)`,
-            ),
-          );
-      }
+  eachLiteral(source, (cls, line) => {
+    for (const m of cls.matchAll(TYPE_UTILITY)) {
+      if (tokenArbitrary(m[0], /^var\(--font-[a-z0-9-]+-size\)$/)) continue;
+      out.push(
+        issue(
+          file,
+          line,
+          "scale",
+          `${m[0]} isn't a typography token; use a mockup class that sets var(--font-*-size)`,
+        ),
+      );
+    }
+    for (const m of cls.matchAll(SPACE_UTILITY)) {
+      if (tokenArbitrary(m[0], /^var\(--space-[a-z0-9-]+\)$/)) continue;
+      out.push(
+        issue(
+          file,
+          line,
+          "scale",
+          `${m[0]} isn't on the spacing scale; use a mockup class that sets var(--space-*)`,
+        ),
+      );
+    }
+    for (const m of cls.matchAll(WIDTH_UTILITY)) {
+      if (tokenArbitrary(m[0], /^var\(--layout-content\)$/)) continue;
+      out.push(
+        issue(
+          file,
+          line,
+          "layout",
+          `${m[0]} isn't the content width; use var(--layout-content)`,
+        ),
+      );
+    }
+    for (const m of cls.matchAll(RADIUS_UTILITY)) {
+      if (!m[0].includes("[")) continue;
+      if (tokenArbitrary(m[0], /^var\(--rounded-[a-z0-9-]+\)$/)) continue;
+      out.push(
+        issue(
+          file,
+          line,
+          "scale",
+          `${m[0]} isn't a rounded token; use var(--rounded-*)`,
+        ),
+      );
     }
   });
   return out;

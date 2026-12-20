@@ -9,17 +9,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { MOCK_PERSONA, MOCK_TRANSCRIPT } from "./fixtures";
+import { saveMockDraft, useMockDraft } from "./draft";
 
 const STEPS = ["Soul", "Guide", "Knowledge", "Tools"] as const;
 
 export function MockupEditor() {
+  const saved = useMockDraft();
   const [step, setStep] = useState(0);
-  const [name, setName] = useState(MOCK_PERSONA.name);
+  const [nameEdit, setNameEdit] = useState<string | null>(null);
   const [soul, setSoul] = useState(MOCK_PERSONA.soul);
   const [warmth, setWarmth] = useState(62);
   const [guide, setGuide] = useState(MOCK_PERSONA.guide);
-  const [purpose, setPurpose] = useState(MOCK_PERSONA.purpose);
+  const [purposeEdit, setPurposeEdit] = useState<string | null>(null);
   const [web, setWeb] = useState(false);
+  const name = nameEdit ?? saved.name;
+  const purpose = purposeEdit ?? saved.purpose;
 
   return (
     <div className="mock-main-inner mock-stack">
@@ -49,7 +53,7 @@ export function MockupEditor() {
             <Input
               id="edit-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setNameEdit(e.target.value)}
             />
           </Field>
           <Field>
@@ -61,11 +65,11 @@ export function MockupEditor() {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="edit-warmth">
+            <FieldLabel id="edit-warmth-label">
               Warmth, {warmth} of 100
             </FieldLabel>
             <Slider
-              id="edit-warmth"
+              aria-labelledby="edit-warmth-label"
               min={0}
               max={100}
               value={[warmth]}
@@ -98,7 +102,7 @@ export function MockupEditor() {
             <Textarea
               id="edit-purpose"
               value={purpose}
-              onChange={(e) => setPurpose(e.target.value)}
+              onChange={(e) => setPurposeEdit(e.target.value)}
             />
           </Field>
         </section>
@@ -156,7 +160,11 @@ export function MockupEditor() {
             Next step
           </Button>
         ) : (
-          <Link href="/mockup/chat" className={buttonVariants()}>
+          <Link
+            href="/mockup/chat"
+            className={buttonVariants()}
+            onClick={() => saveMockDraft({ name, purpose })}
+          >
             Return to chat
           </Link>
         )}
