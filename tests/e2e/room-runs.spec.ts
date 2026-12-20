@@ -167,7 +167,9 @@ test("give a room a goal: it runs its rounds without you and drafts an outcome",
   ).toBeVisible();
   await earlier.getByRole("link", { name: "See its outcome" }).click();
   await expect(page).toHaveURL(/#outcome-[0-9a-f-]{36}$/);
-  await openRoomPanel(page, "Outcome");
+  await expect(
+    page.getByRole("tab", { name: "Outcome", selected: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("group", { name: "Draft outcome" }),
   ).toBeVisible();

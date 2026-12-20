@@ -59,7 +59,7 @@ describe("UptakeLabel", () => {
     const noted = label(
       meta({ uptakeNotes: ["unknown-turn"], uptakeRaw: "responds_to: <x>" }),
     );
-    expect(noted).toContain("Why this reply");
+    expect(noted).toContain("Notes about this reply");
     expect(noted).toContain("responds_to: &lt;x&gt;");
     expect(label(meta())).toBe("");
   });

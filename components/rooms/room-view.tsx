@@ -144,6 +144,20 @@ export function RoomView({ room }: { room: RoomViewData }) {
     setPanelOpen(false);
     setContextId(personaId);
   };
+  useEffect(() => {
+    const apply = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith("#outcome")) {
+        setPanelTab("outcome");
+        setPanelOpen(true);
+      } else if (hash.startsWith("#run-")) {
+        setPanelTab("run");
+        setPanelOpen(true);
+      }
+    };
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+  }, []);
   const [states, setStates] = useState<Record<number, string>>({});
   const [finishing, setFinishing] = useState<{
     roundId: string;
@@ -792,7 +806,6 @@ export function RoomView({ room }: { room: RoomViewData }) {
         <PersonaContextPanel
           data={contextData}
           citation={null}
-          shared
           onClose={closeContext}
           onCitation={() => {}}
           onBack={closeContext}

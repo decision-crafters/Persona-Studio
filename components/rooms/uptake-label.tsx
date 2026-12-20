@@ -16,7 +16,7 @@ export const NOTE_WORDS: Record<UptakeNote, string> = {
     "This reply names an earlier reply, but doesn’t say what it does with it.",
   "unknown-turn":
     "This reply points to a message that isn’t available in this room.",
-  "own-turn": "This reply points to itself instead of an earlier reply.",
+  "own-turn": "This reply points to an earlier reply from the same persona.",
   "not-in-sequence":
     "This reply points to a message from an earlier discussion.",
   "quote-not-found": "The quoted words aren’t in the reply it names.",
@@ -89,7 +89,7 @@ export function UptakeLabel({
       )}
       {uptakeNotes.length > 0 && (
         <details>
-          <summary>Why this reply’s opening wasn’t recorded</summary>
+          <summary>Notes about this reply’s opening</summary>
           {uptakeNotes.map((note) => (
             <p key={note}>{NOTE_WORDS[note]}</p>
           ))}

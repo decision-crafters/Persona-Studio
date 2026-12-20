@@ -21,6 +21,7 @@ import {
   listRoomRows,
 } from "./repos/rooms";
 import { roomMessagePreview } from "@/lib/rooms/preview";
+import { logError } from "./log";
 import { workspaceRow } from "./settings-service";
 
 /** Maps a persona row to the client DTO the existing UI renders. */
@@ -155,12 +156,16 @@ async function liveRooms(
   if (!features.rooms) return [];
   const rows = await listRoomRows(db, ownerId);
   const ids = rows.map((r) => r.id);
-  const [members, latest] = await Promise.all([
-    listMembers(db, ownerId, ids),
-    listLatestRoomMessages(db, ownerId, ids),
-  ]);
+  const members = await listMembers(db, ownerId, ids);
+  let latest = new Map<string, unknown[]>();
+  try {
+    latest = await listLatestRoomMessages(db, ownerId, ids);
+  } catch (error) {
+    logError("rooms.preview", error);
+  }
   return rows.map((r) => {
     const m = members.get(r.id) ?? [];
+    const hasMessage = latest.has(r.id);
     const preview = roomMessagePreview(latest.get(r.id));
     return {
       id: r.id,
@@ -169,7 +174,9 @@ async function liveRooms(
       members: m.map((x) => x.personaId),
       time: r.lastActivityAt.toISOString(),
       mode: r.roundStyle === "in_turn" ? "In turn" : "Independent",
-      ...(preview ? { lastMessage: preview } : {}),
+      ...(hasMessage
+        ? { lastMessage: preview || "No text in the last message." }
+        : {}),
     };
   });
 }

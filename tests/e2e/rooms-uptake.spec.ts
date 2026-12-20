@@ -88,7 +88,7 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     timeout: 30_000,
   });
   await discuss();
-  const notes = said.getByText("Why this reply’s opening wasn’t recorded");
+  const notes = said.getByText("Notes about this reply’s opening");
   await expect(notes).toHaveCount(2);
   await notes.first().click();
   await expect(
@@ -97,9 +97,9 @@ test("a room takes up what was said", async ({ page }, testInfo) => {
     ),
   ).toHaveCount(2);
   await page.reload();
-  await expect(
-    said.getByText("Why this reply’s opening wasn’t recorded"),
-  ).toHaveCount(2);
+  await expect(said.getByText("Notes about this reply’s opening")).toHaveCount(
+    2,
+  );
   await clean(page, "notes");
 
   // FR-018: separate answers, then the suggestion, announced without moving focus.

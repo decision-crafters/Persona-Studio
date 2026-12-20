@@ -81,6 +81,11 @@ test("rooms list, room layout, and tool permissions stay usable", async ({
     await expect(
       panel.getByRole("tab", { name: "Room settings" }),
     ).toBeVisible();
+    await panel.getByRole("tab", { name: "Room settings" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      panel.getByRole("tab", { name: "Schedules", selected: true }),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
     await expect(opener).toBeFocused();
@@ -101,6 +106,10 @@ test("rooms list, room layout, and tool permissions stay usable", async ({
     await expect(
       page.getByRole("complementary", { name: "Persona context" }),
     ).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Soul" })).toBeVisible();
+    await expect(
+      page.getByText("Room memory is not available yet."),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Close context" }).click();
 
     await openRoomPanel(page, "Room run");

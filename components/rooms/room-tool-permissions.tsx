@@ -18,6 +18,7 @@ import {
 } from "@/lib/rooms/preapproval-selection";
 import { toolDisplayName } from "@/lib/tool-name";
 import {
+  PERMISSION_PAUSED,
   personaPermissionWord,
   roomSwitchWord,
   roomToolStateWord,
@@ -81,10 +82,10 @@ export function RoomToolPermissions({
   const offering = !view.on || view.needsReview;
   const state = roomSwitchWord(view);
   const visible = view.permissions.filter(
-    (p) => showOff || p.inThisRoom !== "off",
+    (p) => showOff || p.inThisRoom !== "off" || p.paused,
   );
   const offCount = view.permissions.filter(
-    (p) => p.inThisRoom === "off",
+    (p) => p.inThisRoom === "off" && !p.paused,
   ).length;
   const byPersona = new Map<string, RoomToolPermission[]>();
   for (const p of visible) {
@@ -125,7 +126,9 @@ export function RoomToolPermissions({
                 <p className="room-tool-meta">
                   {toolKindWord(p.kind)} · its own setting:{" "}
                   {personaPermissionWord(p.personaSetting)} · in this room:{" "}
-                  {roomToolStateWord(p.inThisRoom)}
+                  {p.paused
+                    ? PERMISSION_PAUSED
+                    : roomToolStateWord(p.inThisRoom)}
                 </p>
                 <details>
                   <summary>Details</summary>

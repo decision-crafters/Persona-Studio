@@ -19,6 +19,13 @@ describe("tool permission words", () => {
     expect(roomSwitchWord({ on: true, needsReview: false })).toBe(
       "Runs without a card",
     );
+    expect(
+      roomSwitchWord({
+        on: true,
+        needsReview: false,
+        permissions: [{ inThisRoom: "off" }],
+      }),
+    ).toBe("Needs review");
     expect(toolKindWord("read")).toBe("Read");
     expect(toolKindWord("write")).toBe("Can change data");
   });

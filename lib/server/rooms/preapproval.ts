@@ -63,6 +63,8 @@ export type RoomToolPermission = {
   kind: ToolKind;
   personaSetting: "approval" | "off";
   inThisRoom: "no-card" | "card" | "needs-review" | "off";
+  /** The tool's definition changed; it stays visible even when it cannot run. */
+  paused: boolean;
 };
 
 export type RoomReadPreapprovalView = {
@@ -172,6 +174,7 @@ export async function getRoomReadPreapproval(
       kind: r.kind,
       personaSetting: r.permission === "off" ? "off" : "approval",
       inThisRoom,
+      paused: r.drifted,
     };
   });
   return ok({

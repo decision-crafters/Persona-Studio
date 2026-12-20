@@ -187,11 +187,9 @@ export async function listLatestRoomMessages(
   const convIds = convs.map((c) => c.id);
   if (!convIds.length) return out;
   const rows = await db
-    .select({
+    .selectDistinctOn([messages.conversationId], {
       conversationId: messages.conversationId,
       parts: messages.parts,
-      createdAt: messages.createdAt,
-      id: messages.id,
     })
     .from(messages)
     .where(
@@ -200,7 +198,11 @@ export async function listLatestRoomMessages(
         inArray(messages.conversationId, convIds),
       ),
     )
-    .orderBy(desc(messages.createdAt), desc(messages.id));
+    .orderBy(
+      messages.conversationId,
+      desc(messages.createdAt),
+      desc(messages.id),
+    );
   const roomOf = new Map(convs.map((c) => [c.id, c.roomId]));
   for (const row of rows) {
     const roomId = roomOf.get(row.conversationId);

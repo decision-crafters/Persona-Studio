@@ -118,7 +118,9 @@ export function SettingsPanel() {
         if (!r.ok) return [persona.id, "Tools unavailable"] as const;
         const servers = r.data.length;
         const tools = r.data.flatMap((s) => s.tools);
-        const on = tools.filter((t) => t.permission !== "off").length;
+        const on = tools.filter(
+          (t) => t.permission !== "off" && !t.drifted,
+        ).length;
         const text =
           servers === 0
             ? "No tool servers"

@@ -37,8 +37,14 @@ export function roomToolStateWord(
 export function roomSwitchWord(view: {
   on: boolean;
   needsReview: boolean;
+  permissions?: { inThisRoom: string }[];
 }): string {
   if (!view.on) return PERMISSION_OFF;
   if (view.needsReview) return PERMISSION_NEEDS_REVIEW;
+  if (
+    view.permissions &&
+    !view.permissions.some((p) => p.inThisRoom === "no-card")
+  )
+    return PERMISSION_NEEDS_REVIEW;
   return PERMISSION_RUNS_WITHOUT_CARD;
 }

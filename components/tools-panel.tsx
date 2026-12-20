@@ -1002,7 +1002,7 @@ function SourceTools({
   const change = visible.filter((t) => t.kind !== "read");
   return (
     <div className="tool-source-tools">
-      {source.tools.length > 5 && (
+      {(source.tools.length > 5 || query) && (
         <label className="tool-search" htmlFor={`${formId}-find-${source.id}`}>
           Find a tool
           <input
