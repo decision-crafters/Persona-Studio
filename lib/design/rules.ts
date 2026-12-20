@@ -10,6 +10,12 @@ import {
   type RuleName,
 } from "./tokens";
 import type { YamlMap } from "./yaml-subset";
+import {
+  checkMockupColours,
+  checkMockupCss,
+  checkMockupTsx,
+  isMockupPath,
+} from "./mockup-rules";
 
 /**
  * The design check's rules (015 FR-007, FR-008; contracts/commands.md). Each issue is
@@ -23,6 +29,8 @@ export type CheckInput = {
   hardcoded: boolean;
   /** lib/design/token-values.ts, when present (015 PR3). */
   tokensTs?: string;
+  /** Component and mockup sources scanned for hardcoded colours. */
+  sources?: { file: string; text: string; kind: "css" | "tsx" }[];
 };
 
 export type Issue = {
@@ -307,5 +315,26 @@ export function checkDesign(input: CheckInput): Issue[] {
     );
   if (input.hardcoded) out.push(...checkHardcoded(design, input.globalsCss));
   out.push(...checkRedefined(design, input.globalsCss));
+  if (!values.has("layout.content"))
+    out.push(
+      issue(
+        FILES.design,
+        1,
+        "layout",
+        "layout.content is missing; new screens need one content width token",
+      ),
+    );
+  for (const src of input.sources ?? []) {
+    if (src.kind === "tsx")
+      out.push(...checkMockupColours(design, src.file, src.text, "tsx"));
+    if (isMockupPath(src.file)) {
+      if (src.kind === "css") {
+        out.push(...checkMockupColours(design, src.file, src.text, "css"));
+        out.push(...checkMockupCss(src.file, src.text));
+      } else {
+        out.push(...checkMockupTsx(src.file, src.text));
+      }
+    }
+  }
   return out;
 }

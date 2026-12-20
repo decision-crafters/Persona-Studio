@@ -52,6 +52,8 @@ export function designMd(
       "  fast:",
       "    duration: 180ms",
       "    timingFunction: ease",
+      "layout:",
+      "  content: 1000px",
       "components:",
       "  button-primary:",
       '    backgroundColor: "{colors.primary}"',

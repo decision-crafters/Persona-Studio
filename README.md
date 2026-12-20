@@ -212,11 +212,13 @@ to use them: voice, layout, the persona colour (identity marks only) and the do'
   generated files.
 - **The check runs in CI.** `pnpm design:check` fails on a missing or out-of-order section,
   a reference that doesn't resolve, text below 4.5:1 contrast for its role, generated files
-  that differ from `DESIGN.md`, a colour literal in `app/globals.css` that isn't a token or a
-  documented exception, and a generated variable redefined by hand. Each problem is reported
-  as `file:line rule — message`.
+  that differ from `DESIGN.md`, a colour literal in `app/globals.css` or `components/**/*.tsx`
+  that isn't a token or a documented exception, a missing `layout.content` token, mockup
+  files that leave the type, spacing, radius or content-width tokens, and a generated
+  variable redefined by hand. Each problem is reported as `file:line rule — message`.
 - **The audit.** `pnpm design:audit` lists every hardcoded value in the stylesheet and
-  components, with the nearest token, in `specs/015-design-polish/audit.md`.
+  components, with the nearest token, in `specs/015-design-polish/audit.md`. It exits 1
+  when a finding is not a documented exception.
 
 ## Coming soon
 

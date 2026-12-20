@@ -13,19 +13,19 @@ and opencode (`/speckit.*` commands). Pass `SPECIFY_FEATURE_DIRECTORY=specs/<NNN
 
 Use pnpm 12.3.4 (`npx -y pnpm@12.3.4 <script>` if the global pnpm is older).
 
-| Task            | Command                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dev server      | `pnpm dev` (embedded PGlite in `.pglite` when no `DATABASE_URL`)                                                                                  |
-| Checks CI runs  | `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm design:check`, `pnpm test:unit`, `pnpm test:integration`, `pnpm build`, `pnpm test:e2e` |
-| One e2e spec    | `pnpm exec playwright test tests/e2e/<spec>.ts --project desktop` (set `E2E_PORT` if 3100 is taken locally)                                       |
-| Migrations      | `pnpm db:generate` after editing `lib/server/db/schema.ts`; name the file, keep the journal tag in sync                                           |
-| Fake MCP server | `pnpm mcp:fake [port]` (`FAKE_MCP_OAUTH=1` for an OAuth-protected one)                                                                            |
-| Threat model    | `pnpm threat-model:status` (`--release` for the release gate)                                                                                     |
-| Key rotation    | `pnpm secrets:rotate` (new key in `APP_ENCRYPTION_KEY`, old in `APP_ENCRYPTION_KEY_PREVIOUS`)                                                     |
-| Owner password  | `pnpm owner:reset-password` (run by the owner in a terminal; prompts for a connection string, never run it for them)                              |
-| Release checks  | `pnpm licence:check`, `pnpm release:inventory`                                                                                                    |
-| Design tokens   | `pnpm design:tokens` (regenerate from `DESIGN.md`), `pnpm design:check` (CI), `pnpm design:audit`                                                 |
-| Demo video      | `pnpm demo:record` (016; set `E2E_PORT` to a free port; mock model, synthetic data)                                                               |
+| Task            | Command                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev server      | `pnpm dev` (embedded PGlite in `.pglite` when no `DATABASE_URL`)                                                                                                       |
+| Checks CI runs  | `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm design:check`, `pnpm design:audit`, `pnpm test:unit`, `pnpm test:integration`, `pnpm build`, `pnpm test:e2e` |
+| One e2e spec    | `pnpm exec playwright test tests/e2e/<spec>.ts --project desktop` (set `E2E_PORT` if 3100 is taken locally)                                                            |
+| Migrations      | `pnpm db:generate` after editing `lib/server/db/schema.ts`; name the file, keep the journal tag in sync                                                                |
+| Fake MCP server | `pnpm mcp:fake [port]` (`FAKE_MCP_OAUTH=1` for an OAuth-protected one)                                                                                                 |
+| Threat model    | `pnpm threat-model:status` (`--release` for the release gate)                                                                                                          |
+| Key rotation    | `pnpm secrets:rotate` (new key in `APP_ENCRYPTION_KEY`, old in `APP_ENCRYPTION_KEY_PREVIOUS`)                                                                          |
+| Owner password  | `pnpm owner:reset-password` (run by the owner in a terminal; prompts for a connection string, never run it for them)                                                   |
+| Release checks  | `pnpm licence:check`, `pnpm release:inventory`                                                                                                                         |
+| Design tokens   | `pnpm design:tokens` (regenerate from `DESIGN.md`), `pnpm design:check` (CI), `pnpm design:audit` (CI)                                                                 |
+| Demo video      | `pnpm demo:record` (016; set `E2E_PORT` to a free port; mock model, synthetic data)                                                                                    |
 
 ## Stack
 

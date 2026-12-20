@@ -17,7 +17,9 @@ export type RuleName =
   | "contrast"
   | "generated"
   | "hardcoded"
-  | "redefined";
+  | "redefined"
+  | "layout"
+  | "scale";
 
 export class DesignError extends Error {
   constructor(
@@ -258,6 +260,8 @@ export function variableNames(path: string): string[] {
       const prop = TYPE_PROPS[rest[rest.length - 1]];
       return prop ? [`--font-${rest.slice(0, -1).join("-")}-${prop}`] : [];
     }
+    case "layout":
+      return [`--layout-${rest.join("-")}`];
     default:
       return [];
   }

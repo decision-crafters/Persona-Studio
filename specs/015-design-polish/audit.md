@@ -17,23 +17,23 @@ The "Review items" section below the table is kept by hand: the #192–#194 find
 
 | id   | file:line            | value       | role     | selector                                   | nearest token                | distance | class     | fix       | status                  |
 | ---- | -------------------- | ----------- | -------- | ------------------------------------------ | ---------------------------- | -------- | --------- | --------- | ----------------------- |
-| A229 | app/globals.css:243  | `#b0c891`   | bg       | `.status-dot`                              | —                            | —        | exception | exception | documented in DESIGN.md |
-| A230 | app/globals.css:302  | `#b9cba2`   | text     | `.studio-note button`                      | —                            | —        | exception | exception | documented in DESIGN.md |
-| A231 | app/globals.css:357  | `#51584c`   | text     | `.breadcrumb-slash`                        | —                            | —        | exception | exception | documented in DESIGN.md |
-| A232 | app/globals.css:455  | `#dae3cd`   | text     | `.library-tabs > button.selected`          | —                            | —        | exception | exception | documented in DESIGN.md |
-| A233 | app/globals.css:573  | `#34412b55` | bg       | `.evolution-badge`                         | —                            | —        | exception | exception | documented in DESIGN.md |
-| A234 | app/globals.css:578  | `#c7acbc`   | text     | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
-| A235 | app/globals.css:579  | `#55434e`   | border   | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
-| A236 | app/globals.css:580  | `#48303f44` | bg       | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
-| A237 | app/globals.css:658  | `#989f90`   | border   | `.notion-icon`                             | —                            | —        | exception | exception | documented in DESIGN.md |
-| A238 | app/globals.css:679  | `#10130e1c` | bg       | `.card-footer`                             | —                            | —        | exception | exception | documented in DESIGN.md |
-| A239 | app/globals.css:710  | `#191d1655` | bg       | `.create-persona-row`                      | —                            | —        | exception | exception | documented in DESIGN.md |
-| A240 | app/globals.css:733  | `#c6d5b1`   | text     | `.create-persona-row b`                    | —                            | —        | exception | exception | documented in DESIGN.md |
-| A241 | app/globals.css:789  | `#1a1e17`   | bg       | `.room-card`                               | —                            | —        | exception | exception | documented in DESIGN.md |
-| A242 | app/globals.css:812  | `#a6b68f`   | text     | `.room-symbol`                             | —                            | —        | exception | exception | documented in DESIGN.md |
-| A243 | app/globals.css:847  | `#1a1e17`   | border   | `.avatar-stack .portrait + .portrait`      | —                            | —        | exception | exception | documented in DESIGN.md |
-| A244 | app/globals.css:868  | `#a4b590`   | bg       | `.room-mode > span`                        | —                            | —        | exception | exception | documented in DESIGN.md |
-| A245 | app/globals.css:1487 | `#7b8e67`   | bg       | `.timeline-dot`                            | —                            | —        | exception | exception | documented in DESIGN.md |
+| A280 | app/globals.css:259  | `#b0c891`   | bg       | `.status-dot`                              | —                            | —        | exception | exception | documented in DESIGN.md |
+| A281 | app/globals.css:322  | `#b9cba2`   | text     | `.studio-note button`                      | —                            | —        | exception | exception | documented in DESIGN.md |
+| A282 | app/globals.css:377  | `#51584c`   | text     | `.breadcrumb-slash`                        | —                            | —        | exception | exception | documented in DESIGN.md |
+| A283 | app/globals.css:486  | `#dae3cd`   | text     | `.library-tabs > button.selected`          | —                            | —        | exception | exception | documented in DESIGN.md |
+| A284 | app/globals.css:629  | `#34412b55` | bg       | `.evolution-badge`                         | —                            | —        | exception | exception | documented in DESIGN.md |
+| A285 | app/globals.css:634  | `#c7acbc`   | text     | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
+| A286 | app/globals.css:635  | `#55434e`   | border   | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
+| A287 | app/globals.css:636  | `#48303f44` | bg       | `.rose .evolution-badge`                   | —                            | —        | exception | exception | documented in DESIGN.md |
+| A288 | app/globals.css:714  | `#989f90`   | border   | `.notion-icon`                             | —                            | —        | exception | exception | documented in DESIGN.md |
+| A289 | app/globals.css:735  | `#10130e1c` | bg       | `.card-footer`                             | —                            | —        | exception | exception | documented in DESIGN.md |
+| A290 | app/globals.css:766  | `#191d1655` | bg       | `.create-persona-row`                      | —                            | —        | exception | exception | documented in DESIGN.md |
+| A291 | app/globals.css:789  | `#c6d5b1`   | text     | `.create-persona-row b`                    | —                            | —        | exception | exception | documented in DESIGN.md |
+| A292 | app/globals.css:845  | `#1a1e17`   | bg       | `.room-card`                               | —                            | —        | exception | exception | documented in DESIGN.md |
+| A293 | app/globals.css:868  | `#a6b68f`   | text     | `.room-symbol`                             | —                            | —        | exception | exception | documented in DESIGN.md |
+| A294 | app/globals.css:903  | `#1a1e17`   | border   | `.avatar-stack .portrait + .portrait`      | —                            | —        | exception | exception | documented in DESIGN.md |
+| A295 | app/globals.css:924  | `#a4b590`   | bg       | `.room-mode > span`                        | —                            | —        | exception | exception | documented in DESIGN.md |
+| A296 | app/globals.css:1543 | `#7b8e67`   | bg       | `.timeline-dot`                            | —                            | —        | exception | exception | documented in DESIGN.md |
 | A001 | app/globals.css:61   | `#c6db9d44` | bg       | `::selection`                              | colors.overlay.selection     | 0.000    | equal     | tokenise  | fixed (015 PR2)         |
 | A002 | app/globals.css:65   | `180ms`     | duration | `button`                                   | motion.fast                  | 0ms      | equal     | tokenise  | fixed (015 PR2)         |
 | A003 | app/globals.css:66   | `180ms`     | duration | `button`                                   | motion.fast                  | 0ms      | equal     | tokenise  | fixed (015 PR2)         |
