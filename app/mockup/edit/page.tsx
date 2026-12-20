@@ -5,9 +5,9 @@ export default function MockupEditPage() {
   return (
     <div className="mock-studio">
       <MockupStudioNav />
-      <div className="mock-main">
+      <main className="mock-main">
         <MockupEditor />
-      </div>
+      </main>
     </div>
   );
 }

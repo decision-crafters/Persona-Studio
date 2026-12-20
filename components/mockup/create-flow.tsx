@@ -33,7 +33,8 @@ export function MockupCreate() {
       <h1 className="mock-title">Paste a talk, review a draft, then chat.</h1>
       <p className="mock-muted">
         The link becomes an editable draft with the transcript attached. Nothing
-        is saved in this mockup.
+        is written to the studio. Name and purpose stay in this browser tab so
+        chat can show them.
       </p>
       <ol className="mock-steps">
         {(

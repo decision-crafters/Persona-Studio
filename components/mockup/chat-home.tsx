@@ -70,7 +70,12 @@ export function MockupChat() {
         </Link>
       </header>
 
-      <div className="mock-thread">
+      <div
+        className="mock-thread"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
         {lines.map((line) => (
           <Message
             key={line.id}
@@ -91,6 +96,8 @@ export function MockupChat() {
                   <Button
                     type="button"
                     variant="link"
+                    aria-expanded={openCite === line.id}
+                    aria-controls={`cite-${line.id}`}
                     onClick={() =>
                       setOpenCite((cur) => (cur === line.id ? null : line.id))
                     }
@@ -100,7 +107,7 @@ export function MockupChat() {
                 </MessageFooter>
               )}
               {line.cite && openCite === line.id && (
-                <blockquote className="mock-source">
+                <blockquote className="mock-source" id={`cite-${line.id}`}>
                   <p className="mock-caption">Talk transcript, {line.cite}</p>
                   <p className="mock-body">{line.passage}</p>
                 </blockquote>
