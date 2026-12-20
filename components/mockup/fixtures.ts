@@ -99,6 +99,118 @@ export const MOCK_RUNS = {
   ],
 };
 
+/** Documented Notion MCP tools, used only as a long-list fixture. */
+export const MOCK_NOTION_TOOLS = [
+  {
+    id: "notion-search",
+    name: "Search pages",
+    kind: "read",
+    detail: "Find pages and databases by topic or title.",
+  },
+  {
+    id: "notion-fetch",
+    name: "Open a page",
+    kind: "read",
+    detail: "Open a page, database, or connected-source result.",
+  },
+  {
+    id: "notion-list-pages",
+    name: "List pages",
+    kind: "read",
+    detail: "List recent, favorite, shared, or private pages.",
+  },
+  {
+    id: "notion-query-data-sources",
+    name: "Query a database",
+    kind: "read",
+    detail: "Read a saved view or find matching entries.",
+  },
+  {
+    id: "notion-get-comments",
+    name: "Read comments",
+    kind: "read",
+    detail: "Read comments and pending suggestions on a page.",
+  },
+  {
+    id: "notion-list-page-backlinks",
+    name: "Find backlinks",
+    kind: "read",
+    detail: "Find pages that link to or mention a page.",
+  },
+  {
+    id: "notion-query-meeting-notes",
+    name: "Find meeting notes",
+    kind: "read",
+    detail: "Find meeting notes by title or other details.",
+  },
+  {
+    id: "notion-get-users",
+    name: "Find people",
+    kind: "read",
+    detail: "Find workspace members and guests.",
+  },
+  {
+    id: "notion-get-teams",
+    name: "List teamspaces",
+    kind: "read",
+    detail: "List the teamspaces in the workspace.",
+  },
+  {
+    id: "notion-memory-search",
+    name: "Search saved memory",
+    kind: "read",
+    detail: "Search preferences and decisions saved for this connection.",
+  },
+  {
+    id: "notion-create-pages",
+    name: "Create pages",
+    kind: "write",
+    detail: "Draft documents and apply database templates.",
+  },
+  {
+    id: "notion-update-page",
+    name: "Update a page",
+    kind: "write",
+    detail: "Change a page’s content and properties.",
+  },
+  {
+    id: "notion-move-pages",
+    name: "Move pages",
+    kind: "write",
+    detail: "Put pages in a different location.",
+  },
+  {
+    id: "notion-create-database",
+    name: "Create a database",
+    kind: "write",
+    detail: "Create a database with properties and an initial view.",
+  },
+  {
+    id: "notion-create-comment",
+    name: "Add a comment",
+    kind: "write",
+    detail: "Comment on a page or reply to a discussion.",
+  },
+  {
+    id: "notion-delete-pages",
+    name: "Delete pages",
+    kind: "write",
+    detail: "Remove pages. This waits for approval.",
+  },
+  {
+    id: "notion-restore-pages",
+    name: "Restore pages",
+    kind: "write",
+    detail: "Recover pages from Trash.",
+  },
+  {
+    id: "notion-duplicate-page",
+    name: "Duplicate a page",
+    kind: "write",
+    detail: "Copy an existing page.",
+  },
+] as const;
+
 export const MOCK_NAV = [
   { href: "/mockup/chat", label: "Chat" },
   { href: "/mockup/create", label: "Quick-create" },
