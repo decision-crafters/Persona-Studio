@@ -75,4 +75,28 @@ describe("design:check", () => {
   it("passes on this repository", async () => {
     expect(await checkMain([], { root: process.cwd(), ...quiet() })).toBe(0);
   });
+
+  it("fails when a replaced permission word is user-facing", async () => {
+    const root = repo();
+    await tokensMain([], { root, ...quiet() });
+    mkdirSync(join(root, "components"));
+    writeFileSync(
+      join(root, "components/tools.tsx"),
+      'export function Tools() {\n  return <option value="approval">Needs approval</option>;\n}\n',
+    );
+    const out = quiet();
+    expect(await checkMain([], { root, ...out })).toBe(1);
+    expect(out.lines.join("\n")).toMatch(/Needs approval/);
+  });
+
+  it("allows a stored permission value and a comment", async () => {
+    const root = repo();
+    await tokensMain([], { root, ...quiet() });
+    mkdirSync(join(root, "components"));
+    writeFileSync(
+      join(root, "components/tools.tsx"),
+      '// Needs approval stays in comments\nexport function Tools() {\n  return <option value="approval">Asks first</option>;\n}\n',
+    );
+    expect(await checkMain([], { root, ...quiet() })).toBe(0);
+  });
 });

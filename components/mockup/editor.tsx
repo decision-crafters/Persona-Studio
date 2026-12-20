@@ -182,7 +182,7 @@ export function MockupEditor() {
                 value={lookup}
                 onChange={(e) => setLookup(e.target.value)}
               >
-                <option value="approval">Needs approval</option>
+                <option value="approval">Asks first</option>
                 <option value="off">Off</option>
               </select>
             </div>
@@ -199,7 +199,7 @@ export function MockupEditor() {
                 value={create}
                 onChange={(e) => setCreate(e.target.value)}
               >
-                <option value="approval">Needs approval</option>
+                <option value="approval">Asks first</option>
                 <option value="off">Off</option>
               </select>
             </div>
@@ -228,7 +228,7 @@ export function MockupEditor() {
                 disabled={paused}
                 onChange={(e) => setArchive(e.target.value)}
               >
-                <option value="approval">Needs approval</option>
+                <option value="approval">Asks first</option>
                 <option value="off">Off</option>
               </select>
             </div>
@@ -300,8 +300,8 @@ function NotionTools({
       </h3>
       <p>
         Fixture of Notion’s long tool list. {MOCK_NOTION_TOOLS.length} tools,{" "}
-        {onCount} set to Needs approval. The live tab lists every tool as its
-        own row, with no search.
+        {onCount} set to Asks first. The live tab lists every tool as its own
+        row, with no search.
       </p>
       <Field>
         <FieldLabel htmlFor="notion-tool-search">Find a tool</FieldLabel>
@@ -368,7 +368,7 @@ function ToolGroup({
             value={perms[tool.id] ?? "off"}
             onChange={(e) => onPerm(tool.id, e.target.value)}
           >
-            <option value="approval">Needs approval</option>
+            <option value="approval">Asks first</option>
             <option value="off">Off</option>
           </select>
         </div>

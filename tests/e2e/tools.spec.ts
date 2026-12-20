@@ -4,7 +4,7 @@ import { addFakeToolSource, createPersona, fakeMcp, signIn } from "./helpers";
 
 /**
  * T082 (quickstart V10, R3 rules from spec clarification 2026-11-03): connect the fake
- * MCP server; the read tool can be set to "Needs approval" but never "Automatic"; the
+ * MCP server; the read tool can be set to "Asks first" but never "Automatic"; the
  * unannotated write tool is locked off; the credential is never shown again.
  */
 test("tool sources: connect, classify, lock write tools, mask the credential", async ({

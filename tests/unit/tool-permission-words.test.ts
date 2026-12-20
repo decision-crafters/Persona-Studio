@@ -11,6 +11,7 @@ import { toolDisplayName } from "@/lib/tool-name";
 describe("tool permission words", () => {
   it("uses the same labels on the persona page, in rooms, and in Settings", () => {
     expect(personaPermissionWord("approval")).toBe("Asks first");
+    expect(personaPermissionWord("auto")).toBe("Runs without a card");
     expect(personaPermissionWord("off")).toBe("Off");
     expect(roomToolStateWord("card")).toBe("Asks first");
     expect(roomToolStateWord("no-card")).toBe("Runs without a card");

@@ -54,7 +54,7 @@ import {
  * G7 (T082): live MCP tool sources for a saved persona, with the R3 rules
  * (spec clarification 2026-11-03):
  * - every call a tool makes waits for the owner's approval in chat;
- * - only read tools can be enabled ("Needs approval" or "Off");
+ * - only read tools can be enabled ("Asks first" or "Off");
  * - write and unknown tools are shown but locked off until the security review.
  * The auth header value is sent once, stored encrypted on the server, and never shown.
  *

@@ -1,7 +1,11 @@
 /**
- * Owner-facing words for tool permission states. The persona Tools tab, a room's
- * "Tool permissions in this room", and Settings use the same labels (issue #167).
- * The owner reviews these words in the pull request.
+ * Owner-facing words for tool permission states. The persona Tools tab, the
+ * persona editor, the persona context panel, a room's tool permissions, and
+ * Settings use the same labels. The owner approved this set.
+ *
+ * "Needs review" stays for a room or schedule list that no longer matches what
+ * was confirmed. That state is broader than a changed tool definition, so it is
+ * not renamed to Paused.
  */
 export const PERMISSION_ASKS_FIRST = "Asks first";
 export const PERMISSION_OFF = "Off";
@@ -16,6 +20,7 @@ export function personaPermissionWord(
   permission: "auto" | "approval" | "off",
 ): string {
   if (permission === "off") return PERMISSION_OFF;
+  if (permission === "auto") return PERMISSION_RUNS_WITHOUT_CARD;
   return PERMISSION_ASKS_FIRST;
 }
 

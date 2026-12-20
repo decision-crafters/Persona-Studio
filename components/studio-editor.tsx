@@ -22,6 +22,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
+import {
+  PERMISSION_ASKS_FIRST,
+  PERMISSION_OFF,
+  PERMISSION_RUNS_WITHOUT_CARD,
+} from "@/lib/tool-permission-words";
 import { KnowledgePanel } from "./knowledge-panel";
 import { ToolsPanel } from "./tools-panel";
 import { MemoryPanel } from "./memory-panel";
@@ -582,10 +587,14 @@ export function PersonaEditor({
                           }
                         >
                           {tool.kind === "read" && (
-                            <option value="auto">Read-only auto</option>
+                            <option value="auto">
+                              {PERMISSION_RUNS_WITHOUT_CARD}
+                            </option>
                           )}
-                          <option value="approval">Needs approval</option>
-                          <option value="off">Disabled</option>
+                          <option value="approval">
+                            {PERMISSION_ASKS_FIRST}
+                          </option>
+                          <option value="off">{PERMISSION_OFF}</option>
                         </select>
                       </div>
                     ))}

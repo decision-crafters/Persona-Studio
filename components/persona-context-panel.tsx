@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Portrait } from "@/lib/personas";
 import { personaStyle } from "@/lib/persona-context";
+import { personaPermissionWord } from "@/lib/tool-permission-words";
 import type { CitationDTO, PersonaData, ToolCall } from "@/lib/types";
 import { WholeDocument } from "./whole-document";
 import { useMemories } from "./memory-panel";
@@ -278,13 +279,7 @@ export function PersonaContextPanel({
                 <div className="tool-setting" key={t.id}>
                   <span>
                     {s.name} · {t.name}
-                    <small>
-                      {t.permission === "approval"
-                        ? "Asks first"
-                        : t.permission === "auto"
-                          ? "Read-only auto"
-                          : "Off"}
-                    </small>
+                    <small>{personaPermissionWord(t.permission)}</small>
                   </span>
                   <Badge variant="outline">
                     {t.permission === "off" ? "Off" : "On"}
