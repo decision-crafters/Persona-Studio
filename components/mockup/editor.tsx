@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { ArrowLeft, Plug } from "lucide-react";
 import { Portrait } from "@/lib/personas";
-import { MOCK_PERSONA, MOCK_TRANSCRIPT } from "./fixtures";
+import { MOCK_NOTION_TOOLS, MOCK_PERSONA, MOCK_TRANSCRIPT } from "./fixtures";
 import { saveMockDraft, useMockDraft } from "./draft";
 
 const STEPS = ["Soul", "Guide", "Knowledge", "Tools"] as const;
@@ -28,6 +28,8 @@ export function MockupEditor() {
   const [paused, setPaused] = useState(true);
   const [archive, setArchive] = useState("off");
   const [addNote, setAddNote] = useState(false);
+  const [notionQuery, setNotionQuery] = useState("");
+  const [notionPerms, setNotionPerms] = useState<Record<string, string>>({});
   const name = nameEdit ?? saved.name;
   const purpose = purposeEdit ?? saved.purpose;
 
@@ -231,6 +233,14 @@ export function MockupEditor() {
               </select>
             </div>
           </section>
+          <NotionTools
+            query={notionQuery}
+            onQuery={setNotionQuery}
+            perms={notionPerms}
+            onPerm={(id, value) =>
+              setNotionPerms((prev) => ({ ...prev, [id]: value }))
+            }
+          />
         </section>
       )}
 
@@ -258,5 +268,111 @@ export function MockupEditor() {
         )}
       </div>
     </main>
+  );
+}
+
+function NotionTools({
+  query,
+  onQuery,
+  perms,
+  onPerm,
+}: {
+  query: string;
+  onQuery: (value: string) => void;
+  perms: Record<string, string>;
+  onPerm: (id: string, value: string) => void;
+}) {
+  const needle = query.trim().toLowerCase();
+  const visible = MOCK_NOTION_TOOLS.filter(
+    (tool) =>
+      !needle ||
+      tool.name.toLowerCase().includes(needle) ||
+      tool.id.includes(needle) ||
+      tool.detail.toLowerCase().includes(needle),
+  );
+  const onCount = MOCK_NOTION_TOOLS.filter(
+    (tool) => (perms[tool.id] ?? "off") === "approval",
+  ).length;
+  return (
+    <section aria-label="Tool source Notion">
+      <h3>
+        Notion <Badge variant="outline">Connected</Badge>
+      </h3>
+      <p>
+        Fixture of Notion’s long tool list. {MOCK_NOTION_TOOLS.length} tools,{" "}
+        {onCount} set to Needs approval. The live tab lists every tool as its
+        own row, with no search.
+      </p>
+      <Field>
+        <FieldLabel htmlFor="notion-tool-search">Find a tool</FieldLabel>
+        <Input
+          id="notion-tool-search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          autoComplete="off"
+        />
+      </Field>
+      {visible.length === 0 ? (
+        <p role="status">No tools match that search.</p>
+      ) : (
+        <>
+          <ToolGroup
+            title="Read"
+            tools={visible.filter((tool) => tool.kind === "read")}
+            perms={perms}
+            onPerm={onPerm}
+            open
+          />
+          <ToolGroup
+            title="Can change data"
+            tools={visible.filter((tool) => tool.kind === "write")}
+            perms={perms}
+            onPerm={onPerm}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+function ToolGroup({
+  title,
+  tools,
+  perms,
+  onPerm,
+  open = false,
+}: {
+  title: string;
+  tools: readonly (typeof MOCK_NOTION_TOOLS)[number][];
+  perms: Record<string, string>;
+  onPerm: (id: string, value: string) => void;
+  open?: boolean;
+}) {
+  if (tools.length === 0) return null;
+  return (
+    <details open={open}>
+      <summary>
+        {title} · {tools.length}
+      </summary>
+      {tools.map((tool) => (
+        <div className="tool-setting" key={tool.id}>
+          <span>
+            {tool.name}{" "}
+            <Badge variant={tool.kind === "read" ? "outline" : "secondary"}>
+              {tool.kind === "read" ? "Read" : "Can change data"}
+            </Badge>
+            <small>{tool.detail}</small>
+          </span>
+          <select
+            aria-label={`Notion · ${tool.name} permission`}
+            value={perms[tool.id] ?? "off"}
+            onChange={(e) => onPerm(tool.id, e.target.value)}
+          >
+            <option value="approval">Needs approval</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+      ))}
+    </details>
   );
 }
