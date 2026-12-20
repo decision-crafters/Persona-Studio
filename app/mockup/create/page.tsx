@@ -1,13 +1,10 @@
 import { MockupCreate } from "@/components/mockup/create-flow";
-import { MockupStudioNav } from "@/components/mockup/studio-nav";
+import { MockupStudioShell } from "@/components/mockup/studio-shell";
 
 export default function MockupCreatePage() {
   return (
-    <div className="mock-studio">
-      <MockupStudioNav />
-      <main className="mock-main">
-        <MockupCreate />
-      </main>
-    </div>
+    <MockupStudioShell>
+      <MockupCreate />
+    </MockupStudioShell>
   );
 }

@@ -323,5 +323,6 @@ The live app still carries older type sizes, spacing and page widths (#8, #9). A
 
 - **Whole repo:** `pnpm design:check` fails on a hardcoded colour in `app/globals.css`, in `components/**/*.tsx`, and in mockup files, unless the colour is a documented exception. `pnpm design:audit` exits 1 when it finds a hardcoded colour, radius or duration that is not a documented exception.
 - **Mockup and new screens** (`app/mockup/`, `components/mockup/`): `pnpm design:check` also fails on a literal type size, a spacing value outside the token scale, a radius that is not a token (circles may use `50%`), a page `max-width` other than `layout.content`, and Tailwind type, spacing or `max-w-*` utilities that are not token references.
+- **Follow the live product:** mockup studio screens reuse the original studio shell, chat, editor and Runs classes from `app/globals.css`. They do not invent a second visual system. The public mockup landing reuses the existing landing components.
 
 Components in `components/ui/` keep their existing internals. New screens use those components and do not restyle them with one-off values.
