@@ -59,7 +59,14 @@ export function MockupStudioNav({
           Persona library
           <small>1</small>
         </Link>
-        <Link href="/mockup/runs" className="nav-item" onClick={onNavigate}>
+        <Link
+          href="/mockup/artifacts"
+          className={
+            active("/mockup/artifacts") ? "nav-item active" : "nav-item"
+          }
+          aria-current={active("/mockup/artifacts") ? "page" : undefined}
+          onClick={onNavigate}
+        >
           <Files />
           Artifacts
         </Link>
@@ -106,7 +113,14 @@ export function MockupStudioNav({
             Meet Persona Studio
           </Link>
         </div>
-        <Link href="/mockup/edit" className="nav-item" onClick={onNavigate}>
+        <Link
+          href="/mockup/settings"
+          className={
+            active("/mockup/settings") ? "nav-item active" : "nav-item"
+          }
+          aria-current={active("/mockup/settings") ? "page" : undefined}
+          onClick={onNavigate}
+        >
           <Settings2 />
           Settings
         </Link>

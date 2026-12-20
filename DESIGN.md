@@ -329,7 +329,8 @@ The live app still carries older type sizes, spacing and page widths (#8, #9). A
 
 The mockup proves the shell, the tokens and the quick-create door. It does not yet draw the product's hardest surfaces:
 
-- The live editor has seven tabs: Soul, Knowledge, Memory, Tools, Schedules, Boundaries and Versions. The mockup editor has four steps, and Guide is not a live tab.
+- The live editor has seven tabs: Soul, Knowledge, Memory, Tools, Schedules, Boundaries and Versions. The mockup editor has four steps, and Guide is not a live tab. The mockup editor also has no danger zone.
+- The mockup fixtures are one persona and three runs. The persona library and the sidebar have no search.
 - The live Tools tab connects MCP servers. Each tool starts off, and the owner sets it to Needs approval or Off. Automatic is not offered. The mockup draws that server list, with plainer tool labels than the live tab. A long server such as Notion is grouped into Read and Can change data, with a search. The live tab lists every tool as its own row, with no search, still says write tools stay off until the security review, and still shows raw tool ids such as `lookup_note`.
 - The live create form chooses a chat model, defaulting to the workspace model. The mockup omits that picker. The YouTube field is a labelled fixture, not a fetch.
 - The mockup does not draw the approval card.

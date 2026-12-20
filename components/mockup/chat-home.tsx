@@ -17,6 +17,7 @@ export function MockupChat() {
   const [draft, setDraft] = useState("");
   const [openCite, setOpenCite] = useState<string | null>(null);
   const open = lines.find((line) => line.id === openCite && line.cite);
+  const latestGrounded = lines.findLast((line) => line.from === "persona")?.id;
 
   function send() {
     const text = draft.trim();
@@ -101,7 +102,20 @@ export function MockupChat() {
                   </button>
                 </p>
               )}
-              {line.from === "persona" && <p>Grounded in 1 source</p>}
+              {line.from === "persona" && line.id === latestGrounded && (
+                <p>Grounded in 1 source</p>
+              )}
+              {line.from === "persona" && (
+                <details className="reply-details">
+                  <summary>Details</summary>
+                  <dl>
+                    <dt>Model</dt>
+                    <dd>Demo model</dd>
+                    <dt>Tokens</dt>
+                    <dd>128 in · 64 out</dd>
+                  </dl>
+                </details>
+              )}
             </article>
           ))}
         </div>
@@ -136,7 +150,7 @@ export function MockupChat() {
             </div>
           </div>
           <p className="composer-footnote">
-            Every perspective has a source. You’re in control. · Demo data
+            Every perspective has a source. You’re in control. · Demo model
           </p>
         </form>
       </div>

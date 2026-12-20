@@ -216,5 +216,7 @@ export const MOCK_NAV = [
   { href: "/mockup/create", label: "Quick-create" },
   { href: "/mockup/edit", label: "Editor" },
   { href: "/mockup/runs", label: "Runs" },
+  { href: "/mockup/artifacts", label: "Artifacts" },
+  { href: "/mockup/settings", label: "Settings" },
   { href: "/mockup", label: "Landing" },
 ];
