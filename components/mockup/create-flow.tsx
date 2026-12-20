@@ -34,9 +34,10 @@ export function MockupCreate() {
           <span className="eyebrow">MAKE IT PERSONAL</span>
           <h1>A new perspective</h1>
           <p>
-            The link becomes an editable draft with the transcript attached.
-            Nothing is written to the studio. Name and purpose stay in this
-            browser tab so chat can show them.
+            This mockup does not fetch the link. After a short wait it shows a
+            fixture transcript. Nothing is written to the studio. Name and
+            purpose stay in this browser tab, including after a reload, so chat
+            and the sidebar can show them. Closing the tab clears them.
           </p>
         </div>
       </div>
@@ -79,7 +80,8 @@ export function MockupCreate() {
               autoComplete="off"
             />
             <FieldDescription>
-              Use a single-speaker talk. {MOCK_TALK.warning}
+              Fixture only: the mockup does not read YouTube. Use a
+              single-speaker talk. {MOCK_TALK.warning}
             </FieldDescription>
           </Field>
           {panel && (
@@ -109,7 +111,7 @@ export function MockupCreate() {
           <div className="editor-surface">
             <div>
               <h2>{MOCK_TALK.title}</h2>
-              <Badge variant="secondary">Draft, not saved</Badge>
+              <Badge variant="secondary">Kept in this tab</Badge>
             </div>
             <p>Speaker: {MOCK_TALK.speaker}</p>
             <Field>
@@ -167,7 +169,8 @@ export function MockupCreate() {
           <h2>What is this persona for?</h2>
           <p>
             A transcript gives voice and stated positions. Purpose is what keeps
-            the persona from becoming a caricature.
+            the persona from becoming a caricature. Keeping it stores the name
+            and purpose in this tab only.
           </p>
           <Field>
             <FieldLabel htmlFor="persona-purpose">Purpose</FieldLabel>
@@ -197,6 +200,9 @@ export function MockupCreate() {
           <p>{purpose}</p>
           <p>
             Research framing: this draft is for study, not a likeness product.
+            The name and purpose stay in this tab until you close it. The live
+            create form also chooses a chat model; this mockup does not show
+            that picker.
           </p>
           <Link href="/mockup/chat" className={buttonVariants()}>
             Open the conversation
