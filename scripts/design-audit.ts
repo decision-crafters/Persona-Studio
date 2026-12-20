@@ -13,6 +13,7 @@ import {
   scanCss,
   scanTsx,
 } from "../lib/design/audit";
+import { findReplacedPermissionWords } from "../lib/design/permission-words";
 import { loadDesign } from "../lib/design/tokens";
 
 /**
@@ -65,6 +66,25 @@ export async function main(
   if (drift.length) {
     log(
       `design:audit — ${drift.length} undocumented value${drift.length === 1 ? "" : "s"}; replace with a token or document an exception.`,
+    );
+    return 1;
+  }
+  const wordHits = [
+    ...tsxFiles(join(root, "app")),
+    ...tsxFiles(join(root, "components")),
+  ].flatMap((path) =>
+    findReplacedPermissionWords(
+      relative(root, path).replaceAll("\\", "/"),
+      readFileSync(path, "utf8"),
+    ),
+  );
+  for (const hit of wordHits)
+    log(
+      `${hit.file}:${hit.line} words — replaced permission word "${hit.word}"`,
+    );
+  if (wordHits.length) {
+    log(
+      `design:audit — ${wordHits.length} replaced permission word${wordHits.length === 1 ? "" : "s"}.`,
     );
     return 1;
   }

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { createPersona, fakeMcp, signIn } from "../e2e/helpers";
+import { createPersona, fakeMcp, openRoomPanel, signIn } from "../e2e/helpers";
 import { PERSONA, STATE_FILE, STORAGE_FILE, type DemoState } from "./state";
 
 /**
@@ -37,7 +37,7 @@ test("prepare the demo's example data", async ({ page }) => {
 
   // A note tool that waits for approval (the fake MCP server, named for the example).
   await page.goto(editor.replace("tab=knowledge", "tab=tools"));
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Harbor notes");
   await page.getByLabel("Server URL").fill(fakeMcp.url);
   await page.getByLabel("Auth header value (optional)").fill(fakeMcp.auth);
@@ -67,6 +67,7 @@ test("prepare the demo's example data", async ({ page }) => {
   await create.getByRole("button", { name: "Create room" }).click();
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
   const roomUrl = page.url();
+  await openRoomPanel(page, "Room run");
   const panel = page.getByRole("region", { name: "Room run" });
   await panel.getByRole("button", { name: "Start a run" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a run" });

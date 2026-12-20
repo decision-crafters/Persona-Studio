@@ -19,7 +19,8 @@ export type RuleName =
   | "hardcoded"
   | "redefined"
   | "layout"
-  | "scale";
+  | "scale"
+  | "words";
 
 export class DesignError extends Error {
   constructor(

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { findReplacedPermissionWords } from "../lib/design/permission-words";
 import { checkDesign, FILES } from "../lib/design/rules";
 
 function walk(dir: string, pred: (name: string) => boolean): string[] {
@@ -55,6 +56,16 @@ export async function main(
     text: readFileSync(path, "utf8"),
     kind: path.endsWith(".css") ? ("css" as const) : ("tsx" as const),
   }));
+  const permissionFiles = [
+    ...walk(join(root, "app"), (n) => n.endsWith(".tsx")),
+    ...walk(join(root, "components"), (n) => n.endsWith(".tsx")),
+  ];
+  const wordHits = permissionFiles.flatMap((path) =>
+    findReplacedPermissionWords(
+      relative(root, path).replaceAll("\\", "/"),
+      readFileSync(path, "utf8"),
+    ),
+  );
   const issues = checkDesign({
     designMd,
     tokensCss,
@@ -64,12 +75,17 @@ export async function main(
     sources,
   });
   for (const i of issues) log(i.text);
+  for (const hit of wordHits)
+    log(
+      `${hit.file}:${hit.line} words — replaced permission word "${hit.word}"`,
+    );
+  const problems = issues.length + wordHits.length;
   log(
-    issues.length
-      ? `design:check — ${issues.length} problem${issues.length === 1 ? "" : "s"}`
+    problems
+      ? `design:check — ${problems} problem${problems === 1 ? "" : "s"}`
       : "design:check — DESIGN.md and the generated styles agree.",
   );
-  return issues.length ? 1 : 0;
+  return problems ? 1 : 0;
 }
 
 if (

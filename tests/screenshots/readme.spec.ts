@@ -72,7 +72,7 @@ test("README screenshots", async ({ page }) => {
 
   // 3. An approval card for a read tool (the fake notes server, renamed for the shot).
   await page.goto(juno.replace("tab=soul", "tab=tools"));
-  await page.getByRole("button", { name: "Add server" }).click();
+  await page.getByRole("button", { name: "Add a tool server" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Project notes");
   await page.getByLabel("Server URL").fill(fakeMcp.url);
   await page.getByLabel("Auth header value (optional)").fill(fakeMcp.auth);

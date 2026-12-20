@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addFakeToolSource, createPersona, signIn } from "./helpers";
+import {
+  addFakeToolSource,
+  createPersona,
+  openRoomPanel,
+  openRoomSettings,
+  signIn,
+} from "./helpers";
 
 /**
  * 002 PR2 (FR-001, FR-004, SC-007): Rooms are off until the owner turns them on in
@@ -93,8 +99,10 @@ test("turn rooms on, create a room with two personas", async ({
       () => document.documentElement.scrollWidth - window.innerWidth,
     ),
   ).toBeLessThanOrEqual(0);
-  for (const menu of ["Round style", "Facilitator"])
-    await expect(page.getByLabel(menu)).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("heading", { name: "Lamp review" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Room panels" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // A round: both members reply, each under its own name (002 US1, V1).
@@ -103,7 +111,7 @@ test("turn rooms on, create a room with two personas", async ({
   // 015 US5 (#194, R19): the composer explains Send and Discuss.
   await expect(
     composer.getByRole("button", { name: "Discuss" }),
-  ).toHaveAccessibleDescription(/Discuss asks the personas to respond/);
+  ).toHaveAccessibleDescription(/Discuss has them respond/);
   await composer.getByLabel("Message").fill("When was the lamp relit?");
   await composer.getByRole("button", { name: "Send" }).click();
   const transcript = page.getByRole("region", { name: "Room conversation" });
@@ -138,6 +146,7 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
 
   // In turn: the style switch applies to the next round (V4).
+  await openRoomSettings(page);
   await page.getByLabel("Round style").selectOption("in_turn");
   await expect(page.getByLabel("Round style")).toHaveValue("in_turn");
   await composer.getByLabel("Message").fill("One after another.");
@@ -147,8 +156,9 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(transcript.getByText("One after another.")).toBeVisible();
 
   // A facilitator opens and closes the round (002 US3, V7).
+  await openRoomSettings(page);
   await page.getByLabel("Facilitator").selectOption({ label: "Room Keeper" });
-  await expect(page.getByText("Facilitator: Room Keeper")).toBeVisible();
+  await expect(page.getByText("Room Keeper · Facilitator")).toBeVisible();
   await composer.getByLabel("Message").fill("Plan the week.");
   await composer.getByRole("button", { name: "Send" }).click();
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
@@ -159,10 +169,12 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(
     transcript.getByText("Room Keeper closes the round as facilitator"),
   ).toBeVisible();
+  await openRoomSettings(page);
   await page.getByLabel("Facilitator").selectOption({ label: "None" });
-  await expect(page.getByText("Facilitator: Room Keeper")).toHaveCount(0);
+  await expect(page.getByText("Room Keeper · Facilitator")).toHaveCount(0);
 
   // Outcome: draft, edit, accept as revision 1 (002 US4, V8).
+  await openRoomPanel(page, "Outcome");
   const outcome = page.getByRole("region", { name: "Outcome" });
   await outcome
     .getByLabel("Drafted by")
@@ -182,11 +194,13 @@ test("turn rooms on, create a room with two personas", async ({
   await expect(revisions).toContainText("The room agreed, in my words.");
 
   // A contested round makes the draft a HOLD that needs a resolution note (V9).
+  await openRoomSettings(page);
   await page.getByLabel("Round style").selectOption("independent");
   await composer.getByLabel("Message").fill("This point is contested.");
   await composer.getByRole("button", { name: "Send" }).click();
   await expect(composer.getByLabel("Message")).toBeEnabled({ timeout: 30_000 });
   await page.goto(roomUrl);
+  await openRoomPanel(page, "Outcome");
   await outcome.getByRole("button", { name: "Draft outcome" }).click();
   await expect(draft.getByText("HOLD", { exact: true })).toBeVisible({
     timeout: 30_000,
@@ -216,7 +230,7 @@ test("turn rooms on, create a room with two personas", async ({
   // Manage: rename, then delete after confirming (002 US5, V12).
   await list.getByRole("link", { name: /Lamp review/ }).click();
   await expect(page).toHaveURL(/\/rooms\/[0-9a-f-]{36}$/);
-  await page.getByText("Room settings").click();
+  await openRoomSettings(page);
   await page.getByLabel("Name", { exact: true }).fill("Lamp review, renamed");
   await page.getByRole("button", { name: "Rename" }).click();
   await expect(

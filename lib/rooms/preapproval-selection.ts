@@ -6,9 +6,16 @@ type Entry = { personaId: string; toolId: string };
 
 const keyOf = (e: Entry) => `${e.personaId}:${e.toolId}`;
 
-/** Every listed tool starts ticked; the owner unticks what they don't want. */
-export function initialSelection(entries: readonly Entry[]): string[] {
-  return entries.map(keyOf);
+/**
+ * While the room switch is Off, nothing starts ticked: the list is a choice still to
+ * confirm, not the current state (#167). When the switch is already on and the list
+ * needs review, every listed tool starts ticked so the owner can untick.
+ */
+export function initialSelection(
+  entries: readonly Entry[],
+  ticked = true,
+): string[] {
+  return ticked ? entries.map(keyOf) : [];
 }
 
 /**

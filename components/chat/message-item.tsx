@@ -41,6 +41,7 @@ export function MessageItem({
   onCitation,
   onContext,
   canSaveToArtifacts = false,
+  groundingInDetails = false,
   note,
 }: {
   message: Message;
@@ -50,8 +51,10 @@ export function MessageItem({
   streaming: boolean;
   onCitation: (citation: CitationPartData, messageId: string) => void;
   onContext: () => void;
-  /** Persona chat only. A room reply is not saved from this toolbar. */
+  /** Persona chat, and room replies (#19 c). */
   canSaveToArtifacts?: boolean;
+  /** Rooms: keep the grounding line inside Details so it does not repeat (#11). */
+  groundingInDetails?: boolean;
   /** 021: which reply this one takes up (rooms), under its name. */
   note?: ReactNode;
 }) {
@@ -80,6 +83,19 @@ export function MessageItem({
   const usageText = formatUsage(usage);
   // Once each: a resumed or replayed turn must not show one source as two chips.
   const citations = uniqueCitations(message.parts);
+  const sourceCount = new Set(citations.map((c) => c.sourceId ?? c.sourceTitle))
+    .size;
+  const groundingText = grounded
+    ? `Grounded in ${sourceCount === 1 ? "1 source" : `${sourceCount} sources`}`
+    : message.parts.some(
+          (p) =>
+            p.type === "data-memory-proposal" ||
+            p.type === "data-schedule-proposal" ||
+            p.type === "data-drive-document-proposal" ||
+            p.type === "data-artifact-proposal",
+        )
+      ? "From your conversation, not from this persona’s knowledge"
+      : "Not grounded in this persona’s knowledge";
   const byLabel = new Map(citations.map((c) => [c.n, c]));
   const known = new Set(byLabel.keys());
   const text = message.parts
@@ -384,46 +400,44 @@ export function MessageItem({
             </>
           );
         })()}
-        {!human && !streaming && status === "complete" && (
-          <small className="text-muted-foreground">
-            {grounded
-              ? `Grounded in ${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size === 1 ? "1 source" : `${new Set(citations.map((c) => c.sourceId ?? c.sourceTitle)).size} sources`}`
-              : // R6 (R4 live check): a reply about something personal (it proposed a
-                // memory) isn't a refusal. It is still marked as not from the persona's
-                // knowledge (constitution III), in words that don't read as one.
-                message.parts.some(
-                    (p) =>
-                      p.type === "data-memory-proposal" ||
-                      p.type === "data-schedule-proposal" ||
-                      p.type === "data-drive-document-proposal" ||
-                      p.type === "data-artifact-proposal",
-                  )
-                ? "From your conversation, not from this persona’s knowledge"
-                : "Not grounded in this persona’s knowledge"}
-          </small>
-        )}
+        {!human &&
+          !streaming &&
+          status === "complete" &&
+          !groundingInDetails && (
+            <small className="text-muted-foreground">{groundingText}</small>
+          )}
         {/* 015 US4 (#193): the model id and token counts are details, not reply text. */}
-        {!human && !streaming && (model || usageText) && (
-          <details className="reply-details">
-            <summary>Details</summary>
-            <dl>
-              {model && (
-                <>
-                  <dt>Model</dt>
-                  <dd>{model}</dd>
-                </>
-              )}
-              {usageText && (
-                <>
-                  <dt>Tokens</dt>
-                  <dd className="tabular-nums" data-testid="message-usage">
-                    {usageText}
-                  </dd>
-                </>
-              )}
-            </dl>
-          </details>
-        )}
+        {!human &&
+          !streaming &&
+          (model ||
+            usageText ||
+            (groundingInDetails && status === "complete")) && (
+            <details className="reply-details">
+              <summary>Details</summary>
+              <dl>
+                {groundingInDetails && status === "complete" && (
+                  <>
+                    <dt>Grounding</dt>
+                    <dd>{groundingText}</dd>
+                  </>
+                )}
+                {model && (
+                  <>
+                    <dt>Model</dt>
+                    <dd>{model}</dd>
+                  </>
+                )}
+                {usageText && (
+                  <>
+                    <dt>Tokens</dt>
+                    <dd className="tabular-nums" data-testid="message-usage">
+                      {usageText}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </details>
+          )}
         {!human && !streaming && status === "complete" && (
           <div className="flex flex-wrap items-center gap-1">
             <Button

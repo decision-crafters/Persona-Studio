@@ -155,6 +155,8 @@ export type Room = {
   members: string[];
   time: string;
   mode: string;
+  /** Last message preview, when the room has one. */
+  lastMessage?: string;
 };
 export type RoomTurn = {
   name: string;

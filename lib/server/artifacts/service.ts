@@ -1468,8 +1468,16 @@ export async function saveReplyAsArtifact(
         eq(conversations.id, message.conversationId),
       ),
     );
-  if (!conversation || conversation.personaId !== input.personaId)
-    return fail("not_found", "That reply isn't available.");
+  if (!conversation) return fail("not_found", "That reply isn't available.");
+  // Direct chat: the conversation belongs to the persona. A room reply belongs to
+  // the room; it can be saved when this persona wrote it (#19 c).
+  if (conversation.kind === "direct") {
+    if (conversation.personaId !== input.personaId)
+      return fail("not_found", "That reply isn't available.");
+  } else if (conversation.kind === "room") {
+    if (message.authorPersonaId !== input.personaId)
+      return fail("not_found", "That reply isn't available.");
+  } else return fail("not_found", "That reply isn't available.");
   const content = messageText(message.parts);
   if (!content.trim())
     return fail("invalid_input", "That reply has no text to save.");

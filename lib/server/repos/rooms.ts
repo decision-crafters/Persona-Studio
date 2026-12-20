@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   conversations,
+  messages,
   personas,
   roomMembers,
   roomRounds,
@@ -160,6 +161,55 @@ export async function touchRound(db: Db, ownerId: string, roundId: string) {
     )
     .returning({ id: roomRounds.id });
   return rows.length > 0;
+}
+
+/** Latest message parts for each room, for the rooms list preview. */
+export async function listLatestRoomMessages(
+  db: Db,
+  ownerId: string,
+  roomIds: string[],
+): Promise<Map<string, unknown[]>> {
+  const out = new Map<string, unknown[]>();
+  if (!roomIds.length) return out;
+  const convs = await db
+    .select({
+      id: conversations.id,
+      roomId: conversations.roomId,
+    })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.ownerId, ownerId),
+        eq(conversations.kind, "room"),
+        inArray(conversations.roomId, roomIds),
+      ),
+    );
+  const convIds = convs.map((c) => c.id);
+  if (!convIds.length) return out;
+  const rows = await db
+    .selectDistinctOn([messages.conversationId], {
+      conversationId: messages.conversationId,
+      parts: messages.parts,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.ownerId, ownerId),
+        inArray(messages.conversationId, convIds),
+      ),
+    )
+    .orderBy(
+      messages.conversationId,
+      desc(messages.createdAt),
+      desc(messages.id),
+    );
+  const roomOf = new Map(convs.map((c) => [c.id, c.roomId]));
+  for (const row of rows) {
+    const roomId = roomOf.get(row.conversationId);
+    if (!roomId || out.has(roomId)) continue;
+    out.set(roomId, row.parts);
+  }
+  return out;
 }
 
 /** The room's rounds, oldest first. */

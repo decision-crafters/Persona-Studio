@@ -304,6 +304,21 @@ Corner radii are `sm` 5px (badges, small controls), `md` 7px (inputs and skeleto
 | `empty-state`                           | An empty list or result         | explains and offers the next step                                                                                                                      |
 | `skeleton`                              | Loading placeholders            | none (static when reduced motion is set)                                                                                                               |
 
+## Permission words
+
+These are the only user-facing words for a tool permission or a paused tool. Read and Can change data are kind labels only. They are never selectable settings.
+
+| Word                | Meaning                                                                          | Replaces                                                  |
+| ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Off                 | The persona can't use this tool.                                                 | Disabled                                                  |
+| Asks first          | Every call shows an approval card first.                                         | Needs approval, Ask every time, Card                      |
+| Runs without a card | A read tool the owner allowed runs with no card.                                 | Read-only auto, No card needed, Read tools without a card |
+| Paused              | The tool changed since it was approved. Turn it on again to use the new version. | The paused-tool state                                     |
+
+A room or a schedule still says Needs review when a confirmed list no longer applies. That state also covers a tool that is no longer a read tool, a tool that is Off, a disabled server, and a review that has not passed. It is not only a changed definition, so it stays Needs review.
+
+`pnpm design:check` and `pnpm design:audit` fail if a replaced word appears as user-facing text in `app/` or `components/`.
+
 ## Do's and Don'ts
 
 - **Do** use the `primary` colour for the single main action in a view.
@@ -331,7 +346,7 @@ The mockup proves the shell, the tokens and the quick-create door. It does not y
 
 - The live editor has seven tabs: Soul, Knowledge, Memory, Tools, Schedules, Boundaries and Versions. The mockup editor has four steps, and Guide is not a live tab. The mockup editor also has no danger zone.
 - The mockup fixtures are one persona and three runs. The persona library and the sidebar have no search.
-- The live Tools tab connects MCP servers. Each tool starts off, and the owner sets it to Needs approval or Off. Automatic is not offered. The mockup draws that server list, with plainer tool labels than the live tab. A long server such as Notion is grouped into Read and Can change data, with a search. The live tab lists every tool as its own row, with no search, still says write tools stay off until the security review, and still shows raw tool ids such as `lookup_note`.
+- The live Tools tab connects MCP servers. Each tool starts off, and the owner sets it to Asks first or Off. Automatic is not offered. The mockup draws that server list, with plainer tool labels than the live tab. A long server such as Notion is grouped into Read and Can change data, with a search. The live tab lists every tool as its own row, with no search, still says write tools stay off until the security review, and still shows raw tool ids such as `lookup_note`.
 - The live create form chooses a chat model, defaulting to the workspace model. The mockup omits that picker. The YouTube field is a labelled fixture, not a fetch.
 - The mockup does not draw the approval card.
 

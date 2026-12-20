@@ -16,6 +16,14 @@ import {
   initialSelection,
   selectionToSend,
 } from "@/lib/rooms/preapproval-selection";
+import { toolDisplayName } from "@/lib/tool-name";
+import {
+  PERMISSION_PAUSED,
+  personaPermissionWord,
+  roomSwitchWord,
+  roomToolStateWord,
+  toolKindWord,
+} from "@/lib/tool-permission-words";
 
 /**
  * 022 US3 (FR-001, FR-012, FR-013, FR-023): "Tool permissions in this room". Every member's
@@ -23,18 +31,6 @@ import {
  * confirmation and removing one entry. It changes no persona's own setting. Hidden while
  * the feature waits for its review.
  */
-const IN_ROOM: Record<RoomToolPermission["inThisRoom"], string> = {
-  "no-card": "Runs without a card in independent rounds",
-  card: "Card",
-  "needs-review": "Needs review",
-  off: "Off",
-};
-const KIND: Record<RoomToolPermission["kind"], string> = {
-  read: "Read",
-  write: "Write",
-  unknown: "Unknown",
-};
-
 export function RoomToolPermissions({
   roomId,
   view,
@@ -47,13 +43,14 @@ export function RoomToolPermissions({
   // Not reset when the list changes: a refused confirmation keeps its message and the
   // owner's ticks (#105 review). A tool new since then is not ticked for them.
   const [picked, setPicked] = useState<string[]>(() =>
-    initialSelection(view.entries),
+    initialSelection(view.entries, view.on),
   );
   const toSend = selectionToSend(picked, view.entries);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showOff, setShowOff] = useState(false);
 
   if (!view.available || view.permissions.length === 0) return null;
 
@@ -83,16 +80,24 @@ export function RoomToolPermissions({
   const listed = (p: RoomToolPermission) =>
     p.inThisRoom === "no-card" || p.inThisRoom === "needs-review";
   const offering = !view.on || view.needsReview;
-  const state = !view.on
-    ? "Off"
-    : view.needsReview
-      ? "On · Needs review"
-      : "On";
+  const state = roomSwitchWord(view);
+  const visible = view.permissions.filter(
+    (p) => showOff || p.inThisRoom !== "off" || p.paused,
+  );
+  const offCount = view.permissions.filter(
+    (p) => p.inThisRoom === "off" && !p.paused,
+  ).length;
+  const byPersona = new Map<string, RoomToolPermission[]>();
+  for (const p of visible) {
+    const list = byPersona.get(p.personaId) ?? [];
+    list.push(p);
+    byPersona.set(p.personaId, list);
+  }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
+    <section aria-labelledby={`${id}-title`} className="room-tool-permissions">
       <h3 id={`${id}-title`}>Tool permissions in this room</h3>
-      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+      <p id={`${id}-help`}>
         Each member&rsquo;s tools and what they do here. Read tools on the
         room&rsquo;s list run without a card in independent rounds you start: at
         most {limits.perRound} a round and {limits.perReply} a reply, with
@@ -100,63 +105,97 @@ export function RoomToolPermissions({
         for your card. Each persona&rsquo;s own setting doesn&rsquo;t change.
       </p>
       <p role="status">
-        Read tools without a card: <strong>{state}</strong>
+        Read tools in this room: <strong>{state}</strong>
       </p>
-      <ul className="flex flex-col gap-2">
-        {view.permissions.map((p) => (
-          <li key={`${p.personaId}:${p.toolId}`} className="flex flex-col">
-            <span>
-              <strong>{p.personaName}</strong> · {p.toolName} on {p.serverName}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {KIND[p.kind]} · its own setting:{" "}
-              {p.personaSetting === "off" ? "Off" : "Needs approval"} · in this
-              room: {IN_ROOM[p.inThisRoom]} ·{" "}
-              <Link href={`/personas/${p.personaId}/edit?tab=tools`}>
-                {p.personaName}&rsquo;s tools
-              </Link>
-            </span>
-            {view.on && listed(p) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                disabled={busy}
-                onClick={() =>
-                  void run(
-                    () =>
-                      removeRoomReadPreapprovalEntry({
-                        roomId,
-                        personaId: p.personaId,
-                        toolId: p.toolId,
-                      }),
-                    `${p.toolName} for ${p.personaName} now waits for a card.`,
-                  )
-                }
-              >
-                Remove {p.toolName} for {p.personaName}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {[...byPersona.entries()].map(([personaId, tools]) => (
+        <div key={personaId} className="room-tool-group">
+          <h4>
+            {tools[0]?.personaName}{" "}
+            <Link href={`/personas/${personaId}/edit?tab=tools`}>
+              {tools[0]?.personaName}&rsquo;s tools
+            </Link>
+          </h4>
+          <ul>
+            {tools.map((p) => (
+              <li key={`${p.personaId}:${p.toolId}`}>
+                <p>
+                  <strong>{toolDisplayName(p.toolName)}</strong>
+                  {" · "}
+                  {p.serverName}
+                </p>
+                <p className="room-tool-meta">
+                  {toolKindWord(p.kind)} · its own setting:{" "}
+                  {personaPermissionWord(p.personaSetting)} · in this room:{" "}
+                  {p.paused
+                    ? PERMISSION_PAUSED
+                    : roomToolStateWord(p.inThisRoom)}
+                </p>
+                <details>
+                  <summary>Details</summary>
+                  <p>
+                    Tool id: <code>{p.toolName}</code>
+                  </p>
+                </details>
+                {view.on && listed(p) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        () =>
+                          removeRoomReadPreapprovalEntry({
+                            roomId,
+                            personaId: p.personaId,
+                            toolId: p.toolId,
+                          }),
+                        `${toolDisplayName(p.toolName)} for ${p.personaName} now waits for a card.`,
+                      )
+                    }
+                  >
+                    Remove {toolDisplayName(p.toolName)} for {p.personaName}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {offCount > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={showOff}
+          onClick={() => setShowOff((v) => !v)}
+        >
+          {showOff ? "Hide tools that are off" : "Show tools that are off"}
+        </Button>
+      )}
 
       {offering && view.entries.length > 0 && (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="room-tool-choice">
           <legend>
-            {view.on ? "Confirm the list again" : "Turn on for this room"}
+            {view.on
+              ? "Confirm the list again"
+              : "Choose tools to turn on for this room"}
           </legend>
-          <p id={`${id}-warn`} className="text-sm">
+          <p>
+            {view.on
+              ? "Tick the tools that may keep running without a card."
+              : "Nothing here is on yet. Tick the read tools that may run without a card after you confirm."}
+          </p>
+          <div className="room-tool-notice" role="note" id={`${id}-warn`}>
             Whatever a member puts in a request is sent to that tool&rsquo;s
             server, and other members&rsquo; words may be in it: up to{" "}
             {limits.perRoundChars.toLocaleString("en")} characters a round.
-          </p>
+          </div>
           <ul>
             {view.entries.map((e) => {
               const key = `${e.personaId}:${e.toolId}`;
               return (
-                <li key={key} className="flex items-center gap-2">
+                <li key={key}>
                   <input
                     type="checkbox"
                     id={`${id}-e-${key}`}
@@ -170,8 +209,8 @@ export function RoomToolPermissions({
                     }
                   />
                   <label htmlFor={`${id}-e-${key}`}>
-                    {e.personaName} · {e.toolName} on {e.serverName} (
-                    {e.serverUrl})
+                    {e.personaName} · {toolDisplayName(e.toolName)} on{" "}
+                    {e.serverName} ({e.serverUrl})
                     {e.state === "new" && view.confirmedAt ? " · new" : ""}
                     {e.state === "changed" ? " · changed" : ""}
                   </label>
@@ -179,7 +218,7 @@ export function RoomToolPermissions({
               );
             })}
           </ul>
-          <div className="flex items-center gap-2">
+          <div className="room-tool-confirm">
             <input
               type="checkbox"
               id={`${id}-confirm`}
@@ -193,7 +232,6 @@ export function RoomToolPermissions({
           </div>
           <Button
             type="button"
-            className="w-fit"
             disabled={busy || !confirmed || toSend.length === 0}
             onClick={() =>
               void run(
@@ -217,7 +255,6 @@ export function RoomToolPermissions({
         <Button
           type="button"
           variant="outline"
-          className="w-fit"
           disabled={busy}
           onClick={() =>
             void run(

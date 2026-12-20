@@ -56,11 +56,11 @@ describe("UptakeLabel", () => {
     expect(html).not.toContain(note);
   });
   it("shows what was written when none was recorded, and nothing when nothing happened", () => {
-    expect(
-      label(
-        meta({ uptakeNotes: ["unknown-turn"], uptakeRaw: "responds_to: <x>" }),
-      ),
-    ).toContain("responds_to: &lt;x&gt;");
+    const noted = label(
+      meta({ uptakeNotes: ["unknown-turn"], uptakeRaw: "responds_to: <x>" }),
+    );
+    expect(noted).toContain("Notes about this reply");
+    expect(noted).toContain("responds_to: &lt;x&gt;");
     expect(label(meta())).toBe("");
   });
 });

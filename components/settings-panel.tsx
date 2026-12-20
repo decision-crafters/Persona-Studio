@@ -25,6 +25,7 @@ import { ModelOptions } from "@/components/model-picker";
 import { AccountEmail } from "@/components/settings/account-email";
 import { ModelsBenchmark } from "@/components/settings/models-benchmark";
 import { ToolApprovals } from "@/components/settings/tool-approvals";
+import { listToolSources } from "@/lib/server/actions/tools";
 
 /**
  * G10 / 001 T106 (FR-030, FR-031, FR-025): provider status (configured or missing, never
@@ -47,6 +48,7 @@ export function SettingsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [toolSummary, setToolSummary] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let live = true;
@@ -108,6 +110,32 @@ export function SettingsPanel() {
   const personas = Object.values(data.personas)
     .filter((p) => p.live)
     .map((p) => p.persona);
+  useEffect(() => {
+    let live = true;
+    void Promise.all(
+      personas.map(async (persona) => {
+        const r = await listToolSources({ personaId: persona.id });
+        if (!r.ok) return [persona.id, "Tools unavailable"] as const;
+        const servers = r.data.length;
+        const tools = r.data.flatMap((s) => s.tools);
+        const on = tools.filter(
+          (t) => t.permission !== "off" && !t.drifted,
+        ).length;
+        const text =
+          servers === 0
+            ? "No tool servers"
+            : `${servers} ${servers === 1 ? "server" : "servers"} · ${on} of ${tools.length} tools on`;
+        return [persona.id, text] as const;
+      }),
+    ).then((rows) => {
+      if (live) setToolSummary(Object.fromEntries(rows));
+    });
+    return () => {
+      live = false;
+    };
+    // personas identity changes every render; ids are the stable key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personas.map((p) => p.id).join(",")]);
   const label = (modelId: string) =>
     models.find((m) => m.id === modelId)?.label ?? modelId;
 
@@ -270,6 +298,7 @@ export function SettingsPanel() {
                 {persona.chatModel
                   ? `Model: ${label(persona.chatModel)}`
                   : "Model: workspace default"}
+                {toolSummary[persona.id] ? ` · ${toolSummary[persona.id]}` : ""}
               </small>
             </span>
             <span className="flex gap-3">
