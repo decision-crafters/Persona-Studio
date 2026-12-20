@@ -142,9 +142,10 @@ export function MockupEditor() {
         <section className="editor-surface" aria-labelledby="tools-title">
           <h2 id="tools-title">Tools</h2>
           <p>
-            This switch is a stand-in. The live Tools tab lists MCP servers,
-            sets each tool to automatic, needs approval, or off, and shows tools
-            paused for review. This mockup does not call any service.
+            This switch is a stand-in. The live Tools tab connects MCP servers.
+            Each tool starts off, and a read tool can be set to Needs approval
+            or Off. Automatic is not offered: every call waits for approval in
+            chat. This mockup does not call any service.
           </p>
           <div>
             <Switch id="edit-web" checked={web} onCheckedChange={setWeb} />
